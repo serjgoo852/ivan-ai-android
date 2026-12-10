@@ -204,7 +204,7 @@ class OverlayController(private val context: Context) {
             setTextColor(Color.DKGRAY)
             textSize = 10f
             maxLines = 4
-            isTextSelectable = true
+            setTextIsSelectable(true)
             setPadding(dp(6), dp(4), dp(6), dp(4))
         }
         val copyDiagnosticButton = Button(context).apply {
