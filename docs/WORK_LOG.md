@@ -178,3 +178,14 @@ Actions #54 SUCCESS; APK artifact 16373052575 uploaded. Manual Huawei verificati
 - Actions #54 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48486377365. Build debug APK и Upload debug APK завершились успешно.
 - Artifact ivan-ai-android-debug: 4,677,690 bytes; ID 16373052575; SHA-256 f1637894e97049e0a594f6258a71f711dcaf200fc1aa874f47d863b931ad259c; expires 2026-12-17.
 - Физическая проверка нового APK #54 на Huawei Nova 12s ещё не выполнена. Проверить отсутствие дрожания, видимость поля/вводимого текста/обеих кнопок над IME и восстановление исходной геометрии после закрытия клавиатуры.
+
+
+## 2026-12-10 — повторное исправление IME по результату ручной проверки APK #54
+
+- Владимир проверил APK #54 на Huawei Nova 12s: «ЗВУК ВКЛ», шапка и верхние сообщения видны; клавиатура закрывает нижние сообщения и полностью перекрывает поле ввода, «МИКРОФОН» и «ОТПРАВИТЬ». Дрожания нет.
+- Повторная проверка OverlayController.kt и view_overlay_panel.xml: разметка корректна — вертикальный контейнер, RecyclerView с layout_height=0dp и layout_weight=1, строка ввода последним дочерним элементом. Изменять XML не требуется.
+- Найдена ошибка системы координат в старом расчёте: WindowInsets.getInsets(Type.ime()).bottom относится к текущему окну, но код вычитал его из maximumWindowMetrics.bounds.bottom (нижняя координата всего дисплея). Для плавающего окна это смешение координат завышает рассчитанный imeTop; в итоге targetHeight мог остаться равен исходному, а targetY — не измениться. Это объясняет отсутствие видимого подъёма/ужатия в #54.
+- Новая реализация в ветке fix/ime-window-local-coordinates, commit [f7ceb90](https://github.com/serjgoo852/ivan-ai-android/commit/f7ceb90874afc1179ebf38957993615787f3f7e5c07afe20f2794430c8b4e97b): фильтруется только IME-анимация; после onEnd и View.post читаются финальные insets; экранный IME top = screenY окна + фактическая высота view − imeBottom. Верх панели сохраняется, высота окна сокращается до пространства над клавиатурой; если минимальная высота 160dp не помещается, панель сдвигается вверх. Нижняя строка остаётся последним элементом, RecyclerView автоматически сжимается благодаря weight=1. После hide восстанавливаются исходные panelY/panelHeight.
+- Обновление WindowManager остаётся однократным на переход, latch выставляется до updateViewLayout; не используется повторный расчёт по каждому кадру.
+- Изменён только OverlayController.kt в коде приложения. view_overlay_panel.xml проверен, но не изменён. VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка речи не затронуты.
+- GitHub read-back/diff и Actions ожидаются после PR. Физическая проверка нового APK на Huawei обязательна; CI не доказывает результат на устройстве.
