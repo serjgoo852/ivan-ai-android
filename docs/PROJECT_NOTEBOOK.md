@@ -1,17 +1,17 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **Кодовый HEAD:** `d4a237b77b015a1148f84737bf233ad7648a4d6b5a5f76a535e1b78462f8ceaf` — микрофон: startup feedback + STT diagnostics.
-- **Изменены только:** `VoiceController.kt` и визуальное состояние микрофона/аватара в `OverlayController.kt`.
-- **Состояния:** IDLE → STARTING (сразу при тапе) → LISTENING (только onReadyForSpeech) → STOPPING/IDLE.
-- **Диагностика:** MIC_TAP, sessionId, этап, onError code, режим/provider candidate, EXTRA_PREFER_OFFLINE, watchdog.
-- **Actions #103:** SUCCESS; APK artifact `16388030650`; https://github.com/serjgoo852/ivan-ai-android/actions/runs/48513675552
-- **Huawei Nova 12s:** ручная проверка нового APK ещё не выполнена; CI ≠ runtime.
-- **Ранее:** IME #73 / artifact `16376890966`; STT #78 / `16379116637`; подсветка #89 / `16383860635`.
-- **Очередь:** установить APK #103 и проверить клик, индикацию, stop/retry, ошибки/timeout и реальное распознавание.
-- **Защищено:** submitUserText(), persistChatMessages(), TTS/озвучка, автоотправка STT, Manifest/permissions, MainActivity, OverlayForegroundService и прочие несвязанные функции.
-- **Не менять backend/offline-флаг без Huawei runtime-диагностики.**
-- **Правило:** одна согласованная область на коммит; read-back GitHub и Actions; CI не выдавать за тест телефона; скриншоты не запрашивать.
+- **Кодовый HEAD:** 33e4cfd3b4c2709228f64b7a593611cf10ee422442881544d33c7df8d14ba8aa — компактная диагностика watchdog timeout в VoiceController.kt.
+- **Последний ручной тест Huawei:** timeout запуска STT, sessionId=5; onReadyForSpeech() не пришёл; аватар/подсветка вернулись в IDLE.
+- **Выбор STT:** API 31 on-device только при isOnDeviceRecognitionAvailable=true; иначе system recognizer.
+- **Intent:** ru-RU + EXTRA_LANGUAGE_PREFERENCE=ru-RU + EXTRA_PREFER_OFFLINE=true; offline — предпочтение, не гарантия локальной модели.
+- **Диагностика:** PackageManager service candidate не равен фактически выбранному backend; полная строка в Logcat IvanAI.STT.
+- **Изменённый файл:** только VoiceController.kt; OverlayController.kt в этой задаче не менялся.
+- **Actions #106:** выполняется; artifact и итог CI ещё не подтверждены.
+- **Ранее:** #103 SUCCESS, artifact 16388030650 (предыдущая версия).
+- **Защищено:** submitUserText(), persistChatMessages(), TTS/озвучка, автоотправка STT, Manifest/permissions, Activity/Service и несвязанные функции.
+- **Следующий шаг:** получить результат #106, установить только APK из успешного run, проверить краткий Toast и сообщить mode/service.
+- **Правило:** одна согласованная область на коммит; read-back GitHub; CI не выдавать за тест телефона; скриншоты не запрашивать.
 
 ## Назначение и архитектура
 
@@ -86,3 +86,12 @@ Ivan AI — Android-помощник с плавающей боковой пан
 - Существующий backend selection и EXTRA_PREFER_OFFLINE=true оставлены без изменений; фактический provider на Huawei пока не установлен.
 - Diff: только два разрешённых исходника. Защищённые методы, TTS, автоотправка, Manifest/permissions, Activity/Service, XML и CharacterAvatarView не менялись.
 - Huawei Nova 12s runtime test pending; CI SUCCESS доказывает только сборку.
+
+
+## 2026-12-10 — Huawei STT timeout и читаемая диагностика
+
+- Ручной результат: на Huawei Nova 12s сессия дошла до watchdog «служба не подтвердила запуск», sessionId=5; статус вернулся к «Ожидаю».
+- Кодовая логика выбора: on-device только при положительном isOnDeviceRecognitionAvailable() на API 31+, иначе системный SpeechRecognizer. isRecognitionAvailable() не доказывает готовность backend.
+- Сохранены ru-RU и EXTRA_PREFER_OFFLINE=true; offline — предпочтение. Не переключать provider вслепую.
+- Новый commit 33e4cfd3b4c2709228f64b7a593611cf10ee422442881544d33c7df8d14ba8aa: только VoiceController.kt; компактный timeout Toast показывает stage/mode/offline/service candidate, полная диагностика остаётся в Logcat.
+- Actions #106 ещё выполняется на момент обновления; CI/artifact pending. Причина отсутствия onReadyForSpeech() пока не установлена.

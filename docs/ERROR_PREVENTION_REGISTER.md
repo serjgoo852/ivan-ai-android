@@ -97,7 +97,7 @@
 - В рамках этой узкой задачи менять только VoiceController.kt. Не затрагивать OverlayController.kt, MainActivity.kt, OverlayForegroundService.kt, Manifest/permissions, TTS, submitUserText(), persistChatMessages() и автоотправку.
 - Отдельно фиксировать CI и ручной Huawei runtime-тест.
 
-| A-016 | Невозможно понять, доходит ли tap до toggleListening() и на каком этапе прекращается STT | Логировать MIC_TAP на первой строке toggleListening() до permission/availability; вести sessionId и этапы permission → recognition availability → provider mode/service candidates → create recognizer → set listener → startListening → onReady/onError/onResults/watchdog. Поздние callback старых sessionId игнорировать. Для onError выводить numeric SpeechRecognizer code; для timeout/exception — явный stage и сведения provider. Не выдавать PackageManager service candidate за фактически выбранный backend. | Реализовано в d4a237b; Actions #103 SUCCESS; Huawei runtime log/test pending |
+| A-016 | Невозможно понять, доходит ли tap до toggleListening() и на каком этапе прекращается STT | Логировать MIC_TAP на первой строке toggleListening() до permission/availability; вести sessionId и этапы permission → recognition availability → provider mode/service candidates → create recognizer → set listener → startListening → onReady/onError/onResults/watchdog. Поздние callback старых sessionId игнорировать. Для onError выводить numeric SpeechRecognizer code; для timeout/exception — явный stage и сведения provider. Не выдавать PackageManager service candidate за фактически выбранный backend. | Реализовано в d4a237b; #103 SUCCESS; Huawei подтвердил startup timeout sessionId=5, backend не установлен |
 
 
 ## Срез перед передачей чата — 2026-12-10
@@ -117,3 +117,6 @@
 - A-015 обновлён: мгновенный STARTING и отдельный LISTENING после onReadyForSpeech(). A-016 добавлен: лог входа в toggleListening, sessionId, этапы запуска, provider candidates и watchdog.
 - Сохранены текущие настройки распознавателя; backend selection и EXTRA_PREFER_OFFLINE не менялись до получения runtime-диагностики.
 - Ручной тест на Huawei Nova 12s обязателен: click, STARTING, ready/listening, stop, повторный запуск, ошибки, timeout, reset и текст ru-RU. До него исправление STT не считать подтверждённым.
+
+
+| A-017 | Длинная диагностика STT timeout обрезается в Android Toast, скрывая mode/service/offline | Полную диагностическую строку всегда писать в Logcat IvanAI.STT. Для Toast формировать отдельное короткое сообщение с sessionId, реальным watchdog stage, mode, offline flag и service candidate; не подменять PackageManager candidate фактическим backend. Для разных watchdog причин сохранять соответствующий stage. | Исправление в VoiceController.kt commit 33e4cfd; Actions #106 pending; Huawei retest pending |

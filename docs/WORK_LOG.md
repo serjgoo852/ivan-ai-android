@@ -1,3 +1,15 @@
+## 2026-12-10 — Huawei STT timeout: диагностика Toast (кодовый commit 33e4cfd)
+
+1. Получен ручной результат Huawei Nova 12s: Toast о timeout «служба не подтвердила запуск», sessionId=5; статус вернулся к «Ожидаю», подсветка снята. Это подтверждает срабатывание watchdog и UI reset, но не причину отказа службы.
+2. Перечитан VoiceController.kt из main. При API 31 on-device recognizer выбирается только при isOnDeviceRecognitionAvailable(context)==true; иначе создаётся обычный system recognizer. isRecognitionAvailable() проверяет наличие доступной службы, а не успешную готовность backend.
+3. Intent задаёт ru-RU, LANGUAGE_PREFERENCE ru-RU, EXTRA_PREFER_OFFLINE=true. Offline extra является предпочтением; поддержка локальной модели для ru-RU не гарантируется.
+4. resolvedServiceCandidate и recognitionServices получаются через PackageManager и являются кандидатами/списком видимых служб, а не подтверждением фактически выбранного backend.
+5. Исходная Toast строка передавала всю длинную диагностическую строку (stage, sessionId, errorCode, provider mode, onDeviceAvailable, offline flag, service candidate и список сервисов); Android Toast визуально обрезал её. Полная строка записывалась в Logcat под IvanAI.STT.
+6. Точечная правка только VoiceController.kt: полный STT_TIMEOUT diagnostic сохраняется в Logcat; пользовательский Toast теперь компактный — sessionId, watchdog stage, mode, offline=true, resolvedServiceCandidate. Для разных watchdog причин stage определяется из фактической причины, не захардкожен только под startup.
+7. Кодовый commit: 33e4cfd3b4c2709228f64b7a593611cf10ee422442881544d33c7df8d14ba8aa. GitHub read-back blob: 12f5168fc3e388e9389fbb5e0c4eb60a028e051385be7cbfa589a2518594a37f; commit diff содержит только VoiceController.kt.
+8. Actions #106 запущен для этого commit; conclusion и APK artifact на момент записи ещё не получены. Не считать сборку подтверждённой до SUCCESS.
+9. Huawei уже подтвердил startup timeout, но не установлен фактический provider и не доказана связь timeout с EXTRA_PREFER_OFFLINE. Следующий тест — установить APK только после #106 SUCCESS и сообщить короткий Toast (mode/service) плюс изменилось ли поведение. Защищённые функции и файлы не затронуты.
+
 # WORK_LOG — Ivan AI Android
 
 ## 2026-12-10 — исправление микрофона и диагностика STT (Actions #103)

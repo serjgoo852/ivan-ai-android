@@ -15,7 +15,7 @@
 
 ## 2. Состояние кода, сборок и устройства
 
-- Последний кодовый commit в main: `d4a237b77b015a1148f84737bf233ad7648a4d6b5a5f76a535e1b78462f8ceaf` — мгновенное состояние STARTING, состояния STARTING/LISTENING/STOPPING/IDLE и расширенная диагностика STT в `VoiceController.kt` + визуальная реакция кнопки/аватара в `OverlayController.kt`. Исторические этапы: IME `22ce01a`, базовый STT/watchdog `f078b21`, подсветка кнопки `0b5d165`.
+- Последний кодовый commit в main: `33e4cfd3b4c2709228f64b7a593611cf10ee422442881544d33c7df8d14ba8aa` — компактный Toast при watchdog timeout: stage, mode, offline flag и RecognitionService candidate; полная диагностика остаётся в Logcat.
 - **Actions #67 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48491718145; commit сборки 072eb10 (документационный, не менял код приложения). Artifact ivan-ai-android-debug, ID 16375167572, 4,677,689 bytes, SHA-256 03ea57458b731acc1e3c8175a283a143b606704a029654986830fa046f969bca, expires 2026-12-17.
 - **Ручная проверка APK #67 на Huawei: FAIL по двум пунктам.** Пользователь подтвердил: видимых изменений положения панели/зазора при клавиатуре нет; кнопка «МИКРОФОН» по-прежнему не работает, диктовка работает только через клавиатуру Яндекс.
 - #67 содержит тот же код IME, что и f77dde6; его commit 072eb10 менял только docs/ERROR_PREVENTION_REGISTER.md. Следовательно, #67 не содержит нового исправления поведения overlay.
@@ -171,3 +171,15 @@
 - Сохранены `ru-RU`, `EXTRA_PREFER_OFFLINE=true`, существующий выбор on-device/system, тайм-ауты и логика повторного tap. Выбор backend и offline-флаг не менялись без runtime-данных.
 - Diff подтверждает изменения только двух разрешённых файлов. `submitUserText()`, `persistChatMessages()`, TTS/озвучка, автоотправка STT, Manifest/permissions, MainActivity, OverlayForegroundService, XML и CharacterAvatarView не менялись.
 - Ручная проверка Huawei Nova 12s ещё НЕ выполнена. CI подтверждает только сборку. Следующий шаг — установить APK #103 и проверить клик, STARTING, LISTENING, stop/retry, ошибки/timeout и фактический текст распознавания.
+
+
+## 2026-12-10 — ручной результат Huawei и уточнение STT timeout
+
+- Пользователь сообщил ручной тест Huawei Nova 12s: Toast «STT остановлен по тайм-ауту: служба не подтвердила запуск», sessionId=5; под аватаром «Ожидаю», подсветка снята. Это подтверждает STARTING/timeout/reset UI и повторное создание сессий; onReadyForSpeech() не пришёл до 15-секундного watchdog.
+- По коду: API 31 выбирает on-device только при isOnDeviceRecognitionAvailable()==true, иначе создаёт системный SpeechRecognizer. isRecognitionAvailable() не гарантирует готовность backend или ru-RU модели.
+- Intent передаёт ru-RU, EXTRA_LANGUAGE_PREFERENCE=ru-RU, EXTRA_PREFER_OFFLINE=true. Offline extra — предпочтение, не гарантия локального движка/модели.
+- resolvedServiceCandidate и recognitionServices — PackageManager кандидаты, не доказательство фактически выбранного backend. Точный Huawei provider пока не установлен.
+- Исходная Toast-строка содержала stage, sessionId, errorCode, mode, onDeviceAvailable, offline flag, service candidate и список сервисов, но длинный текст обрезался на экране. Полная диагностика писалась в IvanAI.STT.
+- Новый кодовый commit 33e4cfd3b4c2709228f64b7a593611cf10ee422442881544d33c7df8d14ba8aa: при timeout сохраняется полная запись STT_TIMEOUT в Logcat, а Toast становится компактным: sessionId, фактический watchdog stage, mode, offline=true и service candidate. Изменён только VoiceController.kt.
+- CI run #106: ожидает завершения на момент записи; не считать успешным до фактического conclusion и artifact. Предыдущий run #105 относится к промежуточному commit и не является финальной версией.
+- Huawei test подтверждает тайм-аут запуска, но не причину отсутствия onReadyForSpeech(). Не менять backend selection и offline flag до получения компактного runtime сообщения/provider evidence и последующего теста.

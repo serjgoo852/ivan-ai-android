@@ -225,3 +225,14 @@
 5. Сохранены ru-RU, EXTRA_PREFER_OFFLINE=true и текущая стратегия выбора распознавателя; не менять их без данных реального Huawei runtime.
 6. Commit d4a237b77b015a1148f84737bf233ad7648a4d6b5a5f76a535e1b78462f8ceaf; Actions #103 SUCCESS; APK artifact 16388030650.
 7. Это не подтверждает исправление STT на устройстве. Ручной тест Huawei Nova 12s ожидается.
+
+
+## 2026-12-10 — ручной Huawei STT timeout и следующий диагностический APK
+
+1. Пользователь сообщил результат ручного теста на Huawei Nova 12s: Toast «STT остановлен по тайм-ауту: служба не подтвердила запуск», sessionId=5; аватар под статусом «Ожидаю», подсветка снята; сессии повторно создаются.
+2. Интерпретация: запуск доходит до watchdog ожидания onReadyForSpeech(), но callback не приходит до timeout. Это не устанавливает причину и не доказывает, что виноват offline flag.
+3. Проверка исходника: Android 12 выбирает on-device SpeechRecognizer только при isOnDeviceRecognitionAvailable()==true; иначе используется createSpeechRecognizer(). isRecognitionAvailable() не гарантирует готовность службы или наличие ru-RU модели.
+4. Сохранены ru-RU и EXTRA_PREFER_OFFLINE=true. Offline extra — предпочтение, не гарантия офлайн backend. resolvedServiceCandidate/recognitionServices — PackageManager candidates, не фактический backend.
+5. Toast содержал длинную диагностическую строку, обрезаемую Android UI; полный текст записывался в Logcat IvanAI.STT.
+6. Создана точечная правка только VoiceController.kt: compact timeout Toast с sessionId/stage/mode/offline/service candidate; полная диагностика остаётся в Logcat. Commit 33e4cfd3b4c2709228f64b7a593611cf10ee422442881544d33c7df8d14ba8aa.
+7. Actions #106 запущен, результат и artifact pending на момент записи. Нужен ручной тест APK после SUCCESS. Защищённые методы, TTS, автоотправка, Manifest/permissions и OverlayController.kt не менялись.
