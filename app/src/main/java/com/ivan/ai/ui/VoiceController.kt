@@ -177,7 +177,10 @@ class VoiceController(
             }
         }
         override fun onError(error: Int) {
-            if (!isActive(id)) return
+            if (!isActive(id)) {
+                Log.w(TAG, "STALE_CALLBACK_IGNORED: callback=onError; callbackSessionId=$id; activeSessionId=$activeSessionId")
+                return
+            }
             val reason = when (error) {
                 SpeechRecognizer.ERROR_AUDIO -> "Ошибка аудиозаписи."
                 SpeechRecognizer.ERROR_CLIENT -> "Внутренняя ошибка клиента распознавания."
@@ -196,7 +199,11 @@ class VoiceController(
             showDiagnostic("STT: $reason $details")
         }
         override fun onResults(results: Bundle?) {
-            if (!isActive(id)) return
+            if (!isActive(id)) {
+                Log.w(TAG, "STALE_CALLBACK_IGNORED: callback=onResults; callbackSessionId=$id; activeSessionId=$activeSessionId")
+                return
+            }
+            Log.i(TAG, "STT_RESULT_ACCEPTED: sessionId=$id; stopRequested=${stopRequestedSessionId == id}")
             currentStage = "onResults received"
             Log.i(TAG, diagnostic(id, currentStage))
             val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
@@ -288,6 +295,7 @@ class VoiceController(
         activeSessionId = null
         stopRequestedSessionId = null
         currentStage = "idle"
+        Log.i(TAG, "STT_SESSION_INVALIDATED: completedSessionId=$expectedId; nextSessionId=${sessionCounter + 1}")
         try { recognizer?.cancel(); recognizer?.destroy() } catch (_: Exception) { /* Service may already have released its session. */ }
         recognizer = null
         onVoiceStateChanged(VoiceUiState.IDLE)
