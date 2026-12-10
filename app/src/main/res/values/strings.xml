@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Иван AI</string>
+    <string name="main_subtitle">Мобильный помощник для Android и Huawei</string>
+    <string name="overlay_permission_required">Для работы плавающей панели необходимо разрешение «Поверх других окон».</string>
+    <string name="overlay_permission_granted">Разрешение для плавающей панели предоставлено.</string>
+    <string name="start_overlay">Запустить боковую панель</string>
+    <string name="stop_overlay">Остановить панель</string>
+    <string name="stage_one_note">Этап 1: базовый интерфейс и оверлей. Подключение ИИ, голоса и интернет-поиска запланировано на следующие этапы.</string>
+    <string name="notification_channel_name">Иван AI — боковая панель</string>
+    <string name="notification_title">Иван AI работает</string>
+    <string name="notification_text">Нажмите, чтобы открыть настройки приложения.</string>
+    <string name="welcome_message">Привет! Я Иван. Сейчас работает демонстрационный интерфейс.</string>
+    <string name="local_demo_reply">Сообщение принято. Подключение ИИ будет добавлено на следующем этапе.</string>
+    <string name="image_message_label">Изображение</string>
+    <string name="web_message_label">Результат из интернета</string>
+    <string name="avatar_short_name">ИВАН</string>
+    <string name="panel_title">Иван AI</string>
+    <string name="close_panel">Закрыть</string>
+    <string name="chat_hint">Напишите сообщение…</string>
+    <string name="send">Отправить</string>
+</resources>
