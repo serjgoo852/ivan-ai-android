@@ -5,10 +5,12 @@ import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -17,6 +19,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.ivan.ai.R
 import com.ivan.ai.model.AvatarState
 import com.ivan.ai.model.ChatMessage
+import com.ivan.ai.model.ChatMessageType
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.math.hypot
 
 class OverlayController(private val context: Context) {
@@ -34,9 +39,13 @@ class OverlayController(private val context: Context) {
     private var handleAttached = false
     private var handleIsOnLeft = preferences.getBoolean(KEY_HANDLE_LEFT, false)
     private var handleY = preferences.getInt(KEY_HANDLE_Y, 0)
-    private var avatarState = AvatarState.IDLE
+    private val chatMessages = loadChatMessages()
+    private var avatarState = loadAvatarState()
     private var soundEnabled = true
     private var internetMode = true
+    private var pendingReplyAt = preferences.getLong(KEY_PENDING_REPLY_AT, 0L)
+    private var stateResetAt = preferences.getLong(KEY_STATE_RESET_AT, 0L)
+    private var pendingReplyRunnable: Runnable? = null
     private var stateResetRunnable: Runnable? = null
 
     private var downRawX = 0f
@@ -44,6 +53,10 @@ class OverlayController(private val context: Context) {
     private var downWindowX = 0
     private var downWindowY = 0
     private var isDragging = false
+
+    init {
+        restorePendingUiState()
+    }
 
     fun showHandle() {
         if (handleAttached) return
@@ -118,7 +131,7 @@ class OverlayController(private val context: Context) {
         handleView = view
         handleParams = params
         handleAttached = true
-        updateAvatarState(AvatarState.IDLE)
+        updateAvatarState(avatarState)
     }
 
     private fun snapHandleToNearestEdge(view: View, params: WindowManager.LayoutParams) {
@@ -158,9 +171,7 @@ class OverlayController(private val context: Context) {
         val microphoneButton = view.findViewById<Button>(R.id.microphoneButton)
         val soundButton = view.findViewById<Button>(R.id.soundButton)
         val modeButton = view.findViewById<Button>(R.id.modeButton)
-        val adapter = ChatAdapter().apply {
-            addMessage(ChatMessage(context.getString(R.string.welcome_message)))
-        }
+        val adapter = ChatAdapter(chatMessages)
 
         recyclerView.layoutManager = LinearLayoutManager(context)
         recyclerView.adapter = adapter
@@ -183,13 +194,17 @@ class OverlayController(private val context: Context) {
         }
 
         sendButton.setOnClickListener {
-            val message = input.text.toString().trim()
-            if (message.isNotEmpty()) {
-                adapter.addMessage(ChatMessage(message, isFromUser = true))
-                recyclerView.scrollToPosition(adapter.itemCount - 1)
-                input.text.clear()
-                updateAvatarState(AvatarState.THINKING)
-                scheduleDemoReply(adapter, recyclerView)
+            sendMessage(input, adapter, recyclerView)
+        }
+        input.setOnEditorActionListener { _, actionId, event ->
+            val enterPressed = event?.let {
+                it.keyCode == KeyEvent.KEYCODE_ENTER && it.action == KeyEvent.ACTION_DOWN
+            } == true
+            if (actionId == EditorInfo.IME_ACTION_SEND || enterPressed) {
+                sendMessage(input, adapter, recyclerView)
+                true
+            } else {
+                false
             }
         }
         collapseButton.setOnClickListener { hidePanel() }
@@ -224,24 +239,148 @@ class OverlayController(private val context: Context) {
         panelView = view
         panelAttached = true
         updateAvatarState(avatarState)
+        if (adapter.itemCount > 0) {
+            recyclerView.scrollToPosition(adapter.itemCount - 1)
+        }
     }
 
-    private fun scheduleDemoReply(adapter: ChatAdapter, recyclerView: RecyclerView) {
+    private fun sendMessage(
+        input: EditText,
+        adapter: ChatAdapter,
+        recyclerView: RecyclerView
+    ) {
+        val message = input.text.toString().trim()
+        if (message.isEmpty()) return
+
+        adapter.addMessage(ChatMessage(message, isFromUser = true))
+        persistChatMessages()
+        recyclerView.scrollToPosition(adapter.itemCount - 1)
+        input.text.clear()
+
         stateResetRunnable?.let(handler::removeCallbacks)
+        stateResetRunnable = null
+        stateResetAt = 0L
+        preferences.edit().remove(KEY_STATE_RESET_AT).apply()
+
+        updateAvatarState(AvatarState.THINKING)
+        scheduleDemoReply()
+    }
+
+    private fun scheduleDemoReply() {
+        pendingReplyRunnable?.let(handler::removeCallbacks)
+        pendingReplyAt = System.currentTimeMillis() + THINKING_DURATION_MS
+        preferences.edit().putLong(KEY_PENDING_REPLY_AT, pendingReplyAt).apply()
+        schedulePendingReply(THINKING_DURATION_MS)
+    }
+
+    private fun schedulePendingReply(delayMs: Long) {
+        pendingReplyRunnable?.let(handler::removeCallbacks)
         val replyRunnable = Runnable {
-            if (!panelAttached) return@Runnable
-            adapter.addMessage(ChatMessage(context.getString(R.string.local_demo_reply)))
-            recyclerView.scrollToPosition(adapter.itemCount - 1)
-            updateAvatarState(AvatarState.SPEAKING)
-            val idleRunnable = Runnable {
-                if (panelAttached) updateAvatarState(AvatarState.IDLE)
-                stateResetRunnable = null
+            pendingReplyRunnable = null
+            pendingReplyAt = 0L
+            preferences.edit().remove(KEY_PENDING_REPLY_AT).apply()
+
+            val reply = ChatMessage(context.getString(R.string.local_demo_reply))
+            val activeAdapter = panelView
+                ?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+                ?.adapter as? ChatAdapter
+            if (activeAdapter != null) {
+                activeAdapter.addMessage(reply)
+            } else {
+                chatMessages.add(reply)
             }
-            stateResetRunnable = idleRunnable
-            handler.postDelayed(idleRunnable, SPEAKING_DURATION_MS)
+            persistChatMessages()
+            updateAvatarState(AvatarState.SPEAKING)
+            panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.let { recyclerView ->
+                val itemCount = recyclerView.adapter?.itemCount ?: 0
+                if (itemCount > 0) {
+                    recyclerView.scrollToPosition(itemCount - 1)
+                }
+            }
+            scheduleIdleReset(SPEAKING_DURATION_MS)
         }
-        stateResetRunnable = replyRunnable
-        handler.postDelayed(replyRunnable, THINKING_DURATION_MS)
+        pendingReplyRunnable = replyRunnable
+        handler.postDelayed(replyRunnable, delayMs.coerceAtLeast(0L))
+    }
+
+    private fun scheduleIdleReset(delayMs: Long) {
+        stateResetRunnable?.let(handler::removeCallbacks)
+        stateResetAt = System.currentTimeMillis() + delayMs
+        preferences.edit().putLong(KEY_STATE_RESET_AT, stateResetAt).apply()
+
+        val idleRunnable = Runnable {
+            stateResetRunnable = null
+            stateResetAt = 0L
+            preferences.edit().remove(KEY_STATE_RESET_AT).apply()
+            if (avatarState == AvatarState.SPEAKING) {
+                updateAvatarState(AvatarState.IDLE)
+            }
+        }
+        stateResetRunnable = idleRunnable
+        handler.postDelayed(idleRunnable, delayMs.coerceAtLeast(0L))
+    }
+
+    private fun restorePendingUiState() {
+        if (pendingReplyAt > 0L) {
+            schedulePendingReply(pendingReplyAt - System.currentTimeMillis())
+        } else if (avatarState == AvatarState.SPEAKING && stateResetAt > 0L) {
+            scheduleIdleReset(stateResetAt - System.currentTimeMillis())
+        } else if (avatarState == AvatarState.THINKING || avatarState == AvatarState.SPEAKING) {
+            stateResetAt = 0L
+            preferences.edit().remove(KEY_STATE_RESET_AT).apply()
+            updateAvatarState(AvatarState.IDLE)
+        }
+    }
+
+    private fun loadChatMessages(): MutableList<ChatMessage> {
+        val savedJson = preferences.getString(KEY_CHAT_MESSAGES, null)
+        if (savedJson.isNullOrBlank()) {
+            return mutableListOf(ChatMessage(context.getString(R.string.welcome_message)))
+        }
+
+        return try {
+            val jsonArray = JSONArray(savedJson)
+            val restoredMessages = mutableListOf<ChatMessage>()
+            for (index in 0 until jsonArray.length()) {
+                val item = jsonArray.getJSONObject(index)
+                val type = runCatching {
+                    ChatMessageType.valueOf(item.optString(JSON_TYPE, ChatMessageType.TEXT.name))
+                }.getOrDefault(ChatMessageType.TEXT)
+                restoredMessages.add(
+                    ChatMessage(
+                        content = item.optString(JSON_CONTENT),
+                        type = type,
+                        isFromUser = item.optBoolean(JSON_IS_FROM_USER, false)
+                    )
+                )
+            }
+            if (restoredMessages.isEmpty()) {
+                mutableListOf(ChatMessage(context.getString(R.string.welcome_message)))
+            } else {
+                restoredMessages
+            }
+        } catch (_: Exception) {
+            mutableListOf(ChatMessage(context.getString(R.string.welcome_message)))
+        }
+    }
+
+    private fun persistChatMessages() {
+        val jsonArray = JSONArray()
+        chatMessages.forEach { message ->
+            jsonArray.put(
+                JSONObject()
+                    .put(JSON_CONTENT, message.content)
+                    .put(JSON_TYPE, message.type.name)
+                    .put(JSON_IS_FROM_USER, message.isFromUser)
+            )
+        }
+        preferences.edit().putString(KEY_CHAT_MESSAGES, jsonArray.toString()).apply()
+    }
+
+    private fun loadAvatarState(): AvatarState {
+        val savedState = preferences.getString(KEY_AVATAR_STATE, AvatarState.IDLE.name)
+        return runCatching { AvatarState.valueOf(savedState ?: AvatarState.IDLE.name) }
+            .getOrDefault(AvatarState.IDLE)
     }
 
     private fun soundButtonLabel(): String =
@@ -254,6 +393,7 @@ class OverlayController(private val context: Context) {
 
     private fun updateAvatarState(state: AvatarState) {
         avatarState = state
+        preferences.edit().putString(KEY_AVATAR_STATE, state.name).apply()
         handleView?.findViewById<CharacterAvatarView>(R.id.handleAvatar)?.avatarState = state
         panelView?.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.avatarState = state
         panelView?.findViewById<TextView>(R.id.avatarStateLabel)?.text = when (state) {
@@ -265,10 +405,6 @@ class OverlayController(private val context: Context) {
     }
 
     private fun hidePanel() {
-        stateResetRunnable?.let(handler::removeCallbacks)
-        stateResetRunnable = null
-        updateAvatarState(AvatarState.IDLE)
-
         val view = panelView ?: return
         if (panelAttached) {
             try {
@@ -283,6 +419,11 @@ class OverlayController(private val context: Context) {
 
     fun destroy() {
         hidePanel()
+        pendingReplyRunnable?.let(handler::removeCallbacks)
+        pendingReplyRunnable = null
+        stateResetRunnable?.let(handler::removeCallbacks)
+        stateResetRunnable = null
+
         val view = handleView
         if (view != null && handleAttached) {
             try {
@@ -303,6 +444,13 @@ class OverlayController(private val context: Context) {
         private const val PREFERENCES_NAME = "ivan_overlay_preferences"
         private const val KEY_HANDLE_LEFT = "handle_left"
         private const val KEY_HANDLE_Y = "handle_y"
+        private const val KEY_CHAT_MESSAGES = "chat_messages_json"
+        private const val KEY_AVATAR_STATE = "avatar_state"
+        private const val KEY_PENDING_REPLY_AT = "pending_reply_at"
+        private const val KEY_STATE_RESET_AT = "state_reset_at"
+        private const val JSON_CONTENT = "content"
+        private const val JSON_TYPE = "type"
+        private const val JSON_IS_FROM_USER = "isFromUser"
         private const val HANDLE_WIDTH_DP = 64
         private const val HANDLE_HEIGHT_DP = 76
         private const val DRAG_THRESHOLD_DP = 10
