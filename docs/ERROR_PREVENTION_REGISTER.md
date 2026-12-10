@@ -7,7 +7,7 @@
 | A-003 | Debug APK не подписывался устойчивым ключом / промежуточная конфигурация signing | Использовать постоянные GitHub Secrets ANDROID_DEBUG_KEYSTORE_BASE64, ANDROID_DEBUG_KEYSTORE_PASSWORD, ANDROID_DEBUG_KEY_ALIAS; workflow обязан валидировать keystore и alias до Gradle build. Не возвращать временную генерацию ключа в CI. | Текущий workflow зелёный |
 | A-004 | Kotlin compile failure из-за дублирующего import ContextCompat в MainActivity | Перед добавлением import проверять существующие импорты; после compile failure читать точную строку в Actions logs. | Исправлено commit 8b98c2b |
 | A-005 | Надпись кнопки звука обрезалась при ширине 42dp и затем 68dp | Учитывать суммарную ширину header: avatar, title-weight container, sound, mode, collapse, padding/margins. Проверять не только ширину самой кнопки, но и ограничения родителя. В #40 soundButton 82x48dp, maxLines=1, ellipsize=none. Обязательна ручная проверка на Huawei. | Код #40; device check pending |
-| A-006 | Кнопка «МИКРОФОН» не даёт заметной реакции / системный STT не запускается на Huawei без GMS | Проверять click → permission → availability → provider → startListening → terminal callback. Availability не гарантирует ru-RU backend; Яндекс-клавиатура может использовать отдельный STT. Использовать session ID, выводить причину и код onError, watchdog должен очищать зависшую сессию и сбрасывать аватар. | VoiceController.kt обновлён; CI и ручной Huawei тест раздельны |
+| A-006 | Кнопка «МИКРОФОН» не даёт заметной реакции / системный STT не запускается на Huawei без GMS | Проверять click → permission → availability → provider → onReadyForSpeech → terminal callback. Кольцо включать только после ready; первый stop tap гасит кольцо, второй tap при зависшем stop заменяет сессию. Availability не гарантирует ru-RU backend; session ID, onError и watchdog обязательны. | Код уточнён; CI и ручной Huawei тест раздельны |
 | A-007 | EXTRA_PREFER_OFFLINE воспринимается как гарантия офлайн-распознавания | Документировать: EXTRA_PREFER_OFFLINE — только preference; системная служба может требовать сеть или быть отсутствующей. Проверять фактический backend отдельно. | Учтено; подтверждено чтением VoiceController.kt |
 | A-008 | Overlay не перемещается/не уменьшается при открытии IME на Huawei; нижняя щель остаётся | Не полагаться только на WindowInsetsAnimation.Callback.onEnd и rootWindowInsets. Кэшировать insets из onProgress, применять final insets в onEnd; добавить OnApplyWindowInsetsListener fallback; держать стабильную исходную screen-space нижнюю координату; обновлять WindowManager только при изменении y/height; восстанавливать исходную геометрию при скрытии IME. 8dp — только намеренный отступ над IME. | Код коммит 22ce01a; Actions #73 SUCCESS и APK artifact загружен; Huawei runtime-тест ожидает установки; не объявлять закрытым до ручной проверки |
 | A-009 | Успешный CI ошибочно трактуется как подтверждение работы на телефоне | Разделять статусы: «CI build SUCCESS», «APK artifact uploaded», «проверено пользователем на Huawei». Не смешивать. | Постоянное правило |
@@ -84,3 +84,15 @@
 - Commit `f078b21fbc5c0d783a4545fa0750f5f3f2eaa698ae91b10a1776a73273cc5678`: SUCCESS.
 - APK artifact ID `16379116637`; SHA-256 `7ba15d11c14a0be1746941d7f5c28977625a524bb8799c1af241e6447e7a15a8`; expires 2026-12-17.
 - Do not close STT issue until manual Huawei test confirms visible error/provider feedback, timeout cleanup, and a fresh second attempt after timeout.
+
+
+## 2026-12-10 — STT indicator stuck / no-start symptoms
+
+- Не поднимать listening ring до вызова startListening: ждать onReadyForSpeech, иначе UI может показывать прослушивание до готовности backend.
+- Если service не вызывает onReadyForSpeech, оставлять ограниченный startup watchdog и выводить timeout; не интерпретировать отсутствие кольца как доказательство, что click listener не вызвался.
+- При первом повторном tap отправлять stopListening и сразу возвращать индикатор в idle, не ломая ограниченное ожидание финального результата.
+- Если stop не завершился и пользователь нажал повторно, отменить старую сессию и создать новую; session ID обязателен для отсечения поздних callback.
+- На любом terminal пути очищать stop-request marker, watchdog, recognizer и avatar indicator.
+- На Huawei без GMS isRecognitionAvailable не гарантирует работающий ru-RU backend; Яндекс-клавиатура может использовать отдельный сервис. Фактическую причину устанавливать по точному onError/provider output, а не предполагать.
+- В рамках этой узкой задачи менять только VoiceController.kt. Не затрагивать OverlayController.kt, MainActivity.kt, OverlayForegroundService.kt, Manifest/permissions, TTS, submitUserText(), persistChatMessages() и автоотправку.
+- Отдельно фиксировать CI и ручной Huawei runtime-тест.
