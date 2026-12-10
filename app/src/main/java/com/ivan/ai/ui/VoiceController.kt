@@ -254,10 +254,19 @@ class VoiceController(
             val details = diagnostic(id, currentStage)
             Log.e(TAG, "STT_TIMEOUT: $details")
             finishRecognition(id)
-            showDiagnostic("STT остановлен по тайм-ауту: $reason. $details")
+            showMessage(timeoutSummary(id))
         }
         watchdog = task
         handler.postDelayed(task, delay)
+    }
+
+    private fun timeoutSummary(id: Int): String {
+        val mode = Regex("mode=([^;]+)").find(providerDescription)
+            ?.groupValues?.get(1) ?: "unknown"
+        val service = Regex("resolvedServiceCandidate=([^;]+)").find(providerDescription)
+            ?.groupValues?.get(1) ?: "unknown"
+        val stage = "waiting_onReadyForSpeech"
+        return "STT timeout #$id; stage=$stage; mode=$mode; offline=true; service=$service"
     }
 
     private fun finishRecognition(expectedId: Int? = activeSessionId) {
