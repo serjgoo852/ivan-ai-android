@@ -108,3 +108,14 @@
 - RecognitionListener errors are mapped to Toast; avatar enters LISTENING before startListening. The microphone button itself has no distinct active/error visual state. No watchdog timeout exists if a provider never sends a terminal callback; recognizer remains non-null and next tap only calls stopListening.
 - Exact Huawei runtime failure remains unknown without provider identity/error callback/logs. GMS absence alone is not proof; Yandex keyboard can use independent STT. RHVoice is TTS only.
 - This was a documentation-only diagnostic step. No application source, permissions, service, chat submission/history, TTS, or speech auto-send code was changed.
+
+
+## STT error feedback and watchdog implementation — 2026-12-10
+
+- Разрешена точечная правка только `VoiceController.kt` для диагностики ошибок SpeechRecognizer и сброса зависшего прослушивания.
+- Для каждой сессии создан отдельный RecognitionListener с session ID; устаревшие callback игнорируются.
+- onError показывает причину, числовой код и режим/provider. Пакет найденной RecognitionService указывается только как обнаруженная служба, не как гарантированно выбранный backend.
+- Синхронные ошибки start/stop показывают тип исключения и доступное описание.
+- Watchdog: 15 секунд на запуск, 90 секунд на активную сессию, 15 секунд на результат после onEndOfSpeech/stopListening. По timeout recognizer отменяется/уничтожается, состояние очищается и вызывается onListeningChanged(false).
+- OverlayController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка не менялись.
+- CI и ручная проверка Huawei фиксируются раздельно; CI не доказывает наличие рабочего ru-RU backend.

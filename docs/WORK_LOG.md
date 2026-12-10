@@ -281,3 +281,17 @@ Actions #54 SUCCESS; APK artifact 16373052575 uploaded. Manual Huawei verificati
 - Для следующего отдельного изменения (только после прямого разрешения): добавить явный UI-индикатор кнопки, видимую причину/код ошибки, ограниченный watchdog для зависшей сессии и диагностику/выбор реально установленного STT provider. Не подменять STT через RHVoice.
 
 **Вывод:** причина на конкретном Huawei без runtime-кода ошибки/provider package/logs не установлена. Наиболее конкретная уязвимость кода — отсутствие отдельной индикации кнопки и тайм-аута на случай отсутствия callback; также availability check не проверяет ru-RU backend. В рамках этой задачи `VoiceController.kt`, `MainActivity.kt`, `OverlayController.kt`, Manifest/permissions, service, TTS, автоотправка, `submitUserText()` и `persistChatMessages()` не изменялись.
+
+
+## 2026-12-10 — реализация STT error feedback и watchdog
+
+Разрешённая область: только `VoiceController.kt` и обновление документации.
+
+- Для каждой попытки создаётся listener с уникальным session ID; запоздавшие callback старой сессии игнорируются.
+- onError показывает локализованную причину, числовой код и режим распознавания. Пакет найденной PackageManager службы помечается как обнаруженная системная служба, не как гарантированно выбранный backend.
+- Синхронные ошибки start/stop показывают тип исключения и доступное описание.
+- Watchdog: 15 секунд на запуск, 90 секунд активная сессия, 15 секунд на результат после конца речи/stop.
+- Timeout отменяет и уничтожает recognizer, очищает session ID и вызывает onListeningChanged(false), позволяя повторное нажатие.
+- Intent extras ru-RU/offline preference/partial=false/max=1 и callback onRecognized сохранены.
+- Из исходников приложения изменён только VoiceController.kt. OverlayController.kt, MainActivity.kt, OverlayForegroundService.kt, Manifest/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка не затрагивались.
+- CI и ручной тест Huawei учитываются раздельно.
