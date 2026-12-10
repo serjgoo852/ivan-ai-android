@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **Ветка main:** `d958cf452aafd2965d1d620af2ea791da92528a7993764bc58b277e13fd67554`.
+- **Текущий HEAD main:** `8572683512acb6e532561d49bdca5aa61023d8431ff32834341f5ed9e029a988` (STT diagnostic docs commit).
 - **Actions #73:** SUCCESS; APK с IME-правкой загружен, ручной тест Huawei ожидается.
 - **Actions #74:** SUCCESS; документационная сборка после IME.
 - **IME:** код OverlayController.kt обновлён в `22ce01a`; runtime-проверка Huawei ещё не подтверждена.
