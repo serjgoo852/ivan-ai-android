@@ -102,8 +102,8 @@
 
 ## Срез перед передачей чата — 2026-12-10
 
-- IME geometry fix: `OverlayController.kt`, commit `22ce01a`; Actions #73 SUCCESS; artifact `16376890966`. Не считать проверенным без Huawei + Яндекс-клавиатуры.
-- STT diagnostics/watchdogs/reset: `VoiceController.kt`, commit `f078b21`; документационная фиксация `a6cb99e`; Actions #78 SUCCESS; artifact `16379116637`. Не считать STT работающим без Huawei runtime test.
+- IME geometry fix: `OverlayController.kt`, commit `22ce01a`; Actions #73 SUCCESS; artifact `16376890966`. Ручная проверка на Huawei Nova 12s с Яндекс-клавиатурой не подтверждена.
+- STT diagnostics/watchdogs/reset: `VoiceController.kt`, commit `f078b21`; документационная фиксация `a6cb99e`; Actions #78 SUCCESS; artifact `16379116637`. Ручная проверка STT на Huawei Nova 12s не подтверждена.
 - Microphone button visual state: `OverlayController.kt`, commit `0b5d165`; Actions #89 SUCCESS; artifact `16383860635`. A-015 остаётся открытым до ручной проверки active/stop/error/timeout/reset.
 - Documentation-only Actions #94 (`3f472ab`) and #96 (`cfaf5dc`): SUCCESS. Они не подтверждают runtime и не меняют исходники приложения.
 - Обязательная граница: не изменять `submitUserText()`, `persistChatMessages()`, TTS, speech auto-send, `AndroidManifest.xml`/permissions и прочие контроллеры без отдельного разрешения.
