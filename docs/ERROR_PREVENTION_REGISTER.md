@@ -1,0 +1,26 @@
+# ERROR PREVENTION REGISTER — Ivan AI Android
+
+| ID | Риск / ранее обнаруженная ошибка | Предотвращение / проверка | Статус |
+|---|---|---|---|
+| A-001 | GitHub Actions checkout падал: couldn't find remote ref <commit SHA> | Checkout должен использовать существующую ветку main; Git SHA-256 формат настраивается до checkout. Проверять run logs при падении до Gradle. | Исправлено в workflow |
+| A-002 | Несовместимость формата SHA-256 репозитория с обычной настройкой Git runner | Сохранять git config --global init.defaultObjectFormat sha256 перед checkout. | Исправлено |
+| A-003 | Debug APK не подписывался устойчивым ключом / промежуточная конфигурация signing | Использовать постоянные GitHub Secrets ANDROID_DEBUG_KEYSTORE_BASE64, ANDROID_DEBUG_KEYSTORE_PASSWORD, ANDROID_DEBUG_KEY_ALIAS; workflow обязан валидировать keystore и alias до Gradle build. Не возвращать временную генерацию ключа в CI. | Текущий workflow зелёный |
+| A-004 | Kotlin compile failure из-за дублирующего import ContextCompat в MainActivity | Перед добавлением import проверять существующие импорты; после compile failure читать точную строку в Actions logs. | Исправлено commit 8b98c2b |
+| A-005 | Надпись кнопки звука обрезалась при ширине 42dp и затем 68dp | Учитывать суммарную ширину header: avatar, title-weight container, sound, mode, collapse, padding/margins. Проверять не только ширину самой кнопки, но и ограничения родителя. В #40 soundButton 82x48dp, maxLines=1, ellipsize=none. Обязательна ручная проверка на Huawei. | Код #40; device check pending |
+| A-006 | Кнопка микрофона может не запускать распознавание при отсутствии STT-провайдера на Huawei без GMS | Не считать RHVoice распознавателем: RHVoice — TTS. Проверять RECORD_AUDIO, SpeechRecognizer.isRecognitionAvailable, on-device availability, ошибки RecognitionListener. Не объявлять исправленным без теста на устройстве. | Диагностика, причина не установлена |
+| A-007 | EXTRA_PREFER_OFFLINE воспринимается как гарантия офлайн-распознавания | Документировать: EXTRA_PREFER_OFFLINE — только preference; системная служба может требовать сеть или быть отсутствующей. | Учтено |
+| A-008 | Клавиатура перекрывает overlay, несмотря на SOFT_INPUT_ADJUST_RESIZE | Проверено: TYPE_APPLICATION_OVERLAY, фиксированная высота, стартовое центрирование, SOFT_INPUT_ADJUST_RESIZE задан. На Huawei/EMUI фактический resize не сработал. Нужна отдельная IME-aware обработка окна/инсетов или безопасное изменение размера/позиции. Сначала получить прямое разрешение на OverlayController.kt; не менять другие защищённые файлы. | Открыто |
+| A-009 | Успешный CI ошибочно трактуется как подтверждение работы на телефоне | Разделять статусы: «CI build SUCCESS», «APK artifact uploaded», «проверено пользователем на Huawei». Не смешивать. | Постоянное правило |
+| A-010 | Изменение нескольких подсистем одновременно затрудняет поиск регрессий | Изменять одну согласованную область за коммит; этапы: цвета/layout → avatar → chat; каждый этап отдельной зелёной сборкой. IME — отдельная задача. | Постоянное правило |
+| A-011 | Изменение защищённых файлов может нарушить голос/историю/службу | Без прямого разрешения не менять VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml; для IME запросить отдельное разрешение на OverlayController.kt. Методы submitUserText() и persistChatMessages() не трогать. | Жёсткое ограничение |
+| A-012 | Несогласованная версия или неверная сборка для ручной проверки | В каждом отчёте давать точный commit, run URL, artifact name и expiry; перед тестом убеждаться, что APK из последнего успешного run. | Постоянное правило |
+| A-013 | Слишком частые push-коммиты порождают множество промежуточных Actions runs | Сначала собрать связанные правки в один проверенный commit; не делать отдельный push на каждый ресурс/файл, если можно атомарно зафиксировать набор. | Правило на будущее |
+
+## Перед каждым изменением
+
+1. Получить актуальный HEAD ветки main и перечитать целевые файлы.
+2. Проверить ограничения пользователя и точную область разрешения.
+3. Зафиксировать ожидаемые файлы и минимальный diff.
+4. Не менять голос, разрешения, service или chat persistence попутно.
+5. После коммита проверить read-back из GitHub, затем Actions run до завершения и artifact.
+6. В отчёте раздельно указать: изменено, CI, artifact, что требуется проверить на устройстве.

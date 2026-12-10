@@ -1,0 +1,105 @@
+# WORK_LOG — Ivan AI Android
+
+## Срез проекта на 2026-12-10, после сборки #40
+
+Репозиторий: https://github.com/serjgoo852/ivan-ai-android  
+Ветка: main  
+HEAD: 1dad822dda5077e32a45c0ab921e1450b2b612217422d70e1d6ec9479d1aa353  
+Всего Actions runs в истории репозитория на момент проверки: 40; 11 успешных, 29 неуспешных. Последние три сборки #38, #39, #40 успешны.
+
+## Предыстория Android
+
+- 2026-11-24 был создан отдельный private-репозиторий serjgoo852/ivan-golos-android для Android-голоса; целевое устройство — Huawei nova 12s, сборка планировалась облачно, без ноутбука.
+- В ранних CI-сборках того отдельного проекта возникали несовместимости Java/Kotlin и две ошибки кода; исправления были внесены, третья сборка запускалась (run 45323010383). Не смешивать этот старый репозиторий с текущим ivan-ai-android.
+- На телефоне установлен RHVoice, голос Mikhail ранее выбирался для TTS. RHVoice — синтезатор речи (TTS), он не является автоматически службой распознавания речи (STT).
+
+## Текущий репозиторий: основание и CI
+
+### 2026-12-10 — создание приложения и основы интерфейса
+
+- Инициализирован текущий репозиторий ivan-ai-android; ранние коммиты добавили Gradle-конфигурацию, Manifest, MainActivity, foreground overlay service, avatar/chat classes, drawable и layout ресурсы.
+- Текущая конфигурация подтверждена чтением app/build.gradle.kts: namespace/applicationId com.ivan.ai; compileSdk 34; minSdk 26; targetSdk 34; versionName 0.1.0; Java/Kotlin target 17; ViewBinding включён. AGP 8.5.2, Kotlin 2.0.10; CI использует Gradle 8.7 и Java 17.
+- Первые Actions-запуски массово падали на checkout. Логи показывали fatal: couldn't find remote ref <commit SHA>: workflow пытался checkout commit SHA как branch/ref.
+- Workflow был исправлен на checkout main; для SHA-256 формата Git репозитория добавлена настройка git config --global init.defaultObjectFormat sha256 (commit ca533256). Это устранило раннюю проблему checkout.
+- Для повторяемой подписи debug APK настроена постоянная подпись через GitHub Secrets: ANDROID_DEBUG_KEYSTORE_BASE64, ANDROID_DEBUG_KEYSTORE_PASSWORD, ANDROID_DEBUG_KEY_ALIAS. Workflow валидирует keystore и alias до сборки. Были промежуточные итерации конфигурации секрета/ключа и удалён временный workflow генерации ключа; актуальный workflow — .github/workflows/android-debug.yml.
+- В одном из неуспешных запусков после добавления голоса компилятор сообщил о повторном импорте ContextCompat в MainActivity.kt. Исправлено коммитом 8b98c2bd (удалён дублирующий import). После этого CI стал зелёным для voice baseline.
+
+### Ключевые коммиты текущего репозитория (в порядке работы)
+
+- 89c53c4 — Initial commit.
+- 2601123 и последующие коммиты начальной серии — Gradle build configuration.
+- 85aeb4c — Android Manifest, entry point и overlay service.
+- 8ecff40 — avatar, chat adapter, overlay window controller.
+- dbad69b — overlay backgrounds и main activity layout.
+- c522a04 — chat item и floating overlay layouts.
+- 9fda280 — app theme и локализованные UI resources.
+- 17b2b9d — разрешение overlay-панели получать ввод с клавиатуры; в текущем коде окно использует фокусируемый WindowManager.LayoutParams.
+- ca53325 — Git SHA-256 checkout compatibility.
+- 0d35aa9 — draggable overlay handle и animated avatar UI; 4 состояния аватара, перемещение и snap handle к краю, сохранение положения.
+- 73494d0, 1d7cac3, f728103, 7fdd9fc, 62a34ab, d5f0bf9 — последовательные изменения постоянной debug-подписи и workflow checkout; после промежуточных ошибок получен стабильный CI.
+- 5506dcc — улучшена отправка сообщений и сохранение истории.
+- 8ddded0 — первичная реализация Android SpeechRecognizer и TextToSpeech.
+- 8b98c2b — исправлен повторный import ContextCompat; voice baseline build зелёный.
+- d116a51 — яркая цветовая палитра и обновление overlay layouts (этап цветового редизайна).
+- a72388b — кнопка звука расширена с 42dp до 68dp после жалобы на сжатую надпись.
+- 1dad822 — кнопка звука дополнительно расширена до 82dp и 48dp по высоте; добавлены явное центрирование, одна строка, ellipsize=none и уменьшенный внутренний padding.
+
+## Голосовой функционал (кодовая реализация)
+
+- VoiceController создаёт TextToSpeech, устанавливает Locale ru-RU и использует системный TTS-движок; если RHVoice выбран в системных настройках как preferred engine, Android может направлять озвучивание через него.
+- STT использует Android SpeechRecognizer: сначала проверяет разрешение RECORD_AUDIO и SpeechRecognizer.isRecognitionAvailable(context); на API 31+ выбирает on-device recognizer, если SpeechRecognizer.isOnDeviceRecognitionAvailable вернул true, иначе стандартный системный recognizer.
+- Intent распознавания: ru-RU, free-form, EXTRA_PREFER_OFFLINE=true (это предпочтение, а не гарантия офлайн-режима), partial results выключены, один результат.
+- Успешный результат передаётся в callback отправки текста. В OverlayController кнопка microphoneButton вызывает voiceController.toggleListening().
+- Ошибки распознавания переводятся в Toast: permission, service unavailable, audio, network, no match, busy, timeout и другие.
+- Важно: наличие RHVoice подтверждает только TTS-часть, не наличие STT-провайдера. На Huawei без GMS системная служба распознавания может отсутствовать/быть недоступна.
+- Пользователь сообщил: на Huawei нажатие «МИКРОФОН» не даёт видимого действия/распознавания. Кодовый путь и listener существуют, но причина на устройстве не установлена. Нельзя объявлять микрофон исправленным только на основании успешной сборки. В VoiceController.kt сейчас нет диагностического Logcat-маршрута; Toast-обратная связь зависит от того, дошёл ли вызов до соответствующей ветки.
+
+## UI редизайн и ручная проверка
+
+Пользователь утвердил светлый, яркий, насыщенный, но не перегруженный стиль: синие/бирюзовые/изумрудные акценты; без тёмной темы и серой монотонности. Аватар должен быть крупнее и выразительнее, с мягким цветным фоном/свечением и состояниями ожидания/слушания/размышления/речи. Чат должен быть читаемым, с различимыми сообщениями пользователя и Ивана. Кнопки не должны переносить или обрезать подписи.
+
+Согласованное разделение работы:
+1. Этап 1 — цвета, drawables, layouts; сборка.
+2. Этап 2 — улучшение аватара; отдельная сборка.
+3. Этап 3 — визуальное оформление чата; отдельная сборка.
+Не переходить к следующему этапу до успешной сборки предыдущего. Базовый avatar class и анимация уже существуют в коде; это не означает, что весь согласованный визуальный этап аватара/чата завершён.
+
+Ручная проверка пользователем после build #38:
+- Цветовой вид принят: «выглядит хорошо».
+- «СВЕРНУТЬ» работает.
+- «ИНТЕРНЕТ» реагирует, показывает «интернет оффлайн».
+- Кнопка звука выглядит сжатой («ЗВУК V…»/многоточие), хотя обработчик переключения звука существует.
+- «МИКРОФОН» не даёт видимого результата.
+- Позже пользователь отдельно сообщил, что после нажатия поля ввода клавиатура Яндекс открывается, но перекрывает нижнюю часть панели: сообщения, поле ввода, «МИКРОФОН», «ОТПРАВИТЬ».
+
+## Последние сборки
+
+- **#38** — run 48468290252, commit d116a511, SUCCESS. Artifact ivan-ai-android-debug, 4,675,887 bytes.
+- **#39** — run 48472202627, commit a72388bb, SUCCESS. Artifact 4,675,897 bytes.
+- **#40** — run 48473112066, commit 1dad822d, SUCCESS. Artifact 4,675,980 bytes; SHA-256 bbc1116febd65b86a86430af1f952a733261d2a03e0cc221fef44e104eebcf45; artifact ID 16366577136; expires 2026-12-17.
+- #40 завершил все шаги: checkout, Java 17, Gradle 8.7, persistent signing validation, assembleDebug, upload artifact.
+- #40 Actions: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48473112066
+
+## Текущая задача — IME / клавиатура (анализ, без кода)
+
+Пользователь сообщил, что на Huawei Nova 12s (Android 12 / EMUI 14.2, Яндекс-клавиатура) поле ввода получает фокус и клавиатура появляется, но overlay не поднимается; нижняя часть панели и кнопки перекрываются.
+
+Проверено в текущем OverlayController.kt:
+- панель создаётся через WindowManager.LayoutParams с TYPE_APPLICATION_OVERLAY;
+- флаги окна: FLAG_LAYOUT_IN_SCREEN (окно не помечено FLAG_NOT_FOCUSABLE);
+- высота и ширина панели заданы фиксированными dp-значениями с ограничением по экрану;
+- начальный Y вычисляется как центрирование панели по экрану;
+- задан softInputMode = SOFT_INPUT_ADJUST_RESIZE.
+В view_overlay_panel.xml корень — вертикальный LinearLayout match_parent; нижняя строка содержит EditText, microphoneButton и sendButton.
+
+Предварительный вывод: SOFT_INPUT_ADJUST_RESIZE уже задан, но для TYPE_APPLICATION_OVERLAY на конкретной EMUI он не привёл к нужному перемещению/уменьшению окна. В разметке нет отдельного механизма, который перемещает WindowManager overlay при появлении IME. Надёжная адресная обработка, вероятно, потребует изменения параметров окна и/или отслеживания IME в OverlayController.kt. Изменение только XML не подтверждено как достаточное.
+
+**Запрет до согласия:** пока пользователь не дал отдельное прямое разрешение, не менять OverlayController.kt ради IME. Также не менять VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml; не менять методы submitUserText() и persistChatMessages(). На текущем срезе по задаче клавиатуры никаких изменений кода не внесено.
+
+## Что не считать подтверждённым
+
+- CI green = проект собрался и APK загрузился; это не доказывает работу на Huawei.
+- Звук: #40 содержит исправленную разметку, но пользователь ещё не подтвердил на телефоне, что надпись больше не обрезается.
+- Микрофон: кодовая цепочка есть, но STT-провайдер и реакция на физическом устройстве не подтверждены.
+- Клавиатура: проблема подтверждена пользователем; исправления ещё нет.
+- Реальная AI-модель и полноценные ответы пока не подключены к текущему демонстрационному UI.
