@@ -267,3 +267,10 @@
 4. A minimal controlled experiment was committed in `VoiceController.kt`: `preferOfflineRecognition=false` to permit online or offline engine; system recognizer and ru-RU unchanged. Toast order now places mode/offline/stage before abbreviated service name. Full diagnostics remain in `IvanAI.STT`.
 5. Commit `0f6d23ef633aefc46d655c025743427dcee6e40255f7360188ee70091b907849`; Actions #115 running at time of record. No new APK/manual test yet.
 6. No protected functions, OverlayController, TTS, STT auto-send, Manifest/permissions, or unrelated controllers changed.
+
+
+## 2026-12-10 — Actions #115 build result
+
+- Actions #115 SUCCESS; APK artifact `16393490984`, expires 2026-12-17.
+- This confirms successful debug APK assembly for commit `0f6d23e`, not successful speech recognition on Huawei.
+- Huawei runtime test of the new `EXTRA_PREFER_OFFLINE=false` build remains pending.

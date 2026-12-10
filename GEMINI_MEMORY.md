@@ -212,3 +212,10 @@
 - Toast теперь печатает `STT#N mode=... offline=0 stage=... svc=...`; stage и offline расположены до короткого имени службы. Полный diagnostic сохраняется в Logcat `IvanAI.STT`.
 - Code commit `0f6d23ef633aefc46d655c025743427dcee6e40255f7360188ee70091b907849`; Actions #115 выполняется на момент записи. Ручной тест новой версии pending.
 - Не менять provider selection, Manifest/permissions, TTS, auto-send или защищённые методы. Не считать проблему исправленной до теста на Huawei.
+
+## Build artifact — online/offline STT experiment #115
+
+- Actions #115: SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48522239330
+- APK artifact: `ivan-ai-android-debug`, ID `16393490984`, expires 2026-12-17.
+- Code commit: `0f6d23ef633aefc46d655c025743427dcee6e40255f7360188ee70091b907849`.
+- Manual Huawei test of this APK is pending; build success does not confirm STT runtime.

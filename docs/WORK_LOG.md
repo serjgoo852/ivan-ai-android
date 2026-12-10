@@ -401,3 +401,11 @@ IME: `22ce01a`, Actions #73 SUCCESS, artifact `16376890966`. STT: `f078b21` / д
 - Actions #115 (`48522239330`) для code commit `0f6d23e` запущен, статус на момент записи `in_progress`; APK ещё не готов/не подтверждён.
 - Не менялись `OverlayController.kt`, `submitUserText()`, `persistChatMessages()`, TTS, автоотправка STT, Manifest/permissions и другие контроллеры.
 - Следующий шаг: дождаться Actions #115 SUCCESS, скачать APK artifact, установить на Huawei Nova 12s и переписать Toast полностью. Если снова timeout — получить Logcat `IvanAI.STT` через ADB; не делать дальнейших предположительных переключений.
+
+
+## 2026-12-10 — итог Actions #115
+
+- Actions #115 (`48522239330`) завершён SUCCESS для code commit `0f6d23ef633aefc46d655c025743427dcee6e40255f7360188ee70091b907849`.
+- APK artifact `16393490984` (`ivan-ai-android-debug`) доступен, expires 2026-12-17.
+- CI подтверждает сборку debug APK. Работа STT на Huawei после изменения `EXTRA_PREFER_OFFLINE=false` ещё не проверена.
+- Следующий шаг: установить именно APK #115, проверить запуск STT и переписать Toast целиком. Если watchdog timeout повторится — извлечь полный `IvanAI.STT` Logcat через ADB.

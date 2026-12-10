@@ -9,8 +9,8 @@
 - **Toast:** `STT#N mode=... offline=0 stage=... svc=...`; stage и offline поставлены перед коротким именем службы.
 - **Полный лог:** `IvanAI.STT`; `resolveService()` остаётся только service candidate, не фактический backend.
 - **Изменён только:** `VoiceController.kt`; `OverlayController.kt` и защищённые компоненты не менялись.
-- **Новая сборка:** Actions #115 для commit `0f6d23e` — выполняется; APK ещё не подтверждён.
-- **Следующий шаг:** дождаться #115 SUCCESS, установить его APK и переписать весь Toast.
+- **Actions #115:** SUCCESS; APK artifact `16393490984`, доступен до 2026-12-17; ручной тест Huawei pending.
+- **Следующий шаг:** установить APK #115 и переписать Toast полностью; при timeout — Logcat `IvanAI.STT`.
 - **Ручная проверка Huawei:** #108 подтверждает system mode и Google service candidate; STT success не подтверждён.
 - **Защищено:** `submitUserText()`, `persistChatMessages()`, TTS, автоотправка STT, Manifest/permissions, Activity/Service.
 - **Правило:** минимальный diff; read-back GitHub; CI ≠ тест телефона; не запрашивать скриншоты.
