@@ -75,3 +75,13 @@
 29. Защищённые файлы и функции не менялись: VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml, permissions, submitUserText(), persistChatMessages(), автоотправка речи и TTS.
 30. GitHub Actions #50 SUCCESS; Build debug APK и Upload debug APK прошли. Artifact ivan-ai-android-debug, 4,677,797 bytes, ID 16371038485, SHA-256 6291ef21c080bf66f4184fe9112eb88ff0f767607a3a7719bc05b4441e2e8f9c, expires 2026-12-17.
 31. Ручная проверка APK #50 на Huawei ожидается. Не считать проблему решённой до подтверждения пользователя.
+
+
+## Продолжение 2026-12-10 — ручной результат #50 и исправление после #50
+
+32. Владимир сообщил результат ручной проверки APK #50 на Huawei Nova 12s: дрожание при открытии Яндекс-клавиатуры исчезло; нижняя строка ввода, поле и кнопки «МИКРОФОН»/«ОТПРАВИТЬ» остались скрыты под клавиатурой; при закрытии клавиатуры геометрия восстанавливается.
+33. Проверка diff #50 относительно #48 выявила, почему подъём был недостаточным: #50 сохранял imeBottom и statusBarTop из первого callback, ещё до завершения IME-анимации; затем выставлял imeAdjustmentApplied и игнорировал последующие callbacks с окончательной геометрией. Кроме того, в #50 был удалён max(IME bottom, navigationBars bottom), который использовался в #48.
+34. Подготовлено исправление в ветке fix/ime-animation-stable, commit [78390ca](https://github.com/serjgoo852/ivan-ai-android/commit/78390ca40b1dbb5afd6b08ec26e234e6ef6efe7b99c328d20a0cba696e1b3ac5).
+35. Вместо расчёта по первому промежуточному Insets используется WindowInsetsAnimation.Callback.onEnd; внутри отложенного View.post читаются актуальные финальные rootWindowInsets. Нижний inset = max(IME, navigation bars). Панель поднимается/уменьшается один раз после окончания show-анимации; после hide-анимации однократно возвращаются panelY и panelHeight.
+36. Изменён только OverlayController.kt. view_overlay_panel.xml проверен, но не изменён. VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка речи не менялись.
+37. GitHub read-back и diff проверены. Кодовый commit находится в ветке fix/ime-animation-stable; PR/merge в main и новая Actions-сборка ещё ожидаются. Не считать задачу завершённой до зелёной сборки и ручного теста нового APK на Huawei.

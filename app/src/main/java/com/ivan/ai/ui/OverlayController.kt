@@ -11,6 +11,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
+import android.view.WindowInsetsAnimation
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -250,72 +251,66 @@ class OverlayController(private val context: Context) {
         var imeAdjustmentApplied = false
         var imeAdjustmentPending = false
 
-        view.setOnApplyWindowInsetsListener { panelRoot, windowInsets ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val imeVisible = windowInsets.isVisible(WindowInsets.Type.ime())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            view.setWindowInsetsAnimationCallback(
+                object : WindowInsetsAnimation.Callback(
+                    WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE
+                ) {
+                    override fun onEnd(animation: WindowInsetsAnimation) {
+                        super.onEnd(animation)
+                        if (imeAdjustmentPending) return
 
-                if (imeVisible && !imeAdjustmentApplied && !imeAdjustmentPending) {
-                    imeAdjustmentPending = true
-                    val imeBottom = windowInsets.getInsets(WindowInsets.Type.ime()).bottom
-                    val statusBarTop = windowInsets.getInsets(WindowInsets.Type.statusBars()).top
+                        imeAdjustmentPending = true
+                        view.post {
+                            imeAdjustmentPending = false
+                            if (!panelAttached || panelView !== view) {
+                                return@post
+                            }
 
-                    // Defer window mutation until after the current insets dispatch.
-                    // A single transition-based update prevents an insets/layout feedback loop.
-                    panelRoot.post {
-                        imeAdjustmentPending = false
-                        if (!panelAttached || panelView !== panelRoot || imeAdjustmentApplied) {
-                            return@post
-                        }
-                        val latestInsets = panelRoot.rootWindowInsets
-                        if (latestInsets != null &&
-                            !latestInsets.isVisible(WindowInsets.Type.ime())
-                        ) {
-                            return@post
-                        }
+                            // Read the final insets after the IME animation, not the
+                            // first intermediate value delivered while the keyboard opens.
+                            val finalInsets = view.rootWindowInsets ?: return@post
+                            val imeVisible = finalInsets.isVisible(WindowInsets.Type.ime())
 
-                        val displayBounds = windowManager.maximumWindowMetrics.bounds
-                        val safeTop = displayBounds.top + statusBarTop + dp(PANEL_MARGIN_DP)
-                        val imeTop = (displayBounds.bottom - imeBottom)
-                            .coerceAtLeast(displayBounds.top)
-                        val availableHeight = (
-                            imeTop - safeTop - dp(PANEL_MARGIN_DP)
-                        ).coerceAtLeast(0)
-                        val targetHeight = panelHeight.coerceAtMost(availableHeight)
-                        val targetY = (
-                            imeTop - targetHeight - dp(PANEL_MARGIN_DP)
-                        ).coerceAtLeast(safeTop)
+                            if (imeVisible && !imeAdjustmentApplied) {
+                                val imeBottom = maxOf(
+                                    finalInsets.getInsets(WindowInsets.Type.ime()).bottom,
+                                    finalInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
+                                )
+                                val statusBarTop =
+                                    finalInsets.getInsets(WindowInsets.Type.statusBars()).top
+                                val displayBounds = windowManager.maximumWindowMetrics.bounds
+                                val safeTop = displayBounds.top + statusBarTop + dp(PANEL_MARGIN_DP)
+                                val imeTop = (displayBounds.bottom - imeBottom)
+                                    .coerceAtLeast(displayBounds.top)
+                                val availableHeight = (
+                                    imeTop - safeTop - dp(PANEL_MARGIN_DP)
+                                ).coerceAtLeast(0)
+                                val targetHeight = panelHeight.coerceAtMost(availableHeight)
+                                val targetY = (
+                                    imeTop - targetHeight - dp(PANEL_MARGIN_DP)
+                                ).coerceAtLeast(safeTop)
 
-                        // Latch before updateViewLayout: that call can dispatch insets again.
-                        imeAdjustmentApplied = true
-                        if (params.y != targetY || params.height != targetHeight) {
-                            params.y = targetY
-                            params.height = targetHeight
-                            windowManager.updateViewLayout(panelRoot, params)
-                        }
-                    }
-                } else if (!imeVisible && imeAdjustmentApplied && !imeAdjustmentPending) {
-                    imeAdjustmentPending = true
-                    panelRoot.post {
-                        imeAdjustmentPending = false
-                        if (!panelAttached || panelView !== panelRoot || !imeAdjustmentApplied) {
-                            return@post
-                        }
-                        val latestInsets = panelRoot.rootWindowInsets
-                        if (latestInsets?.isVisible(WindowInsets.Type.ime()) == true) {
-                            return@post
-                        }
-
-                        // Restore the original geometry once, only on the IME hide transition.
-                        imeAdjustmentApplied = false
-                        if (params.y != panelY || params.height != panelHeight) {
-                            params.y = panelY
-                            params.height = panelHeight
-                            windowManager.updateViewLayout(panelRoot, params)
+                                // Latch before updateViewLayout to prevent re-entrant dispatch.
+                                imeAdjustmentApplied = true
+                                if (params.y != targetY || params.height != targetHeight) {
+                                    params.y = targetY
+                                    params.height = targetHeight
+                                    windowManager.updateViewLayout(view, params)
+                                }
+                            } else if (!imeVisible && imeAdjustmentApplied) {
+                                // Restore the original geometry once, after IME hide animation.
+                                imeAdjustmentApplied = false
+                                if (params.y != panelY || params.height != panelHeight) {
+                                    params.y = panelY
+                                    params.height = panelHeight
+                                    windowManager.updateViewLayout(view, params)
+                                }
+                            }
                         }
                     }
                 }
-            }
-            windowInsets
+            )
         }
 
         windowManager.addView(view, params)
