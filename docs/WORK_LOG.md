@@ -409,3 +409,14 @@ IME: `22ce01a`, Actions #73 SUCCESS, artifact `16376890966`. STT: `f078b21` / д
 - APK artifact `16393490984` (`ivan-ai-android-debug`) доступен, expires 2026-12-17.
 - CI подтверждает сборку debug APK. Работа STT на Huawei после изменения `EXTRA_PREFER_OFFLINE=false` ещё не проверена.
 - Следующий шаг: установить именно APK #115, проверить запуск STT и переписать Toast целиком. Если watchdog timeout повторится — извлечь полный `IvanAI.STT` Logcat через ADB.
+
+
+## 2026-12-10 — Huawei RecognitionService discovery review
+
+- Reviewed current main `VoiceController.kt`: `describeProvider()` already calls `PackageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), PackageManager.MATCH_DEFAULT_ONLY)`, extracts distinct package names and adds them to `recognitionServices=...` in `providerDescription`.
+- The same provider description is included in diagnostic logs. The startup path logs it with tag `IvanAI.STT` before `startListening()`; watchdog path also logs full diagnostics.
+- Read-only check of current Manifest: the matching `<queries>` intent for `android.speech.RecognitionService` already exists. Manifest is protected and was not changed.
+- Huawei user-provided observation: mode=system, offline=0, stage=ready (watchdog's short code for waiting for onReadyForSpeech), svc candidate starts `googlequicksear...`; the UI returns to «Ожидаю» after timeout.
+- Exact list of services returned by PackageManager on the Huawei device has not been supplied. It is not possible to confirm an alternative recognizer from the current Toast or from GitHub source alone.
+- No code change made. Explicit service selection is available in Android API, but must be gated on a real candidate from the device and validated RecognitionService component; automatic fallback to an unverified package is not safe.
+- Existing diagnostic-only code commit: `a405b4acd4b3a01db0409faaa5051e68373dd6c7ef181ba589737b28c724c3e3`; Actions #118 SUCCESS; artifact `16394421904`. New APK manual Huawei test pending.

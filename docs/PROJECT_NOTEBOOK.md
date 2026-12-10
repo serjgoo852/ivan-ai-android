@@ -1,20 +1,19 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **Кодовый commit:** `0f6d23e` — контролируемый STT-тест: `EXTRA_PREFER_OFFLINE=false`, компактный Toast.
-- **Huawei APK #108:** ручной тест показал `mode=system`; `svcCand` начинается `com.google.android.go...`; `offline` и `stage` обрезаны.
-- **Предыдущий Huawei факт:** timeout до `onReadyForSpeech()`; UI сбрасывается в «Ожидаю».
-- **Гипотеза:** `EXTRA_PREFER_OFFLINE=true` ограничивал запрос offline-движком; Google-кандидат на Huawei без GMS может не иметь рабочего offline backend. Не доказано.
-- **Новый эксперимент:** `EXTRA_PREFER_OFFLINE=false` — разрешить online или offline; остальной выбор recognizer не менялся.
-- **Toast:** `STT#N mode=... offline=0 stage=... svc=...`; stage и offline поставлены перед коротким именем службы.
-- **Полный лог:** `IvanAI.STT`; `resolveService()` остаётся только service candidate, не фактический backend.
-- **Изменён только:** `VoiceController.kt`; `OverlayController.kt` и защищённые компоненты не менялись.
-- **Actions #115:** SUCCESS; APK artifact `16393490984`, доступен до 2026-12-17; ручной тест Huawei pending.
-- **Следующий шаг:** установить APK #115 и переписать Toast полностью; при timeout — Logcat `IvanAI.STT`.
-- **Ручная проверка Huawei:** #108 подтверждает system mode и Google service candidate; STT success не подтверждён.
-- **Защищено:** `submitUserText()`, `persistChatMessages()`, TTS, автоотправка STT, Manifest/permissions, Activity/Service.
-- **Правило:** минимальный diff; read-back GitHub; CI ≠ тест телефона; не запрашивать скриншоты.
-
+- **Текущий code commit:** `a405b4a` — диагностические логи принятия/отбрасывания STT callbacks.
+- **Actions #118:** SUCCESS; APK artifact `16394421904`; срок хранения до 2026-12-17.
+- **Huawei Nova 12s:** ручной факт пользователя: `mode=system`, `offline=0`, `stage=ready`, service candidate начинается `googlequicksear...`; timeout до onReadyForSpeech(), UI сбрасывается в «Ожидаю».
+- **RecognitionService discovery:** `VoiceController.describeProvider()` уже вызывает `PackageManager.queryIntentServices(RecognitionService.SERVICE_INTERFACE)` и пишет полный список в `providerDescription`.
+- **Package visibility:** AndroidManifest уже содержит `<queries>` с action `android.speech.RecognitionService`; не менять.
+- **Лог диагностики:** `IvanAI.STT`; на старте содержит `recognitionServices=...` и `resolvedServiceCandidate=...`.
+- **Альтернативные службы на Huawei:** список пока не получен из Logcat; наличие альтернативы не подтверждено.
+- **Решение:** пока не переключать сервис автоматически и не менять код; сначала получить список служб с устройства.
+- **Ручная проверка:** Huawei подтверждает зависание Google-кандидата до watchdog; APK #118 ещё не проверен пользователем.
+- **Изменённый код:** только `VoiceController.kt` в commit `a405b4a`; `OverlayController.kt` не менялся.
+- **Защищено:** submitUserText(), persistChatMessages(), TTS, автоотправка STT, Manifest/permissions и остальные контроллеры.
+- **Следующий шаг:** установить APK #118, получить `adb logcat -d -s IvanAI.STT:I`, передать строку `recognitionServices=...`.
+- **Правило:** минимальные изменения, GitHub read-back, CI ≠ тест телефона; не запрашивать скриншоты.
 ## Назначение и архитектура
 
 Ivan AI — Android-помощник с плавающей боковой панелью поверх приложений. Сейчас реализован демонстрационный чат и оболочка; подключение локальной языковой модели, полноценного интернет-поиска и расширенных мультимодальных функций — будущая работа, не считать готовыми.

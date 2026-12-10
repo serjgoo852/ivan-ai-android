@@ -130,3 +130,10 @@
 | ID | Риск | Предотвращение | Статус |
 |---|---|---|---|
 | A-019 | `EXTRA_PREFER_OFFLINE=true` запрашивает только offline engine; выбранная системная служба на устройстве без GMS может не иметь доступного offline backend или не обработать запрос. Это гипотеза, не установленная причина. | Провести изолированный тест с `EXTRA_PREFER_OFFLINE=false`, не меняя provider, язык, permissions и другие параметры. Сравнить `onReadyForSpeech()`/callback и полный Logcat. Не считать успешной сборку без Huawei runtime test. | Реализовано только в `VoiceController.kt`, commit `0f6d23e`; Actions #115 SUCCESS, APK artifact `16393490984`; результат на Huawei ожидается |
+
+
+## A-021 — Do not auto-select an unverified RecognitionService
+
+| ID | Риск | Предотвращение | Статус |
+|---|---|---|---|
+| A-021 | Автоматическое переключение с системного Google recognizer на случайный пакет из `queryIntentServices()` может выбрать неподдерживаемую, неэкспортируемую или неработающую службу. Наличие записи в PackageManager само по себе не доказывает, что служба поддерживает ru-RU или отвечает на startListening. | Сначала получить полный список `recognitionServices=...` из Logcat на целевом Huawei. Для конкретного кандидата проверить serviceInfo/component и только затем рассматривать `SpeechRecognizer.createSpeechRecognizer(context, component)`; не менять Manifest/permissions без отдельного разрешения. | Анализ выполнен; code change не требуется до получения списка с устройства. APK #118 CI SUCCESS; Huawei retest pending |

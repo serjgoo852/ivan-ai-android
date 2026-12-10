@@ -219,3 +219,14 @@
 - APK artifact: `ivan-ai-android-debug`, ID `16393490984`, expires 2026-12-17.
 - Code commit: `0f6d23ef633aefc46d655c025743427dcee6e40255f7360188ee70091b907849`.
 - Manual Huawei test of this APK is pending; build success does not confirm STT runtime.
+
+
+## Huawei Nova 12s — RecognitionService inventory review (2026-12-10)
+
+- Main code commit `a405b4acd4b3a01db0409faaa5051e68373dd6c7ef181ba589737b28c724c3e3`; Actions #118 SUCCESS; APK artifact `16394421904`.
+- Manual Huawei fact supplied by user: `mode=system`, `offline=0`, `stage=ready` (Toast stage code for waiting on onReadyForSpeech), service candidate prefix `googlequicksear...`; watchdog timeout, UI resets to «Ожидаю».
+- Current `VoiceController.describeProvider()` already calls `PackageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), MATCH_DEFAULT_ONLY)`, collects distinct service package names into `recognitionServices`, and includes it in `providerDescription`. The startup diagnostic is logged with tag `IvanAI.STT`.
+- Manifest already contains the required `<queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>` for API 30+ package visibility. Manifest remains untouched.
+- No Huawei Logcat output containing the `recognitionServices=` list has been provided; therefore the presence/absence of alternative recognizers on this specific device is unknown.
+- No code change was justified: do not select an arbitrary service or bypass the system default until an actual alternative RecognitionService component is confirmed. Android API supports explicit service selection via `createSpeechRecognizer(context, serviceComponent)`, but its own reference requires verifying that the component exists and implements the recognition service contract.
+- The diagnostic code commit changed only VoiceController.kt; OverlayController and protected areas untouched. APK #118 has CI success but has not been manually tested on Huawei.

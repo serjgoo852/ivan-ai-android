@@ -274,3 +274,13 @@
 - Actions #115 SUCCESS; APK artifact `16393490984`, expires 2026-12-17.
 - This confirms successful debug APK assembly for commit `0f6d23e`, not successful speech recognition on Huawei.
 - Huawei runtime test of the new `EXTRA_PREFER_OFFLINE=false` build remains pending.
+
+
+## 2026-12-10 — Huawei RecognitionService inventory check
+
+1. Current `VoiceController.kt` already enumerates services through `PackageManager.queryIntentServices(RecognitionService.SERVICE_INTERFACE)` and records package names as `recognitionServices` in the diagnostic provider description.
+2. The AndroidManifest already includes the corresponding `<queries>` intent required for speech recognition service visibility for target API 34. No Manifest change was made.
+3. User's current Huawei observation: `mode=system`, `offline=0`, `stage=ready`, candidate `googlequicksear...`; onReadyForSpeech does not arrive before watchdog, UI returns to «Ожидаю».
+4. The actual list returned by PackageManager on Huawei is not present in the screenshot/short Toast. No evidence currently establishes whether another RecognitionService is installed.
+5. No code change is justified before reading the device's `recognitionServices=...` Logcat field. Do not select an arbitrary package or alter Manifest/permissions.
+6. Actions #118 SUCCESS for diagnostic commit `a405b4a`; APK artifact `16394421904`. CI confirms build only; manual test of APK #118 pending.
