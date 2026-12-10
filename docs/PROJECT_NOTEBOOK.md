@@ -1,20 +1,19 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **Code commit:** `e1c5d47` — полный список RecognitionService: `queryIntentServices(..., 0)`.
-- **Actions #120:** SUCCESS; APK artifact `16394358031`; срок хранения до 2026-12-17.
-- **Документация:** пять журналов обновлены; текущая фиксация — docs commit `0fa0bfd` (read-back выполнен).
-- **Huawei Nova 12s:** ручной факт пользователя: `mode=system`, `offline=0`, `stage=ready`, svc `googlequicksear...`; timeout до `onReadyForSpeech()`, UI сбрасывается в «Ожидаю».
-- **Почему изменён запрос:** `MATCH_DEFAULT_ONLY` отсекает сервисы без `CATEGORY_DEFAULT`; список мог быть неполным.
-- **Изменение только диагностики:** `queryIntentServices()` теперь использует flags `0`; `resolveService(..., MATCH_DEFAULT_ONLY)` и выбор default recognizer не менялись.
-- **Manifest:** `<queries>` для `android.speech.RecognitionService` уже есть; не изменён.
-- **Лог:** `IvanAI.STT`, поле `recognitionServices=...` содержит список найденных служб.
-- **Альтернативы на Huawei:** фактический список с устройства пока не получен; не выбирать пакет наугад.
-- **Изменённый код:** только `VoiceController.kt`; `OverlayController.kt` и защищённая зона не тронуты.
-- **Следующий шаг:** установить APK #120, получить `adb logcat -d -s IvanAI.STT`, передать строку `recognitionServices=...`.
-- **Ручная проверка:** Huawei подтвердил зависание Google-кандидата; новый APK #120 ещё не тестировался.
-- **Защищено:** submitUserText(), persistChatMessages(), TTS, автоотправка STT, Manifest/permissions, остальные контроллеры.
-- **Правило:** минимальные diff, GitHub read-back, CI ≠ тест телефона; не запрашивать скриншоты.
+- **main HEAD before current change:** `c0b77515` (Actions #122 SUCCESS).
+- **Latest code baseline:** `e1c5d47`; Actions #120 SUCCESS; APK artifact `16394358031`.
+- **Huawei Nova 12s:** user reports Yandex Keyboard voice input works; Ivan AI system recognizer reports `STT#6 mode=system offline=0 stage=ready svc=googlequicksearch...`.
+- **Interpretation:** keyboard voice success does not prove an app-visible Yandex RecognitionService exists.
+- **Current change:** VoiceController inventory now records package/class and appends a short list to watchdog Toast; full list remains in `IvanAI.STT`.
+- **Provider selection:** no explicit alternative selected until actual Huawei component inventory is received and validated.
+- **Allowed code area:** VoiceController.kt only for this step.
+- **Protected:** submitUserText(), persistChatMessages(), TTS, STT auto-send, Manifest/permissions, OverlayController and other controllers.
+- **Manual Huawei test:** pending for the new diagnostic APK; CI is not a device test.
+- **Next:** install the new APK, tap mic once, let timeout occur, report the Toast's `services=` field; if needed collect `recognitionServices=` from Logcat.
+- **Docs:** five project journals updated with this session's confirmed facts.
+- **Rule:** minimal diff, GitHub read-back, Actions result + artifact verification; no screenshots.
+
 ## Назначение и архитектура
 
 Ivan AI — Android-помощник с плавающей боковой панелью поверх приложений. Сейчас реализован демонстрационный чат и оболочка; подключение локальной языковой модели, полноценного интернет-поиска и расширенных мультимодальных функций — будущая работа, не считать готовыми.

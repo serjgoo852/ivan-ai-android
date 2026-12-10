@@ -226,7 +226,11 @@ class VoiceController(
             context.packageManager.queryIntentServices(
                 Intent(RecognitionService.SERVICE_INTERFACE),
                 0 // Include matching services without CATEGORY_DEFAULT as well.
-            ).mapNotNull { it.serviceInfo?.packageName }.distinct().joinToString(", ")
+            ).mapNotNull { resolveInfo ->
+                resolveInfo.serviceInfo?.let { service ->
+                    "${service.packageName}/${service.name.substringAfterLast('.')}"
+                }
+            }.distinct().sorted().joinToString(", ")
         } catch (_: Exception) { "query failed" }
         val mode = if (onDevice) "on-device" else "system"
         return "mode=$mode; onDeviceAvailable=$onDevice; EXTRA_PREFER_OFFLINE=$preferOfflineRecognition; " +
@@ -278,6 +282,11 @@ class VoiceController(
         val serviceName = serviceCandidate.substringAfterLast('.').ifBlank { "unknown" }
         val shortService = if (serviceName.length > 18) serviceName.take(15) + "..." else serviceName
         val offline = if (preferOfflineRecognition) 1 else 0
+        val serviceInventory = Regex("recognitionServices=([^;]+)")
+            .find(providerDescription)?.groupValues?.get(1) ?: "unknown"
+        val shortInventory = if (serviceInventory.length > 96) {
+            serviceInventory.take(93) + "..."
+        } else serviceInventory
         val stage = when {
             timeoutStage.contains("служба не подтвердила запуск") -> "ready"
             timeoutStage.contains("ожидание результата после остановки") -> "stop"
@@ -285,7 +294,7 @@ class VoiceController(
             else -> timeoutStage.removePrefix("watchdog timeout: ").take(12)
         }
         // Keep the most useful fields at the start; long package names are capped for short Huawei Toasts.
-        return "STT#$id mode=$mode offline=$offline stage=$stage svc=$shortService"
+        return "STT#$id mode=$mode offline=$offline stage=$stage svc=$shortService services=$shortInventory"
     }
 
     private fun finishRecognition(expectedId: Int? = activeSessionId) {

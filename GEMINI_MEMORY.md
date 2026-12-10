@@ -246,3 +246,13 @@
 - Actions #120 SUCCESS for code commit `e1c5d47b3baf32f896d2565e4b47235a0ed6ec58aea24589dc6e3b272c351c83`.
 - APK artifact `16394358031` (`ivan-ai-android-debug`), expires 2026-12-17.
 - Build success confirms compilation/packaging only. The expanded service list on Huawei and runtime behavior are not yet manually verified.
+
+
+## 2026-12-10 — RecognitionService component inventory in Huawei Toast
+
+- Пользователь подтвердил, что голосовой ввод микрофоном Яндекс Клавиатуры на Huawei Nova 12s работает; кнопка Ivan AI при этом получает системный candidate Google Quick Search Box и завершает ожидание с `STT#6 mode=system offline=0 stage=ready`.
+- Это доказывает работоспособность голосового ввода в сценарии клавиатуры, но не доказывает, что Яндекс Keyboard публикует отдельный доступный приложению `RecognitionService` или что он поддерживает прямой запуск через `SpeechRecognizer`.
+- В `VoiceController.kt` диагностический inventory теперь включает package/class компоненты (`package/ClassName`), а компактный Toast при watchdog timeout показывает до 96 символов списка. Полный список остаётся в `IvanAI.STT` в поле `recognitionServices=`.
+- Фактический список с Huawei ещё не получен. Не добавлять автоматический выбор Яндекс/Huawei по названию пакета: сначала требуется увидеть конкретный компонент и подтвердить, что это подходящий RecognitionService. После этого отдельным минимальным шагом можно проверить `SpeechRecognizer.createSpeechRecognizer(context, componentName)`.
+- Изменён только `VoiceController.kt`. `OverlayController.kt`, Manifest, permissions, submitUserText(), persistChatMessages(), TTS, автоотправка STT и остальные контроллеры не менялись.
+- CI для этого изменения и ручная проверка Huawei — разные статусы; до установки APK на устройстве runtime-поведение не подтверждено.

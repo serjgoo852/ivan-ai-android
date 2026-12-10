@@ -150,3 +150,10 @@
 
 - Actions #120 SUCCESS; APK artifact `16394358031`.
 - This confirms compilation of the broader inventory query only. The actual Huawei candidate list and whether an alternative recognizer is usable remain unverified until manual Logcat inspection.
+ 
+
+## A-023 — Keyboard voice input does not prove app-visible RecognitionService
+
+| ID | Риск | Предотвращение | Статус |
+|---|---|---|---|
+| A-023 | Рабочий голосовой ввод через Яндекс Клавиатуру ошибочно принимается за доказательство доступности её RecognitionService для прямого вызова из Ivan AI. Клавиатура может использовать собственный механизм ввода/распознавания. | Получить на Huawei фактический список RecognitionService package/class из PackageManager. Показывать компонентный inventory в диагностике. Не вызывать createSpeechRecognizer(context, componentName), пока конкретная служба не подтверждена как подходящий сервис; после выбора отдельно проверить callbacks и ru-RU на устройстве. | Диагностика компонентов добавлена в VoiceController.kt; Huawei inventory и runtime ещё не проверены |
