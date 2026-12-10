@@ -1,11 +1,11 @@
 # WORK_LOG — Ivan AI Android
 
-## Срез проекта на 2026-12-10, исправление IME-анимации подготовлено
+## Срез проекта на 2026-12-10 — актуализирован перед передачей чата
 
 Репозиторий: https://github.com/serjgoo852/ivan-ai-android  
-Ветка: main  
-main: da9f477ba272352915245ba74dedbde8d8c621e0c47e1486f0f3a13d2dbc6f2d (PR #1 and #2 merged).  
-Actions #54 SUCCESS; APK artifact 16373052575 uploaded. Manual Huawei verification pending.
+Ветка: `main`; текущий HEAD перед этой записью: `cfaf5dc75fd42cfd1e9dbf2eb21f569938995ec9429e90eac6c6555d578ba0bd`. Последний кодовый commit: `0b5d165d6983a9d077d07d0ffdd0863a8fb1aaf6f30936e4dcc7388bcd82d004`.  
+IME: `22ce01a`, Actions #73 SUCCESS, artifact `16376890966`. STT: `f078b21` / документационный `a6cb99e`, Actions #78 SUCCESS, artifact `16379116637`. Подсветка кнопки: `0b5d165`, Actions #89 SUCCESS, artifact `16383860635`. Документационные Actions #94 и #96 — SUCCESS.  
+Все три runtime-направления требуют ручного подтверждения на Huawei Nova 12s; CI подтверждает только сборку.
 
 ## Предыстория Android
 
@@ -326,3 +326,14 @@ Actions #54 SUCCESS; APK artifact 16373052575 uploaded. Manual Huawei verificati
 - Кодовый commit: `0b5d165d6983a9d077d07d0ffdd0863a8fb1aaf6f30936e4dcc7388bcd82d004`. Изменён только `OverlayController.kt`.
 - Не менялись `VoiceController.kt`, `view_overlay_panel.xml`, `submitUserText()`, `persistChatMessages()`, TTS, автоотправка, Manifest/permissions и другие контроллеры.
 - Статусы Actions и artifact добавляются после завершения CI. Ручная проверка на Huawei Nova 12s остаётся обязательной.
+
+
+## Передача чата — сводный статус 2026-12-10
+
+- `OverlayController.kt` IME/геометрия: commit `22ce01a`; Actions #73 SUCCESS; artifact `16376890966`.
+- `VoiceController.kt` STT diagnostics/watchdogs/reset: code commit `f078b21`; docs result `a6cb99e`; Actions #78 SUCCESS; artifact `16379116637`.
+- `OverlayController.kt` microphone-button highlight: code commit `0b5d165`; Actions #89 SUCCESS; artifact `16383860635`.
+- Documentation-only runs #94 (`3f472ab`) and #96 (`cfaf5dc`) are both SUCCESS.
+- Manual Huawei Nova 12s verification is still outstanding for keyboard/panel geometry, STT ready/error/timeout/retry behavior, and the button highlight. No runtime success is claimed.
+- Next steps remain separate: user verifies the APK; investigate speech output without RHVoice; create/design the new 2D avatar and app icon. Do not combine these tasks.
+- Protected scope remains unchanged: `submitUserText()`, `persistChatMessages()`, TTS, speech auto-send, `AndroidManifest.xml`/permissions, and all controllers except specifically authorized narrow edits. No further changes without explicit permission.
