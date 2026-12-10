@@ -3,7 +3,7 @@
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
 - **Назначение:** личное приложение и подарок племяннику к Новому году.
 - **Целевая схема:** всегда доступный локальный режим + расширенный режим по действующему ключу (интернет, файлы, выбранный модуль).
-- **main HEAD перед этой записью:** 8ff79bd2b42c3a78377b8d11bd32001b6d1b8a5b843a007b4aa224d80dc1ed49.
+- **main HEAD перед этой записью:** 0b857c818ff9dc7b3b78387f4f2f105e17f67b96900ca07aa8c72c441b8732cb.
 - **Последний code commit:** 3e945c5, только диагностика RecognitionService в VoiceController.kt.
 - **Actions #123:** SUCCESS; APK artifact 16398525544; CI подтверждает сборку, не runtime Huawei.
 - **Huawei Nova 12s:** Android 12/API 31, EMUI 14.2, без GMS; STT не запускает распознавание: mode=system offline=0, candidate Google Quick Search.
