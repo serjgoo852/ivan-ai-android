@@ -1,7 +1,10 @@
 package com.ivan.ai.ui
 
 import android.content.Context
+import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -34,10 +37,15 @@ class OverlayController(private val context: Context) {
     private val inflater = LayoutInflater.from(context)
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
     private val handler = Handler(Looper.getMainLooper())
+    private var microphoneButton: Button? = null
+    private var microphoneButtonDefaultBackground: android.graphics.drawable.Drawable? = null
+    private var microphoneListening = false
     private val voiceController = VoiceController(
         context = context,
         onRecognized = { recognizedText -> submitUserText(recognizedText) },
         onListeningChanged = { listening ->
+            microphoneListening = listening
+            updateMicrophoneButtonVisual()
             if (listening) updateAvatarState(AvatarState.LISTENING)
             else if (avatarState == AvatarState.LISTENING) updateAvatarState(AvatarState.IDLE)
         }
@@ -180,6 +188,10 @@ class OverlayController(private val context: Context) {
         val sendButton = view.findViewById<Button>(R.id.sendButton)
         val collapseButton = view.findViewById<Button>(R.id.collapseButton)
         val microphoneButton = view.findViewById<Button>(R.id.microphoneButton)
+        this.microphoneButton = microphoneButton
+        microphoneButtonDefaultBackground = microphoneButton.background.constantState
+            ?.newDrawable(context.resources)?.mutate() ?: microphoneButton.background
+        updateMicrophoneButtonVisual()
         val soundButton = view.findViewById<Button>(R.id.soundButton)
         val modeButton = view.findViewById<Button>(R.id.modeButton)
         val adapter = ChatAdapter(chatMessages)
@@ -354,6 +366,28 @@ class OverlayController(private val context: Context) {
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
         }
+    }
+
+    private fun updateMicrophoneButtonVisual() {
+        val button = microphoneButton ?: return
+        val defaultBackground = microphoneButtonDefaultBackground ?: return
+        if (!microphoneListening) {
+            button.background = defaultBackground
+            button.contentDescription = context.getString(R.string.microphone)
+            return
+        }
+
+        // Keep the original teal gradient and add a high-contrast active layer.
+        val base = defaultBackground.constantState
+            ?.newDrawable(context.resources)?.mutate() ?: defaultBackground
+        val activeOutline = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(16).toFloat()
+            setColor(0x553BFFF1)
+            setStroke(dp(3), Color.WHITE)
+        }
+        button.background = LayerDrawable(arrayOf(base, activeOutline))
+        button.contentDescription = "Микрофон активен, идёт прослушивание"
     }
 
     private fun sendMessage(
@@ -540,6 +574,8 @@ class OverlayController(private val context: Context) {
         }
         panelView = null
         panelAttached = false
+        microphoneButton = null
+        microphoneButtonDefaultBackground = null
     }
 
     fun destroy() {
