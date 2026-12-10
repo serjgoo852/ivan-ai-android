@@ -113,3 +113,12 @@
 51. В ветке fix/ime-window-local-coordinates подготовлен commit [f7ceb90](https://github.com/serjgoo852/ivan-ai-android/commit/f7ceb90874afc1179ebf38957993615787f3f7e5c07afe20f2794430c8b4e97b). Новая формула: screenY(view) + view.height - imeBottom.
 52. После окончания именно IME-анимации и через View.post новая геометрия вычисляется однократно: верх панели сохраняется, окно уменьшается до границы клавиатуры; при необходимости панель сдвигается вверх для сохранения минимальной высоты 160dp. RecyclerView сжимается; нижняя строка остаётся внизу панели. После закрытия клавиатуры восстанавливаются исходные Y/height.
 53. В приложении изменён только OverlayController.kt. XML и все защищённые файлы/методы не менялись. PR/Actions и ручной тест нового APK ещё ожидаются.
+
+
+## Продолжение 2026-12-10 — PR #4 merged, Actions #58 SUCCESS
+
+54. PR #4 объединён в main; итоговый commit [f77dde6](https://github.com/serjgoo852/ivan-ai-android/commit/f77dde61b4dfa5c25b8d553b74ecee664a5498f9d8db9b85c8d1a66840788e8a).
+55. Actions #58 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48489244918. Build debug APK и Upload debug APK успешны.
+56. Artifact ivan-ai-android-debug: 4,677,697 bytes; ID 16373382373; SHA-256 29f57705f974c942701f956f9e080ace03c5dd21ddc69892365eba8acba8ad32; expires 2026-12-17.
+57. Исправление использует координаты самого overlay-window для вычисления IME top; окно сокращается, RecyclerView получает меньшую высоту, строка ввода остаётся над клавиатурой. Верх панели сохраняется, при нехватке минимальной высоты окно сдвигается вверх. После закрытия клавиатуры исходная геометрия восстанавливается.
+58. В приложении изменён только OverlayController.kt; view_overlay_panel.xml и все защищённые файлы/методы не изменялись. Ручная проверка APK #58 на Huawei ещё ожидается.
