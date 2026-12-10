@@ -3,13 +3,17 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_handle_right"
+    android:clickable="true"
+    android:focusable="true"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="6dp">
 
     <com.ivan.ai.ui.CharacterAvatarView
+        android:id="@+id/handleAvatar"
         android:layout_width="48dp"
-        android:layout_height="48dp" />
+        android:layout_height="48dp"
+        android:contentDescription="@string/avatar_description" />
 
     <TextView
         android:layout_width="wrap_content"

@@ -15,8 +15,18 @@
     <string name="image_message_label">Изображение</string>
     <string name="web_message_label">Результат из интернета</string>
     <string name="avatar_short_name">ИВАН</string>
+    <string name="avatar_description">Анимированный персонаж Иван</string>
     <string name="panel_title">Иван AI</string>
-    <string name="close_panel">Закрыть</string>
+    <string name="collapse_panel">Свернуть</string>
     <string name="chat_hint">Напишите сообщение…</string>
     <string name="send">Отправить</string>
+    <string name="microphone">Микрофон</string>
+    <string name="sound_enabled">Звук Вкл</string>
+    <string name="sound_disabled">Звук Выкл</string>
+    <string name="mode_internet">Интернет</string>
+    <string name="mode_offline">Офлайн</string>
+    <string name="avatar_state_idle">Ожидаю</string>
+    <string name="avatar_state_listening">Слушаю</string>
+    <string name="avatar_state_thinking">Думаю</string>
+    <string name="avatar_state_speaking">Говорю</string>
 </resources>

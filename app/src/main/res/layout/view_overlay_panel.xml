@@ -5,37 +5,79 @@
     android:background="@drawable/bg_panel_left"
     android:elevation="12dp"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="68dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
+        <com.ivan.ai.ui.CharacterAvatarView
+            android:id="@+id/headerAvatar"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/avatar_description" />
+
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:text="@string/panel_title"
-            android:textColor="@color/navy_900"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/panel_title"
+                android:textColor="@color/navy_900"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/avatarStateLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/avatar_state_idle"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp" />
+        </LinearLayout>
 
         <Button
-            android:id="@+id/closeButton"
+            android:id="@+id/soundButton"
             android:layout_width="48dp"
             android:layout_height="44dp"
             android:minWidth="0dp"
-            android:text="@string/close_panel"
-            android:textSize="11sp" />
+            android:padding="2dp"
+            android:text="@string/sound_enabled"
+            android:textSize="8sp" />
+
+        <Button
+            android:id="@+id/modeButton"
+            android:layout_width="52dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="2dp"
+            android:minWidth="0dp"
+            android:padding="2dp"
+            android:text="@string/mode_internet"
+            android:textSize="8sp" />
+
+        <Button
+            android:id="@+id/collapseButton"
+            android:layout_width="40dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="2dp"
+            android:minWidth="0dp"
+            android:padding="2dp"
+            android:text="@string/collapse_panel"
+            android:textSize="9sp" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/chatRecyclerView"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="6dp"
         android:layout_weight="1"
         android:clipToPadding="false"
         android:paddingBottom="8dp" />
@@ -61,11 +103,22 @@
             android:textSize="14sp" />
 
         <Button
+            android:id="@+id/microphoneButton"
+            android:layout_width="48dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:minWidth="0dp"
+            android:padding="2dp"
+            android:text="@string/microphone"
+            android:textSize="9sp" />
+
+        <Button
             android:id="@+id/sendButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
+            android:minWidth="0dp"
             android:text="@string/send"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>
