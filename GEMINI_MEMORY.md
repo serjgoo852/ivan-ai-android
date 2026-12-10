@@ -15,7 +15,7 @@
 
 ## 2. Состояние кода, сборок и устройства
 
-- Код приложения в main: [f77dde6](https://github.com/serjgoo852/ivan-ai-android/commit/f77dde61b4dfa5c25b8d553b74ecee664a5498f9d8db9b85c8d1a66840788e8a); IME coordinate fix в OverlayController.kt.
+- Последний код приложения в main: `0b5d165d6983a9d077d07d0ffdd0863a8fb1aaf6f30936e4dcc7388bcd82d004` — визуальная подсветка кнопки «МИКРОФОН» в `OverlayController.kt`. Более ранние этапы: IME `22ce01a`; STT `f078b21`.
 - **Actions #67 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48491718145; commit сборки 072eb10 (документационный, не менял код приложения). Artifact ivan-ai-android-debug, ID 16375167572, 4,677,689 bytes, SHA-256 03ea57458b731acc1e3c8175a283a143b606704a029654986830fa046f969bca, expires 2026-12-17.
 - **Ручная проверка APK #67 на Huawei: FAIL по двум пунктам.** Пользователь подтвердил: видимых изменений положения панели/зазора при клавиатуре нет; кнопка «МИКРОФОН» по-прежнему не работает, диктовка работает только через клавиатуру Яндекс.
 - #67 содержит тот же код IME, что и f77dde6; его commit 072eb10 менял только docs/ERROR_PREVENTION_REGISTER.md. Следовательно, #67 не содержит нового исправления поведения overlay.
@@ -147,3 +147,15 @@
 - В callback onListeningChanged сохраняется флаг microphoneListening и вызывается updateMicrophoneButtonVisual(). Активный вид добавляет к исходному бирюзовому градиенту полупрозрачную контрастную заливку и белую рамку 3dp; inactive восстанавливает исходный drawable.
 - При повторном создании панели текущее состояние повторно применяется к новой кнопке. VoiceController.kt и XML layout не менялись.
 - Ручная проверка Huawei ожидается; сборка CI не доказывает работу системного STT.
+
+
+## Актуальный срез перед передачей чата — 2026-12-10
+
+- `main` HEAD на момент сверки: `cfaf5dc75fd42cfd1e9dbf2eb21f569938995ec9429e90eac6c6555d578ba0bd` (документационный коммит; последний код приложения — `0b5d165`).
+- IME/геометрия `OverlayController.kt`: `22ce01a`; Actions #73 SUCCESS; APK artifact `16376890966` (SHA-256 `7f83742f7d91ae169846a3a027adf3993611010fe8395601d686ca53420b96ca`).
+- STT/тайм-ауты/сброс `VoiceController.kt`: код `f078b21`; документационная фиксация результата `a6cb99e`; Actions #78 SUCCESS; APK artifact `16379116637` (SHA-256 `7ba15d11c14a0be1746941d7f5c28977625a524bb8799c1af241e6447e7a15a8`).
+- Подсветка кнопки «МИКРОФОН» в `OverlayController.kt`: `0b5d165`; Actions #89 SUCCESS; APK artifact `16383860635` (SHA-256 `3fff2a4fa8c478cfe75a82382c6002ee2fe63bf4becc4efdbe1887612ddc116b`).
+- Документационные сборки: #94 SUCCESS (коммит `3f472ab`); #96 SUCCESS (коммит `cfaf5dc`). Они не меняли код приложения.
+- Huawei Nova 12s: живая проверка IME/Яндекс-клавиатуры, STT, timeout/reset и подсветки всё ещё требует подтверждения пользователя. CI означает только успешную сборку.
+- Очередь отдельными шагами: (1) проверить текущий APK на Huawei; (2) отдельно исследовать озвучку без RHVoice; (3) отдельно разработать новый 2D-аватар и иконку. Не объединять эти задачи.
+- Защищены: `submitUserText()`, `persistChatMessages()`, TTS/маршрут озвучки, автоотправка речи, `AndroidManifest.xml`/permissions и остальные контроллеры. Не менять без отдельного прямого разрешения; разрешение на `OverlayController.kt` ограничено IME handling и визуальной подсветкой кнопки.
