@@ -63,3 +63,15 @@
 21. Защищённые файлы и методы не менялись: VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml, submitUserText(), persistChatMessages(), автоотправка речи, TTS.
 22. Actions #48 SUCCESS; Build debug APK и Upload debug APK завершились успешно. Artifact ivan-ai-android-debug, 4,676,565 bytes, ID 16368979337, SHA-256 3662df3c6eb79cf2b860e67efbf9da4a33ec40d7f570184c43a607bf619b0449, expires 2026-12-17.
 23. Ручная проверка нового APK #48 на Huawei ожидается; до подтверждения не считать видимость строки ввода окончательно исправленной.
+
+
+## Продолжение 2026-12-10 — ручной результат #49 и исправление #50
+
+24. Владимир сообщил результат ручной проверки сборки #49 на Huawei Nova 12s: при открытии Яндекс-клавиатуры интерфейс судорожно дрожит; поле ввода, «МИКРОФОН» и «ОТПРАВИТЬ» не видны; при закрытии клавиатуры панель возвращается и дрожание прекращается.
+25. Уточнено, что #49 — документационная сборка с тем же кодом приложения, что #48; следовательно, проверен IME-код #48.
+26. Повторно проверены OverlayController.kt и view_overlay_panel.xml. XML сохраняет вертикальную структуру с последней строкой ввода; менять его не потребовалось.
+27. В OverlayController.kt выявлен feedback-loop риск: updateViewLayout() вызывается прямо внутри OnApplyWindowInsetsListener, вызывая новый layout/insets dispatch и повторный расчёт. Также прежняя формула смешивала displayMetrics.heightPixels и оконные insets.
+28. Commit [872ea31](https://github.com/serjgoo852/ivan-ai-android/commit/872ea3118fccf4ae59ffa25d874a6038730317f197a007c18f861f7da0e6e0e9): только IME/window handling в OverlayController.kt. Изменение окна перенесено в panelRoot.post; добавлены флаги pending/applied; геометрия меняется один раз при открытии IME, повторные Insets игнорируются; экранные границы берутся из maximumWindowMetrics; при закрытии клавиатуры исходные координаты и высота восстанавливаются однократно.
+29. Защищённые файлы и функции не менялись: VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml, permissions, submitUserText(), persistChatMessages(), автоотправка речи и TTS.
+30. GitHub Actions #50 SUCCESS; Build debug APK и Upload debug APK прошли. Artifact ivan-ai-android-debug, 4,677,797 bytes, ID 16371038485, SHA-256 6291ef21c080bf66f4184fe9112eb88ff0f767607a3a7719bc05b4441e2e8f9c, expires 2026-12-17.
+31. Ручная проверка APK #50 на Huawei ожидается. Не считать проблему решённой до подтверждения пользователя.

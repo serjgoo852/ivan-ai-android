@@ -1,19 +1,16 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI для Android / Huawei.
-- **Репозиторий:** https://github.com/serjgoo852/ivan-ai-android
-- **Ветка:** main
-- **Последний commit приложения:** 32f3343 — IME/window handling в OverlayController.kt.
-- **GitHub Actions #48:** SUCCESS; https://github.com/serjgoo852/ivan-ai-android/actions/runs/48478396940
-- **APK:** ivan-ai-android-debug, 4,676,565 байт; SHA-256 3662df3c6eb79cf2b860e67efbf9da4a33ec40d7f570184c43a607bf619b0449; до 2026-12-17.
-- **Память Gemini:** [GEMINI_MEMORY.md](../GEMINI_MEMORY.md).
-- **Устройство:** Huawei Nova 12s, Android 12 / API 31, EMUI 14.2, без GMS; Яндекс-клавиатура; RHVoice (Михаил).
-- **Ручной результат #47:** чат над клавиатурой; отправка «привет» даёт текстовый и голосовой demo-ответ; поле и кнопки ввода всё ещё скрыты.
-- **Изменение #48:** ADJUST_NOTHING + учёт IME/navigation insets + привязка нижнего края панели к верхней границе клавиатуры.
-- **Защищённые функции:** VoiceController, Activity, Service, Manifest/permissions, отправка/история, автоотправка речи, TTS не менялись.
-- **Следующий шаг:** установить APK #48; проверить видимость поля/вводимого текста/двух кнопок и восстановление панели после закрытия IME.
-- **Важно:** CI SUCCESS не подтверждает работу на физическом Huawei; результат #48 ещё не проверен.
-- **Правило:** одна согласованная задача на коммит; read-back, Actions и artifact; скриншоты не запрашивать.
+- **Проект:** Ivan AI Android; репозиторий: https://github.com/serjgoo852/ivan-ai-android
+- **Ветка:** main; commit приложения: 872ea3118fccf4ae59ffa25d874a6038730317f197a007c18f861f7da0e6e0e9.
+- **Изменение:** IME/layout feedback loop устранён в OverlayController.kt; view_overlay_panel.xml только проверен, не изменён.
+- **Actions #50:** SUCCESS; https://github.com/serjgoo852/ivan-ai-android/actions/runs/48484507899
+- **APK:** ivan-ai-android-debug, 4,677,797 байт; SHA-256 6291ef21c080bf66f4184fe9112eb88ff0f767607a3a7719bc05b4441e2e8f9c; до 2026-12-17.
+- **Устройство:** Huawei Nova 12s, Android 12/API 31, EMUI 14.2, без GMS; Яндекс-клавиатура; RHVoice Михаил.
+- **Ручная проверка #49:** дрожание при открытии IME; поле и две кнопки ввода скрыты; при закрытии панель восстанавливается. #49 документационная, код совпадает с #48.
+- **Исправление #50:** отложенный transition-only update; повторные Insets не меняют окно; расчёт IME по maximumWindowMetrics; исходная геометрия восстанавливается при скрытии.
+- **Защищённые файлы/методы:** VoiceController, Activity, Service, Manifest/permissions, submitUserText, persistChatMessages, TTS, автоотправка речи не менялись.
+- **Следующий шаг:** ручной тест APK #50: нет дрожания; поле/вводимый текст/МИКРОФОН/ОТПРАВИТЬ видны; закрытие IME возвращает панель.
+- **Статус:** CI и artifact подтверждены; физический тест #50 ожидается. Скриншоты не запрашивать.
 
 ## Назначение и архитектура
 

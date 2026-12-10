@@ -1,11 +1,11 @@
 # WORK_LOG — Ivan AI Android
 
-## Срез проекта на 2026-12-10, после IME-коммита #48 и сборки SUCCESS
+## Срез проекта на 2026-12-10, после IME-коммита #50 и сборки SUCCESS
 
 Репозиторий: https://github.com/serjgoo852/ivan-ai-android  
 Ветка: main  
-HEAD: 32f3343ea17b727943b960206b5cceb5acdadaf813eef36d1fe4bf2788ed24a4  
-Commit приложения #48: 32f3343. GitHub Actions #48 SUCCESS; APK artifact загружен.
+HEAD: 872ea3118fccf4ae59ffa25d874a6038730317f197a007c18f861f7da0e6e0e9  
+Commit приложения #50: 872ea31. GitHub Actions #50 SUCCESS; APK artifact загружен.
 
 ## Предыстория Android
 
@@ -129,3 +129,23 @@ Commit приложения #48: 32f3343. GitHub Actions #48 SUCCESS; APK artifa
 - GitHub Actions #48: SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48478396940. Все шаги завершены успешно, включая Build debug APK и Upload debug APK.
 - Artifact: ivan-ai-android-debug, 4,676,565 bytes; ID 16368979337; SHA-256 3662df3c6eb79cf2b860e67efbf9da4a33ec40d7f570184c43a607bf619b0449; expires 2026-12-17.
 - Статус: CI и artifact подтверждены; физическая проверка #48 на Huawei ещё ожидается. Проверить видимость вводимого текста/поля/двух кнопок и восстановление исходного положения панели после закрытия клавиатуры.
+
+
+## 2026-12-10 — устранение дрожания IME и видимости строки ввода
+
+- Ручной результат Владимира после установки сборки #49 на Huawei Nova 12s (Android 12/API 31, EMUI 14.2, без GMS, Яндекс-клавиатура): при открытии клавиатуры интерфейс начинает сильно дрожать; поле ввода и кнопки «МИКРОФОН»/«ОТПРАВИТЬ» остаются скрытыми; после закрытия IME панель возвращается в исходное состояние.
+- Уточнение по нумерации: #49 была документационной сборкой, содержала тот же код приложения, что #48. Ручной результат относится к коду IME из #48.
+- Повторно проверены OverlayController.kt и view_overlay_panel.xml. XML — вертикальный LinearLayout: header, RecyclerView с layout_weight=1, последняя строка EditText + microphoneButton + sendButton. Сама структура корректна для закрепления строки ввода внизу; XML не менялся.
+- Причина дрожания в коде: updateViewLayout() вызывался непосредственно внутри OnApplyWindowInsetsListener. Изменение геометрии окна могло вызывать повторный dispatch Insets и повторный перерасчёт. Дополнительная проблема — использование screenHeight из displayMetrics вместе с inset значением, относящимся к оконной геометрии.
+- Commit [872ea31](https://github.com/serjgoo852/ivan-ai-android/commit/872ea3118fccf4ae59ffa25d874a6038730317f197a007c18f861f7da0e6e0e9): изменён только OverlayController.kt.
+  - Добавлены локальные флаги imeAdjustmentApplied и imeAdjustmentPending.
+  - Изменение WindowManager отложено через panelRoot.post, после текущего dispatch Insets.
+  - Перемещение/изменение высоты происходит один раз на переходе IME hidden→visible; повторные callbacks при открытой клавиатуре игнорируются.
+  - Положение верхней границы IME рассчитывается от стабильных windowManager.maximumWindowMetrics.bounds, а не displayMetrics.heightPixels.
+  - При переходе IME visible→hidden исходные panelY и panelHeight восстанавливаются однократно.
+  - Флаг applied выставляется до updateViewLayout, чтобы повторный callback не запускал второй resize.
+- Не менялись view_overlay_panel.xml, VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), автоотправка речи и TTS.
+- GitHub read-back и diff проверены: один изменённый файл приложения — OverlayController.kt.
+- GitHub Actions #50 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48484507899. Шаги Build debug APK и Upload debug APK завершились успешно.
+- Artifact ivan-ai-android-debug: 4,677,797 bytes; ID 16371038485; SHA-256 6291ef21c080bf66f4184fe9112eb88ff0f767607a3a7719bc05b4441e2e8f9c; expires 2026-12-17.
+- Статус: код собран, artifact загружен; физическая проверка #50 на Huawei ожидается. Проверить отсутствие дрожания, видимость поля/вводимого текста/двух кнопок и возврат исходной геометрии после закрытия IME.
