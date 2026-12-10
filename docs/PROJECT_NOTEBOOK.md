@@ -1,18 +1,19 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **main HEAD before current change:** `c0b77515` (Actions #122 SUCCESS).
-- **Latest code baseline:** `e1c5d47`; Actions #120 SUCCESS; APK artifact `16394358031`.
-- **Huawei Nova 12s:** user reports Yandex Keyboard voice input works; Ivan AI system recognizer reports `STT#6 mode=system offline=0 stage=ready svc=googlequicksearch...`.
-- **Interpretation:** keyboard voice success does not prove an app-visible Yandex RecognitionService exists.
-- **Current change:** VoiceController inventory now records package/class and appends a short list to watchdog Toast; full list remains in `IvanAI.STT`.
-- **Provider selection:** no explicit alternative selected until actual Huawei component inventory is received and validated.
-- **Allowed code area:** VoiceController.kt only for this step.
-- **Protected:** submitUserText(), persistChatMessages(), TTS, STT auto-send, Manifest/permissions, OverlayController and other controllers.
-- **Manual Huawei test:** pending for the new diagnostic APK; CI is not a device test.
-- **Next:** install the new APK, tap mic once, let timeout occur, report the Toast's `services=` field; if needed collect `recognitionServices=` from Logcat.
-- **Docs:** five project journals updated with this session's confirmed facts.
-- **Rule:** minimal diff, GitHub read-back, Actions result + artifact verification; no screenshots.
+- **main HEAD:** `3e945c5bc963e439c2b40e489105be4f6dea6f3d0f4f25a75c489c6778da0dcf`.
+- **Последний code commit:** `3e945c5`; изменён только `VoiceController.kt`, расширена диагностика RecognitionService package/class.
+- **Actions #123:** SUCCESS; APK artifact `16398525544`, expires 2026-12-17.
+- **Huawei Nova 12s:** после сообщённой полной переустановки и отключения battery optimization STT всё ещё завершается без старта распознавания: `STT#1 mode=system offline=0`.
+- **Установленный artifact ID:** пользователь не уточнил; не приписывать тест к #123 без подтверждения.
+- **Инвентаризация:** `queryIntentServices(..., 0)`; полный список `recognitionServices=package/Class` пишется в `IvanAI.STT`, Toast имеет поле `services=`.
+- **Альтернативный provider:** пока не подтверждён; не переключать наугад. Рабочий голосовой ввод Яндекс Клавиатуры не доказывает наличие app-visible RecognitionService.
+- **Следующий факт:** полный Toast после `offline=0`, особенно `services=`, либо Logcat `recognitionServices=`.
+- **Не повторять:** переустановку и изменение battery optimization — тест уже показал отсутствие эффекта.
+- **Разрешённая зона:** VoiceController.kt только при доказанном техническом шаге.
+- **Защищено:** submitUserText(), persistChatMessages(), TTS, STT auto-send, Manifest/permissions, OverlayController и другие контроллеры.
+- **Huawei runtime:** не подтверждён; CI #123 подтверждает только сборку.
+- **Журналы:** все пять обновляются по итогам сессии; блок быстрого старта держать короче 25 строк.
 
 ## Назначение и архитектура
 
