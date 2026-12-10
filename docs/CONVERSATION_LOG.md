@@ -244,4 +244,7 @@
 2. Подтверждён этап startup timeout; mode/service/offline по этому тесту неизвестны.
 3. Кодовая проверка: API 31+ выбирает on-device только при isOnDeviceRecognitionAvailable()==true; иначе — createSpeechRecognizer() default system. resolveService(RecognitionService.SERVICE_INTERFACE) — PackageManager candidate, не подтверждённый фактический backend. Для on-device режима candidate может не совпадать с используемым provider.
 4. Минимальная правка commit 007b58564243337b304cb441edd8809672c50b01d1b2678ea8930f656e7ed98e: Toast теперь выводит STT#N, mode, service candidate, offline и stage в компактной строке; полная диагностика остаётся в IvanAI.STT. Только VoiceController.kt.
-5. Actions #108 запущен, conclusion/artifact pending. Новый APK требует ручной проверки на Huawei. Защищённые функции и прочие файлы не затронуты.
+5. Actions #108 завершён SUCCESS
+
+
+6. Итог Actions #108 для commit 007b585 — SUCCESS; APK artifact `16391386920`. Это подтверждает сборку, не фактическую работу STT на Huawei.

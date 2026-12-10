@@ -374,5 +374,8 @@ IME: `22ce01a`, Actions #73 SUCCESS, artifact `16376890966`. STT: `f078b21` / д
 5. The missing onReadyForSpeech() may reflect service initialization, absent/unavailable ru-RU model/backend, vendor RecognitionService behavior or another provider failure. These remain hypotheses; Huawei runtime cause is not established. EXTRA_PREFER_OFFLINE=true remains a preference.
 6. Minimal change only in VoiceController.kt: Toast now starts with STT#N, mode, svcCand, offline=1 and short stage; long candidate package is capped at 24 characters. Full STT_TIMEOUT diagnostic remains in Logcat IvanAI.STT.
 7. Code commit 007b58564243337b304cb441edd8809672c50b01d1b2678ea8930f656e7ed98e; GitHub read-back blob 7ab8f0a8830e5f3bc7ea7ffa924681d95233580a8b0bf96549a408459a3db6e6. Diff changes only VoiceController.kt.
-8. Actions #108 was launched for the code commit; final CI conclusion and APK artifact are pending at this journal update. New APK has not been tested on Huawei.
+8. Actions #108 completed SUCCESS. New APK has not been tested on Huawei.
 9. Protected functions/files, OverlayController.kt, TTS, speech auto-send and permissions were not changed.
+
+
+10. Итог Actions #108: SUCCESS для code commit 007b585; APK artifact `16391386920` (ivan-ai-android-debug). Сборка подтверждена; ручная проверка этого APK на Huawei ещё не выполнена.
