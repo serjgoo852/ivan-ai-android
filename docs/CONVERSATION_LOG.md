@@ -176,3 +176,10 @@
 5. Intent ru-RU и прежний callback onRecognized сохранены; чат, история, TTS и автоотправка не менялись.
 6. Все шесть файлов обновлены одним отдельным коммитом в main; read-back и Actions проверяются отдельно.
 7. Нужен ручной тест Huawei: ошибка/provider должны быть видны, timeout должен вернуть аватар в обычное состояние, повторное нажатие должно запускать новую сессию. CI не подтверждает доступность ru-RU backend.
+
+
+## 2026-12-10 — результат Actions для STT feedback/watchdog
+
+- Коммит `f078b21fbc5c0d783a4545fa0750f5f3f2eaa698ae91b10a1776a73273cc5678` собран GitHub Actions #78 со статусом SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48498716747.
+- APK artifact `ivan-ai-android-debug`, ID `16379116637`, SHA-256 `7ba15d11c14a0be1746941d7f5c28977625a524bb8799c1af241e6447e7a15a8`, истекает 2026-12-17.
+- Это подтверждает сборку, но не ручную работу STT на Huawei. Установка и проверка пользователем ещё впереди.

@@ -295,3 +295,13 @@ Actions #54 SUCCESS; APK artifact 16373052575 uploaded. Manual Huawei verificati
 - Intent extras ru-RU/offline preference/partial=false/max=1 и callback onRecognized сохранены.
 - Из исходников приложения изменён только VoiceController.kt. OverlayController.kt, MainActivity.kt, OverlayForegroundService.kt, Manifest/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка не затрагивались.
 - CI и ручной тест Huawei учитываются раздельно.
+
+
+## Actions #78 — STT diagnostics/watchdog build result
+
+- Commit: `f078b21fbc5c0d783a4545fa0750f5f3f2eaa698ae91b10a1776a73273cc5678`.
+- Workflow: SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48498716747.
+- Artifact: `ivan-ai-android-debug`, ID `16379116637`, 4,680,491 bytes.
+- SHA-256: `7ba15d11c14a0be1746941d7f5c28977625a524bb8799c1af241e6447e7a15a8`.
+- Expiry: 2026-12-17.
+- Manual Huawei verification is pending; CI is not evidence that the device STT provider supports ru-RU.

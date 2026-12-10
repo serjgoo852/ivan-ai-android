@@ -119,3 +119,11 @@
 - Watchdog: 15 секунд на запуск, 90 секунд на активную сессию, 15 секунд на результат после onEndOfSpeech/stopListening. По timeout recognizer отменяется/уничтожается, состояние очищается и вызывается onListeningChanged(false).
 - OverlayController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка не менялись.
 - CI и ручная проверка Huawei фиксируются раздельно; CI не доказывает наличие рабочего ru-RU backend.
+
+
+## STT fix build result — 2026-12-10
+
+- Feature commit: `f078b21fbc5c0d783a4545fa0750f5f3f2eaa698ae91b10a1776a73273cc5678`.
+- GitHub Actions #78 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48498716747.
+- APK artifact `ivan-ai-android-debug`, ID `16379116637`, size 4,680,491 bytes, SHA-256 `7ba15d11c14a0be1746941d7f5c28977625a524bb8799c1af241e6447e7a15a8`, expires 2026-12-17.
+- Build success confirms compilation/package only. Manual Huawei STT behavior remains unverified.

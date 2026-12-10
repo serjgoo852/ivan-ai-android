@@ -77,3 +77,10 @@
 - Проверять повторный запуск после timeout и игнорирование позднего callback старой сессии.
 - Не менять Manifest/permissions, overlay/UI wiring, service, submitUserText(), persistChatMessages(), TTS и автоотправку.
 - Ручной тест Huawei обязателен; CI доказывает только сборку.
+
+
+## Actions #78 — STT fix
+
+- Commit `f078b21fbc5c0d783a4545fa0750f5f3f2eaa698ae91b10a1776a73273cc5678`: SUCCESS.
+- APK artifact ID `16379116637`; SHA-256 `7ba15d11c14a0be1746941d7f5c28977625a524bb8799c1af241e6447e7a15a8`; expires 2026-12-17.
+- Do not close STT issue until manual Huawei test confirms visible error/provider feedback, timeout cleanup, and a fresh second attempt after timeout.

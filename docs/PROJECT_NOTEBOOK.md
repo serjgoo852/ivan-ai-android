@@ -1,14 +1,13 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **Ветка:** `main`; базовый HEAD до STT-правки: `02bbceb10aee7a94b7d3521e2a9eb032ec210d2b08ffe8d45261bb0e7d697110`.
-- **Текущая задача:** STT error feedback и watchdog в `VoiceController.kt`.
-- **Ошибки:** выводятся причина, числовой код и сведения о режиме/обнаруженной RecognitionService.
-- **Тайм-ауты:** 15 с запуск; 90 с сессия; 15 с ожидание результата после конца речи/stop.
-- **Сброс:** уничтожение recognizer, очистка session ID, возврат аватара из LISTENING; поздние callback старой сессии игнорируются.
-- **Ограничения:** остальные компоненты, permissions, чат, TTS и автоотправка не менялись.
-- **Документы:** GEMINI_MEMORY.md и четыре рабочих журнала обновлены.
-- **CI:** ожидается; ручной тест Huawei после установки APK обязателен.
+- **Код STT:** коммит `f078b21fbc5c0d783a4545fa0750f5f3f2eaa698ae91b10a1776a73273cc5678`.
+- **Actions #78:** SUCCESS; APK собран: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48498716747
+- **APK artifact:** `ivan-ai-android-debug`, ID `16379116637`, SHA-256 `7ba15d11c14a0be1746941d7f5c28977625a524bb8799c1af241e6447e7a15a8`; срок хранения до 2026-12-17.
+- **STT:** onError показывает причину, код и сведения о режиме/обнаруженной RecognitionService.
+- **Watchdog:** 15 с запуск; 90 с сессия; 15 с ожидание результата; сброс recognizer и аватара.
+- **Защищённые зоны:** остальные компоненты, permissions, чат, TTS и автоотправка не менялись.
+- **Huawei:** ручной тест новой APK ещё не подтверждён; проверить сообщение ошибки, timeout и повторный запуск.
 - **IME:** OverlayController.kt — коммит 22ce01a; Huawei runtime не подтверждён.
 - **Правило:** отдельно фиксировать исходник, CI/artifact и ручной тест; скриншоты не запрашивать.
 
