@@ -1,15 +1,17 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **main HEAD:** `cfaf5dc75fd42cfd1e9dbf2eb21f569938995ec9429e90eac6c6555d578ba0bd` (docs only); **последний код:** `0b5d165d6983a9d077d07d0ffdd0863a8fb1aaf6f30936e4dcc7388bcd82d004`.
-- **IME:** `OverlayController.kt`, commit `22ce01a`; Actions #73 SUCCESS; APK artifact `16376890966`.
-- **STT:** `VoiceController.kt`, commit `f078b21`; documentation result commit `a6cb99e`; Actions #78 SUCCESS; APK artifact `16379116637`.
-- **Кнопка «МИКРОФОН»:** `OverlayController.kt`, commit `0b5d165`; подсветка + белая рамка 3dp при ready/listening, исходный фон при завершении.
-- **Actions:** #89 SUCCESS (код, artifact `16383860635`); #94 SUCCESS и #96 SUCCESS (документационные коммиты `3f472ab` и `cfaf5dc`).
-- **Huawei Nova 12s:** ручная проверка IME/клавиатуры, STT/тайм-аутов/сброса и подсветки ещё не подтверждена; CI не заменяет тест на телефоне.
-- **Очередь:** отдельно проверить APK на Huawei; затем отдельными задачами — озвучка без RHVoice и новый 2D-аватар/иконка.
-- **Защищено:** `submitUserText()`, `persistChatMessages()`, TTS, автоотправка речи, `AndroidManifest.xml`/permissions и прочие контроллеры. Никаких изменений без отдельного разрешения.
-- **Правило:** одна согласованная область на коммит; читать `main` до работы, перечитывать GitHub после записи; не просить скриншоты.
+- **Кодовый HEAD:** `d4a237b77b015a1148f84737bf233ad7648a4d6b5a5f76a535e1b78462f8ceaf` — микрофон: startup feedback + STT diagnostics.
+- **Изменены только:** `VoiceController.kt` и визуальное состояние микрофона/аватара в `OverlayController.kt`.
+- **Состояния:** IDLE → STARTING (сразу при тапе) → LISTENING (только onReadyForSpeech) → STOPPING/IDLE.
+- **Диагностика:** MIC_TAP, sessionId, этап, onError code, режим/provider candidate, EXTRA_PREFER_OFFLINE, watchdog.
+- **Actions #103:** SUCCESS; APK artifact `16388030650`; https://github.com/serjgoo852/ivan-ai-android/actions/runs/48513675552
+- **Huawei Nova 12s:** ручная проверка нового APK ещё не выполнена; CI ≠ runtime.
+- **Ранее:** IME #73 / artifact `16376890966`; STT #78 / `16379116637`; подсветка #89 / `16383860635`.
+- **Очередь:** установить APK #103 и проверить клик, индикацию, stop/retry, ошибки/timeout и реальное распознавание.
+- **Защищено:** submitUserText(), persistChatMessages(), TTS/озвучка, автоотправка STT, Manifest/permissions, MainActivity, OverlayForegroundService и прочие несвязанные функции.
+- **Не менять backend/offline-флаг без Huawei runtime-диагностики.**
+- **Правило:** одна согласованная область на коммит; read-back GitHub и Actions; CI не выдавать за тест телефона; скриншоты не запрашивать.
 
 ## Назначение и архитектура
 
@@ -73,3 +75,14 @@ Ivan AI — Android-помощник с плавающей боковой пан
 - Documentation-only Actions #94 (`3f472ab`) and #96 (`cfaf5dc`) both SUCCESS.
 - Runtime verification on Huawei Nova 12s remains pending for keyboard geometry, STT behavior and microphone-button highlight.
 - Separate future tasks: investigate speech output without RHVoice; design a new 2D avatar and app icon. Do not start these as part of the current verification step.
+
+
+## 2026-12-10 — исправление отклика микрофона и диагностика STT
+
+- По прямому ТЗ изменены только `VoiceController.kt` и визуальная часть кнопки/аватара в `OverlayController.kt`.
+- Commit: `d4a237b77b015a1148f84737bf233ad7648a4d6b5a5f76a535e1b78462f8ceaf`; Actions #103 SUCCESS; artifact `16388030650`.
+- STARTING показывается сразу при входе в toggleListening; LISTENING — только после onReadyForSpeech; STOPPING и IDLE сбрасывают визуальное состояние корректно.
+- Добавлены sessionId-логи, этапы, MIC_TAP, onError code, provider/mode details, offline flag и watchdog diagnostics.
+- Существующий backend selection и EXTRA_PREFER_OFFLINE=true оставлены без изменений; фактический provider на Huawei пока не установлен.
+- Diff: только два разрешённых исходника. Защищённые методы, TTS, автоотправка, Manifest/permissions, Activity/Service, XML и CharacterAvatarView не менялись.
+- Huawei Nova 12s runtime test pending; CI SUCCESS доказывает только сборку.

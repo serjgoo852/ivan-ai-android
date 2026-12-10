@@ -214,3 +214,14 @@
 6. Живая проверка на Huawei Nova 12s ещё нужна: геометрия панели с Яндекс-клавиатурой, работа STT/ошибок/тайм-аутов/повторного запуска и подсветка кнопки. CI не равен runtime-проверке.
 7. Отдельная очередь: озвучка без RHVoice; новый 2D-аватар и иконка приложения. Выполнять отдельными согласованными шагами.
 8. Не менять `submitUserText()`, `persistChatMessages()`, TTS, автоотправку речи, `AndroidManifest.xml`/permissions и остальные контроллеры без отдельного разрешения.
+
+
+## 2026-12-10 — согласовано и выполнено исправление микрофона
+
+1. Пользователь передал прямое ТЗ на точечное исправление кнопки микрофона, подсветки и индикации Ивана. Разрешены VoiceController.kt и только визуальная часть микрофона/аватара в OverlayController.kt.
+2. Защищённые функции/файлы остаются закрытыми: submitUserText(), persistChatMessages(), TTS/маршрут озвучки, автоотправка STT, AndroidManifest.xml/permissions, MainActivity, OverlayForegroundService и прочие контроллеры.
+3. В VoiceController добавлены состояния STARTING/LISTENING/STOPPING/IDLE, лог входа MIC_TAP до проверок, фиксация этапов с sessionId, provider/mode details, error code и watchdog diagnostics.
+4. В OverlayController STARTING даёт мгновенную янтарную подсветку и THINKING у аватара; LISTENING включается после onReadyForSpeech(); остановка/ошибка/timeout возвращают IDLE и исходный фон.
+5. Сохранены ru-RU, EXTRA_PREFER_OFFLINE=true и текущая стратегия выбора распознавателя; не менять их без данных реального Huawei runtime.
+6. Commit d4a237b77b015a1148f84737bf233ad7648a4d6b5a5f76a535e1b78462f8ceaf; Actions #103 SUCCESS; APK artifact 16388030650.
+7. Это не подтверждает исправление STT на устройстве. Ручной тест Huawei Nova 12s ожидается.

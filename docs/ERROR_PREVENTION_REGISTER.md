@@ -12,7 +12,7 @@
 | A-008 | Overlay не перемещается/не уменьшается при открытии IME на Huawei; нижняя щель остаётся | Не полагаться только на WindowInsetsAnimation.Callback.onEnd и rootWindowInsets. Кэшировать insets из onProgress, применять final insets в onEnd; добавить OnApplyWindowInsetsListener fallback; держать стабильную исходную screen-space нижнюю координату; обновлять WindowManager только при изменении y/height; восстанавливать исходную геометрию при скрытии IME. 8dp — только намеренный отступ над IME. | Код коммит 22ce01a; Actions #73 SUCCESS и APK artifact загружен; Huawei runtime-тест ожидает установки; не объявлять закрытым до ручной проверки |
 | A-009 | Успешный CI ошибочно трактуется как подтверждение работы на телефоне | Разделять статусы: «CI build SUCCESS», «APK artifact uploaded», «проверено пользователем на Huawei». Не смешивать. | Постоянное правило |
 | A-010 | Изменение нескольких подсистем одновременно затрудняет поиск регрессий | Изменять одну согласованную область за коммит; этапы: цвета/layout → avatar → chat; каждый этап отдельной зелёной сборкой. IME — отдельная задача. | Постоянное правило |
-| A-011 | Изменение защищённых файлов может нарушить голос/историю/службу | Без прямого разрешения не менять VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml; submitUserText() и persistChatMessages() не трогать. Для IME получено отдельное разрешение только на window/insets handling в OverlayController.kt; иные изменения этим разрешением не покрыты. | Жёсткое ограничение; IME-разрешение соблюдается, защищённые области не меняются |
+| A-011 | Изменение защищённых файлов может нарушить голос/историю/службу | Не менять submitUserText(), persistChatMessages(), TTS/маршрут озвучки, автоотправку STT, AndroidManifest.xml/permissions, MainActivity.kt, OverlayForegroundService.kt и другие контроллеры без отдельного прямого разрешения. Разрешение на VoiceController.kt и OverlayController.kt всегда ограничивать явно указанными участками; не трактовать его как разрешение на TTS или остальную логику оверлея. | Защищённые области сохранены в commit d4a237b; изменены только согласованные STT/UI участки |
 | A-012 | Несогласованная версия или неверная сборка для ручной проверки | В каждом отчёте давать точный commit, run URL, artifact name и expiry; перед тестом убеждаться, что APK из последнего успешного run. | Постоянное правило |
 | A-013 | Слишком частые push-коммиты порождают множество промежуточных Actions runs | Сначала собрать связанные правки в один проверенный commit; не делать отдельный push на каждый ресурс/файл, если можно атомарно зафиксировать набор. | Правило на будущее |
 | A-014 | Kotlin callback WindowInsetsAnimation.Callback не компилируется без onProgress | При реализации Callback проверять обязательные abstract methods SDK: onProgress(insets, runningAnimations) должен вернуть переданные insets без изменений, если анимация не модифицируется. | Исправлено в da9f477; Actions #54 SUCCESS |
@@ -97,7 +97,7 @@
 - В рамках этой узкой задачи менять только VoiceController.kt. Не затрагивать OverlayController.kt, MainActivity.kt, OverlayForegroundService.kt, Manifest/permissions, TTS, submitUserText(), persistChatMessages() и автоотправку.
 - Отдельно фиксировать CI и ручной Huawei runtime-тест.
 
-| A-015 | Активное прослушивание не видно на самой кнопке микрофона | Привязать только callback `onListeningChanged` к `microphoneButton`; сохранять исходный drawable, накладывать подсветку и контрастную рамку в активном состоянии, восстанавливать исходный фон на false; повторно применять флаг после пересоздания панели. Проверять запуск, stop, error, watchdog timeout и reset. Не менять логику запуска/чат/TTS/permissions. | Код добавлен в commit 0b5d165; Actions #89 SUCCESS, artifact 16383860635; Huawei runtime test pending |
+| A-016 | Невозможно понять, доходит ли tap до toggleListening() и на каком этапе прекращается STT | Логировать MIC_TAP на первой строке toggleListening() до permission/availability; вести sessionId и этапы permission → recognition availability → provider mode/service candidates → create recognizer → set listener → startListening → onReady/onError/onResults/watchdog. Поздние callback старых sessionId игнорировать. Для onError выводить numeric SpeechRecognizer code; для timeout/exception — явный stage и сведения provider. Не выдавать PackageManager service candidate за фактически выбранный backend. | Реализовано в d4a237b; Actions #103 SUCCESS; Huawei runtime log/test pending |
 
 
 ## Срез перед передачей чата — 2026-12-10
@@ -108,3 +108,12 @@
 - Documentation-only Actions #94 (`3f472ab`) and #96 (`cfaf5dc`): SUCCESS. Они не подтверждают runtime и не меняют исходники приложения.
 - Обязательная граница: не изменять `submitUserText()`, `persistChatMessages()`, TTS, speech auto-send, `AndroidManifest.xml`/permissions и прочие контроллеры без отдельного разрешения.
 - Следующие работы не объединять: (1) Huawei verification; (2) speech output without RHVoice; (3) новый 2D avatar и app icon.
+
+
+## 2026-12-10 — контроль после микрофонной правки
+
+- Изменены только VoiceController.kt и ограниченная визуальная часть OverlayController.kt; GitHub compare подтвердил ровно два файла.
+- Actions #103 SUCCESS, APK artifact 16388030650. CI подтверждает компиляцию и сборку, не работу распознавания на Huawei.
+- A-015 обновлён: мгновенный STARTING и отдельный LISTENING после onReadyForSpeech(). A-016 добавлен: лог входа в toggleListening, sessionId, этапы запуска, provider candidates и watchdog.
+- Сохранены текущие настройки распознавателя; backend selection и EXTRA_PREFER_OFFLINE не менялись до получения runtime-диагностики.
+- Ручной тест на Huawei Nova 12s обязателен: click, STARTING, ready/listening, stop, повторный запуск, ошибки, timeout, reset и текст ru-RU. До него исправление STT не считать подтверждённым.

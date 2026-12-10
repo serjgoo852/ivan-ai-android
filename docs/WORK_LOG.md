@@ -1,5 +1,19 @@
 # WORK_LOG — Ivan AI Android
 
+## 2026-12-10 — исправление микрофона и диагностика STT (Actions #103)
+
+1. Перед изменениями проверены актуальный `main` HEAD `8a425e46731627734855d2601d915ed08525a9a296d664fca210fa6a63834c12`, пять проектных журналов и исходники VoiceController.kt, OverlayController.kt, CharacterAvatarView.kt, view_overlay_panel.xml. Также сверены MainActivity.kt, OverlayForegroundService.kt и AndroidManifest.xml.
+2. Подтверждено по исходнику: `microphoneButton.setOnClickListener` вызывает `voiceController.toggleListening()`, но runtime-прохождение клика на Huawei до исправления не было доказано. До правки визуальное состояние менялось только callback onReadyForSpeech().
+3. По прямому ТЗ внесены изменения только в VoiceController.kt и визуальное состояние микрофона/аватара в OverlayController.kt.
+4. VoiceController получил состояния IDLE/STARTING/LISTENING/STOPPING. Вход в toggleListening() логируется как `MIC_TAP` до permission/availability checks. Запуск и callback-этапы фиксируются с sessionId; поздние callback старых сессий отсекаются.
+5. Диагностика включает этап, числовой SpeechRecognizer error code для onError, исключение при наличии, on-device/system mode, доступность on-device, EXTRA_PREFER_OFFLINE=true, resolvedServiceCandidate и видимые RecognitionService package candidates. Кандидат службы не выдаётся за подтверждённый runtime backend.
+6. STARTING даёт мгновенную янтарную подсветку кнопки и временное состояние THINKING аватара; LISTENING включается только после onReadyForSpeech() и сохраняет бирюзовую подсветку с белой рамкой 3dp. STOPPING/IDLE/error/timeout сбрасывают индикацию.
+7. Сохранены ru-RU, EXTRA_PREFER_OFFLINE=true, выбор on-device/system, действующая схема stop/retry и обработка распознанного текста. Не менялись submitUserText(), persistChatMessages(), TTS/озвучка, автоотправка STT, AndroidManifest.xml/permissions, MainActivity.kt, OverlayForegroundService.kt, CharacterAvatarView.kt и XML.
+8. Commit `d4a237b77b015a1148f84737bf233ad7648a4d6b5a5f76a535e1b78462f8ceaf`; GitHub read-back подтвердил оба исходника и diff ровно из двух файлов.
+9. Actions #103 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48513675552. APK artifact `ivan-ai-android-debug`, ID `16388030650`.
+10. Ручная проверка Huawei Nova 12s ещё не выполнена. Не заявлять, что STT исправлен, пока пользователь не проверит клик, STARTING/LISTENING, stop/retry, error/timeout/reset и фактическое распознавание.
+
+
 ## Срез проекта на 2026-12-10 — актуализирован перед передачей чата
 
 Репозиторий: https://github.com/serjgoo852/ivan-ai-android  

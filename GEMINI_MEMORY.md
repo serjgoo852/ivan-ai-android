@@ -15,18 +15,18 @@
 
 ## 2. Состояние кода, сборок и устройства
 
-- Последний код приложения в main: `0b5d165d6983a9d077d07d0ffdd0863a8fb1aaf6f30936e4dcc7388bcd82d004` — визуальная подсветка кнопки «МИКРОФОН» в `OverlayController.kt`. Более ранние этапы: IME `22ce01a`; STT `f078b21`.
+- Последний кодовый commit в main: `d4a237b77b015a1148f84737bf233ad7648a4d6b5a5f76a535e1b78462f8ceaf` — мгновенное состояние STARTING, состояния STARTING/LISTENING/STOPPING/IDLE и расширенная диагностика STT в `VoiceController.kt` + визуальная реакция кнопки/аватара в `OverlayController.kt`. Исторические этапы: IME `22ce01a`, базовый STT/watchdog `f078b21`, подсветка кнопки `0b5d165`.
 - **Actions #67 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48491718145; commit сборки 072eb10 (документационный, не менял код приложения). Artifact ivan-ai-android-debug, ID 16375167572, 4,677,689 bytes, SHA-256 03ea57458b731acc1e3c8175a283a143b606704a029654986830fa046f969bca, expires 2026-12-17.
 - **Ручная проверка APK #67 на Huawei: FAIL по двум пунктам.** Пользователь подтвердил: видимых изменений положения панели/зазора при клавиатуре нет; кнопка «МИКРОФОН» по-прежнему не работает, диктовка работает только через клавиатуру Яндекс.
 - #67 содержит тот же код IME, что и f77dde6; его commit 072eb10 менял только docs/ERROR_PREVENTION_REGISTER.md. Следовательно, #67 не содержит нового исправления поведения overlay.
 - В OverlayController.kt алгоритм IME всё ещё слушает WindowInsetsAnimation.onEnd и затем читает rootWindowInsets; если IME inset/событие не приходит в overlay как ожидается, геометрия не обновится. На устройстве это фактически не сработало. Точный runtime-путь (callback, visible flag или рассчитанные координаты) неизвестен без runtime instrumentation.
 - Расчёт намеренно вычитает PANEL_MARGIN_DP=8dp из доступной высоты: небольшой нижний зазор предусмотрен кодом. Однако он не объясняет сохранение прежнего положения панели; фактическое изменение высоты/позиции на Huawei не произошло.
 - Actions #58 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48489244918; artifact ID 16373382373. CI подтверждает сборку, не работу IME на устройстве.
-- **Микрофон / STT:** кнопка вызывает VoiceController.toggleListening(). Android SpeechRecognizer проверяет RECORD_AUDIO и isRecognitionAvailable; API 31 выбирает on-device только при isOnDeviceRecognitionAvailable, иначе стандартный recognizer. Кольцо аватара включается после onReadyForSpeech(); первый повторный tap останавливает сессию и гасит кольцо, второй tap при зависшем stop создаёт новую сессию. ru-RU, EXTRA_PREFER_OFFLINE не гарантирует offline. Точный Huawei backend и причина ошибки требуют ручной диагностики.
-- **Кнопка микрофона:** `OverlayController.kt` хранит актуальное состояние callback и визуально выделяет саму кнопку только при `onReadyForSpeech()` — сохраняет исходный бирюзовый фон, добавляет контрастную полупрозрачную подсветку и белую рамку 3dp; при `onListeningChanged(false)` восстанавливает исходный фон. При повторном открытии панели активное состояние применяется к новой кнопке.
+- **Микрофон / STT:** кнопка вызывает toggleListening(); вход фиксируется `MIC_TAP` до permission/availability checks. Состояния IDLE/STARTING/LISTENING/STOPPING разделены; STARTING сразу даёт визуальный отклик, LISTENING — только после onReadyForSpeech(). Ошибки, stop и watchdog сбрасывают индикацию. Диагностика содержит sessionId, этап, числовой код onError, режим on-device/system, EXTRA_PREFER_OFFLINE и кандидатов RecognitionService. Реальный Huawei backend и успешный STT ещё требуют ручной проверки.
+- **Кнопка/аватар:** `OverlayController.kt` визуально различает STARTING (янтарная подсветка, аватар THINKING), LISTENING (бирюзовая подсветка + белая рамка 3dp, аватар LISTENING), STOPPING и IDLE (сброс к исходному фону/аватару).
 - Яндекс-клавиатура может использовать собственный STT backend; это не подтверждает системный SpeechRecognizer. RHVoice «Михаил» — TTS, не STT.
 - **Защищённые файлы/функции:** MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка речи не менять без отдельного разрешения. Для VoiceController.kt получено отдельное ограниченное разрешение только на STT diagnostics, stop/reset и indicator callback handling.
-- **Следующий шаг:** установить APK нового коммита и вручную проверить на Huawei запуск/остановку, ошибку и тайм-аут STT, а также рамку/подсветку кнопки. CI не подтверждает runtime STT.
+- **Следующий шаг:** установить APK Actions #103 (artifact `16388030650`) на Huawei Nova 12s и проверить клик, мгновенный STARTING, onReadyForSpeech/LISTENING, stop/retry, error/timeout/reset и реальное распознавание ru-RU. CI #103 SUCCESS не подтверждает runtime.
 
 ## 3. Защищённая зона
 
@@ -159,3 +159,15 @@
 - Huawei Nova 12s: живая проверка IME/Яндекс-клавиатуры, STT, timeout/reset и подсветки всё ещё требует подтверждения пользователя. CI означает только успешную сборку.
 - Очередь отдельными шагами: (1) проверить текущий APK на Huawei; (2) отдельно исследовать озвучку без RHVoice; (3) отдельно разработать новый 2D-аватар и иконку. Не объединять эти задачи.
 - Защищены: `submitUserText()`, `persistChatMessages()`, TTS/маршрут озвучки, автоотправка речи, `AndroidManifest.xml`/permissions и остальные контроллеры. Не менять без отдельного прямого разрешения; разрешение на `OverlayController.kt` ограничено IME handling и визуальной подсветкой кнопки.
+
+
+## 2026-12-10 — исправление отклика микрофона и диагностика STT
+
+- Пользователь прямо разрешил точечные изменения в `VoiceController.kt` и только визуального состояния кнопки/аватара в `OverlayController.kt`. Защищённые функции и остальные файлы не затрагивать.
+- Кодовый commit: `d4a237b77b015a1148f84737bf233ad7648a4d6b5a5f76a535e1b78462f8ceaf`; GitHub Actions #103 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48513675552; APK artifact ID `16388030650`.
+- `VoiceController.kt`: введены состояния IDLE/STARTING/LISTENING/STOPPING; лог входа `MIC_TAP` в начале `toggleListening()`; этапы запуска и callback привязаны к sessionId; поздние callback старых сессий игнорируются; onError содержит числовой код; watchdog и исключения записывают этап и диагностику.
+- Диагностика включает режим on-device/system, результат доступности on-device, `EXTRA_PREFER_OFFLINE=true`, найденный кандидат системной RecognitionService и список видимых RecognitionService пакетов. resolvedServiceCandidate — кандидат из PackageManager, не доказательство фактически выбранного backend.
+- `OverlayController.kt`: STARTING — мгновенная янтарная подсветка кнопки и THINKING у аватара; LISTENING — прежняя бирюзовая подсветка с белой рамкой 3dp и LISTENING у аватара; STOPPING/IDLE/ошибка/timeout сбрасывают индикацию. Обработчик кнопки сохранён.
+- Сохранены `ru-RU`, `EXTRA_PREFER_OFFLINE=true`, существующий выбор on-device/system, тайм-ауты и логика повторного tap. Выбор backend и offline-флаг не менялись без runtime-данных.
+- Diff подтверждает изменения только двух разрешённых файлов. `submitUserText()`, `persistChatMessages()`, TTS/озвучка, автоотправка STT, Manifest/permissions, MainActivity, OverlayForegroundService, XML и CharacterAvatarView не менялись.
+- Ручная проверка Huawei Nova 12s ещё НЕ выполнена. CI подтверждает только сборку. Следующий шаг — установить APK #103 и проверить клик, STARTING, LISTENING, stop/retry, ошибки/timeout и фактический текст распознавания.
