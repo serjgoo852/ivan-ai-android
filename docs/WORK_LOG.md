@@ -1,11 +1,11 @@
 # WORK_LOG — Ivan AI Android
 
-## Срез проекта на 2026-12-10, после сборки приложения #45 и документационной сборки #46
+## Срез проекта на 2026-12-10, после IME-коммита #48 и сборки SUCCESS
 
 Репозиторий: https://github.com/serjgoo852/ivan-ai-android  
 Ветка: main  
-HEAD на момент обновления: 63b76964d64405b87c3a97ea404da4154130ba23233d4f2dc22f0046187a2afa  
-Последний commit приложения: aed3c099ef16e1e9a05bce453662b6c730c20d4e9a0f2ef56e6f1fa75eec2e63. Сборка приложения #45 SUCCESS; документационная сборка #46 также SUCCESS. #46 содержит тот же код приложения, что #45.
+HEAD: 32f3343ea17b727943b960206b5cceb5acdadaf813eef36d1fe4bf2788ed24a4  
+Commit приложения #48: 32f3343. GitHub Actions #48 SUCCESS; APK artifact загружен.
 
 ## Предыстория Android
 
@@ -115,3 +115,17 @@ HEAD на момент обновления: 63b76964d64405b87c3a97ea404da415413
 - GitHub Actions #45: SUCCESS; run https://github.com/serjgoo852/ivan-ai-android/actions/runs/48476572115. Build и upload APK завершены успешно.
 - Artifact `ivan-ai-android-debug`: 4,676,364 байта; ID `16369190719`; SHA-256 `bde058de0b0aabe10874ac2b69e5abd66f0f3c0663b8143e3a85be50eabc6165`; срок хранения до 2026-12-17.
 - **Ручная проверка на Huawei ещё не выполнена.** Требуется проверить: панель и нижняя строка остаются над клавиатурой; после закрытия клавиатуры исходные координаты/размер восстанавливаются. CI не является подтверждением поведения на телефоне.
+
+
+## 2026-12-10 — повторная коррекция IME после ручной проверки #47
+
+- Ручной результат Владимира на Huawei Nova 12s (Android 12/API 31, EMUI 14.2, Яндекс-клавиатура, RHVoice «Михаил»): сообщения над клавиатурой больше не скрываются; отправка «привет» приводит к текстовому и голосовому demo-ответу Ивана. Однако вводимый текст/поле ввода и кнопки «МИКРОФОН» и «ОТПРАВИТЬ» остаются под клавиатурой.
+- Повторно проверены OverlayController.kt и view_overlay_panel.xml. XML: вертикальный LinearLayout; RecyclerView занимает остаток высоты через layout_weight=1; строка с EditText, microphoneButton и sendButton — последний элемент. Структура уже предусматривает закрепление строки ввода внизу; XML не менялся.
+- Причина в оконной геометрии: предыдущий обработчик сочетал SOFT_INPUT_ADJUST_RESIZE с ручным изменением высоты и Y; панель позиционировалась от верхней границы, а не привязывалась нижним краем к IME.
+- Commit [32f3343](https://github.com/serjgoo852/ivan-ai-android/commit/32f3343ea17b727943b960206b5cceb5acdadaf813eef36d1fe4bf2788ed24a4): изменён только OverlayController.kt. Для API 30+ выбран SOFT_INPUT_ADJUST_NOTHING, чтобы избежать дополнительного автоматического resize при ручной обработке Insets; нижний inset берётся как максимум IME/navigation bars; высота ограничивается фактически доступным пространством; нижний край панели позиционируется непосредственно над верхней границей IME. При скрытии IME возвращаются исходные panelY и panelHeight.
+- Удалена искусственная минимальная высота 240dp: она могла превышать доступную область и уводить нижний край за клавиатуру при малой высоте.
+- Не изменялись view_overlay_panel.xml, VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), автоотправка распознанной речи и TTS.
+- GitHub read-back проверен; commit diff содержит только IME/window handling и удаление константы минимальной высоты.
+- GitHub Actions #48: SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48478396940. Все шаги завершены успешно, включая Build debug APK и Upload debug APK.
+- Artifact: ivan-ai-android-debug, 4,676,565 bytes; ID 16368979337; SHA-256 3662df3c6eb79cf2b860e67efbf9da4a33ec40d7f570184c43a607bf619b0449; expires 2026-12-17.
+- Статус: CI и artifact подтверждены; физическая проверка #48 на Huawei ещё ожидается. Проверить видимость вводимого текста/поля/двух кнопок и восстановление исходного положения панели после закрытия клавиатуры.

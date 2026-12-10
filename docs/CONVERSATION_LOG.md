@@ -52,3 +52,14 @@
 14. Diff проверен: изменён только `OverlayController.kt`; `submitUserText()`, `persistChatMessages()`, VoiceController, service, Activity, Manifest, разрешения, STT и TTS не затронуты.
 15. GitHub Actions #45 завершилась SUCCESS; APK artifact создан и загружен.
 16. Ручная проверка на Huawei после #45 ещё не получена. До неё нельзя утверждать, что проблема клавиатуры окончательно решена.
+
+
+## Продолжение 2026-12-10 — ручной результат #47 и коррекция #48
+
+17. Владимир проверил APK #47 на Huawei Nova 12s: сообщения больше не прячутся под клавиатурой; после отправки «привет» Иван возвращает текстовую и голосовую demo-реплики. Остаточный дефект: вводимый текст/поле ввода, «МИКРОФОН» и «ОТПРАВИТЬ» всё ещё перекрыты клавиатурой.
+18. Повторно изучены OverlayController.kt и view_overlay_panel.xml. Нижняя строка в XML уже является последним элементом вертикальной панели, а RecyclerView использует оставшуюся высоту. Разметка не менялась.
+19. Обнаружено, что #45 одновременно использовал SOFT_INPUT_ADJUST_RESIZE и ручную коррекцию WindowInsets. Также нижний край панели не был явно привязан к верхней границе IME.
+20. Commit [32f3343](https://github.com/serjgoo852/ivan-ai-android/commit/32f3343ea17b727943b960206b5cceb5acdadaf813eef36d1fe4bf2788ed24a4): только OverlayController.kt; API 30+ использует SOFT_INPUT_ADJUST_NOTHING, учитывается максимум нижних IME/navigation insets, высота ограничена доступной областью, нижний край панели позиционируется над клавиатурой; при закрытии IME восстанавливаются исходные координаты/высота.
+21. Защищённые файлы и методы не менялись: VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml, submitUserText(), persistChatMessages(), автоотправка речи, TTS.
+22. Actions #48 SUCCESS; Build debug APK и Upload debug APK завершились успешно. Artifact ivan-ai-android-debug, 4,676,565 bytes, ID 16368979337, SHA-256 3662df3c6eb79cf2b860e67efbf9da4a33ec40d7f570184c43a607bf619b0449, expires 2026-12-17.
+23. Ручная проверка нового APK #48 на Huawei ожидается; до подтверждения не считать видимость строки ввода окончательно исправленной.

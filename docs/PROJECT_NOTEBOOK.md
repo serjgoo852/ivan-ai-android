@@ -3,18 +3,17 @@
 - **Проект:** Ivan AI для Android / Huawei.
 - **Репозиторий:** https://github.com/serjgoo852/ivan-ai-android
 - **Ветка:** main
-- **Последний commit приложения:** aed3c099ef16e1e9a05bce453662b6c730c20d4e9a0f2ef56e6f1fa75eec2e63 (IME-обработка в OverlayController.kt).
-- **Последняя сборка приложения:** #45 — GitHub Actions SUCCESS; https://github.com/serjgoo852/ivan-ai-android/actions/runs/48476572115
-- **Последний workflow:** #46 — документационный commit, SUCCESS; https://github.com/serjgoo852/ivan-ai-android/actions/runs/48477008731
-- **Последний APK:** ivan-ai-android-debug, 4,676,328 байт; SHA-256 5601f8ff187b6c7c4916e0a63920abccfa102b66f5d13f7186870dd5360154a8; до 2026-12-17. Код приложения тот же, что в #45.
+- **Последний commit приложения:** 32f3343 — IME/window handling в OverlayController.kt.
+- **GitHub Actions #48:** SUCCESS; https://github.com/serjgoo852/ivan-ai-android/actions/runs/48478396940
+- **APK:** ivan-ai-android-debug, 4,676,565 байт; SHA-256 3662df3c6eb79cf2b860e67efbf9da4a33ec40d7f570184c43a607bf619b0449; до 2026-12-17.
 - **Память Gemini:** [GEMINI_MEMORY.md](../GEMINI_MEMORY.md).
-- **Устройство:** Huawei Nova 12s, Android 12 / API 31, EMUI 14.2, 8 GB RAM, без GMS; Яндекс-клавиатура; RHVoice (Михаил).
-- **Подтверждено на телефоне:** дизайн Этапа 1 принят; «СВЕРНУТЬ» работает; «ИНТЕРНЕТ» показывает «интернет оффлайн».
-- **Изменение #45:** WindowInsets IME обработка в OverlayController.kt — панель поднимается/уменьшается при клавиатуре и восстанавливается после закрытия.
-- **Важно:** #45 CI успешен, но проверка поведения клавиатуры на Huawei ещё ожидается.
-- **Защищено:** VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/разрешения, отправка текста, история, автоотправка речи, TTS. OverlayController — только согласованная IME-правка.
-- **Следующий шаг:** установить APK #45 и проверить видимость чата, поля ввода, микрофона и отправки при открытой клавиатуре; затем проверить восстановление панели.
-- **Правило:** одна согласованная задача на коммит; read-back, Actions и artifact; CI не считать проверкой телефона; скриншоты не запрашивать.
+- **Устройство:** Huawei Nova 12s, Android 12 / API 31, EMUI 14.2, без GMS; Яндекс-клавиатура; RHVoice (Михаил).
+- **Ручной результат #47:** чат над клавиатурой; отправка «привет» даёт текстовый и голосовой demo-ответ; поле и кнопки ввода всё ещё скрыты.
+- **Изменение #48:** ADJUST_NOTHING + учёт IME/navigation insets + привязка нижнего края панели к верхней границе клавиатуры.
+- **Защищённые функции:** VoiceController, Activity, Service, Manifest/permissions, отправка/история, автоотправка речи, TTS не менялись.
+- **Следующий шаг:** установить APK #48; проверить видимость поля/вводимого текста/двух кнопок и восстановление панели после закрытия IME.
+- **Важно:** CI SUCCESS не подтверждает работу на физическом Huawei; результат #48 ещё не проверен.
+- **Правило:** одна согласованная задача на коммит; read-back, Actions и artifact; скриншоты не запрашивать.
 
 ## Назначение и архитектура
 
