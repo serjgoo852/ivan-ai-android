@@ -16,6 +16,8 @@ jobs:
   assemble-debug:
     name: Assemble Android debug APK
     runs-on: ubuntu-latest
+    env:
+      HAS_PERSISTENT_DEBUG_KEY: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 != '' }}
     steps:
       - name: Configure Git for SHA-256 repositories
         run: git config --global init.defaultObjectFormat sha256
@@ -37,7 +39,7 @@ jobs:
           gradle-version: "8.7"
 
       - name: Prepare persistent debug signing key
-        if: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_PERSISTENT_DEBUG_KEY == 'true' }}
         env:
           ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         run: |
