@@ -263,6 +263,7 @@ class OverlayController(private val context: Context) {
 
                     override fun onEnd(animation: WindowInsetsAnimation) {
                         super.onEnd(animation)
+                        if ((animation.typeMask and WindowInsets.Type.ime()) == 0) return
                         if (imeAdjustmentPending) return
 
                         imeAdjustmentPending = true
@@ -272,8 +273,8 @@ class OverlayController(private val context: Context) {
                                 return@post
                             }
 
-                            // Read the final insets after the IME animation, not the
-                            // first intermediate value delivered while the keyboard opens.
+                            // IME insets are relative to this overlay window, not the
+                            // full display. Convert them using the window's screen position.
                             val finalInsets = view.rootWindowInsets ?: return@post
                             val imeVisible = finalInsets.isVisible(WindowInsets.Type.ime())
 
@@ -282,19 +283,29 @@ class OverlayController(private val context: Context) {
                                     finalInsets.getInsets(WindowInsets.Type.ime()).bottom,
                                     finalInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
                                 )
-                                val statusBarTop =
-                                    finalInsets.getInsets(WindowInsets.Type.statusBars()).top
-                                val displayBounds = windowManager.maximumWindowMetrics.bounds
-                                val safeTop = displayBounds.top + statusBarTop + dp(PANEL_MARGIN_DP)
-                                val imeTop = (displayBounds.bottom - imeBottom)
-                                    .coerceAtLeast(displayBounds.top)
+                                if (imeBottom <= 0 || view.height <= 0) return@post
+
+                                val windowLocation = IntArray(2)
+                                view.getLocationOnScreen(windowLocation)
+                                val windowTopOnScreen = windowLocation[1]
+                                val imeTopOnScreen = (
+                                    windowTopOnScreen + view.height - imeBottom
+                                ).coerceAtLeast(0)
+
+                                // Keep the header in place and shrink the weighted chat
+                                // area. Move the panel upward only if minimum controls
+                                // height would otherwise not fit above the keyboard.
+                                val minimumPanelHeight = dp(MIN_PANEL_HEIGHT_DP)
+                                val margin = dp(PANEL_MARGIN_DP)
+                                val targetY = minOf(
+                                    panelY,
+                                    (imeTopOnScreen - minimumPanelHeight - margin)
+                                        .coerceAtLeast(0)
+                                )
                                 val availableHeight = (
-                                    imeTop - safeTop - dp(PANEL_MARGIN_DP)
+                                    imeTopOnScreen - targetY - margin
                                 ).coerceAtLeast(0)
                                 val targetHeight = panelHeight.coerceAtMost(availableHeight)
-                                val targetY = (
-                                    imeTop - targetHeight - dp(PANEL_MARGIN_DP)
-                                ).coerceAtLeast(safeTop)
 
                                 // Latch before updateViewLayout to prevent re-entrant dispatch.
                                 imeAdjustmentApplied = true
@@ -555,6 +566,7 @@ class OverlayController(private val context: Context) {
         private const val PANEL_WIDTH_DP = 340
         private const val PANEL_HEIGHT_DP = 560
         private const val PANEL_MARGIN_DP = 8
+        private const val MIN_PANEL_HEIGHT_DP = 160
         private const val THINKING_DURATION_MS = 1_500L
         private const val SPEAKING_DURATION_MS = 2_000L
     }

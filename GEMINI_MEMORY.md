@@ -15,9 +15,9 @@
 
 ## 2. Состояние кода, сборок и устройства
 
-- Последний commit кода в main: [da9f477](https://github.com/serjgoo852/ivan-ai-android/commit/da9f477ba272352915245ba74dedbde8d8c621e0c47e1486f0f3a13d2dbc6f2d); PR #1 и PR #2 объединены.
-- Actions #52 — FAILURE из-за отсутствующего onProgress; исправление добавлено в PR #2. Actions #54 — SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48486377365.
-- APK #54: 4,677,690 байт; artifact ID 16373052575; SHA-256 f1637894e97049e0a594f6258a71f711dcaf200fc1aa874f47d863b931ad259c; expires 2026-12-17.
+- Последняя ручная проверка APK #54 на Huawei: дрожания нет, но чат/строка ввода/обе кнопки перекрыты Яндекс-клавиатурой.
+- Actions #54 SUCCESS (сборка предыдущего IME-подхода): https://github.com/serjgoo852/ivan-ai-android/actions/runs/48486377365; APK artifact 16373052575, SHA-256 f1637894e97049e0a594f6258a71f711dcaf200fc1aa874f47d863b931ad259c; expires 2026-12-17.
+- Новая причина по коду: imeBottom — inset относительно текущего окна панели, но предыдущий расчёт вычитал его из нижней координаты всего дисплея. Это смешивало разные системы координат и завышало вычисленную высоту доступной области.
 - Actions #50 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48484507899; APK artifact 16371038485, SHA-256 6291ef21c080bf66f4184fe9112eb88ff0f767607a3a7719bc05b4441e2e8f9c.
 - Ручная проверка #50 на Huawei: дрожание устранено, но строка ввода, «МИКРОФОН» и «ОТПРАВИТЬ» по-прежнему скрыты клавиатурой.
 - Причина остаточного дефекта в #50: геометрия фиксировалась по первому промежуточному IME inset до завершения анимации; после установки latch финальные inset callbacks игнорировались. Дополнительно из формулы была убрана защита max(IME bottom, navigation bar bottom).
