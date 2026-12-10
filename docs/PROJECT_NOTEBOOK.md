@@ -8,7 +8,7 @@
 - **Тайм-ауты:** 15 с запуск; 90 с сессия; 15 с ожидание результата/остановки.
 - **Изменены исходники:** только OverlayController.kt; VoiceController.kt, XML, Manifest, чат, TTS и автоотправка не менялись.
 - **Документы:** GEMINI_MEMORY.md и четыре рабочих журнала обновляются в этом наборе коммитов.
-- **CI:** ожидается для commit 0b5d165; ручной тест Huawei обязателен.
+- **CI:** Actions #89 SUCCESS для кода 0b5d165; artifact `ivan-ai-android-debug`, ID `16383860635`, SHA-256 `3fff2a4fa8c478cfe75a82382c6002ee2fe63bf4becc4efdbe1887612ddc116b`, expires 2026-12-17. [Сборка](https://github.com/serjgoo852/ivan-ai-android/actions/runs/48505158206). Ручной тест Huawei обязателен.
 - **Ограничение:** в OverlayController.kt разрешена только визуальная реакция кнопки; прочую логику не менять.
 - **Правило:** отдельно фиксировать исходник, CI/artifact и ручной тест; скриншоты не запрашивать.
 
