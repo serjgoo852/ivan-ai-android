@@ -1,16 +1,15 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **Последний код:** 0b5d165d6983a9d077d07d0ffdd0863a8fb1aaf6f30936e4dcc7388bcd82d004.
-- **STT:** запуск обычным тапом; повторный тап останавливает; следующий тап перезапускает зависшую сессию.
-- **Кнопка микрофона:** при активном прослушивании — контрастная подсветка + белая рамка 3dp поверх исходного teal-фона; при завершении/ошибке/тайм-ауте — возврат исходного оформления.
-- **Аватар:** кольцо включается после onReadyForSpeech(); поздние callback старой сессии игнорируются.
-- **Тайм-ауты:** 15 с запуск; 90 с сессия; 15 с ожидание результата/остановки.
-- **Изменены исходники:** только OverlayController.kt; VoiceController.kt, XML, Manifest, чат, TTS и автоотправка не менялись.
-- **Документы:** GEMINI_MEMORY.md и четыре рабочих журнала обновляются в этом наборе коммитов.
-- **CI:** Actions #89 SUCCESS для кода 0b5d165; artifact `ivan-ai-android-debug`, ID `16383860635`, SHA-256 `3fff2a4fa8c478cfe75a82382c6002ee2fe63bf4becc4efdbe1887612ddc116b`, expires 2026-12-17. [Сборка](https://github.com/serjgoo852/ivan-ai-android/actions/runs/48505158206). Ручной тест Huawei обязателен.
-- **Ограничение:** в OverlayController.kt разрешена только визуальная реакция кнопки; прочую логику не менять.
-- **Правило:** отдельно фиксировать исходник, CI/artifact и ручной тест; скриншоты не запрашивать.
+- **main HEAD:** `cfaf5dc75fd42cfd1e9dbf2eb21f569938995ec9429e90eac6c6555d578ba0bd` (docs only); **последний код:** `0b5d165d6983a9d077d07d0ffdd0863a8fb1aaf6f30936e4dcc7388bcd82d004`.
+- **IME:** `OverlayController.kt`, commit `22ce01a`; Actions #73 SUCCESS; APK artifact `16376890966`.
+- **STT:** `VoiceController.kt`, commit `f078b21`; documentation result commit `a6cb99e`; Actions #78 SUCCESS; APK artifact `16379116637`.
+- **Кнопка «МИКРОФОН»:** `OverlayController.kt`, commit `0b5d165`; подсветка + белая рамка 3dp при ready/listening, исходный фон при завершении.
+- **Actions:** #89 SUCCESS (код, artifact `16383860635`); #94 SUCCESS и #96 SUCCESS (документационные коммиты `3f472ab` и `cfaf5dc`).
+- **Huawei Nova 12s:** ручная проверка IME/клавиатуры, STT/тайм-аутов/сброса и подсветки ещё не подтверждена; CI не заменяет тест на телефоне.
+- **Очередь:** отдельно проверить APK на Huawei; затем отдельными задачами — озвучка без RHVoice и новый 2D-аватар/иконка.
+- **Защищено:** `submitUserText()`, `persistChatMessages()`, TTS, автоотправка речи, `AndroidManifest.xml`/permissions и прочие контроллеры. Никаких изменений без отдельного разрешения.
+- **Правило:** одна согласованная область на коммит; читать `main` до работы, перечитывать GitHub после записи; не просить скриншоты.
 
 ## Назначение и архитектура
 
@@ -64,3 +63,13 @@ Ivan AI — Android-помощник с плавающей боковой пан
 - Ссылка на кнопку очищается при закрытии панели; актуальный флаг состояния применяется при повторном создании панели.
 - Изменён только `OverlayController.kt`; `VoiceController.kt`, `view_overlay_panel.xml`, Manifest, отправка/сохранение чата, TTS и автоотправка не затронуты.
 - Коммит кода: `0b5d165d6983a9d077d07d0ffdd0863a8fb1aaf6f30936e4dcc7388bcd82d004`. CI и ручной Huawei тест фиксируются отдельно.
+
+
+## Срез сборок и очереди — 2026-12-10
+
+- IME geometry: `22ce01a`, Actions #73 SUCCESS, artifact `16376890966`.
+- STT listener diagnostics, watchdog and reset: `f078b21` (documentation result `a6cb99e`), Actions #78 SUCCESS, artifact `16379116637`.
+- Microphone button highlight: `0b5d165`, Actions #89 SUCCESS, artifact `16383860635`.
+- Documentation-only Actions #94 (`3f472ab`) and #96 (`cfaf5dc`) both SUCCESS.
+- Runtime verification on Huawei Nova 12s remains pending for keyboard geometry, STT behavior and microphone-button highlight.
+- Separate future tasks: investigate speech output without RHVoice; design a new 2D avatar and app icon. Do not start these as part of the current verification step.
