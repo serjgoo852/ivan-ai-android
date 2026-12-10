@@ -203,7 +203,7 @@
 
 | ID | Риск | Предотвращение | Статус |
 |---|---|---|---|
-| A-029 | Полный список RecognitionService (package/class) обрезается или исчезает вместе с коротким Toast; пользователь не может спокойно передать фактический список для диагностики Huawei. | Передавать полный providerDescription из VoiceController в постоянное диагностическое поле OverlayController. Предоставить отдельную кнопку копирования полного текста в clipboard; ограничение видимых строк не должно ограничивать копируемое содержимое. Не включать автоматический fallback до получения реального списка с устройства. Проверять read-back, CI и отдельно ручное отображение/копирование на Huawei. | Код добавлен в VoiceController.kt и OverlayController.kt; первая сборка #139/#140 выявила Kotlin setter error, исправлено в 45d165b; CI #141 и ручной Huawei тест ожидают подтверждения |
+| A-029 | Полный список RecognitionService (package/class) обрезается или исчезает вместе с коротким Toast; пользователь не может спокойно передать фактический список для диагностики Huawei. | Передавать полный providerDescription из VoiceController в постоянное диагностическое поле OverlayController. Предоставить отдельную кнопку копирования полного текста в clipboard; ограничение видимых строк не должно ограничивать копируемое содержимое. Не включать автоматический fallback до получения реального списка с устройства. Проверять read-back, CI и отдельно ручное отображение/копирование на Huawei. | Код добавлен в VoiceController.kt и OverlayController.kt; первая сборка #139/#140 выявила Kotlin setter error, исправлено в 45d165b; CI #141 SUCCESS, artifact 16470511783; ручной Huawei тест ожидает подтверждения |
 
 
 ## 2026-12-11 — A-029: compile error в selectable TextView
@@ -211,3 +211,9 @@
 - CI #139/#140 обнаружил `OverlayController.kt:207:13 'val' cannot be reassigned` из-за `isTextSelectable = true`.
 - Использовать публичный setter `setTextIsSelectable(true)`; проверять Kotlin compile по фактическому Actions log, а не только по read-back.
 - Исправление внесено в code commit `45d165b`; Actions #141 выполняется.
+
+## 2026-12-11 — итог Actions #141
+
+Исправленный кодовый commit 45d165beac8a0db45cde097f09c58c953ee0d7b3b38a682137ef7949c6204553: Actions #141 SUCCESS.
+APK artifact: 16470511783 (ivan-ai-android-debug), expires 2026-12-17.
+CI подтверждает компиляцию и упаковку. Отображение/копирование полного списка и запуск STT на Huawei ещё не проверены.

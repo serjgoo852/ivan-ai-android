@@ -499,3 +499,9 @@ IME: `22ce01a`, Actions #73 SUCCESS, artifact `16376890966`. STT: `f078b21` / д
 - Job log показал точную причину: присваивание `isTextSelectable = true`. В разрешённом участке заменено на `setTextIsSelectable(true)`; остальные строки и защищённые зоны не затронуты.
 - Исправляющий code commit: `45d165beac8a0db45cde097f09c58c953ee0d7b3b38a682137ef7949c6204553`.
 - Actions #141 запущен на исправленном commit и ещё выполнялся при записи. Итог CI/artifact pending.
+
+## 2026-12-11 — итог Actions #141
+
+Исправленный кодовый commit 45d165beac8a0db45cde097f09c58c953ee0d7b3b38a682137ef7949c6204553: Actions #141 SUCCESS.
+APK artifact: 16470511783 (ivan-ai-android-debug), expires 2026-12-17.
+CI подтверждает компиляцию и упаковку. Отображение/копирование полного списка и запуск STT на Huawei ещё не проверены.

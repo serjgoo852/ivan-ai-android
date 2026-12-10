@@ -349,5 +349,11 @@
 
 - Actions #136–#140 завершились FAILURE из-за одной ошибки Kotlin в `OverlayController.kt:207`: свойство `isTextSelectable` доступно только для чтения в Kotlin binding. По логам workflow точная причина: `'val' cannot be reassigned`.
 - Исправлено только в разрешённом диагностическом UI: `isTextSelectable = true` заменено на прямой вызов `setTextIsSelectable(true)`. Кодовый commit исправления: `45d165b`.
-- Actions #141 для commit `45d165b` выполнялся на момент этой записи; успех и APK artifact пока не подтверждены.
+- Actions #141 для commit `45d165b` завершился SUCCESS; artifact `16470511783` (`ivan-ai-android-debug`, expires 2026-12-17). CI подтверждает сборку, не runtime Huawei.
 - Пять журналов обновлены с фиксацией неудачной сборки и исправления. Ручной тест Huawei не выполнялся; полный фактический RecognitionService inventory всё ещё ожидается.
+
+## 2026-12-11 — итог Actions #141
+
+Исправленный кодовый commit 45d165beac8a0db45cde097f09c58c953ee0d7b3b38a682137ef7949c6204553: Actions #141 SUCCESS.
+APK artifact: 16470511783 (ivan-ai-android-debug), expires 2026-12-17.
+CI подтверждает компиляцию и упаковку. Отображение/копирование полного списка и запуск STT на Huawei ещё не проверены.

@@ -3,12 +3,12 @@
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
 - **Назначение:** личное приложение и подарок племяннику к Новому году.
 - **Целевая схема:** всегда доступный локальный режим + расширенный режим по действующему ключу (интернет, файлы, выбранный модуль).
-- **main HEAD перед документационной фиксацией CI-исправления:** 45d165beac8a0db45cde097f09c58c953ee0d7b3b38a682137ef7949c6204553.
+- **main HEAD перед итоговой записью статуса:** 727bc1bc01d7b3f0029c33886702ce8adf79c9fe2718770c07fe85e7aaea05e0.
 - **Последний code commit:** 45d165b; исправлен Kotlin setter в диагностическом TextView.
 - **Actions #123:** SUCCESS; APK artifact 16398525544; CI подтверждает сборку, не runtime Huawei.
 - **Huawei Nova 12s:** Android 12/API 31, EMUI 14.2, без GMS; STT не запускает распознавание: mode=system offline=0, candidate Google Quick Search.
 - **Ручной тест:** после переустановки и отключения battery optimization симптом сохранился; artifact ID теста не подтверждён.
-- **CI:** #139–#140 FAILED на isTextSelectable; исправлено в 45d165b, #141 выполняется. Huawei runtime и полный services= ещё не проверены.
+- **CI:** #139–#140 FAILED на isTextSelectable; исправлено в 45d165b; #141 SUCCESS, artifact 16470511783. Huawei runtime и полный services= ещё не проверены.
 - **Разрешённые правки:** VoiceController.kt; только визуальное состояние микрофона/аватара в OverlayController.kt.
 - **Защищено:** submitUserText(), persistChatMessages(), TTS, STT auto-send, Manifest/permissions и остальные контроллеры.
 - **Порядок:** стабилизировать STT и озвучку → этап А (одноразовые ключи) → этап Б (2D-аватар).
@@ -136,3 +136,9 @@ Ivan AI — Android-помощник с плавающей боковой пан
 - По job log ошибка вызвана Kotlin property binding `isTextSelectable = true`; заменено на `setTextIsSelectable(true)` в том же разрешённом диагностическом участке.
 - Code commit исправления: `45d165beac8a0db45cde097f09c58c953ee0d7b3b38a682137ef7949c6204553`.
 - Actions #141 на этот commit выполняется; не считать сборку успешной до завершения и проверки artifact.
+
+## 2026-12-11 — итог Actions #141
+
+Исправленный кодовый commit 45d165beac8a0db45cde097f09c58c953ee0d7b3b38a682137ef7949c6204553: Actions #141 SUCCESS.
+APK artifact: 16470511783 (ivan-ai-android-debug), expires 2026-12-17.
+CI подтверждает компиляцию и упаковку. Отображение/копирование полного списка и запуск STT на Huawei ещё не проверены.
