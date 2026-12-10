@@ -7,8 +7,8 @@
 | A-003 | Debug APK не подписывался устойчивым ключом / промежуточная конфигурация signing | Использовать постоянные GitHub Secrets ANDROID_DEBUG_KEYSTORE_BASE64, ANDROID_DEBUG_KEYSTORE_PASSWORD, ANDROID_DEBUG_KEY_ALIAS; workflow обязан валидировать keystore и alias до Gradle build. Не возвращать временную генерацию ключа в CI. | Текущий workflow зелёный |
 | A-004 | Kotlin compile failure из-за дублирующего import ContextCompat в MainActivity | Перед добавлением import проверять существующие импорты; после compile failure читать точную строку в Actions logs. | Исправлено commit 8b98c2b |
 | A-005 | Надпись кнопки звука обрезалась при ширине 42dp и затем 68dp | Учитывать суммарную ширину header: avatar, title-weight container, sound, mode, collapse, padding/margins. Проверять не только ширину самой кнопки, но и ограничения родителя. В #40 soundButton 82x48dp, maxLines=1, ellipsize=none. Обязательна ручная проверка на Huawei. | Код #40; device check pending |
-| A-006 | Кнопка микрофона может не запускать распознавание при отсутствии STT-провайдера на Huawei без GMS | Не считать RHVoice распознавателем: RHVoice — TTS. Проверять RECORD_AUDIO, SpeechRecognizer.isRecognitionAvailable, on-device availability, ошибки RecognitionListener. Не объявлять исправленным без теста на устройстве. | Диагностика, причина не установлена |
-| A-007 | EXTRA_PREFER_OFFLINE воспринимается как гарантия офлайн-распознавания | Документировать: EXTRA_PREFER_OFFLINE — только preference; системная служба может требовать сеть или быть отсутствующей. | Учтено |
+| A-006 | Кнопка микрофона не даёт видимой реакции при отсутствии/сбое системного STT backend на Huawei без GMS | Проверять click listener → toggleListening, RECORD_AUDIO, SpeechRecognizer.isRecognitionAvailable, on-device availability и RecognitionListener. Яндекс-клавиатура может иметь отдельный STT backend; её работа не доказывает системный SpeechRecognizer. RHVoice — TTS. | Wiring подтверждён; runtime-причина на устройстве не установлена; VoiceController защищён |
+| A-007 | EXTRA_PREFER_OFFLINE воспринимается как гарантия офлайн-распознавания | Документировать: EXTRA_PREFER_OFFLINE — только preference; системная служба может требовать сеть или быть отсутствующей. Проверять фактический backend отдельно. | Учтено; подтверждено чтением VoiceController.kt |
 | A-008 | Дрожание окна и перекрытие нижней строки ввода при открытии IME | Не вызывать updateViewLayout синхронно в dispatch Insets. Не смешивать координаты inset текущего окна с displayBounds: screen IME top вычислять как view.getLocationOnScreen().y + view.height - imeBottom. Дождаться onEnd именно IME-анимации, затем через View.post однократно уменьшить окно/RecyclerView; при hide восстановить исходные Y/height. | Исправлено в f77dde6; Actions #58 SUCCESS; ручная проверка APK #58 ожидается |
 | A-009 | Успешный CI ошибочно трактуется как подтверждение работы на телефоне | Разделять статусы: «CI build SUCCESS», «APK artifact uploaded», «проверено пользователем на Huawei». Не смешивать. | Постоянное правило |
 | A-010 | Изменение нескольких подсистем одновременно затрудняет поиск регрессий | Изменять одну согласованную область за коммит; этапы: цвета/layout → avatar → chat; каждый этап отдельной зелёной сборкой. IME — отдельная задача. | Постоянное правило |
@@ -25,3 +25,11 @@
 4. Не менять голос, разрешения, service или chat persistence попутно.
 5. После коммита проверить read-back из GitHub, затем Actions run до завершения и artifact.
 6. В отчёте раздельно указать: изменено, CI, artifact, что требуется проверить на устройстве.
+
+
+## Дополнение 2026-12-10 — STT без GMS
+
+- Статический анализ не равен runtime-проверке: `isRecognitionAvailable()` сообщает о доступности распознавателя для контекста, но не гарантирует успешный запуск конкретного backend/языковой модели. Ошибки могут приходить асинхронно через RecognitionListener.
+- Учитывать отсутствие отдельной UI-индикации кнопки: текущая обратная связь — Toast и состояние аватара. Если Toast не виден, нельзя заключать, что click listener не вызвался.
+- Не переносить работоспособность диктовки клавиатуры на Android SpeechRecognizer: клавиатура может использовать свой сервис.
+- Не менять VoiceController.kt без отдельного прямого разрешения пользователя. Не трогать Manifest/permissions, TTS, автоотправку, отправку текста и сохранение истории в рамках диагностики.
