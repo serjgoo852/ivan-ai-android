@@ -42,3 +42,13 @@
 - После каждого кода-коммита дождаться GitHub Actions, проверить заключение run и наличие APK artifact.
 - Не выдавать CI за проверку на физическом телефоне.
 - В конце каждой сессии обновлять журналы и верхний быстрый блок PROJECT_NOTEBOOK.
+
+
+## Продолжение 2026-12-10 — разрешение и IME-правка
+
+11. Владимир прямо разрешил исправить перекрытие панели клавиатурой; область разрешения — только IME/window handling в `OverlayController.kt`.
+12. Перед изменением повторно прочитаны текущие файлы GitHub. Подтверждено, что `SOFT_INPUT_ADJUST_RESIZE` уже задан, но фиксированное окно overlay не поднимается на Huawei.
+13. Commit [aed3c09](https://github.com/serjgoo852/ivan-ai-android/commit/aed3c099ef16e1e9a05bce453662b6c730c20d4e9a0f2ef56e6f1fa75eec2e63): добавлен IME WindowInsets listener (API 30+), который при открытой клавиатуре уменьшает высоту и поднимает окно, а при закрытии возвращает исходные параметры.
+14. Diff проверен: изменён только `OverlayController.kt`; `submitUserText()`, `persistChatMessages()`, VoiceController, service, Activity, Manifest, разрешения, STT и TTS не затронуты.
+15. GitHub Actions #45 завершилась SUCCESS; APK artifact создан и загружен.
+16. Ручная проверка на Huawei после #45 ещё не получена. До неё нельзя утверждать, что проблема клавиатуры окончательно решена.

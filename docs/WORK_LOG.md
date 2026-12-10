@@ -103,3 +103,15 @@ HEAD: 1dad822dda5077e32a45c0ab921e1450b2b612217422d70e1d6ec9479d1aa353
 - Микрофон: кодовая цепочка есть, но STT-провайдер и реакция на физическом устройстве не подтверждены.
 - Клавиатура: проблема подтверждена пользователем; исправления ещё нет.
 - Реальная AI-модель и полноценные ответы пока не подключены к текущему демонстрационному UI.
+
+
+## 2026-12-10 — IME-обработка панели и сборка #45
+
+- Владимир прямо разрешил точечно изменить только IME/window handling в `app/src/main/java/com/ivan/ai/ui/OverlayController.kt`.
+- До правки повторно прочитаны текущие `OverlayController.kt`, `view_overlay_panel.xml` и журналы. Установлено: overlay использовал `TYPE_APPLICATION_OVERLAY`, фиксированную высоту 560dp, начальное центрирование и `SOFT_INPUT_ADJUST_RESIZE`; на Huawei это не предотвращало перекрытие нижней части панели Яндекс-клавиатурой.
+- Commit [aed3c09](https://github.com/serjgoo852/ivan-ai-android/commit/aed3c099ef16e1e9a05bce453662b6c730c20d4e9a0f2ef56e6f1fa75eec2e63): добавлен `OnApplyWindowInsetsListener` для API 30+; при видимой IME вычисляются нижний inset клавиатуры и верхний inset status bar, окно панели переносится вверх и уменьшается по доступной высоте; при скрытии IME восстанавливаются исходные Y и высота.
+- Изменён только `OverlayController.kt`. Не менялись `VoiceController.kt`, `MainActivity.kt`, `OverlayForegroundService.kt`, `AndroidManifest.xml`, XML-разметка, `submitUserText()`, `persistChatMessages()`, автоотправка речи и TTS.
+- GitHub read-back проверен; diff содержит только импорты Build/WindowInsets, IME listener в `showPanel()` и константу минимальной высоты панели 240dp.
+- GitHub Actions #45: SUCCESS; run https://github.com/serjgoo852/ivan-ai-android/actions/runs/48476572115. Build и upload APK завершены успешно.
+- Artifact `ivan-ai-android-debug`: 4,676,364 байта; ID `16369190719`; SHA-256 `bde058de0b0aabe10874ac2b69e5abd66f0f3c0663b8143e3a85be50eabc6165`; срок хранения до 2026-12-17.
+- **Ручная проверка на Huawei ещё не выполнена.** Требуется проверить: панель и нижняя строка остаются над клавиатурой; после закрытия клавиатуры исходные координаты/размер восстанавливаются. CI не является подтверждением поведения на телефоне.

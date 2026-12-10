@@ -3,20 +3,18 @@
 - **Проект:** Ivan AI для Android / Huawei.
 - **Репозиторий:** https://github.com/serjgoo852/ivan-ai-android
 - **Ветка:** main
-- **Последний commit main:** cbb50dfd81f066f72a3598e71c1ee539b67506f0595494fb6c147db40163e193 (добавлен GEMINI_MEMORY.md; код приложения не менялся).
-- **Последний проверенный commit приложения:** 1dad822dda5077e32a45c0ab921e1450b2b612217422d70e1d6ec9479d1aa353.
-- **Последняя сборка:** #42 — APK build и upload SUCCESS; run завершён успешно.
-- **Run #42:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48475882912
-- **APK artifact:** ivan-ai-android-debug, 4,675,974 байт; SHA-256 0b548c0b961d56418e8269fd50e84113ee274e796660a72a2ba7f5bd76565e41; доступен до 2026-12-17.
-- **Память для Gemini:** [GEMINI_MEMORY.md](../GEMINI_MEMORY.md) — краткая передача текущего контекста.
-- **Устройство:** Huawei Nova 12s, Android 12 / API 31, EMUI 14.2, Snapdragon 778G, 8 GB RAM, без GMS; Яндекс-клавиатура; RHVoice (голос Михаил).
-- **Стек:** Kotlin, compileSdk/targetSdk 34, minSdk 26, Java 17, AGP 8.5.2, Kotlin 2.0.10, Gradle 8.7, ViewBinding.
-- **Подтверждено на телефоне:** дизайн Этапа 1 принят; «СВЕРНУТЬ» работает; «ИНТЕРНЕТ» сообщает «интернет оффлайн».
-- **Не подтверждено после #40:** полная подпись кнопки «ЗВУК»; микрофон не даёт видимой реакции; причина STT не установлена.
-- **Текущая проблема:** Яндекс-клавиатура перекрывает нижнюю часть overlay; SOFT_INPUT_ADJUST_RESIZE уже задан, но не помогает.
-- **Защищено:** VoiceController.kt, OverlayController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/разрешения; submitUserText(), persistChatMessages(), автоотправка речи и TTS. Любое изменение — только с прямого разрешения.
-- **Следующий шаг:** получить отдельное разрешение на точечную IME-правку OverlayController.kt; до этого код не менять.
-- **Правило:** одна задача на коммит; после правки read-back, Actions и artifact; CI не считать проверкой телефона; скриншоты не запрашивать.
+- **Последний commit приложения:** aed3c099ef16e1e9a05bce453662b6c730c20d4e9a0f2ef56e6f1fa75eec2e63 (IME-обработка в OverlayController.kt).
+- **Последняя сборка:** #45 — GitHub Actions SUCCESS.
+- **Run #45:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48476572115
+- **APK:** ivan-ai-android-debug, 4,676,364 байта; SHA-256 bde058de0b0aabe10874ac2b69e5abd66f0f3c0663b8143e3a85be50eabc6165; до 2026-12-17.
+- **Память Gemini:** [GEMINI_MEMORY.md](../GEMINI_MEMORY.md).
+- **Устройство:** Huawei Nova 12s, Android 12 / API 31, EMUI 14.2, 8 GB RAM, без GMS; Яндекс-клавиатура; RHVoice (Михаил).
+- **Подтверждено на телефоне:** дизайн Этапа 1 принят; «СВЕРНУТЬ» работает; «ИНТЕРНЕТ» показывает «интернет оффлайн».
+- **Изменение #45:** WindowInsets IME обработка в OverlayController.kt — панель поднимается/уменьшается при клавиатуре и восстанавливается после закрытия.
+- **Важно:** #45 CI успешен, но проверка поведения клавиатуры на Huawei ещё ожидается.
+- **Защищено:** VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/разрешения, отправка текста, история, автоотправка речи, TTS. OverlayController — только согласованная IME-правка.
+- **Следующий шаг:** установить APK #45 и проверить видимость чата, поля ввода, микрофона и отправки при открытой клавиатуре; затем проверить восстановление панели.
+- **Правило:** одна согласованная задача на коммит; read-back, Actions и artifact; CI не считать проверкой телефона; скриншоты не запрашивать.
 
 ## Назначение и архитектура
 
