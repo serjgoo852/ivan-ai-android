@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="navy_900">#102B50</color>
+    <color name="blue_700">#245A9B</color>
+    <color name="blue_200">#B8D3F2</color>
+    <color name="teal_300">#55D6BE</color>
+    <color name="surface_main">#F5F8FC</color>
+    <color name="surface_panel">#FFFFFF</color>
+    <color name="text_primary">#17243A</color>
+    <color name="text_secondary">#66758A</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
