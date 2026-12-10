@@ -24,8 +24,8 @@
 - Actions #58 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48489244918; artifact ID 16373382373. CI подтверждает сборку, не работу IME на устройстве.
 - **Микрофон / STT:** кнопка привязана к VoiceController.toggleListening(). Android SpeechRecognizer проверяет RECORD_AUDIO и isRecognitionAvailable; API 31 выбирает on-device только при isOnDeviceRecognitionAvailable, иначе стандартный recognizer. ru-RU, EXTRA_PREFER_OFFLINE (не гарантия offline). Ошибки предусмотрены через Toast; кнопка не имеет отдельной индикации. Пользователь подтвердил отсутствие видимого/рабочего результата на Huawei. Вероятная зона — системный STT backend/языковая служба без GMS, но точная причина не доказана.
 - Яндекс-клавиатура может использовать собственный STT backend; это не подтверждает системный SpeechRecognizer. RHVoice «Михаил» — TTS, не STT.
-- **Защищённые файлы/функции не менять без отдельного разрешения:** VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, OverlayController.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS, автоотправка речи.
-- **Следующий шаг:** получить отдельное разрешение на точечную диагностику/правку VoiceController.kt, если пользователь хочет её продолжить; IME требует отдельного согласования изменения OverlayController.kt. До разрешения код не менять.
+- **Защищённые файлы/функции:** MainActivity.kt, OverlayForegroundService.kt, OverlayController.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка речи не менять без отдельного разрешения. Для VoiceController.kt получено отдельное ограниченное разрешение только на STT diagnostics, stop/reset и indicator callback handling.
+- **Следующий шаг:** проверить новую STT-сборку на Huawei после получения APK. IME по-прежнему требует отдельного согласования изменения OverlayController.kt.
 
 ## 3. Защищённая зона
 
@@ -127,3 +127,14 @@
 - GitHub Actions #78 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48498716747.
 - APK artifact `ivan-ai-android-debug`, ID `16379116637`, size 4,680,491 bytes, SHA-256 `7ba15d11c14a0be1746941d7f5c28977625a524bb8799c1af241e6447e7a15a8`, expires 2026-12-17.
 - Build success confirms compilation/package only. Manual Huawei STT behavior remains unverified.
+
+
+## 2026-12-10 — уточнение симптомов STT и повторного нажатия
+
+- Пользователь описал два наблюдения на Huawei Nova 12s без GMS: ранее кольцо вокруг аватара включалось, но речь не превращалась в текст и кольцо не удавалось выключить; сейчас кольцо вообще не появляется.
+- Анализ VoiceController.kt до этой правки: onListeningChanged(true) вызывался до startListening(), то есть UI мог включить кольцо ещё до подтверждения готовности службы. Если backend не возвращал результат/ошибку, кольцо оставалось до watchdog; нажатие вызывало stopListening(), но кольцо выключалось только после callback или timeout.
+- Отсутствие кольца не доказывает, что кнопка не вызвала обработчик: до включения индикатора есть проверки разрешения и isRecognitionAvailable(), а также возможны быстрые ошибки старта/onError. Фактический backend и причина на Huawei по статическому коду не устанавливаются.
+- Точечная правка: кольцо включается только в onReadyForSpeech(); первый повторный tap отправляет stop и сразу выключает кольцо; второй tap при отсутствии terminal callback отменяет старую сессию и начинает новую. Session ID защищает от поздних callback прежней сессии.
+- Сохранены таймауты запуска/сессии/результата и сообщения onError; Intent ru-RU, onRecognized и маршрут отправки текста не менялись.
+- Из исходников приложения изменён только VoiceController.kt. Не менялись OverlayController.kt, MainActivity.kt, OverlayForegroundService.kt, Manifest/permissions, TTS, submitUserText(), persistChatMessages() и автоотправка.
+- CI не подтверждает реальную работу STT. После сборки необходима ручная проверка Huawei: появление кольца только после ready, выключение по первому повторному нажатию, запуск новой сессии по второму tap и текст/ошибка от службы.
