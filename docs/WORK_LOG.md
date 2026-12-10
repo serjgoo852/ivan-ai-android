@@ -4,8 +4,8 @@
 
 Репозиторий: https://github.com/serjgoo852/ivan-ai-android  
 Ветка: main  
-main baseline: d247b66b4e9922cb36cb16ce73af869dc911ea79edf17c88f4b4e5d99b5c7f9f  
-Рабочая ветка: fix/ime-animation-stable; кодовый commit: 78390ca. Actions нового исправления ожидается после merge.
+main: 61ab10f335ecf1a33da50d13526e3e25debae638294ce6d284a21a141b03d8ed (PR #1 merged).  
+Текущая ветка: fix/ime-animation-callback-contract; commit: ad60574. Build #52 failed at Kotlin compile; correction prepared, Actions #53 pending.
 
 ## Предыстория Android
 
@@ -160,3 +160,12 @@ main baseline: d247b66b4e9922cb36cb16ce73af869dc911ea79edf17c88f4b4e5d99b5c7f9f
 - Защищённые файлы/функции не менялись: VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), автоотправка речи и TTS.
 - Read-back и commit diff проверены. Изменение пока находится в ветке fix/ime-animation-stable; сборка нового кода ещё не запускалась. После merge в main проверить Actions и APK artifact.
 - Физическую проверку считать незавершённой до ручного теста нового APK на Huawei: отсутствие дрожания, полная видимость строки ввода и двух кнопок над IME, восстановление исходной геометрии после закрытия клавиатуры.
+
+
+## 2026-12-10 — компиляционная ошибка #52 и точечная коррекция
+
+- Actions #52 для PR #1 остановилась на :app:compileDebugKotlin. Точная ошибка: анонимный WindowInsetsAnimation.Callback не реализует обязательный abstract member onProgress.
+- Ошибка вызвана неполной реализацией callback-контракта; до Gradle build setup, checkout, Java/Gradle и проверка signing secrets прошли.
+- Создана ветка fix/ime-animation-callback-contract от актуального main. Commit [ad60574](https://github.com/serjgoo852/ivan-ai-android/commit/ad60574dda91511368f4ed80b82d5470c52a827a7d3a62f874581940ff5fa23c) добавляет override onProgress(insets, runningAnimations): WindowInsets = insets.
+- Исправление не меняет расчёт IME, момент применения геометрии, логику возврата панели или любые защищённые функции.
+- Следующий шаг: PR #2, Actions #53, проверить Build debug APK и Upload debug APK; до зелёной сборки APK не выдавать.
