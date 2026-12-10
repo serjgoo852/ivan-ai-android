@@ -16,8 +16,9 @@
 ## 2. Состояние кода, сборок и устройства
 
 - Последний commit приложения: [aed3c09](https://github.com/serjgoo852/ivan-ai-android/commit/aed3c099ef16e1e9a05bce453662b6c730c20d4e9a0f2ef56e6f1fa75eec2e63) — точечная IME-обработка в `OverlayController.kt`.
-- Последняя завершённая сборка: **GitHub Actions #45 — SUCCESS**: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48476572115
-- APK artifact: `ivan-ai-android-debug`, 4,676,364 байта; artifact ID `16369190719`; SHA-256 `bde058de0b0aabe10874ac2b69e5abd66f0f3c0663b8143e3a85be50eabc6165`; доступен до 2026-12-17.
+- Последняя сборка с изменениями приложения: **GitHub Actions #45 — SUCCESS**: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48476572115
+- Последняя проверка workflow: **#46 — SUCCESS**, документационный commit; код приложения не менялся: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48477008731
+- Последний APK artifact (содержит тот же код приложения, что #45): `ivan-ai-android-debug`, 4,676,328 байт; artifact ID `16368057672`; SHA-256 `5601f8ff187b6c7c4916e0a63920abccfa102b66f5d13f7186870dd5360154a8`; доступен до 2026-12-17.
 - Сборки #43 и #44 — документационные коммиты, обе SUCCESS; код приложения ими не менялся.
 - **Подтверждено на телефоне после #38:** пользователь принял цветовой дизайн Этапа 1; кнопка «СВЕРНУТЬ» работает; «ИНТЕРНЕТ» реагирует и показывает «интернет оффлайн».
 - **Звук:** после #38 подпись выглядела обрезанной («ЗВУК V…»). В #40 исправлена разметка до 82dp × 48dp, но ручной результат на телефоне ещё не подтверждён.

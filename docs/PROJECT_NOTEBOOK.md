@@ -4,9 +4,9 @@
 - **Репозиторий:** https://github.com/serjgoo852/ivan-ai-android
 - **Ветка:** main
 - **Последний commit приложения:** aed3c099ef16e1e9a05bce453662b6c730c20d4e9a0f2ef56e6f1fa75eec2e63 (IME-обработка в OverlayController.kt).
-- **Последняя сборка:** #45 — GitHub Actions SUCCESS.
-- **Run #45:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48476572115
-- **APK:** ivan-ai-android-debug, 4,676,364 байта; SHA-256 bde058de0b0aabe10874ac2b69e5abd66f0f3c0663b8143e3a85be50eabc6165; до 2026-12-17.
+- **Последняя сборка приложения:** #45 — GitHub Actions SUCCESS; https://github.com/serjgoo852/ivan-ai-android/actions/runs/48476572115
+- **Последний workflow:** #46 — документационный commit, SUCCESS; https://github.com/serjgoo852/ivan-ai-android/actions/runs/48477008731
+- **Последний APK:** ivan-ai-android-debug, 4,676,328 байт; SHA-256 5601f8ff187b6c7c4916e0a63920abccfa102b66f5d13f7186870dd5360154a8; до 2026-12-17. Код приложения тот же, что в #45.
 - **Память Gemini:** [GEMINI_MEMORY.md](../GEMINI_MEMORY.md).
 - **Устройство:** Huawei Nova 12s, Android 12 / API 31, EMUI 14.2, 8 GB RAM, без GMS; Яндекс-клавиатура; RHVoice (Михаил).
 - **Подтверждено на телефоне:** дизайн Этапа 1 принят; «СВЕРНУТЬ» работает; «ИНТЕРНЕТ» показывает «интернет оффлайн».
