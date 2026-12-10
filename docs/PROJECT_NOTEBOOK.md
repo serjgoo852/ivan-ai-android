@@ -1,19 +1,20 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **main HEAD:** `3e945c5bc963e439c2b40e489105be4f6dea6f3d0f4f25a75c489c6778da0dcf`.
-- **Последний code commit:** `3e945c5`; изменён только `VoiceController.kt`, расширена диагностика RecognitionService package/class.
-- **Actions #123:** SUCCESS; APK artifact `16398525544`, expires 2026-12-17.
-- **Huawei Nova 12s:** после сообщённой полной переустановки и отключения battery optimization STT всё ещё завершается без старта распознавания: `STT#1 mode=system offline=0`.
-- **Установленный artifact ID:** пользователь не уточнил; не приписывать тест к #123 без подтверждения.
-- **Инвентаризация:** `queryIntentServices(..., 0)`; полный список `recognitionServices=package/Class` пишется в `IvanAI.STT`, Toast имеет поле `services=`.
-- **Альтернативный provider:** пока не подтверждён; не переключать наугад. Рабочий голосовой ввод Яндекс Клавиатуры не доказывает наличие app-visible RecognitionService.
-- **Следующий факт:** полный Toast после `offline=0`, особенно `services=`, либо Logcat `recognitionServices=`.
-- **Не повторять:** переустановку и изменение battery optimization — тест уже показал отсутствие эффекта.
-- **Разрешённая зона:** VoiceController.kt только при доказанном техническом шаге.
-- **Защищено:** submitUserText(), persistChatMessages(), TTS, STT auto-send, Manifest/permissions, OverlayController и другие контроллеры.
-- **Huawei runtime:** не подтверждён; CI #123 подтверждает только сборку.
-- **Журналы:** все пять обновляются по итогам сессии; блок быстрого старта держать короче 25 строк.
+- **Назначение:** личное приложение и подарок племяннику к Новому году.
+- **Целевая схема:** всегда доступный локальный режим + расширенный режим по действующему ключу (интернет, файлы, выбранный модуль).
+- **main HEAD перед этой записью:** 797ef6521bf42e3ea7915fae4c844297b968060502d8dd2b7752d0724dfa3073.
+- **Последний code commit:** 3e945c5, только диагностика RecognitionService в VoiceController.kt.
+- **Actions #123:** SUCCESS; APK artifact 16398525544; CI подтверждает сборку, не runtime Huawei.
+- **Huawei Nova 12s:** Android 12/API 31, EMUI 14.2, без GMS; STT не запускает распознавание: mode=system offline=0, candidate Google Quick Search.
+- **Ручной тест:** после переустановки и отключения battery optimization симптом сохранился; artifact ID теста не подтверждён.
+- **STT неизвестно:** полный services= / recognitionServices= не получен; не выбирать provider наугад.
+- **Разрешённые правки:** VoiceController.kt; только визуальное состояние микрофона/аватара в OverlayController.kt.
+- **Защищено:** submitUserText(), persistChatMessages(), TTS, STT auto-send, Manifest/permissions и остальные контроллеры.
+- **Порядок:** стабилизировать STT и озвучку → этап А (одноразовые ключи) → этап Б (2D-аватар).
+- **Ключи:** 1 месяц / 1 год / бессрочно; без привязки к телефону; одноразовая активация; журнал выдачи генератора.
+- **Сегодня:** только журналы; исходники приложения не менять.
+- **Журналы:** все пять; блок быстрого старта — менее 25 строк, всё ниже сохранять.
 
 ## Назначение и архитектура
 
