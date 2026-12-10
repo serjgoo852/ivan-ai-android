@@ -11,7 +11,9 @@
 - **Проверка устройства:** runtime-этап сбоя на Huawei без logcat остаётся не подтверждён; после сборки требуется ручной тест APK.
 - **Защищено:** VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка.
 - **Разрешение:** только IME/window handling в OverlayController.kt; прочие защищённые компоненты не менять.
-- **Последний коммит:** будет указан после read-back; CI и ручной тест фиксировать раздельно.
+- **Коммит IME-правки:** `22ce01a963582d7dd815b79b313d2e25863505a9c69b1838feedc384d89cfce0`.
+- **Actions #73:** SUCCESS; APK artifact `16376890966`, SHA-256 `7f83742f7d91ae169846a3a027adf3993611010fe8395601d686ca53420b96ca`; expires 2026-12-17.
+- **Ручной тест:** ожидает установки APK на Huawei; CI не подтверждает runtime.
 - **Правило:** не просить скриншоты; не считать зелёный CI подтверждением работы на телефоне.
 
 ## Назначение и архитектура

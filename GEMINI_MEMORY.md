@@ -91,3 +91,10 @@
 - Authorized scope: only IME/window handling in OverlayController.kt. Keep VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS, and speech auto-send untouched.
 - New approach caches the latest WindowInsets, uses OnApplyWindowInsetsListener when animation callbacks are absent, prefers final animation insets over possibly stale rootWindowInsets, keeps a stable original screen-space window bottom, and calls updateViewLayout only when y/height actually differ.
 - Runtime callback delivery on Huawei cannot be conclusively identified from static source alone; manual APK verification remains mandatory.
+
+## IME build verification — 2026-12-10
+
+- Code commit: `22ce01a963582d7dd815b79b313d2e25863505a9c69b1838feedc384d89cfce0`.
+- GitHub Actions #73 completed SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48494448011
+- Artifact: `ivan-ai-android-debug`, ID `16376890966`, 4,678,272 bytes, SHA-256 `7f83742f7d91ae169846a3a027adf3993611010fe8395601d686ca53420b96ca`, expires 2026-12-17.
+- This is a successful CI build only. Huawei manual verification is still pending.

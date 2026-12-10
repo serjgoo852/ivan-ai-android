@@ -249,3 +249,9 @@ Actions #54 SUCCESS; APK artifact 16373052575 uploaded. Manual Huawei verificati
 **Scope check:** no edits to VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS, or speech auto-send.
 
 **Verification status:** source change committed separately; GitHub read-back and Actions result recorded after commit. CI success does not establish Huawei runtime success; manual APK test is still required.
+
+**Final CI result:** GitHub Actions #73 completed `SUCCESS` for commit `22ce01a963582d7dd815b79b313d2e25863505a9c69b1838feedc384d89cfce0`: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48494448011
+
+**Artifact:** `ivan-ai-android-debug`; ID `16376890966`; 4,678,272 bytes; SHA-256 `7f83742f7d91ae169846a3a027adf3993611010fe8395601d686ca53420b96ca`; expires 2026-12-17.
+
+**Device status:** not yet tested on Huawei. Do not mark the IME issue resolved until the user confirms panel movement, bottom margin, control visibility, and restoration after keyboard close.
