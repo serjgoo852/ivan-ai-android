@@ -39,15 +39,22 @@ class OverlayController(private val context: Context) {
     private val handler = Handler(Looper.getMainLooper())
     private var microphoneButton: Button? = null
     private var microphoneButtonDefaultBackground: android.graphics.drawable.Drawable? = null
-    private var microphoneListening = false
+    private var microphoneUiState = VoiceUiState.IDLE
     private val voiceController = VoiceController(
         context = context,
         onRecognized = { recognizedText -> submitUserText(recognizedText) },
-        onListeningChanged = { listening ->
-            microphoneListening = listening
+        onVoiceStateChanged = { state ->
+            microphoneUiState = state
             updateMicrophoneButtonVisual()
-            if (listening) updateAvatarState(AvatarState.LISTENING)
-            else if (avatarState == AvatarState.LISTENING) updateAvatarState(AvatarState.IDLE)
+            when (state) {
+                VoiceUiState.STARTING -> updateAvatarState(AvatarState.THINKING)
+                VoiceUiState.LISTENING -> updateAvatarState(AvatarState.LISTENING)
+                VoiceUiState.STOPPING, VoiceUiState.IDLE -> {
+                    if (avatarState == AvatarState.LISTENING || avatarState == AvatarState.THINKING) {
+                        updateAvatarState(AvatarState.IDLE)
+                    }
+                }
+            }
         }
     )
 
@@ -371,23 +378,29 @@ class OverlayController(private val context: Context) {
     private fun updateMicrophoneButtonVisual() {
         val button = microphoneButton ?: return
         val defaultBackground = microphoneButtonDefaultBackground ?: return
-        if (!microphoneListening) {
+        if (microphoneUiState == VoiceUiState.IDLE) {
             button.background = defaultBackground
             button.contentDescription = context.getString(R.string.microphone)
             return
         }
 
-        // Keep the original teal gradient and add a high-contrast active layer.
+        // Preserve the original teal button and make each STT phase immediately distinguishable.
         val base = defaultBackground.constantState
             ?.newDrawable(context.resources)?.mutate() ?: defaultBackground
+        val (fillColor, description) = when (microphoneUiState) {
+            VoiceUiState.STARTING -> 0x66FFC247 to "Микрофон: запуск распознавания"
+            VoiceUiState.STOPPING -> 0x6699A3AD to "Микрофон: остановка распознавания"
+            VoiceUiState.LISTENING -> 0x553BFFF1 to "Микрофон активен, идёт прослушивание"
+            VoiceUiState.IDLE -> 0x00000000 to context.getString(R.string.microphone)
+        }
         val activeOutline = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(16).toFloat()
-            setColor(0x553BFFF1)
+            setColor(fillColor)
             setStroke(dp(3), Color.WHITE)
         }
         button.background = LayerDrawable(arrayOf(base, activeOutline))
-        button.contentDescription = "Микрофон активен, идёт прослушивание"
+        button.contentDescription = description
     }
 
     private fun sendMessage(

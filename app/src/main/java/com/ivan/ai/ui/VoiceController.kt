@@ -12,11 +12,18 @@ import android.speech.RecognitionService
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.util.Log
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import java.util.Locale
 
-class VoiceController(private val context: Context, private val onRecognized: (String) -> Unit, private val onListeningChanged: (Boolean) -> Unit) {
+enum class VoiceUiState { IDLE, STARTING, LISTENING, STOPPING }
+
+class VoiceController(
+    private val context: Context,
+    private val onRecognized: (String) -> Unit,
+    private val onVoiceStateChanged: (VoiceUiState) -> Unit
+) {
     private var recognizer: SpeechRecognizer? = null
     private var textToSpeech: TextToSpeech? = null
     private var speechEnabled = true
@@ -26,7 +33,8 @@ class VoiceController(private val context: Context, private val onRecognized: (S
     private var sessionCounter = 0
     private var activeSessionId: Int? = null
     private var stopRequestedSessionId: Int? = null
-    private var providerDescription = "служба не определена"
+    private var providerDescription = "mode=not selected; EXTRA_PREFER_OFFLINE=true"
+    private var currentStage = "idle"
 
     init {
         textToSpeech = TextToSpeech(context) { status ->
@@ -45,47 +53,80 @@ class VoiceController(private val context: Context, private val onRecognized: (S
     fun speak(text: String) { if (speechEnabled && ttsReady && text.isNotBlank()) textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ivan_reply") }
 
     fun toggleListening() {
+        Log.i(TAG, "MIC_TAP: toggleListening() entered; activeSessionId=$activeSessionId")
+
         if (recognizer != null) {
             val currentId = activeSessionId
             if (currentId != null && stopRequestedSessionId != currentId) {
+                currentStage = "stopListening requested"
+                stopRequestedSessionId = currentId
+                onVoiceStateChanged(VoiceUiState.STOPPING)
+                Log.i(TAG, diagnostic(currentId, currentStage))
                 try {
                     recognizer?.stopListening()
-                    // stopListening may trigger a terminal callback immediately; do not resurrect its stop marker.
                     if (isActive(currentId)) {
-                        stopRequestedSessionId = currentId
-                        onListeningChanged(false)
                         scheduleWatchdog(currentId, STOP_TIMEOUT_MS, "ожидание результата после остановки")
                     }
                 } catch (e: Exception) {
+                    val details = diagnostic(currentId, currentStage, exception = e)
                     finishRecognition(currentId)
-                    showMessage("Не удалось остановить STT (" + e.javaClass.simpleName + "). " + providerDescription)
+                    showDiagnostic("Не удалось остановить STT. $details")
                 }
                 return
             }
-            // A second tap cancels a stop that received no terminal callback and starts a fresh session.
+            Log.w(TAG, "MIC_TAP: second tap resets previous sessionId=$currentId")
             finishRecognition(currentId)
         }
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            showMessage("Нет разрешения на микрофон. Откройте Иван AI и разрешите доступ.")
-            return
-        }
-        providerDescription = describeProvider()
-        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-            showMessage("STT недоступен: Android не нашёл службу распознавания. " + providerDescription)
-            return
-        }
+
         val id = ++sessionCounter
         activeSessionId = id
+        currentStage = "tap accepted; checking RECORD_AUDIO permission"
+        providerDescription = "mode=not selected; EXTRA_PREFER_OFFLINE=true"
+        onVoiceStateChanged(VoiceUiState.STARTING)
+        Log.i(TAG, diagnostic(id, currentStage))
+
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            val details = diagnostic(id, "permission check failed")
+            finishRecognition(id)
+            showDiagnostic("Нет разрешения на микрофон. Откройте Иван AI и разрешите доступ. $details")
+            return
+        }
+
+        val recognitionAvailable = try {
+            SpeechRecognizer.isRecognitionAvailable(context)
+        } catch (e: Exception) {
+            val details = diagnostic(id, "isRecognitionAvailable() threw", exception = e)
+            finishRecognition(id)
+            showDiagnostic("Не удалось проверить службу распознавания. $details")
+            return
+        }
+        if (!recognitionAvailable) {
+            val details = diagnostic(id, "isRecognitionAvailable() returned false")
+            finishRecognition(id)
+            showDiagnostic("STT недоступен: Android не нашёл службу распознавания. $details")
+            return
+        }
+
+        val onDevice = try {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+        } catch (e: Exception) {
+            Log.w(TAG, diagnostic(id, "isOnDeviceRecognitionAvailable() failed", exception = e))
+            false
+        }
+        providerDescription = describeProvider(onDevice)
+        currentStage = if (onDevice) "creating on-device recognizer" else "creating system recognizer"
+        Log.i(TAG, diagnostic(id, currentStage))
+
         try {
-            val onDevice = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
             recognizer = if (onDevice) {
-                providerDescription = "режим: локальный on-device распознаватель; " + describeProvider()
                 SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
             } else {
-                providerDescription = "режим: системный распознаватель; " + describeProvider()
                 SpeechRecognizer.createSpeechRecognizer(context)
             }
+            currentStage = "setting RecognitionListener"
             recognizer?.setRecognitionListener(createListener(id))
+
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
@@ -94,32 +135,44 @@ class VoiceController(private val context: Context, private val onRecognized: (S
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             }
+            currentStage = "startListening() called; waiting for onReadyForSpeech()"
+            Log.i(TAG, diagnostic(id, currentStage))
             scheduleWatchdog(id, START_TIMEOUT_MS, "служба не подтвердила запуск")
             recognizer?.startListening(intent)
         } catch (e: SecurityException) {
+            val details = diagnostic(id, currentStage, exception = e)
             finishRecognition(id)
-            showMessage("Android запретил запуск STT (" + e.javaClass.simpleName + "). " + providerDescription)
+            showDiagnostic("Android запретил запуск STT. $details")
         } catch (e: Exception) {
+            val details = diagnostic(id, currentStage, exception = e)
             finishRecognition(id)
-            val reason = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
-            showMessage("Сбой запуска STT: " + reason + ". " + providerDescription)
+            showDiagnostic("Сбой запуска STT. $details")
         }
     }
 
     private fun createListener(id: Int) = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {
             if (!isActive(id) || stopRequestedSessionId == id) return
-            // Show the listening ring only after the recognition service confirms readiness.
-            onListeningChanged(true)
+            currentStage = "onReadyForSpeech: recognizer ready"
+            Log.i(TAG, diagnostic(id, currentStage))
+            onVoiceStateChanged(VoiceUiState.LISTENING)
             scheduleWatchdog(id, SESSION_TIMEOUT_MS, "нет завершающего ответа службы")
         }
         override fun onBeginningOfSpeech() {
-            if (isActive(id) && stopRequestedSessionId != id) scheduleWatchdog(id, SESSION_TIMEOUT_MS, "превышено максимальное время распознавания")
+            if (isActive(id) && stopRequestedSessionId != id) {
+                currentStage = "onBeginningOfSpeech: user speech detected"
+                Log.i(TAG, diagnostic(id, currentStage))
+                scheduleWatchdog(id, SESSION_TIMEOUT_MS, "превышено максимальное время распознавания")
+            }
         }
         override fun onRmsChanged(rmsdB: Float) = Unit
         override fun onBufferReceived(buffer: ByteArray?) = Unit
         override fun onEndOfSpeech() {
-            if (isActive(id)) scheduleWatchdog(id, STOP_TIMEOUT_MS, "служба не вернула результат после окончания речи")
+            if (isActive(id)) {
+                currentStage = "onEndOfSpeech: waiting for recognition result"
+                Log.i(TAG, diagnostic(id, currentStage))
+                scheduleWatchdog(id, STOP_TIMEOUT_MS, "служба не вернула результат после окончания речи")
+            }
         }
         override fun onError(error: Int) {
             if (!isActive(id)) return
@@ -134,24 +187,60 @@ class VoiceController(private val context: Context, private val onRecognized: (S
                 SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Речь не обнаружена."
                 else -> "Неизвестная ошибка распознавания."
             }
+            currentStage = "RecognitionListener.onError"
+            val details = diagnostic(id, currentStage, errorCode = error)
+            Log.e(TAG, "STT_ERROR: $reason; $details")
             finishRecognition(id)
-            showMessage("STT: " + reason + " Код ошибки: " + error + ". " + providerDescription)
+            showDiagnostic("STT: $reason $details")
         }
         override fun onResults(results: Bundle?) {
             if (!isActive(id)) return
+            currentStage = "onResults received"
+            Log.i(TAG, diagnostic(id, currentStage))
             val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+            val emptyDetails = diagnostic(id, "empty recognition result")
             finishRecognition(id)
-            if (!text.isNullOrBlank()) onRecognized(text) else showMessage("STT не вернул текст. " + providerDescription)
+            if (!text.isNullOrBlank()) onRecognized(text) else showDiagnostic("STT не вернул текст. $emptyDetails")
         }
         override fun onPartialResults(partialResults: Bundle?) = Unit
         override fun onEvent(eventType: Int, params: Bundle?) = Unit
     }
 
-    private fun describeProvider(): String {
-        val pkg = try {
-            context.packageManager.resolveService(Intent(RecognitionService.SERVICE_INTERFACE), PackageManager.MATCH_DEFAULT_ONLY)?.serviceInfo?.packageName
+    private fun describeProvider(onDevice: Boolean): String {
+        val resolvedPackage = try {
+            context.packageManager.resolveService(
+                Intent(RecognitionService.SERVICE_INTERFACE),
+                PackageManager.MATCH_DEFAULT_ONLY
+            )?.serviceInfo?.packageName
         } catch (_: Exception) { null }
-        return pkg?.let { "обнаруженная системная служба: " + it } ?: "пакет системной службы определить не удалось"
+        val candidates = try {
+            context.packageManager.queryIntentServices(
+                Intent(RecognitionService.SERVICE_INTERFACE),
+                PackageManager.MATCH_DEFAULT_ONLY
+            ).mapNotNull { it.serviceInfo?.packageName }.distinct().joinToString(", ")
+        } catch (_: Exception) { "query failed" }
+        val mode = if (onDevice) "on-device" else "system"
+        return "mode=$mode; onDeviceAvailable=$onDevice; EXTRA_PREFER_OFFLINE=true; " +
+            "resolvedServiceCandidate=${resolvedPackage ?: "unknown"}; " +
+            "recognitionServices=${candidates.ifBlank { "none listed" }}"
+    }
+
+    private fun diagnostic(
+        id: Int,
+        stage: String,
+        errorCode: Int? = null,
+        exception: Exception? = null
+    ): String {
+        val code = errorCode?.toString() ?: "n/a"
+        val exceptionInfo = exception?.let {
+            "; exception=${it.javaClass.simpleName}: ${it.message ?: "no message"}"
+        } ?: ""
+        return "sessionId=$id; stage=$stage; errorCode=$code; $providerDescription$exceptionInfo"
+    }
+
+    private fun showDiagnostic(message: String) {
+        Log.e(TAG, message)
+        showMessage(message)
     }
 
     private fun isActive(id: Int) = activeSessionId == id
@@ -161,8 +250,11 @@ class VoiceController(private val context: Context, private val onRecognized: (S
         watchdog?.let(handler::removeCallbacks)
         val task = Runnable {
             if (!isActive(id)) return@Runnable
+            currentStage = "watchdog timeout: $reason"
+            val details = diagnostic(id, currentStage)
+            Log.e(TAG, "STT_TIMEOUT: $details")
             finishRecognition(id)
-            showMessage("STT остановлен по тайм-ауту: " + reason + ". " + providerDescription)
+            showDiagnostic("STT остановлен по тайм-ауту: $reason. $details")
         }
         watchdog = task
         handler.postDelayed(task, delay)
@@ -174,9 +266,11 @@ class VoiceController(private val context: Context, private val onRecognized: (S
         watchdog = null
         activeSessionId = null
         stopRequestedSessionId = null
+        currentStage = "idle"
         try { recognizer?.cancel(); recognizer?.destroy() } catch (_: Exception) { /* Service may already have released its session. */ }
         recognizer = null
-        onListeningChanged(false)
+        onVoiceStateChanged(VoiceUiState.IDLE)
+        Log.i(TAG, "STT_STATE: IDLE; completedSessionId=$expectedId")
     }
 
     private fun showMessage(message: String) { Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
@@ -190,6 +284,7 @@ class VoiceController(private val context: Context, private val onRecognized: (S
     }
 
     private companion object {
+        const val TAG = "IvanAI.STT"
         const val START_TIMEOUT_MS = 15_000L
         const val SESSION_TIMEOUT_MS = 90_000L
         const val STOP_TIMEOUT_MS = 15_000L
