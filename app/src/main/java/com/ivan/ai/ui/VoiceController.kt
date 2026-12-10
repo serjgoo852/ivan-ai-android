@@ -33,7 +33,9 @@ class VoiceController(
     private var sessionCounter = 0
     private var activeSessionId: Int? = null
     private var stopRequestedSessionId: Int? = null
-    private var providerDescription = "mode=not selected; EXTRA_PREFER_OFFLINE=true"
+    // Controlled Huawei diagnostic: allow either online or offline recognition.
+    private val preferOfflineRecognition = false
+    private var providerDescription = "mode=not selected; EXTRA_PREFER_OFFLINE=$preferOfflineRecognition"
     private var currentStage = "idle"
 
     init {
@@ -81,7 +83,7 @@ class VoiceController(
         val id = ++sessionCounter
         activeSessionId = id
         currentStage = "tap accepted; checking RECORD_AUDIO permission"
-        providerDescription = "mode=not selected; EXTRA_PREFER_OFFLINE=true"
+        providerDescription = "mode=not selected; EXTRA_PREFER_OFFLINE=$preferOfflineRecognition"
         onVoiceStateChanged(VoiceUiState.STARTING)
         Log.i(TAG, diagnostic(id, currentStage))
 
@@ -131,7 +133,7 @@ class VoiceController(
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU")
-                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, preferOfflineRecognition)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             }
@@ -220,7 +222,7 @@ class VoiceController(
             ).mapNotNull { it.serviceInfo?.packageName }.distinct().joinToString(", ")
         } catch (_: Exception) { "query failed" }
         val mode = if (onDevice) "on-device" else "system"
-        return "mode=$mode; onDeviceAvailable=$onDevice; EXTRA_PREFER_OFFLINE=true; " +
+        return "mode=$mode; onDeviceAvailable=$onDevice; EXTRA_PREFER_OFFLINE=$preferOfflineRecognition; " +
             "resolvedServiceCandidate=${resolvedPackage ?: "unknown"}; " +
             "recognitionServices=${candidates.ifBlank { "none listed" }}"
     }
@@ -266,11 +268,9 @@ class VoiceController(
             ?.groupValues?.get(1) ?: "unknown"
         val serviceCandidate = Regex("resolvedServiceCandidate=([^;]+)").find(providerDescription)
             ?.groupValues?.get(1) ?: "unknown"
-        val shortService = if (serviceCandidate.length > 24) {
-            serviceCandidate.take(21) + "..."
-        } else {
-            serviceCandidate
-        }
+        val serviceName = serviceCandidate.substringAfterLast('.').ifBlank { "unknown" }
+        val shortService = if (serviceName.length > 18) serviceName.take(15) + "..." else serviceName
+        val offline = if (preferOfflineRecognition) 1 else 0
         val stage = when {
             timeoutStage.contains("служба не подтвердила запуск") -> "ready"
             timeoutStage.contains("ожидание результата после остановки") -> "stop"
@@ -278,7 +278,7 @@ class VoiceController(
             else -> timeoutStage.removePrefix("watchdog timeout: ").take(12)
         }
         // Keep the most useful fields at the start; long package names are capped for short Huawei Toasts.
-        return "STT#$id mode=$mode svcCand=$shortService offline=1 stage=$stage"
+        return "STT#$id mode=$mode offline=$offline stage=$stage svc=$shortService"
     }
 
     private fun finishRecognition(expectedId: Int? = activeSessionId) {
