@@ -2,7 +2,7 @@
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
 - **Кодовый commit:** 007b58564243337b304cb441edd8809672c50b01d1b2678ea8930f656e7ed98e — короткий STT timeout Toast в VoiceController.kt.
-- **Документационный HEAD main:** 3f34fc84f974bd56e6803b1474520ae96023d2d92e1621856f8eb2a748688f63; Actions #112 SUCCESS, после code commit менялись только 5 журналов.
+- **Проверка журналов:** Actions #112 SUCCESS; затем создан handoff commit `7ac4545` с обновлением пяти журналов (Actions #113 запущен; статус проверяется отдельно).
 - **Huawei #106 (19:42):** startup timeout waiting_onReadyForSpeech; mode/service/offline не видны из-за обрезки; UI reset работает.
 - **Выбор на API 31:** on-device только при isOnDeviceRecognitionAvailable=true; иначе default system recognizer.
 - **Service:** resolveService(RecognitionService.SERVICE_INTERFACE) показывает candidate, не подтверждает фактический backend; on-device candidate может быть нерелевантен.
