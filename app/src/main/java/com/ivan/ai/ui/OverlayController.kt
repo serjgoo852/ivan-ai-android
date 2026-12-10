@@ -256,6 +256,11 @@ class OverlayController(private val context: Context) {
                 object : WindowInsetsAnimation.Callback(
                     WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE
                 ) {
+                    override fun onProgress(
+                        insets: WindowInsets,
+                        runningAnimations: MutableList<WindowInsetsAnimation>
+                    ): WindowInsets = insets
+
                     override fun onEnd(animation: WindowInsetsAnimation) {
                         super.onEnd(animation)
                         if (imeAdjustmentPending) return
