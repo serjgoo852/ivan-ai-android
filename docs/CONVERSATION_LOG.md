@@ -94,3 +94,12 @@
 40. Ошибка исправляется в ветке fix/ime-animation-callback-contract, commit [ad60574](https://github.com/serjgoo852/ivan-ai-android/commit/ad60574dda91511368f4ed80b82d5470c52a827a7d3a62f874581940ff5fa23c): добавлен onProgress, который возвращает входящие insets без изменений. Это обязательный passthrough callback; IME-геометрия не меняется.
 41. Область изменений остаётся только OverlayController.kt и проектные журналы; VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка речи не затронуты.
 42. Новый PR и Actions #53 ещё ожидаются. Не считать исправление собранным до Build SUCCESS и загрузки APK artifact.
+
+
+## Продолжение 2026-12-10 — успешная Actions #54
+
+43. PR #2 объединён в main; итоговый commit [da9f477](https://github.com/serjgoo852/ivan-ai-android/commit/da9f477ba272352915245ba74dedbde8d8c621e0c47e1486f0f3a13d2dbc6f2d).
+44. Actions #54 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48486377365. Kotlin compile, Build debug APK и Upload debug APK завершились успешно.
+45. Artifact ivan-ai-android-debug: 4,677,690 bytes; ID 16373052575; SHA-256 f1637894e97049e0a594f6258a71f711dcaf200fc1aa874f47d863b931ad259c; expires 2026-12-17.
+46. Read-back main подтверждён: OverlayController.kt содержит onProgress passthrough и onEnd с чтением финальных rootWindowInsets; изменённая область приложения только IME/window handling. Защищённые файлы/функции не менялись.
+47. Следующий шаг — ручная установка и проверка APK #54 на Huawei Nova 12s. До пользовательского подтверждения не считать видимость строки ввода исправленной.
