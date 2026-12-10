@@ -225,7 +225,7 @@ class VoiceController(
         val candidates = try {
             context.packageManager.queryIntentServices(
                 Intent(RecognitionService.SERVICE_INTERFACE),
-                PackageManager.MATCH_DEFAULT_ONLY
+                0 // Include matching services without CATEGORY_DEFAULT as well.
             ).mapNotNull { it.serviceInfo?.packageName }.distinct().joinToString(", ")
         } catch (_: Exception) { "query failed" }
         val mode = if (onDevice) "on-device" else "system"
