@@ -305,3 +305,14 @@ Actions #54 SUCCESS; APK artifact 16373052575 uploaded. Manual Huawei verificati
 - SHA-256: `7ba15d11c14a0be1746941d7f5c28977625a524bb8799c1af241e6447e7a15a8`.
 - Expiry: 2026-12-17.
 - Manual Huawei verification is pending; CI is not evidence that the device STT provider supports ru-RU.
+
+
+## 2026-12-10 — STT indicator lifecycle and retry correction
+
+- Re-read current main source before editing. The listening indicator was raised before startListening(), not after service readiness.
+- This could show a ring even if the service never became ready; with no terminal callback it stayed on until the watchdog. A tap called stopListening but did not clear the ring immediately.
+- Changed indicator activation to onReadyForSpeech(). First tap while a session is active requests stop, clears the ring immediately, and retains a bounded result wait. A second tap while stop is still pending cancels/destroys that session and starts a fresh one.
+- stopRequestedSessionId prevents late ready/beginning callbacks from reactivating the indicator; session IDs continue to reject callbacks from replaced sessions.
+- Existing start/session/stop watchdogs, error-code messages, ru-RU Intent, and onRecognized route remain.
+- Only application source changed: VoiceController.kt. No changes to OverlayController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, TTS, submitUserText(), persistChatMessages(), or speech auto-send.
+- Huawei runtime behavior remains unverified pending installation and user test.
