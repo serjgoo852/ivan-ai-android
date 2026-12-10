@@ -257,3 +257,13 @@
 3. Actions #108 — SUCCESS; APK artifact `16391386920` доступен до 2026-12-17. Именно его следует установить для следующей проверки STT; #112 — документационная сборка, не новая версия кода.
 4. Новый Toast с Huawei ещё не получен. Неизвестны `mode`, `svcCand`, `offline`; предыдущий тест подтвердил только timeout до `onReadyForSpeech()` и корректный сброс UI.
 5. Следующий шаг: установить APK #108, нажать микрофон, дождаться результата/timeout и переписать Toast полностью. Код не менять до получения новых runtime-данных.
+
+
+## 2026-12-10 — Huawei #108 result and offline preference experiment
+
+1. User tested APK #108 at 20:04. Visible Toast: `STT#1 mode=system svcCand=com.google.android.go... offline=...`. This confirms `mode=system` and a Google-prefixed service candidate only; the full service package, offline flag, and current timeout stage are unreadable.
+2. Earlier Huawei test confirms watchdog timeout while waiting for `onReadyForSpeech()`; UI reset to idle/«Ожидаю» works.
+3. Official Android reference describes `EXTRA_PREFER_OFFLINE=true` as asking for only an offline speech engine, while noting that implementations may ignore it. This supports testing the flag, but does not prove that the candidate is the active backend or that missing GMS is the cause.
+4. A minimal controlled experiment was committed in `VoiceController.kt`: `preferOfflineRecognition=false` to permit online or offline engine; system recognizer and ru-RU unchanged. Toast order now places mode/offline/stage before abbreviated service name. Full diagnostics remain in `IvanAI.STT`.
+5. Commit `0f6d23ef633aefc46d655c025743427dcee6e40255f7360188ee70091b907849`; Actions #115 running at time of record. No new APK/manual test yet.
+6. No protected functions, OverlayController, TTS, STT auto-send, Manifest/permissions, or unrelated controllers changed.

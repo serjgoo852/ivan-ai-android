@@ -119,7 +119,14 @@
 - Ручной тест на Huawei Nova 12s обязателен: click, STARTING, ready/listening, stop, повторный запуск, ошибки, timeout, reset и текст ru-RU. До него исправление STT не считать подтверждённым.
 
 
-| A-017 | Длинная диагностика STT timeout обрезается в Android Toast, скрывая mode/service/offline | Полную диагностическую строку всегда писать в Logcat IvanAI.STT. Для Toast использовать отдельную компактную строку, ставить session ID/mode/service candidate/offline/stage в начало и ограничивать длину service candidate; не выдавать PackageManager candidate за фактический backend. | Первая версия 33e4cfd обрезалась на Huawei #106; версия 007b585 собрана в #108 SUCCESS (artifact 16391386920, доступен до 2026-12-17); после документационного #112 SUCCESS runtime retest всё ещё pending |
+| A-017 | Длинная диагностика STT timeout обрезается в Android Toast, скрывая mode/service/offline | Полную диагностическую строку всегда писать в Logcat IvanAI.STT. Для Toast использовать отдельную компактную строку, ставить session ID/mode/service candidate/offline/stage в начало и ограничивать длину service candidate; не выдавать PackageManager candidate за фактический backend. | APK #108 вручную проверен: `mode=system`, service candidate начинается `com.google.android.go`; offline/stage обрезаны. Эксперимент `offline=false` в commit `0f6d23e`, Actions #115 pending; Huawei retest новой версии pending |
 
 
-| A-018 | Toast обрезает поля диагностики STT, если длинный stage и session ID стоят раньше provider | Короткое сообщение строить с ключевыми полями в начале: STT#N, mode, service candidate (ограниченная длина), offline flag, короткий stage. Полный текст diagnostic всегда сохранять в Logcat. Уточнять, что resolveService() возвращает candidate, а не фактический backend. | Исправление VoiceController.kt commit 007b585; Actions #108 SUCCESS; artifact 16391386920; Actions #112 SUCCESS изменил только журналы; Huawei retest pending |
+| A-018 | Toast обрезает поля диагностики STT, если длинный stage и session ID стоят раньше provider | Короткое сообщение строить с ключевыми полями в начале: STT#N, mode, service candidate (ограниченная длина), offline flag, короткий stage. Полный текст diagnostic всегда сохранять в Logcat. Уточнять, что resolveService() возвращает candidate, а не фактический backend. | Toast переработан в commit `0f6d23e`: mode/offline/stage перед коротким service name; Actions #115 pending; ручной тест новой версии pending |
+
+
+## A-019 — Offline-only flag may block startup on the selected recognizer
+
+| ID | Риск | Предотвращение | Статус |
+|---|---|---|---|
+| A-019 | `EXTRA_PREFER_OFFLINE=true` запрашивает только offline engine; выбранная системная служба на устройстве без GMS может не иметь доступного offline backend или не обработать запрос. Это гипотеза, не установленная причина. | Провести изолированный тест с `EXTRA_PREFER_OFFLINE=false`, не меняя provider, язык, permissions и другие параметры. Сравнить `onReadyForSpeech()`/callback и полный Logcat. Не считать успешной сборку без Huawei runtime test. | Реализовано только в `VoiceController.kt`, commit `0f6d23e`; Actions #115 выполняется; результат на Huawei ожидается |

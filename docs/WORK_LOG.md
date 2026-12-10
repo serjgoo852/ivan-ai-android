@@ -389,3 +389,15 @@ IME: `22ce01a`, Actions #73 SUCCESS, artifact `16376890966`. STT: `f078b21` / д
 - Новый APK #108 ещё не проверен пользователем на Huawei Nova 12s. Подтверждён только предыдущий runtime timeout до `onReadyForSpeech()`; значения `mode`, `svcCand`, `offline` с новой версии отсутствуют.
 - Следующий шаг без изменений кода: установить APK из Actions #108 и сообщить полный текст нового Toast. До получения этих данных provider selection и STT Intent не менять.
 - Защищённая зона и исходники приложения не затрагивались.
+
+
+## 2026-12-10 — Huawei STT: ручной результат #108 и контролируемый offline-flag тест
+
+- Пользовательский тест APK #108 (скриншот 20:04): Toast читается как `STT#1 mode=system svcCand=com.google.android.go... offline=...`; значит выбран system mode, найденный PackageManager service candidate начинается с `com.google.android.go`. Полные package name, offline и stage на экране не читаются.
+- Предыдущий тест на Huawei подтвердил watchdog timeout до `onReadyForSpeech()`; кнопка и аватар корректно возвращаются в состояние ожидания. Причина отсутствия callback не установлена.
+- Android Developers API reference уточняет: `EXTRA_PREFER_OFFLINE=true` просит использовать только offline engine; конкретная реализация может игнорировать флаг. Это делает offline-маршрут обоснованной гипотезой, но не доказывает, что Google candidate фактически обрабатывает запрос или что GMS-зависимость является причиной.
+- Минимальная правка только `VoiceController.kt`: вынесен `preferOfflineRecognition=false`; значение передаётся в Intent и диагностику. Это контролируемая проверка разрешения online/offline маршрута при сохранении system recognizer и ru-RU. Toast переставлен: mode, offline, stage, затем короткое имя service candidate. Полный лог остаётся `IvanAI.STT`.
+- Code commit `0f6d23ef633aefc46d655c025743427dcee6e40255f7360188ee70091b907849`; GitHub read-back blob `cef1b780be62394940e61c705ade1d6a57406dc914d89fb7de51a0ec3b95d85c`. Compare от предыдущего HEAD подтвердил изменение только `VoiceController.kt` (10 additions/10 deletions).
+- Actions #115 (`48522239330`) для code commit `0f6d23e` запущен, статус на момент записи `in_progress`; APK ещё не готов/не подтверждён.
+- Не менялись `OverlayController.kt`, `submitUserText()`, `persistChatMessages()`, TTS, автоотправка STT, Manifest/permissions и другие контроллеры.
+- Следующий шаг: дождаться Actions #115 SUCCESS, скачать APK artifact, установить на Huawei Nova 12s и переписать Toast полностью. Если снова timeout — получить Logcat `IvanAI.STT` через ADB; не делать дальнейших предположительных переключений.

@@ -202,3 +202,13 @@
 - APK artifact: ivan-ai-android-debug, ID 16391386920, expires 2026-12-17.
 - Кодовый commit: 007b58564243337b304cb441edd8809672c50b01d1b2678ea8930f656e7ed98e.
 - Ручная проверка этого APK на Huawei Nova 12s ещё не выполнена.
+
+
+## Huawei STT — offline flag diagnostic experiment (2026-12-10)
+
+- Ручной тест APK #108: Toast показывает `mode=system`; `svcCand` начинается `com.google.android.go...`; `offline` и `stage` обрезаны. Предыдущий ручной тест подтвердил timeout до `onReadyForSpeech()` и возврат UI в «Ожидаю».
+- Android Developers `RecognizerIntent.EXTRA_PREFER_OFFLINE` описывает флаг как запрос использовать только offline engine; реализация распознавателя может игнорировать его. Следовательно, значение `true` могло ограничивать обработчик offline-путём. Это возможная, но не доказанная причина.
+- Новый узкий эксперимент в `VoiceController.kt`: `preferOfflineRecognition=false`, то есть разрешить online или offline engine. Default/system recognizer, ru-RU, listener, watchdog и прочие параметры не менялись.
+- Toast теперь печатает `STT#N mode=... offline=0 stage=... svc=...`; stage и offline расположены до короткого имени службы. Полный diagnostic сохраняется в Logcat `IvanAI.STT`.
+- Code commit `0f6d23ef633aefc46d655c025743427dcee6e40255f7360188ee70091b907849`; Actions #115 выполняется на момент записи. Ручной тест новой версии pending.
+- Не менять provider selection, Manifest/permissions, TTS, auto-send или защищённые методы. Не считать проблему исправленной до теста на Huawei.

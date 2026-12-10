@@ -1,18 +1,18 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **Кодовый commit:** 007b58564243337b304cb441edd8809672c50b01d1b2678ea8930f656e7ed98e — короткий STT timeout Toast в VoiceController.kt.
-- **Проверка журналов:** Actions #112 SUCCESS; затем создан handoff commit `7ac4545` с обновлением пяти журналов (Actions #113 запущен; статус проверяется отдельно).
-- **Huawei #106 (19:42):** startup timeout waiting_onReadyForSpeech; mode/service/offline не видны из-за обрезки; UI reset работает.
-- **Выбор на API 31:** on-device только при isOnDeviceRecognitionAvailable=true; иначе default system recognizer.
-- **Service:** resolveService(RecognitionService.SERVICE_INTERFACE) показывает candidate, не подтверждает фактический backend; on-device candidate может быть нерелевантен.
-- **Intent:** ru-RU, LANGUAGE_PREFERENCE=ru-RU, EXTRA_PREFER_OFFLINE=true; offline — предпочтение.
-- **Новый Toast:** STT#N mode=... svcCand=... offline=1 stage=...; полная диагностика в Logcat IvanAI.STT.
-- **Изменён только:** VoiceController.kt; OverlayController.kt и защищённые зоны не менялись.
-- **Actions #108:** SUCCESS; APK artifact 16391386920 доступен до 2026-12-17; Huawei retest pending.
-- **Следующий шаг:** установить именно APK #108 и переписать Toast целиком (STT#N, mode, svcCand, offline, stage).
-- **Последний Huawei факт:** timeout до onReadyForSpeech(); причина отказа и выбранный runtime backend не установлены.
-- **Защищено:** submitUserText(), persistChatMessages(), TTS, автоотправка STT, Manifest/permissions, Activity/Service и несвязанные функции.
+- **Кодовый commit:** `0f6d23e` — контролируемый STT-тест: `EXTRA_PREFER_OFFLINE=false`, компактный Toast.
+- **Huawei APK #108:** ручной тест показал `mode=system`; `svcCand` начинается `com.google.android.go...`; `offline` и `stage` обрезаны.
+- **Предыдущий Huawei факт:** timeout до `onReadyForSpeech()`; UI сбрасывается в «Ожидаю».
+- **Гипотеза:** `EXTRA_PREFER_OFFLINE=true` ограничивал запрос offline-движком; Google-кандидат на Huawei без GMS может не иметь рабочего offline backend. Не доказано.
+- **Новый эксперимент:** `EXTRA_PREFER_OFFLINE=false` — разрешить online или offline; остальной выбор recognizer не менялся.
+- **Toast:** `STT#N mode=... offline=0 stage=... svc=...`; stage и offline поставлены перед коротким именем службы.
+- **Полный лог:** `IvanAI.STT`; `resolveService()` остаётся только service candidate, не фактический backend.
+- **Изменён только:** `VoiceController.kt`; `OverlayController.kt` и защищённые компоненты не менялись.
+- **Новая сборка:** Actions #115 для commit `0f6d23e` — выполняется; APK ещё не подтверждён.
+- **Следующий шаг:** дождаться #115 SUCCESS, установить его APK и переписать весь Toast.
+- **Ручная проверка Huawei:** #108 подтверждает system mode и Google service candidate; STT success не подтверждён.
+- **Защищено:** `submitUserText()`, `persistChatMessages()`, TTS, автоотправка STT, Manifest/permissions, Activity/Service.
 - **Правило:** минимальный diff; read-back GitHub; CI ≠ тест телефона; не запрашивать скриншоты.
 
 ## Назначение и архитектура
