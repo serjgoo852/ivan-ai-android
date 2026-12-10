@@ -2,16 +2,16 @@
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
 - **Code commit:** `e1c5d47` — полный список RecognitionService: `queryIntentServices(..., 0)`.
-- **Предыдущая диагностика:** Actions #118 SUCCESS; artifact `16394421904`.
-- **Текущий build:** Actions #120 для `e1c5d47` — выполняется; APK ещё не подтверждён.
-- **Huawei Nova 12s:** ручной факт пользователя: `mode=system`, `offline=0`, `stage=ready`, svc `googlequicksear...`; watchdog timeout до `onReadyForSpeech()`, UI сбрасывается в «Ожидаю».
+- **Actions #120:** SUCCESS; APK artifact `16394358031`; срок хранения до 2026-12-17.
+- **Документация:** пять журналов обновлены; текущая фиксация — docs commit `0fa0bfd` (read-back выполнен).
+- **Huawei Nova 12s:** ручной факт пользователя: `mode=system`, `offline=0`, `stage=ready`, svc `googlequicksear...`; timeout до `onReadyForSpeech()`, UI сбрасывается в «Ожидаю».
 - **Почему изменён запрос:** `MATCH_DEFAULT_ONLY` отсекает сервисы без `CATEGORY_DEFAULT`; список мог быть неполным.
 - **Изменение только диагностики:** `queryIntentServices()` теперь использует flags `0`; `resolveService(..., MATCH_DEFAULT_ONLY)` и выбор default recognizer не менялись.
 - **Manifest:** `<queries>` для `android.speech.RecognitionService` уже есть; не изменён.
 - **Лог:** `IvanAI.STT`, поле `recognitionServices=...` содержит список найденных служб.
 - **Альтернативы на Huawei:** фактический список с устройства пока не получен; не выбирать пакет наугад.
-- **Изменён только:** `VoiceController.kt`; `OverlayController.kt` и защищённая зона не тронуты.
-- **Следующий шаг:** дождаться #120 SUCCESS, установить APK, получить `adb logcat -d -s IvanAI.STT`.
+- **Изменённый код:** только `VoiceController.kt`; `OverlayController.kt` и защищённая зона не тронуты.
+- **Следующий шаг:** установить APK #120, получить `adb logcat -d -s IvanAI.STT`, передать строку `recognitionServices=...`.
 - **Ручная проверка:** Huawei подтвердил зависание Google-кандидата; новый APK #120 ещё не тестировался.
 - **Защищено:** submitUserText(), persistChatMessages(), TTS, автоотправка STT, Manifest/permissions, остальные контроллеры.
 - **Правило:** минимальные diff, GitHub read-back, CI ≠ тест телефона; не запрашивать скриншоты.

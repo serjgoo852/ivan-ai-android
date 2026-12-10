@@ -429,3 +429,11 @@ IME: `22ce01a`, Actions #73 SUCCESS, artifact `16376890966`. STT: `f078b21` / д
 - Commit `e1c5d47b3baf32f896d2565e4b47235a0ed6ec58aea24589dc6e3b272c351c83`; GitHub read-back blob `c8329e1b2ce9739bd72eb57936ec53f13f4751b3b6a123b872aa831b14790096`. Compare from prior documentation HEAD confirms only VoiceController.kt changed (1 addition, 1 deletion).
 - Actions #120 (`48525335168`) was running at the time of this entry; artifact not yet confirmed. Huawei test of this change pending.
 - The full service list is logged under `IvanAI.STT` as `recognitionServices=...`; user must provide that Logcat line before any explicit service selection is considered.
+
+
+## 2026-12-10 — Actions #120 build result
+
+- Actions #120 completed SUCCESS for code commit `e1c5d47b3baf32f896d2565e4b47235a0ed6ec58aea24589dc6e3b272c351c83`.
+- APK artifact `16394358031` (`ivan-ai-android-debug`) is available until 2026-12-17.
+- CI confirms successful debug APK build. It does not confirm that Huawei returns additional RecognitionService candidates or that STT starts successfully.
+- Manual Huawei test of APK #120 remains pending.

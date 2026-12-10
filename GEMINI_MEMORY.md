@@ -239,3 +239,10 @@
 - Android API reference defines `MATCH_DEFAULT_ONLY` as filtering to intent filters supporting `CATEGORY_DEFAULT`; omitting it is the correct way to avoid that particular narrowing of the candidate list.
 - Actions #120 is building this commit; artifact and final CI result pending at time of record. Manual Huawei test pending.
 - Actual Huawei `recognitionServices=...` list is still unknown; obtain it from `IvanAI.STT` Logcat before considering an explicit service component.
+
+
+## Build result — expanded RecognitionService inventory #120 (2026-12-10)
+
+- Actions #120 SUCCESS for code commit `e1c5d47b3baf32f896d2565e4b47235a0ed6ec58aea24589dc6e3b272c351c83`.
+- APK artifact `16394358031` (`ivan-ai-android-debug`), expires 2026-12-17.
+- Build success confirms compilation/packaging only. The expanded service list on Huawei and runtime behavior are not yet manually verified.

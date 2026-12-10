@@ -293,3 +293,9 @@
 3. Кодовый commit `e1c5d47b3baf32f896d2565e4b47235a0ed6ec58aea24589dc6e3b272c351c83`; GitHub read-back выполнен. Compare подтверждает только 1 строку замены в VoiceController.kt.
 4. Actions #120 выполняется; результат сборки и APK пока не подтверждены. Huawei test pending.
 5. Следующий диагностический факт — строка `recognitionServices=...` из `adb logcat -d -s IvanAI.STT` на Huawei. До её получения не выбирать альтернативный пакет.
+
+
+## 2026-12-10 — Actions #120 result
+
+- Actions #120 SUCCESS; APK artifact `16394358031`, expires 2026-12-17.
+- CI confirms build only. Huawei service inventory and STT runtime remain unverified until the user tests this APK and provides `recognitionServices=...` from Logcat.

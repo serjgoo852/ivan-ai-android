@@ -144,3 +144,9 @@
 | ID | Риск | Предотвращение | Статус |
 |---|---|---|---|
 | A-022 | Использование `MATCH_DEFAULT_ONLY` в диагностическом `queryIntentServices()` исключает службы, чей intent filter не содержит `CATEGORY_DEFAULT`, и может дать неполный список альтернатив. | Для инвентаризации использовать flags `0`; оставить `resolveService(..., MATCH_DEFAULT_ONLY)` для определения system default. Не менять фактический recognizer без подтверждённого service component и ручной проверки на Huawei. | Исправлено в VoiceController.kt, commit `e1c5d47`; Actions #120 выполняется; Huawei retest pending |
+
+
+## A-022 status update
+
+- Actions #120 SUCCESS; APK artifact `16394358031`.
+- This confirms compilation of the broader inventory query only. The actual Huawei candidate list and whether an alternative recognizer is usable remain unverified until manual Logcat inspection.
