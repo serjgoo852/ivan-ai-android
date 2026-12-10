@@ -50,9 +50,12 @@ class VoiceController(private val context: Context, private val onRecognized: (S
             if (currentId != null && stopRequestedSessionId != currentId) {
                 try {
                     recognizer?.stopListening()
-                    stopRequestedSessionId = currentId
-                    onListeningChanged(false)
-                    scheduleWatchdog(currentId, STOP_TIMEOUT_MS, "ожидание результата после остановки")
+                    // stopListening may trigger a terminal callback immediately; do not resurrect its stop marker.
+                    if (isActive(currentId)) {
+                        stopRequestedSessionId = currentId
+                        onListeningChanged(false)
+                        scheduleWatchdog(currentId, STOP_TIMEOUT_MS, "ожидание результата после остановки")
+                    }
                 } catch (e: Exception) {
                     finishRecognition(currentId)
                     showMessage("Не удалось остановить STT (" + e.javaClass.simpleName + "). " + providerDescription)
