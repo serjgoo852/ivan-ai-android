@@ -1,11 +1,11 @@
 # WORK_LOG — Ivan AI Android
 
-## Срез проекта на 2026-12-10, после IME-коммита #50 и сборки SUCCESS
+## Срез проекта на 2026-12-10, исправление IME-анимации подготовлено
 
 Репозиторий: https://github.com/serjgoo852/ivan-ai-android  
 Ветка: main  
-HEAD: 872ea3118fccf4ae59ffa25d874a6038730317f197a007c18f861f7da0e6e0e9  
-Commit приложения #50: 872ea31. GitHub Actions #50 SUCCESS; APK artifact загружен.
+main baseline: d247b66b4e9922cb36cb16ce73af869dc911ea79edf17c88f4b4e5d99b5c7f9f  
+Рабочая ветка: fix/ime-animation-stable; кодовый commit: 78390ca. Actions нового исправления ожидается после merge.
 
 ## Предыстория Android
 
@@ -149,3 +149,14 @@ Commit приложения #50: 872ea31. GitHub Actions #50 SUCCESS; APK artifa
 - GitHub Actions #50 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48484507899. Шаги Build debug APK и Upload debug APK завершились успешно.
 - Artifact ivan-ai-android-debug: 4,677,797 bytes; ID 16371038485; SHA-256 6291ef21c080bf66f4184fe9112eb88ff0f767607a3a7719bc05b4441e2e8f9c; expires 2026-12-17.
 - Статус: код собран, artifact загружен; физическая проверка #50 на Huawei ожидается. Проверить отсутствие дрожания, видимость поля/вводимого текста/двух кнопок и возврат исходной геометрии после закрытия IME.
+
+
+## 2026-12-10 — повторная коррекция IME после ручной проверки #50
+
+- Владимир проверил APK #50 на Huawei Nova 12s: дрожание полностью исчезло; при открытой Яндекс-клавиатуре нижняя строка ввода, поле и кнопки «МИКРОФОН»/«ОТПРАВИТЬ» остались скрыты.
+- Разбор diff #50 относительно #48 выявил две регрессии/ошибки: (1) #50 захватывал imeBottom из первого callback, который может быть промежуточным значением анимации клавиатуры; после установки imeAdjustmentApplied=true последующие финальные Insets игнорировались; (2) из расчёта удалён max(IME bottom, navigationBars bottom), присутствовавший в #48.
+- Исправление в ветке fix/ime-animation-stable, кодовый commit [78390ca](https://github.com/serjgoo852/ivan-ai-android/commit/78390ca40b1dbb5afd6b08ec26e234e6ef6efe7b99c328d20a0cba696e1b3ac5): вместо захвата первого OnApplyWindowInsetsListener значения используется WindowInsetsAnimation.Callback.onEnd; затем через View.post читаются финальные rootWindowInsets. Нижний inset рассчитывается как max(IME, navigation bars); геометрия изменяется один раз после окончания анимации, а исходные Y/height восстанавливаются после hide-анимации.
+- Изменён только app/src/main/java/com/ivan/ai/ui/OverlayController.kt. view_overlay_panel.xml не менялся; строка ввода уже является последним элементом вертикальной разметки.
+- Защищённые файлы/функции не менялись: VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), автоотправка речи и TTS.
+- Read-back и commit diff проверены. Изменение пока находится в ветке fix/ime-animation-stable; сборка нового кода ещё не запускалась. После merge в main проверить Actions и APK artifact.
+- Физическую проверку считать незавершённой до ручного теста нового APK на Huawei: отсутствие дрожания, полная видимость строки ввода и двух кнопок над IME, восстановление исходной геометрии после закрытия клавиатуры.
