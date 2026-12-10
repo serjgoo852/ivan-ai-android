@@ -251,21 +251,27 @@ class VoiceController(
         val task = Runnable {
             if (!isActive(id)) return@Runnable
             currentStage = "watchdog timeout: $reason"
-            val details = diagnostic(id, currentStage)
+            val timeoutStage = currentStage
+            val details = diagnostic(id, timeoutStage)
             Log.e(TAG, "STT_TIMEOUT: $details")
             finishRecognition(id)
-            showMessage(timeoutSummary(id))
+            showMessage(timeoutSummary(id, timeoutStage))
         }
         watchdog = task
         handler.postDelayed(task, delay)
     }
 
-    private fun timeoutSummary(id: Int): String {
+    private fun timeoutSummary(id: Int, timeoutStage: String): String {
         val mode = Regex("mode=([^;]+)").find(providerDescription)
             ?.groupValues?.get(1) ?: "unknown"
         val service = Regex("resolvedServiceCandidate=([^;]+)").find(providerDescription)
             ?.groupValues?.get(1) ?: "unknown"
-        val stage = "waiting_onReadyForSpeech"
+        val stage = when {
+            timeoutStage.contains("служба не подтвердила запуск") -> "waiting_onReadyForSpeech"
+            timeoutStage.contains("ожидание результата после остановки") -> "waiting_result_after_stop"
+            timeoutStage.contains("после окончания речи") -> "waiting_recognition_result"
+            else -> timeoutStage.removePrefix("watchdog timeout: ").take(36)
+        }
         return "STT timeout #$id; stage=$stage; mode=$mode; offline=true; service=$service"
     }
 
