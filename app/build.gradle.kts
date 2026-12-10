@@ -20,20 +20,19 @@ android {
             val keystorePath = System.getenv("ANDROID_DEBUG_KEYSTORE_PATH")
             val keystorePassword = System.getenv("ANDROID_DEBUG_KEYSTORE_PASSWORD")
             val keyAliasValue = System.getenv("ANDROID_DEBUG_KEY_ALIAS")
-            val keyPasswordValue = System.getenv("ANDROID_DEBUG_KEY_PASSWORD")
 
             val persistentSigningValues = listOf(
                 keystorePath,
                 keystorePassword,
-                keyAliasValue,
-                keyPasswordValue
+                keyAliasValue
             )
 
             if (persistentSigningValues.all { !it.isNullOrBlank() }) {
                 storeFile = file(keystorePath!!)
                 storePassword = keystorePassword!!
                 keyAlias = keyAliasValue!!
-                keyPassword = keyPasswordValue!!
+                // The generated keystore uses the same password for the store and private key.
+                keyPassword = keystorePassword!!
             }
         }
     }
