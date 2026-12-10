@@ -83,3 +83,11 @@
 - Вероятная зона несовместимости на Huawei без GMS: обычный системный SpeechRecognizer может отсутствовать/не иметь работоспособного backend; локальный recognizer будет выбран только при положительном on-device availability. Однако точная причина отсутствия видимой реакции не установлена без runtime-диагностики: кодовые ветки Toast и avatar state предусмотрены.
 - Безопасные варианты: проверить разрешение Ivan AI в настройках Android; установить/включить совместимый системный сервис распознавания речи с поддержкой русского (если доступен для устройства); оставить ввод через микрофон Яндекс-клавиатуры как обходной путь. Не подменять RHVoice ролью STT.
 - Любая правка VoiceController.kt (например, явная проверка/выбор пакета STT, улучшенная UI-диагностика, альтернативный провайдер) требует отдельного прямого разрешения Владимира. В этой диагностической задаче код, разрешения, TTS, автоотправка и маршруты чата не изменялись.
+
+## IME correction follow-up — 2026-12-10
+
+- APK #67 manual test on Huawei remained FAIL: panel position and lower gap unchanged. Actions #67 and #72 were CI successes, not device confirmation.
+- Static review found the previous IME path depended exclusively on WindowInsetsAnimation.Callback.onEnd and a fresh read of rootWindowInsets; it had no OnApplyWindowInsetsListener fallback and could consume stale root insets.
+- Authorized scope: only IME/window handling in OverlayController.kt. Keep VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS, and speech auto-send untouched.
+- New approach caches the latest WindowInsets, uses OnApplyWindowInsetsListener when animation callbacks are absent, prefers final animation insets over possibly stale rootWindowInsets, keeps a stable original screen-space window bottom, and calls updateViewLayout only when y/height actually differ.
+- Runtime callback delivery on Huawei cannot be conclusively identified from static source alone; manual APK verification remains mandatory.

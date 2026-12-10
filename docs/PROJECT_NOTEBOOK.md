@@ -1,20 +1,18 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; https://github.com/serjgoo852/ivan-ai-android
-- **Код main:** f77dde6 — IME coordinate fix в OverlayController.kt.
-- **Actions #67:** SUCCESS; run https://github.com/serjgoo852/ivan-ai-android/actions/runs/48491718145.
-- **APK #67:** artifact 16375167572; 4,677,689 bytes; SHA-256 03ea57458b731acc1e3c8175a283a143b606704a029654986830fa046f969bca; expires 2026-12-17.
-- **Важно:** commit #67 (072eb10) документационный; код приложения не менялся относительно f77dde6.
-- **Ручной тест APK #67 на Huawei:** FAIL — положение панели и прежний нижний зазор не изменились; «МИКРОФОН» не работает.
-- **IME:** текущий callback onEnd + rootWindowInsets не дал фактической коррекции на Huawei; точный runtime-сбой неизвестен.
-- **Зазор:** PANEL_MARGIN_DP=8dp заложен в расчёт; это небольшой намеренный отступ, не объяснение отсутствия сдвига панели.
-- **Микрофон:** microphoneButton → VoiceController.toggleListening(); Android SpeechRecognizer, RECORD_AUDIO/isRecognitionAvailable, on-device при доступности, иначе системный.
-- **STT:** ru-RU; EXTRA_PREFER_OFFLINE не гарантирует offline. Toast/аватар предусмотрены, отдельного индикатора кнопки нет.
-- **Huawei без GMS:** вероятна проблема системного STT backend; точная runtime-причина не установлена. Яндекс диктовка использует отдельный путь; RHVoice — TTS.
-- **Защищено:** VoiceController, MainActivity, OverlayForegroundService, OverlayController, Manifest/permissions, submitUserText, persistChatMessages, TTS, автоотправка.
-- **Разрешение:** любые правки защищённой зоны — только после отдельного прямого разрешения.
-- **Дальше:** сначала согласовать отдельные точечные разрешения на STT и IME; до этого код не менять.
-- **Правило:** разделять CI SUCCESS и ручной тест; не просить скриншоты.
+- **Ветка:** main; базовый HEAD перед IME-правкой: caf106c97a1c887fee7999c9276d7b149926f40256f3ea93b014ec2ba47e848b.
+- **APK #67 / Actions #72:** обе сборки SUCCESS; #67 вручную проверена на Huawei, IME и микрофон без изменений.
+- **Ручной IME-результат #67:** FAIL — панель не сдвинулась, нижний зазор остался прежним.
+- **Причина по статическому анализу:** коррекция зависела только от onEnd и rootWindowInsets; отсутствовал fallback через OnApplyWindowInsetsListener, root insets могли быть устаревшими.
+- **IME-правка:** OverlayController.kt — общий идемпотентный расчёт по insets, кэш последних значений, стабильная исходная нижняя координата, fallback listener, восстановление после скрытия IME.
+- **Защита от цикла:** геометрия обновляется только при изменении y/height; базовая координата не пересчитывается после сжатия окна.
+- **PANEL_MARGIN_DP:** 8dp — целевой зазор между панелью и верхом IME; навигационный inset учитывается.
+- **Проверка устройства:** runtime-этап сбоя на Huawei без logcat остаётся не подтверждён; после сборки требуется ручной тест APK.
+- **Защищено:** VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка.
+- **Разрешение:** только IME/window handling в OverlayController.kt; прочие защищённые компоненты не менять.
+- **Последний коммит:** будет указан после read-back; CI и ручной тест фиксировать раздельно.
+- **Правило:** не просить скриншоты; не считать зелёный CI подтверждением работы на телефоне.
 
 ## Назначение и архитектура
 

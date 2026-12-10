@@ -225,3 +225,27 @@ Actions #54 SUCCESS; APK artifact 16373052575 uploaded. Manual Huawei verificati
 - В расчёте есть PANEL_MARGIN_DP=8dp, то есть небольшой намеренный отступ от верхнего края IME. Он сам по себе не объясняет отсутствие сдвига/уменьшения панели и не должен объявляться исправлением зазора.
 - Микрофон: wiring подтверждён ранее; VoiceController использует Android SpeechRecognizer. Пользовательский тест подтверждает, что фактический ввод через кнопку на Huawei не работает. Вероятная проблема — системный STT provider/backend или поддержка ru-RU на прошивке без GMS; точная ошибка не известна, поскольку callback error code/runtime log не получен. Яндекс-клавиатура имеет независимый STT путь; RHVoice — TTS.
 - Никаких изменений приложения/защищённых файлов/разрешений в этой сессии не выполнено. Для следующей диагностики/исправления требуется отдельное прямое разрешение на VoiceController.kt и отдельное разрешение на OverlayController.kt (IME).
+
+## 2026-12-10 — IME/window handling correction
+
+**Authorization:** direct permission to diagnose and modify only IME/window handling in `OverlayController.kt`.
+
+**Baseline:** main HEAD `caf106c97a1c887fee7999c9276d7b149926f40256f3ea93b014ec2ba47e848b`; Actions #72 SUCCESS. APK #67 manual Huawei test: panel position and lower gap unchanged.
+
+**Static diagnosis:**
+- The prior implementation waited only for `WindowInsetsAnimation.Callback.onEnd`.
+- It then read `view.rootWindowInsets`, which may still reflect the previous IME visibility state.
+- There was no `OnApplyWindowInsetsListener` fallback if animation dispatch was missing for the overlay/keyboard combination.
+- The previous calculation used the live view bottom, which changes after resizing and is unsafe as a repeated reference.
+
+**Change in this commit:**
+- Added a shared, idempotent IME geometry routine.
+- Added `OnApplyWindowInsetsListener` as a fallback and cached the latest insets during animation.
+- On animation end, prefer cached final insets over potentially stale `rootWindowInsets`.
+- Preserve a stable original screen-space bottom reference; reset it after IME hide.
+- Update WindowManager layout only when target y/height differ, preventing a no-op update loop.
+- Preserve the 8dp panel-to-IME margin and restore original panel geometry after IME hide.
+
+**Scope check:** no edits to VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS, or speech auto-send.
+
+**Verification status:** source change committed separately; GitHub read-back and Actions result recorded after commit. CI success does not establish Huawei runtime success; manual APK test is still required.

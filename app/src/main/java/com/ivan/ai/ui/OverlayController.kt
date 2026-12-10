@@ -249,81 +249,98 @@ class OverlayController(private val context: Context) {
         }
 
         var imeAdjustmentApplied = false
-        var imeAdjustmentPending = false
+        var imeAnimationRunning = false
+        var latestImeInsets: WindowInsets? = null
+        var originalWindowBottomOnScreen: Int? = null
+
+        // Keep one stable screen-space reference. view.height/location change after
+        // updateViewLayout(), so recalculating the IME top from the resized view
+        // would progressively drift on repeated inset dispatches.
+        fun applyImeInsets(insets: WindowInsets?) {
+            if (insets == null || !panelAttached || panelView !== view) return
+            latestImeInsets = insets
+
+            if (insets.isVisible(WindowInsets.Type.ime())) {
+                val imeBottom = maxOf(
+                    insets.getInsets(WindowInsets.Type.ime()).bottom,
+                    insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+                )
+                if (imeBottom <= 0 || view.height <= 0) return
+
+                if (originalWindowBottomOnScreen == null) {
+                    val location = IntArray(2)
+                    view.getLocationOnScreen(location)
+                    originalWindowBottomOnScreen = location[1] + view.height
+                }
+                val imeTopOnScreen = (
+                    (originalWindowBottomOnScreen ?: return) - imeBottom
+                ).coerceAtLeast(0)
+
+                // Preserve the header and input controls; use the 8dp margin only
+                // between the panel bottom and the IME top.
+                val minimumPanelHeight = dp(MIN_PANEL_HEIGHT_DP)
+                val margin = dp(PANEL_MARGIN_DP)
+                val targetY = minOf(
+                    panelY,
+                    (imeTopOnScreen - minimumPanelHeight - margin).coerceAtLeast(0)
+                )
+                val availableHeight = (imeTopOnScreen - targetY - margin).coerceAtLeast(0)
+                val targetHeight = panelHeight.coerceAtMost(availableHeight)
+
+                if (params.y != targetY || params.height != targetHeight) {
+                    params.y = targetY
+                    params.height = targetHeight
+                    windowManager.updateViewLayout(view, params)
+                }
+                imeAdjustmentApplied = true
+            } else if (imeAdjustmentApplied) {
+                // Restore once when IME becomes hidden; reset the baseline so the
+                // next keyboard session starts from the original, unmodified window.
+                if (params.y != panelY || params.height != panelHeight) {
+                    params.y = panelY
+                    params.height = panelHeight
+                    windowManager.updateViewLayout(view, params)
+                }
+                imeAdjustmentApplied = false
+                originalWindowBottomOnScreen = null
+            }
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // Fallback path: apply insets even if the IME animation callback is not
+            // dispatched by a particular overlay/keyboard combination.
+            view.setOnApplyWindowInsetsListener { _, insets ->
+                latestImeInsets = insets
+                if (!imeAnimationRunning) applyImeInsets(insets)
+                insets
+            }
+
             view.setWindowInsetsAnimationCallback(
                 object : WindowInsetsAnimation.Callback(
                     WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE
                 ) {
+                    override fun onPrepare(animation: WindowInsetsAnimation) {
+                        super.onPrepare(animation)
+                        if ((animation.typeMask and WindowInsets.Type.ime()) != 0) {
+                            imeAnimationRunning = true
+                        }
+                    }
+
                     override fun onProgress(
                         insets: WindowInsets,
                         runningAnimations: MutableList<WindowInsetsAnimation>
-                    ): WindowInsets = insets
+                    ): WindowInsets {
+                        latestImeInsets = insets
+                        return insets
+                    }
 
                     override fun onEnd(animation: WindowInsetsAnimation) {
                         super.onEnd(animation)
                         if ((animation.typeMask and WindowInsets.Type.ime()) == 0) return
-                        if (imeAdjustmentPending) return
-
-                        imeAdjustmentPending = true
-                        view.post {
-                            imeAdjustmentPending = false
-                            if (!panelAttached || panelView !== view) {
-                                return@post
-                            }
-
-                            // IME insets are relative to this overlay window, not the
-                            // full display. Convert them using the window's screen position.
-                            val finalInsets = view.rootWindowInsets ?: return@post
-                            val imeVisible = finalInsets.isVisible(WindowInsets.Type.ime())
-
-                            if (imeVisible && !imeAdjustmentApplied) {
-                                val imeBottom = maxOf(
-                                    finalInsets.getInsets(WindowInsets.Type.ime()).bottom,
-                                    finalInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
-                                )
-                                if (imeBottom <= 0 || view.height <= 0) return@post
-
-                                val windowLocation = IntArray(2)
-                                view.getLocationOnScreen(windowLocation)
-                                val windowTopOnScreen = windowLocation[1]
-                                val imeTopOnScreen = (
-                                    windowTopOnScreen + view.height - imeBottom
-                                ).coerceAtLeast(0)
-
-                                // Keep the header in place and shrink the weighted chat
-                                // area. Move the panel upward only if minimum controls
-                                // height would otherwise not fit above the keyboard.
-                                val minimumPanelHeight = dp(MIN_PANEL_HEIGHT_DP)
-                                val margin = dp(PANEL_MARGIN_DP)
-                                val targetY = minOf(
-                                    panelY,
-                                    (imeTopOnScreen - minimumPanelHeight - margin)
-                                        .coerceAtLeast(0)
-                                )
-                                val availableHeight = (
-                                    imeTopOnScreen - targetY - margin
-                                ).coerceAtLeast(0)
-                                val targetHeight = panelHeight.coerceAtMost(availableHeight)
-
-                                // Latch before updateViewLayout to prevent re-entrant dispatch.
-                                imeAdjustmentApplied = true
-                                if (params.y != targetY || params.height != targetHeight) {
-                                    params.y = targetY
-                                    params.height = targetHeight
-                                    windowManager.updateViewLayout(view, params)
-                                }
-                            } else if (!imeVisible && imeAdjustmentApplied) {
-                                // Restore the original geometry once, after IME hide animation.
-                                imeAdjustmentApplied = false
-                                if (params.y != panelY || params.height != panelHeight) {
-                                    params.y = panelY
-                                    params.height = panelHeight
-                                    windowManager.updateViewLayout(view, params)
-                                }
-                            }
-                        }
+                        imeAnimationRunning = false
+                        // Prefer the final insets delivered during animation; rootWindowInsets
+                        // can still contain the previous visibility state at onEnd.
+                        applyImeInsets(latestImeInsets ?: view.rootWindowInsets)
                     }
                 }
             )
