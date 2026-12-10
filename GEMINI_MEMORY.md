@@ -192,7 +192,7 @@
 - describeProvider() вызывает PackageManager.resolveService(Intent(RecognitionService.SERVICE_INTERFACE), MATCH_DEFAULT_ONLY) и queryIntentServices(). Это candidate/default resolution и список видимых сервисов, не фактический backend callback; при on-device mode candidate может не идентифицировать on-device backend.
 - SpeechRecognizer.isRecognitionAvailable() лишь обнаруживает службу. onReadyForSpeech() зависит от успешной инициализации выбранной службы, конфигурации языка ru-RU, доступной модели/аудио backend и реализации RecognitionService. Точная причина на Huawei не доказана.
 - Кодовый commit 007b58564243337b304cb441edd8809672c50b01d1b2678ea8930f656e7ed98e: только VoiceController.kt; Toast теперь начинается с STT#N mode=... svcCand=... offline=1 stage=..., service candidate ограничен по длине; полная диагностика сохраняется в Logcat.
-- GitHub read-back blob: 7ab8f0a8830e5f3bc7ea7ffa924681d95233580a8b0bf96549a408459a3db6e6. Actions #108 завершён SUCCESS; CI/artifact pending до завершения.
+- GitHub read-back blob: 7ab8f0a8830e5f3bc7ea7ffa924681d95233580a8b0bf96549a408459a3db6e6. Actions #108 завершён SUCCESS; APK artifact 16391386920 доступен (expires 2026-12-17). Последующая документационная сборка #112 также SUCCESS; исходники приложения не менялись.
 - Huawei test подтверждает тайм-аут, но не mode/service и не успешный STT. Не менять provider selection, EXTRA_PREFER_OFFLINE, Manifest/permissions или защищённые методы без отдельного согласования.
 
 

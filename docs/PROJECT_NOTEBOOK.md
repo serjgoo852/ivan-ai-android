@@ -1,14 +1,16 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **Кодовый HEAD:** 007b58564243337b304cb441edd8809672c50b01d1b2678ea8930f656e7ed98e — короткий STT timeout Toast в VoiceController.kt.
+- **Кодовый commit:** 007b58564243337b304cb441edd8809672c50b01d1b2678ea8930f656e7ed98e — короткий STT timeout Toast в VoiceController.kt.
+- **Документационный HEAD main:** 3f34fc84f974bd56e6803b1474520ae96023d2d92e1621856f8eb2a748688f63; Actions #112 SUCCESS, после code commit менялись только 5 журналов.
 - **Huawei #106 (19:42):** startup timeout waiting_onReadyForSpeech; mode/service/offline не видны из-за обрезки; UI reset работает.
 - **Выбор на API 31:** on-device только при isOnDeviceRecognitionAvailable=true; иначе default system recognizer.
 - **Service:** resolveService(RecognitionService.SERVICE_INTERFACE) показывает candidate, не подтверждает фактический backend; on-device candidate может быть нерелевантен.
 - **Intent:** ru-RU, LANGUAGE_PREFERENCE=ru-RU, EXTRA_PREFER_OFFLINE=true; offline — предпочтение.
 - **Новый Toast:** STT#N mode=... svcCand=... offline=1 stage=...; полная диагностика в Logcat IvanAI.STT.
 - **Изменён только:** VoiceController.kt; OverlayController.kt и защищённые зоны не менялись.
-- **Actions #108:** SUCCESS; APK artifact 16391386920; Huawei retest pending.
+- **Actions #108:** SUCCESS; APK artifact 16391386920 доступен до 2026-12-17; Huawei retest pending.
+- **Следующий шаг:** установить именно APK #108 и переписать Toast целиком (STT#N, mode, svcCand, offline, stage).
 - **Последний Huawei факт:** timeout до onReadyForSpeech(); причина отказа и выбранный runtime backend не установлены.
 - **Защищено:** submitUserText(), persistChatMessages(), TTS, автоотправка STT, Manifest/permissions, Activity/Service и несвязанные функции.
 - **Правило:** минимальный diff; read-back GitHub; CI ≠ тест телефона; не запрашивать скриншоты.

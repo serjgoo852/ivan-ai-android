@@ -379,3 +379,13 @@ IME: `22ce01a`, Actions #73 SUCCESS, artifact `16376890966`. STT: `f078b21` / д
 
 
 10. Итог Actions #108: SUCCESS для code commit 007b585; APK artifact `16391386920` (ivan-ai-android-debug). Сборка подтверждена; ручная проверка этого APK на Huawei ещё не выполнена.
+
+
+## 2026-12-10 — повторная сверка main и Actions #112
+
+- Проверен `main`: HEAD `3f34fc84f974bd56e6803b1474520ae96023d2d92e1621856f8eb2a748688f63`.
+- Actions #112 (`48518649032`) завершён SUCCESS для документационного commit. Compare от кодового commit `007b585` до текущего HEAD показывает изменения только в пяти документационных файлах: `GEMINI_MEMORY.md`, `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`; исходники приложения не менялись.
+- Actions #108 (`48518040281`) — SUCCESS для кодового commit `007b585`; APK artifact `16391386920` доступен, expires 2026-12-17. SHA-256 архива artifact: `61fe4a9c4a8cd8a9378d283de28413b2991b7e73ae8a5c236ce8e3cd2c7339d1` (digest ZIP artifact, не SHA-256 извлечённого APK).
+- Новый APK #108 ещё не проверен пользователем на Huawei Nova 12s. Подтверждён только предыдущий runtime timeout до `onReadyForSpeech()`; значения `mode`, `svcCand`, `offline` с новой версии отсутствуют.
+- Следующий шаг без изменений кода: установить APK из Actions #108 и сообщить полный текст нового Toast. До получения этих данных provider selection и STT Intent не менять.
+- Защищённая зона и исходники приложения не затрагивались.
