@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.IvanAI" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/navy_900</item>
+        <item name="colorSecondary">@color/teal_300</item>
+        <item name="android:statusBarColor">@color/surface_main</item>
+        <item name="android:navigationBarColor">@color/surface_main</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/surface_main</item>
+    </style>
+</resources>
