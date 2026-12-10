@@ -2,6 +2,7 @@ package com.ivan.ai.ui
 
 import android.content.Context
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -9,6 +10,7 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -241,9 +243,44 @@ class OverlayController(private val context: Context) {
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
 
+        view.setOnApplyWindowInsetsListener { panelRoot, windowInsets ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val imeVisible = windowInsets.isVisible(WindowInsets.Type.ime())
+                val imeBottom = if (imeVisible) {
+                    windowInsets.getInsets(WindowInsets.Type.ime()).bottom
+                } else {
+                    0
+                }
+                val statusBarTop = windowInsets.getInsets(WindowInsets.Type.statusBars()).top
+                val targetY = if (imeVisible) {
+                    (statusBarTop + dp(PANEL_MARGIN_DP))
+                } else {
+                    panelY
+                }
+                val availableHeight = (
+                    screenHeight - imeBottom - targetY - dp(PANEL_MARGIN_DP)
+                ).coerceAtLeast(dp(MIN_PANEL_HEIGHT_DP))
+                val targetHeight = if (imeVisible) {
+                    panelHeight.coerceAtMost(availableHeight)
+                } else {
+                    panelHeight
+                }
+
+                if (params.y != targetY || params.height != targetHeight) {
+                    params.y = targetY
+                    params.height = targetHeight
+                    if (panelAttached && panelView === panelRoot) {
+                        windowManager.updateViewLayout(panelRoot, params)
+                    }
+                }
+            }
+            windowInsets
+        }
+
         windowManager.addView(view, params)
         panelView = view
         panelAttached = true
+        view.requestApplyInsets()
         updateAvatarState(avatarState)
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
@@ -477,6 +514,7 @@ class OverlayController(private val context: Context) {
         private const val PANEL_WIDTH_DP = 340
         private const val PANEL_HEIGHT_DP = 560
         private const val PANEL_MARGIN_DP = 8
+        private const val MIN_PANEL_HEIGHT_DP = 240
         private const val THINKING_DURATION_MS = 1_500L
         private const val SPEAKING_DURATION_MS = 2_000L
     }
