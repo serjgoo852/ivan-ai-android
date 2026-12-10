@@ -25,6 +25,7 @@ class VoiceController(private val context: Context, private val onRecognized: (S
     private var watchdog: Runnable? = null
     private var sessionCounter = 0
     private var activeSessionId: Int? = null
+    private var stopRequestedSessionId: Int? = null
     private var providerDescription = "служба не определена"
 
     init {
@@ -45,14 +46,21 @@ class VoiceController(private val context: Context, private val onRecognized: (S
 
     fun toggleListening() {
         if (recognizer != null) {
-            try {
-                recognizer?.stopListening()
-                scheduleWatchdog(activeSessionId, STOP_TIMEOUT_MS, "ожидание результата после остановки")
-            } catch (e: Exception) {
-                finishRecognition(activeSessionId)
-                showMessage("Не удалось остановить STT (" + e.javaClass.simpleName + "). " + providerDescription)
+            val currentId = activeSessionId
+            if (currentId != null && stopRequestedSessionId != currentId) {
+                try {
+                    recognizer?.stopListening()
+                    stopRequestedSessionId = currentId
+                    onListeningChanged(false)
+                    scheduleWatchdog(currentId, STOP_TIMEOUT_MS, "ожидание результата после остановки")
+                } catch (e: Exception) {
+                    finishRecognition(currentId)
+                    showMessage("Не удалось остановить STT (" + e.javaClass.simpleName + "). " + providerDescription)
+                }
+                return
             }
-            return
+            // A second tap cancels a stop that received no terminal callback and starts a fresh session.
+            finishRecognition(currentId)
         }
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             showMessage("Нет разрешения на микрофон. Откройте Иван AI и разрешите доступ.")
@@ -83,7 +91,6 @@ class VoiceController(private val context: Context, private val onRecognized: (S
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             }
-            onListeningChanged(true)
             scheduleWatchdog(id, START_TIMEOUT_MS, "служба не подтвердила запуск")
             recognizer?.startListening(intent)
         } catch (e: SecurityException) {
@@ -98,12 +105,13 @@ class VoiceController(private val context: Context, private val onRecognized: (S
 
     private fun createListener(id: Int) = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {
-            if (!isActive(id)) return
+            if (!isActive(id) || stopRequestedSessionId == id) return
+            // Show the listening ring only after the recognition service confirms readiness.
             onListeningChanged(true)
             scheduleWatchdog(id, SESSION_TIMEOUT_MS, "нет завершающего ответа службы")
         }
         override fun onBeginningOfSpeech() {
-            if (isActive(id)) scheduleWatchdog(id, SESSION_TIMEOUT_MS, "превышено максимальное время распознавания")
+            if (isActive(id) && stopRequestedSessionId != id) scheduleWatchdog(id, SESSION_TIMEOUT_MS, "превышено максимальное время распознавания")
         }
         override fun onRmsChanged(rmsdB: Float) = Unit
         override fun onBufferReceived(buffer: ByteArray?) = Unit
@@ -162,6 +170,7 @@ class VoiceController(private val context: Context, private val onRecognized: (S
         watchdog?.let(handler::removeCallbacks)
         watchdog = null
         activeSessionId = null
+        stopRequestedSessionId = null
         try { recognizer?.cancel(); recognizer?.destroy() } catch (_: Exception) { /* Service may already have released its session. */ }
         recognizer = null
         onListeningChanged(false)
