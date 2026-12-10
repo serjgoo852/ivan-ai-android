@@ -31,6 +31,14 @@ class OverlayController(private val context: Context) {
     private val inflater = LayoutInflater.from(context)
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
     private val handler = Handler(Looper.getMainLooper())
+    private val voiceController = VoiceController(
+        context = context,
+        onRecognized = { recognizedText -> submitUserText(recognizedText) },
+        onListeningChanged = { listening ->
+            if (listening) updateAvatarState(AvatarState.LISTENING)
+            else if (avatarState == AvatarState.LISTENING) updateAvatarState(AvatarState.IDLE)
+        }
+    )
 
     private var handleView: View? = null
     private var handleParams: WindowManager.LayoutParams? = null
@@ -181,16 +189,14 @@ class OverlayController(private val context: Context) {
         soundButton.setOnClickListener {
             soundEnabled = !soundEnabled
             soundButton.text = soundButtonLabel()
+            voiceController.setSpeechEnabled(soundEnabled)
         }
         modeButton.setOnClickListener {
             internetMode = !internetMode
             modeButton.text = modeButtonLabel()
         }
         microphoneButton.setOnClickListener {
-            updateAvatarState(
-                if (avatarState == AvatarState.LISTENING) AvatarState.IDLE
-                else AvatarState.LISTENING
-            )
+            voiceController.toggleListening()
         }
 
         sendButton.setOnClickListener {
@@ -252,10 +258,22 @@ class OverlayController(private val context: Context) {
         val message = input.text.toString().trim()
         if (message.isEmpty()) return
 
-        adapter.addMessage(ChatMessage(message, isFromUser = true))
-        persistChatMessages()
-        recyclerView.scrollToPosition(adapter.itemCount - 1)
         input.text.clear()
+        submitUserText(message)
+    }
+
+    private fun submitUserText(message: String) {
+        if (message.isBlank()) return
+
+        val activeRecycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        val activeAdapter = activeRecycler?.adapter as? ChatAdapter
+        if (activeAdapter != null) {
+            activeAdapter.addMessage(ChatMessage(message, isFromUser = true))
+            activeRecycler.scrollToPosition(activeAdapter.itemCount - 1)
+        } else {
+            chatMessages.add(ChatMessage(message, isFromUser = true))
+        }
+        persistChatMessages()
 
         stateResetRunnable?.let(handler::removeCallbacks)
         stateResetRunnable = null
@@ -290,6 +308,7 @@ class OverlayController(private val context: Context) {
                 chatMessages.add(reply)
             }
             persistChatMessages()
+            if (soundEnabled) voiceController.speak(reply.content)
             updateAvatarState(AvatarState.SPEAKING)
             panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.let { recyclerView ->
                 val itemCount = recyclerView.adapter?.itemCount ?: 0
@@ -419,6 +438,7 @@ class OverlayController(private val context: Context) {
 
     fun destroy() {
         hidePanel()
+        voiceController.destroy()
         pendingReplyRunnable?.let(handler::removeCallbacks)
         pendingReplyRunnable = null
         stateResetRunnable?.let(handler::removeCallbacks)

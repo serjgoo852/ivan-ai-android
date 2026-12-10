@@ -110,7 +110,8 @@
             android:minWidth="0dp"
             android:padding="2dp"
             android:text="@string/microphone"
-            android:textSize="9sp" />
+            android:textSize="9sp"
+            android:contentDescription="@string/microphone" />
 
         <Button
             android:id="@+id/sendButton"
