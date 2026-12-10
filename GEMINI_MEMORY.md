@@ -23,9 +23,10 @@
 - Расчёт намеренно вычитает PANEL_MARGIN_DP=8dp из доступной высоты: небольшой нижний зазор предусмотрен кодом. Однако он не объясняет сохранение прежнего положения панели; фактическое изменение высоты/позиции на Huawei не произошло.
 - Actions #58 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48489244918; artifact ID 16373382373. CI подтверждает сборку, не работу IME на устройстве.
 - **Микрофон / STT:** кнопка вызывает VoiceController.toggleListening(). Android SpeechRecognizer проверяет RECORD_AUDIO и isRecognitionAvailable; API 31 выбирает on-device только при isOnDeviceRecognitionAvailable, иначе стандартный recognizer. Кольцо аватара включается после onReadyForSpeech(); первый повторный tap останавливает сессию и гасит кольцо, второй tap при зависшем stop создаёт новую сессию. ru-RU, EXTRA_PREFER_OFFLINE не гарантирует offline. Точный Huawei backend и причина ошибки требуют ручной диагностики.
+- **Кнопка микрофона:** `OverlayController.kt` хранит актуальное состояние callback и визуально выделяет саму кнопку только при `onReadyForSpeech()` — сохраняет исходный бирюзовый фон, добавляет контрастную полупрозрачную подсветку и белую рамку 3dp; при `onListeningChanged(false)` восстанавливает исходный фон. При повторном открытии панели активное состояние применяется к новой кнопке.
 - Яндекс-клавиатура может использовать собственный STT backend; это не подтверждает системный SpeechRecognizer. RHVoice «Михаил» — TTS, не STT.
 - **Защищённые файлы/функции:** MainActivity.kt, OverlayForegroundService.kt, OverlayController.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка речи не менять без отдельного разрешения. Для VoiceController.kt получено отдельное ограниченное разрешение только на STT diagnostics, stop/reset и indicator callback handling.
-- **Следующий шаг:** проверить новую STT-сборку на Huawei после получения APK. IME по-прежнему требует отдельного согласования изменения OverlayController.kt.
+- **Следующий шаг:** установить APK нового коммита и вручную проверить на Huawei запуск/остановку, ошибку и тайм-аут STT, а также рамку/подсветку кнопки. CI не подтверждает runtime STT.
 
 ## 3. Защищённая зона
 
@@ -39,7 +40,7 @@
 - Автоотправку распознанной речи и существующий маршрут передачи результата распознавания.
 - TTS/озвучивание и настройки голосового движка.
 
-**Ограниченное разрешение:** Владимир разрешил точечно менять IME/window handling в OverlayController.kt и при необходимости разметку панели. В #50 изменён только IME/window handling в OverlayController.kt; view_overlay_panel.xml проверен, но не менялся: нижняя строка уже является последним элементом, а RecyclerView занимает свободную высоту. submitUserText() и persistChatMessages() не менялись.
+**Ограниченные разрешения:** (1) ранее разрешённая правка IME/window handling в OverlayController.kt; (2) 2026-12-10 отдельно разрешена только визуальная реакция кнопки микрофона на callback состояния STT (яркая рамка/подсветка и восстановление исходного оформления). Вся остальная логика OverlayController.kt защищена. В #50 изменён только IME/window handling в OverlayController.kt; view_overlay_panel.xml проверен, но не менялся: нижняя строка уже является последним элементом, а RecyclerView занимает свободную высоту. submitUserText() и persistChatMessages() не менялись.
 
 ## 4. Этапы, порядок и открытые вопросы
 
@@ -138,3 +139,11 @@
 - Сохранены таймауты запуска/сессии/результата и сообщения onError; Intent ru-RU, onRecognized и маршрут отправки текста не менялись.
 - Из исходников приложения изменён только VoiceController.kt. Не менялись OverlayController.kt, MainActivity.kt, OverlayForegroundService.kt, Manifest/permissions, TTS, submitUserText(), persistChatMessages() и автоотправка.
 - CI не подтверждает реальную работу STT. После сборки необходима ручная проверка Huawei: появление кольца только после ready, выключение по первому повторному нажатию, запуск новой сессии по второму tap и текст/ошибка от службы.
+
+
+## Разрешение 2026-12-10 — визуальный индикатор кнопки микрофона
+
+- Пользователь разрешил точечно изменить OverlayController.kt только для визуального состояния microphoneButton; остальную логику контроллера не менять.
+- В callback onListeningChanged сохраняется флаг microphoneListening и вызывается updateMicrophoneButtonVisual(). Активный вид добавляет к исходному бирюзовому градиенту полупрозрачную контрастную заливку и белую рамку 3dp; inactive восстанавливает исходный drawable.
+- При повторном создании панели текущее состояние повторно применяется к новой кнопке. VoiceController.kt и XML layout не менялись.
+- Ручная проверка Huawei ожидается; сборка CI не доказывает работу системного STT.
