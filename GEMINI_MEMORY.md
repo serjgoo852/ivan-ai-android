@@ -194,3 +194,11 @@
 - Кодовый commit 007b58564243337b304cb441edd8809672c50b01d1b2678ea8930f656e7ed98e: только VoiceController.kt; Toast теперь начинается с STT#N mode=... svcCand=... offline=1 stage=..., service candidate ограничен по длине; полная диагностика сохраняется в Logcat.
 - GitHub read-back blob: 7ab8f0a8830e5f3bc7ea7ffa924681d95233580a8b0bf96549a408459a3db6e6. Actions #108 завершён SUCCESS; CI/artifact pending до завершения.
 - Huawei test подтверждает тайм-аут, но не mode/service и не успешный STT. Не менять provider selection, EXTRA_PREFER_OFFLINE, Manifest/permissions или защищённые методы без отдельного согласования.
+
+
+## Build artifact — STT Toast correction #108
+
+- Actions #108: SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48518040281
+- APK artifact: ivan-ai-android-debug, ID 16391386920, expires 2026-12-17.
+- Кодовый commit: 007b58564243337b304cb441edd8809672c50b01d1b2678ea8930f656e7ed98e.
+- Ручная проверка этого APK на Huawei Nova 12s ещё не выполнена.
