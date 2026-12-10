@@ -206,21 +206,34 @@ class OverlayController(private val context: Context) {
             maxLines = 4
             isTextSelectable = true
             setPadding(dp(6), dp(4), dp(6), dp(4))
-            setOnLongClickListener {
+        }
+        val copyDiagnosticButton = Button(context).apply {
+            text = "Копировать диагностику"
+            textSize = 10f
+            setOnClickListener {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("Ivan AI STT diagnostic", latestSttDiagnostic))
                 android.widget.Toast.makeText(context, "Диагностика STT скопирована", android.widget.Toast.LENGTH_SHORT).show()
-                true
             }
         }
-        (view as? android.widget.LinearLayout)?.addView(
-            diagnosticView,
-            1,
-            android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        (view as? android.widget.LinearLayout)?.apply {
+            addView(
+                diagnosticView,
+                1,
+                android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                )
             )
-        )
+            addView(
+                copyDiagnosticButton,
+                2,
+                android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
         sttDiagnosticView = diagnosticView
         val input = view.findViewById<EditText>(R.id.chatInput)
         val sendButton = view.findViewById<Button>(R.id.sendButton)
