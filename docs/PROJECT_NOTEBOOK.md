@@ -1,16 +1,14 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; репозиторий: https://github.com/serjgoo852/ivan-ai-android
-- **Ветка:** main; commit приложения: 872ea3118fccf4ae59ffa25d874a6038730317f197a007c18f861f7da0e6e0e9.
-- **Изменение:** IME/layout feedback loop устранён в OverlayController.kt; view_overlay_panel.xml только проверен, не изменён.
-- **Actions #50:** SUCCESS; https://github.com/serjgoo852/ivan-ai-android/actions/runs/48484507899
-- **APK:** ivan-ai-android-debug, 4,677,797 байт; SHA-256 6291ef21c080bf66f4184fe9112eb88ff0f767607a3a7719bc05b4441e2e8f9c; до 2026-12-17.
-- **Устройство:** Huawei Nova 12s, Android 12/API 31, EMUI 14.2, без GMS; Яндекс-клавиатура; RHVoice Михаил.
-- **Ручная проверка #49:** дрожание при открытии IME; поле и две кнопки ввода скрыты; при закрытии панель восстанавливается. #49 документационная, код совпадает с #48.
-- **Исправление #50:** отложенный transition-only update; повторные Insets не меняют окно; расчёт IME по maximumWindowMetrics; исходная геометрия восстанавливается при скрытии.
-- **Защищённые файлы/методы:** VoiceController, Activity, Service, Manifest/permissions, submitUserText, persistChatMessages, TTS, автоотправка речи не менялись.
-- **Следующий шаг:** ручной тест APK #50: нет дрожания; поле/вводимый текст/МИКРОФОН/ОТПРАВИТЬ видны; закрытие IME возвращает панель.
-- **Статус:** CI и artifact подтверждены; физический тест #50 ожидается. Скриншоты не запрашивать.
+- **main до текущей задачи:** d247b66; рабочая ветка: `fix/ime-animation-stable`.
+- **Результат ручного теста #50:** дрожание исчезло; строка ввода и обе кнопки всё ещё под клавиатурой.
+- **Причина:** #50 применял геометрию по первому промежуточному IME inset; финальные значения игнорировались после latch. Также потерян max(IME, navigation bars).
+- **Исправление:** ждать окончания IME-анимации (`WindowInsetsAnimation.Callback.onEnd`), читать финальные `rootWindowInsets`, учитывать max(IME, navigation bars), менять геометрию один раз.
+- **Кодовый commit ветки:** 78390ca — только IME/window handling в `OverlayController.kt`; XML не менялся.
+- **Защищённые файлы/методы:** VoiceController, Activity, Service, Manifest/permissions, submitUserText, persistChatMessages, TTS и автоотправка речи не менялись.
+- **Следующий шаг:** merge в main → дождаться Actions + APK artifact → ручной тест на Huawei.
+- **Важно:** CI не подтверждает поведение на физическом устройстве. Скриншоты не запрашивать.
 
 ## Назначение и архитектура
 
