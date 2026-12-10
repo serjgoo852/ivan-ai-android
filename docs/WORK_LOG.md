@@ -189,3 +189,12 @@ Actions #54 SUCCESS; APK artifact 16373052575 uploaded. Manual Huawei verificati
 - Обновление WindowManager остаётся однократным на переход, latch выставляется до updateViewLayout; не используется повторный расчёт по каждому кадру.
 - Изменён только OverlayController.kt в коде приложения. view_overlay_panel.xml проверен, но не изменён. VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка речи не затронуты.
 - GitHub read-back/diff и Actions ожидаются после PR. Физическая проверка нового APK на Huawei обязательна; CI не доказывает результат на устройстве.
+
+
+## 2026-12-10 — IME coordinate fix merged; Actions #58 SUCCESS
+
+- PR #4 объединён в main. Итоговый кодовый commit [f77dde6](https://github.com/serjgoo852/ivan-ai-android/commit/f77dde61b4dfa5c25b8d553b74ecee664a5498f9d8db9b85c8d1a66840788e8a).
+- GitHub Actions #58 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48489244918. Checkout, Java 17, Gradle 8.7, signing secrets validation, Build debug APK и Upload debug APK завершились успешно.
+- Artifact ivan-ai-android-debug: 4,677,697 bytes; ID 16373382373; SHA-256 29f57705f974c942701f956f9e080ace03c5dd21ddc69892365eba8acba8ad32; expires 2026-12-17.
+- Read-back main подтверждает формулу screenY(view) + view.height - imeBottom, IME-only animation filter, однократное обновление и возврат исходных Y/height. view_overlay_panel.xml не менялся.
+- Следующий шаг: ручная проверка APK #58 на Huawei Nova 12s. Подтвердить видимость всех сообщений над клавиатурой, поля ввода и обеих кнопок, отсутствие дрожания и возврат панели после hide. CI success не является подтверждением поведения на телефоне.
