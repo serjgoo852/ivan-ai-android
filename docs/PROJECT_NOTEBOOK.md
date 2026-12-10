@@ -1,13 +1,14 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; репозиторий: https://github.com/serjgoo852/ivan-ai-android
-- **main:** 61ab10f — IME final-insets fix объединён через PR #1.
+- **main:** da9f477 — финальная IME-анимация + обязательный onProgress; PR #1 и #2 объединены.
 - **Ручной результат #50:** дрожание исчезло; строка ввода и обе кнопки остались под клавиатурой.
 - **Причина:** #50 зафиксировал первый промежуточный inset до конца анимации и потерял max(IME, navigation bars).
-- **Build #52:** FAILURE — не реализован обязательный WindowInsetsAnimation.Callback.onProgress.
-- **Текущая ветка:** `fix/ime-animation-callback-contract`; commit `ad60574` добавляет onProgress passthrough, IME-геометрия не меняется.
+- **Исправление:** WindowInsetsAnimation.Callback.onEnd → View.post → чтение финальных rootWindowInsets; max(IME, navigation bars); однократное изменение и восстановление геометрии.
+- **Actions #54:** SUCCESS; https://github.com/serjgoo852/ivan-ai-android/actions/runs/48486377365
+- **APK:** ivan-ai-android-debug, 4 677 690 байт; SHA-256 f1637894e97049e0a594f6258a71f711dcaf200fc1aa874f47d863b931ad259c; до 2026-12-17.
 - **Защищённые файлы/методы:** VoiceController, Activity, Service, Manifest/permissions, submitUserText, persistChatMessages, TTS и автоотправка речи не менялись.
-- **Следующий шаг:** PR #2 → Actions #53 SUCCESS + APK artifact → ручной тест на Huawei.
+- **Следующий шаг:** ручной тест APK #54 на Huawei: поле/текст/МИКРОФОН/ОТПРАВИТЬ видны; нет дрожания; после закрытия IME панель возвращается.
 - **Важно:** CI не подтверждает поведение на физическом устройстве. Скриншоты не запрашивать.
 
 ## Назначение и архитектура
