@@ -8,78 +8,13 @@ on:
     branches:
       - main
   workflow_dispatch:
-    inputs:
-      generate_signing_key:
-        description: "Generate a new persistent Android debug signing key"
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 jobs:
-  generate-signing-key:
-    name: Generate persistent debug signing key
-    if: ${{ inputs.generate_signing_key == true }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Set up Java 17 (includes keytool)
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Generate keystore and protected backup files
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-
-          OUTPUT_DIR="$RUNNER_TEMP/ivan-debug-signing-key"
-          mkdir -p "$OUTPUT_DIR"
-
-          SIGNING_PASSWORD="$(openssl rand -hex 32)"
-          KEYSTORE_PATH="$OUTPUT_DIR/ivan-debug.keystore"
-
-          keytool -genkeypair \
-            -v \
-            -keystore "$KEYSTORE_PATH" \
-            -storetype JKS \
-            -storepass "$SIGNING_PASSWORD" \
-            -keypass "$SIGNING_PASSWORD" \
-            -alias "ivan-debug" \
-            -keyalg RSA \
-            -keysize 2048 \
-            -sigalg SHA256withRSA \
-            -validity 10000 \
-            -dname "CN=Ivan AI Debug, OU=Android, O=Ivan AI, L=Unknown, ST=Unknown, C=US" \
-            -noprompt
-
-          printf '%s\n' "$SIGNING_PASSWORD" > "$OUTPUT_DIR/ivan-debug-password.txt"
-          base64 -w 0 "$KEYSTORE_PATH" > "$OUTPUT_DIR/ivan-debug-base64.txt"
-          printf '\n' >> "$OUTPUT_DIR/ivan-debug-base64.txt"
-
-          test -s "$KEYSTORE_PATH"
-          test -s "$OUTPUT_DIR/ivan-debug-password.txt"
-          test -s "$OUTPUT_DIR/ivan-debug-base64.txt"
-
-          echo "Keystore and backup files generated. Secret values were not printed."
-
-      - name: Upload signing key backup
-        uses: actions/upload-artifact@v4
-        with:
-          name: ivan-debug-signing-key
-          path: |
-            ${{ runner.temp }}/ivan-debug-signing-key/ivan-debug.keystore
-            ${{ runner.temp }}/ivan-debug-signing-key/ivan-debug-base64.txt
-            ${{ runner.temp }}/ivan-debug-signing-key/ivan-debug-password.txt
-          if-no-files-found: error
-          retention-days: 1
-
   assemble-debug:
     name: Assemble Android debug APK
-    if: ${{ inputs.generate_signing_key != true }}
     runs-on: ubuntu-latest
     steps:
       - name: Configure Git for SHA-256 repositories
@@ -101,51 +36,39 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Prepare persistent debug signing key
+      - name: Validate persistent signing secrets
         shell: bash
         env:
           ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
           ANDROID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PASSWORD }}
           ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
-          ANDROID_DEBUG_KEY_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEY_PASSWORD }}
         run: |
           set -euo pipefail
 
-          VALUES=(
-            "$ANDROID_DEBUG_KEYSTORE_BASE64"
-            "$ANDROID_DEBUG_KEYSTORE_PASSWORD"
-            "$ANDROID_DEBUG_KEY_ALIAS"
-            "$ANDROID_DEBUG_KEY_PASSWORD"
-          )
-
-          PRESENT_COUNT=0
-          for value in "${VALUES[@]}"; do
-            if [[ -n "$value" ]]; then
-              PRESENT_COUNT=$((PRESENT_COUNT + 1))
-            fi
-          done
-
-          if [[ "$PRESENT_COUNT" -eq 0 ]]; then
-            echo "Persistent signing secrets are not configured; Gradle will use its default debug key."
-            exit 0
-          fi
-
-          if [[ "$PRESENT_COUNT" -ne 4 ]]; then
-            echo "::error::Persistent signing is partially configured. Set all four ANDROID_DEBUG_* repository secrets."
+          if [[ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" ||
+                -z "$ANDROID_DEBUG_KEYSTORE_PASSWORD" ||
+                -z "$ANDROID_DEBUG_KEY_ALIAS" ]]; then
+            echo "::error::Persistent signing is required. Configure ANDROID_DEBUG_KEYSTORE_BASE64, ANDROID_DEBUG_KEYSTORE_PASSWORD, and ANDROID_DEBUG_KEY_ALIAS."
             exit 1
           fi
 
           KEYSTORE_PATH="$RUNNER_TEMP/ivan-debug.keystore"
           printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
+
+          keytool -list \
+            -keystore "$KEYSTORE_PATH" \
+            -storepass "$ANDROID_DEBUG_KEYSTORE_PASSWORD" \
+            -alias "$ANDROID_DEBUG_KEY_ALIAS" \
+            >/dev/null
+
+          echo "Persistent signing keystore validated."
           echo "ANDROID_DEBUG_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
-          echo "Persistent signing keystore prepared."
 
       - name: Build debug APK
         env:
           ANDROID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PASSWORD }}
           ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
-          ANDROID_DEBUG_KEY_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEY_PASSWORD }}
         run: gradle --no-daemon :app:assembleDebug
 
       - name: Upload debug APK
