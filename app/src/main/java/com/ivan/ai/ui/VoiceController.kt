@@ -22,7 +22,8 @@ enum class VoiceUiState { IDLE, STARTING, LISTENING, STOPPING }
 class VoiceController(
     private val context: Context,
     private val onRecognized: (String) -> Unit,
-    private val onVoiceStateChanged: (VoiceUiState) -> Unit
+    private val onVoiceStateChanged: (VoiceUiState) -> Unit,
+    private val onDiagnosticChanged: (String) -> Unit
 ) {
     private var recognizer: SpeechRecognizer? = null
     private var textToSpeech: TextToSpeech? = null
@@ -117,6 +118,7 @@ class VoiceController(
             false
         }
         providerDescription = describeProvider(onDevice)
+        publishDiagnostic("Службы распознавания обнаружены")
         currentStage = if (onDevice) "creating on-device recognizer" else "creating system recognizer"
         Log.i(TAG, diagnostic(id, currentStage))
 
@@ -253,7 +255,12 @@ class VoiceController(
 
     private fun showDiagnostic(message: String) {
         Log.e(TAG, message)
+        publishDiagnostic(message)
         showMessage(message)
+    }
+
+    private fun publishDiagnostic(status: String) {
+        onDiagnosticChanged("$status\\n$providerDescription")
     }
 
     private fun isActive(id: Int) = activeSessionId == id
@@ -267,6 +274,7 @@ class VoiceController(
             val timeoutStage = currentStage
             val details = diagnostic(id, timeoutStage)
             Log.e(TAG, "STT_TIMEOUT: $details")
+            publishDiagnostic("Тайм-аут запуска/распознавания")
             finishRecognition(id)
             showMessage(timeoutSummary(id, timeoutStage))
         }
