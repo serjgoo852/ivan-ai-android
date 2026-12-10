@@ -4,8 +4,8 @@
 
 Репозиторий: https://github.com/serjgoo852/ivan-ai-android  
 Ветка: main  
-main: 61ab10f335ecf1a33da50d13526e3e25debae638294ce6d284a21a141b03d8ed (PR #1 merged).  
-Текущая ветка: fix/ime-animation-callback-contract; commit: ad60574. Build #52 failed at Kotlin compile; correction prepared, Actions #53 pending.
+main: da9f477ba272352915245ba74dedbde8d8c621e0c47e1486f0f3a13d2dbc6f2d (PR #1 and #2 merged).  
+Actions #54 SUCCESS; APK artifact 16373052575 uploaded. Manual Huawei verification pending.
 
 ## Предыстория Android
 
@@ -169,3 +169,12 @@ main: 61ab10f335ecf1a33da50d13526e3e25debae638294ce6d284a21a141b03d8ed (PR #1 me
 - Создана ветка fix/ime-animation-callback-contract от актуального main. Commit [ad60574](https://github.com/serjgoo852/ivan-ai-android/commit/ad60574dda91511368f4ed80b82d5470c52a827a7d3a62f874581940ff5fa23c) добавляет override onProgress(insets, runningAnimations): WindowInsets = insets.
 - Исправление не меняет расчёт IME, момент применения геометрии, логику возврата панели или любые защищённые функции.
 - Следующий шаг: PR #2, Actions #53, проверить Build debug APK и Upload debug APK; до зелёной сборки APK не выдавать.
+
+
+## 2026-12-10 — успешная сборка исправления IME
+
+- PR #2 объединён в main; итоговый commit [da9f477](https://github.com/serjgoo852/ivan-ai-android/commit/da9f477ba272352915245ba74dedbde8d8c621e0c47e1486f0f3a13d2dbc6f2d).
+- Actions #52 FAILURE была вызвана отсутствующим обязательным методом WindowInsetsAnimation.Callback.onProgress; commit #2 добавил passthrough onProgress(insets, runningAnimations) = insets.
+- Actions #54 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48486377365. Build debug APK и Upload debug APK завершились успешно.
+- Artifact ivan-ai-android-debug: 4,677,690 bytes; ID 16373052575; SHA-256 f1637894e97049e0a594f6258a71f711dcaf200fc1aa874f47d863b931ad259c; expires 2026-12-17.
+- Физическая проверка нового APK #54 на Huawei Nova 12s ещё не выполнена. Проверить отсутствие дрожания, видимость поля/вводимого текста/обеих кнопок над IME и восстановление исходной геометрии после закрытия клавиатуры.
