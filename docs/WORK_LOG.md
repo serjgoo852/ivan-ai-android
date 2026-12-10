@@ -316,3 +316,13 @@ Actions #54 SUCCESS; APK artifact 16373052575 uploaded. Manual Huawei verificati
 - Existing start/session/stop watchdogs, error-code messages, ru-RU Intent, and onRecognized route remain.
 - Only application source changed: VoiceController.kt. No changes to OverlayController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, TTS, submitUserText(), persistChatMessages(), or speech auto-send.
 - Huawei runtime behavior remains unverified pending installation and user test.
+
+
+## 2026-12-10 — индикатор активности кнопки микрофона
+
+- По актуальному коду `microphoneButton` создаётся и получает click listener в `OverlayController.showPanel()`; сам запуск/остановка STT остаётся в `VoiceController.toggleListening()`.
+- В `OverlayController.kt` добавлено только визуальное связывание callback `onListeningChanged` с кнопкой: состояние сохраняется в `microphoneListening`; активный вид — исходный teal drawable + полупрозрачная подсветка + белая рамка 3dp; inactive — точное восстановление исходного drawable.
+- При закрытии панели ссылки на View/drawable очищаются; при повторном создании панели актуальный флаг применяется к новой кнопке.
+- Кодовый commit: `0b5d165d6983a9d077d07d0ffdd0863a8fb1aaf6f30936e4dcc7388bcd82d004`. Изменён только `OverlayController.kt`.
+- Не менялись `VoiceController.kt`, `view_overlay_panel.xml`, `submitUserText()`, `persistChatMessages()`, TTS, автоотправка, Manifest/permissions и другие контроллеры.
+- Статусы Actions и artifact добавляются после завершения CI. Ручная проверка на Huawei Nova 12s остаётся обязательной.
