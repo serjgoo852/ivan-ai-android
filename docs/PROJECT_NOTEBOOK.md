@@ -1,15 +1,18 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; репозиторий: https://github.com/serjgoo852/ivan-ai-android
-- **Ручная проверка APK #54:** дрожания нет; клавиатура всё ещё перекрывает нижний чат и строку ввода с кнопками.
-- **Причина:** IME inset измеряется относительно окна панели, но старый код вычитал его из координаты нижнего края всего дисплея.
-- **Исправление в работе:** вычислять IME top в координатах окна: screenY(view) + view.height - imeBottom.
-- **Поведение:** сохранять верх панели; уменьшать её высоту и RecyclerView так, чтобы строка ввода/микрофон/отправка были над клавиатурой; при нехватке min-height сдвигать окно вверх.
-- **Стабильность:** обновлять WindowManager только один раз после IME-анимации; при закрытии клавиатуры вернуть исходные Y/height.
-- **Разметка:** RecyclerView уже имеет weight=1; строка ввода расположена последней. XML не менялся.
-- **Ветка:** fix/ime-window-local-coordinates; кодовый commit f7ceb90; Actions ожидается.
-- **Защищённые файлы/методы:** VoiceController, Activity, Service, Manifest/permissions, submitUserText, persistChatMessages, TTS и автоотправка речи не меняются.
-- **Следующий шаг:** PR → зелёная Actions-сборка → APK → ручной тест на Huawei. CI не заменяет тест на устройстве.
+- **main:** f77dde6 — IME coordinate fix, PR #4 merged.
+- **Проверка APK #54 на Huawei:** дрожания нет; клавиатура всё ещё перекрывала нижний чат и строку ввода с кнопками.
+- **Причина:** IME inset был window-local, старый код смешивал его с координатой низа всего дисплея.
+- **Исправление:** screenY(view) + view.height - imeBottom; высота панели уменьшается, RecyclerView сжимается, input row остаётся над клавиатурой.
+- **Поведение:** верх панели сохраняется; если min-height 160dp не помещается — панель сдвигается вверх; при hide восстанавливаются исходные Y/height.
+- **Стабильность:** только IME onEnd + View.post; один updateViewLayout на переход, без feedback loop.
+- **Разметка:** RecyclerView имеет weight=1, строка ввода последняя; XML не менялся.
+- **Actions #58:** SUCCESS; https://github.com/serjgoo852/ivan-ai-android/actions/runs/48489244918
+- **APK #58:** ivan-ai-android-debug, 4 677 697 байт; artifact ID 16373382373; SHA-256 29f57705f974c942701f956f9e080ace03c5dd21ddc69892365eba8acba8ad32; до 2026-12-17.
+- **Защищённые файлы/методы:** VoiceController, Activity, Service, Manifest/permissions, submitUserText, persistChatMessages, TTS и автоотправка речи не менялись.
+- **Следующий шаг:** ручной тест APK #58 на Huawei: чат и вся строка ввода видны; нет дрожания; после закрытия IME геометрия возвращается.
+- **Важно:** CI не заменяет тест на устройстве. Скриншоты не запрашивать.
 
 ## Назначение и архитектура
 
