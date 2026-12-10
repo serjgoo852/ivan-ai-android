@@ -17,10 +17,10 @@
     <string name="avatar_short_name">ИВАН</string>
     <string name="avatar_description">Анимированный персонаж Иван</string>
     <string name="panel_title">Иван AI</string>
-    <string name="collapse_panel">Свернуть</string>
+    <string name="collapse_panel">СВЕРНУТЬ</string>
     <string name="chat_hint">Напишите сообщение…</string>
     <string name="send">Отправить</string>
-    <string name="microphone">Голос</string>
+    <string name="microphone">МИКРОФОН</string>
     <string name="microphone_permission_denied">Для голосового ввода разрешите доступ к микрофону.</string>
     <string name="sound_enabled">Звук Вкл</string>
     <string name="sound_disabled">Звук Выкл</string>

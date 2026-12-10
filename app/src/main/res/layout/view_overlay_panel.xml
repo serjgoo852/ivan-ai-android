@@ -45,32 +45,44 @@
 
         <Button
             android:id="@+id/soundButton"
-            android:layout_width="48dp"
+            android:layout_width="42dp"
             android:layout_height="44dp"
             android:minWidth="0dp"
+            android:minHeight="0dp"
             android:padding="2dp"
+            android:background="@drawable/bg_button_light"
             android:text="@string/sound_enabled"
-            android:textSize="8sp" />
+            android:textColor="@color/blue_700"
+            android:textSize="8sp"
+            android:singleLine="true" />
 
         <Button
             android:id="@+id/modeButton"
-            android:layout_width="52dp"
+            android:layout_width="48dp"
             android:layout_height="44dp"
-            android:layout_marginStart="2dp"
+            android:layout_marginStart="3dp"
             android:minWidth="0dp"
+            android:minHeight="0dp"
             android:padding="2dp"
+            android:background="@drawable/bg_button_light"
             android:text="@string/mode_internet"
-            android:textSize="8sp" />
+            android:textColor="@color/blue_700"
+            android:textSize="8sp"
+            android:singleLine="true" />
 
         <Button
             android:id="@+id/collapseButton"
-            android:layout_width="40dp"
+            android:layout_width="82dp"
             android:layout_height="44dp"
-            android:layout_marginStart="2dp"
+            android:layout_marginStart="3dp"
             android:minWidth="0dp"
-            android:padding="2dp"
+            android:minHeight="0dp"
+            android:padding="3dp"
+            android:background="@drawable/bg_button_blue"
             android:text="@string/collapse_panel"
-            android:textSize="9sp" />
+            android:textColor="@color/white"
+            android:textSize="8sp"
+            android:singleLine="true" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
@@ -93,6 +105,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:background="@drawable/bg_input_field"
             android:hint="@string/chat_hint"
             android:imeOptions="actionSend"
             android:inputType="textCapSentences"
@@ -104,22 +117,32 @@
 
         <Button
             android:id="@+id/microphoneButton"
-            android:layout_width="48dp"
-            android:layout_height="wrap_content"
+            android:layout_width="86dp"
+            android:layout_height="44dp"
             android:layout_marginStart="4dp"
             android:minWidth="0dp"
-            android:padding="2dp"
+            android:minHeight="0dp"
+            android:padding="3dp"
+            android:background="@drawable/bg_button_teal"
             android:text="@string/microphone"
+            android:textColor="@color/white"
             android:textSize="9sp"
+            android:singleLine="true"
             android:contentDescription="@string/microphone" />
 
         <Button
             android:id="@+id/sendButton"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="44dp"
             android:layout_marginStart="4dp"
             android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:background="@drawable/bg_button_blue"
             android:text="@string/send"
-            android:textSize="11sp" />
+            android:textColor="@color/white"
+            android:textSize="11sp"
+            android:singleLine="true" />
     </LinearLayout>
 </LinearLayout>

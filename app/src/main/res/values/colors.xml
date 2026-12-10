@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="navy_900">#102B50</color>
-    <color name="blue_700">#245A9B</color>
-    <color name="blue_200">#B8D3F2</color>
-    <color name="teal_300">#55D6BE</color>
-    <color name="surface_main">#F5F8FC</color>
+    <color name="navy_900">#12345A</color>
+    <color name="blue_700">#1769C2</color>
+    <color name="blue_500">#2689F2</color>
+    <color name="blue_200">#B9DDFB</color>
+    <color name="teal_300">#39D6C1</color>
+    <color name="teal_500">#12BFAE</color>
+    <color name="emerald_500">#0EAD83</color>
+    <color name="surface_main">#EAF7FC</color>
     <color name="surface_panel">#FFFFFF</color>
-    <color name="text_primary">#17243A</color>
-    <color name="text_secondary">#66758A</color>
+    <color name="surface_panel_tint">#EAFBF8</color>
+    <color name="surface_blue">#E3F2FF</color>
+    <color name="surface_mint">#DDF8F0</color>
+    <color name="text_primary">#17324F</color>
+    <color name="text_secondary">#52718A</color>
     <color name="white">#FFFFFFFF</color>
 </resources>
