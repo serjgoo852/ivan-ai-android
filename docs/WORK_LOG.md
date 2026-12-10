@@ -198,3 +198,17 @@ Actions #54 SUCCESS; APK artifact 16373052575 uploaded. Manual Huawei verificati
 - Artifact ivan-ai-android-debug: 4,677,697 bytes; ID 16373382373; SHA-256 29f57705f974c942701f956f9e080ace03c5dd21ddc69892365eba8acba8ad32; expires 2026-12-17.
 - Read-back main подтверждает формулу screenY(view) + view.height - imeBottom, IME-only animation filter, однократное обновление и возврат исходных Y/height. view_overlay_panel.xml не менялся.
 - Следующий шаг: ручная проверка APK #58 на Huawei Nova 12s. Подтвердить видимость всех сообщений над клавиатурой, поля ввода и обеих кнопок, отсутствие дрожания и возврат панели после hide. CI success не является подтверждением поведения на телефоне.
+
+
+## 2026-12-10 — диагностика кнопки «МИКРОФОН» на Huawei без GMS
+
+- По GitHub main перечитаны: `OverlayController.kt`, `VoiceController.kt`, `MainActivity.kt`, `view_overlay_panel.xml`. Файлы/разрешения не изменялись.
+- Привязка подтверждена: `microphoneButton.setOnClickListener { voiceController.toggleListening() }`.
+- VoiceController использует Android `SpeechRecognizer`. До запуска проверяет `RECORD_AUDIO` и `SpeechRecognizer.isRecognitionAvailable(context)`. На API 31 создаёт `createOnDeviceSpeechRecognizer` только если `isOnDeviceRecognitionAvailable` вернул true; иначе вызывает `createSpeechRecognizer`.
+- Intent просит распознавание `ru-RU`, free-form, `EXTRA_PREFER_OFFLINE=true`, без partial results. Offline extra — preference, а не гарантия локального STT.
+- Ошибки должны показываться Toast; после подготовки recognizer вызывается `onListeningChanged(true)`, отображающий состояние LISTENING аватара. Отдельной визуальной реакции самой кнопки не предусмотрено.
+- MainActivity запрашивает RECORD_AUDIO при запуске overlay. При отказе запуск сервиса всё равно продолжается; VoiceController не вызывает системный запрос повторно, а показывает Toast при нажатии.
+- Разница с Яндекс-клавиатурой: её диктовка может использовать собственный STT/backend и не доказывает наличие или работоспособность системного Android SpeechRecognizer. RHVoice — только TTS.
+- Вывод: wiring кнопки корректен; вероятная проблема — отсутствие/неработоспособность системного STT backend на устройстве без GMS либо отсутствие заметной индикации/невидимый Toast. Точная runtime-причина не установлена статическим анализом.
+- Варианты без правки кода: проверить разрешение микрофона Ivan AI в настройках; установить/включить совместимый системный русский STT сервис, если доступен; временно диктовать через микрофон Яндекс-клавиатуры.
+- Изменения VoiceController.kt требуют отдельного прямого разрешения пользователя. Никаких изменений кода приложения, Manifest, permissions, TTS, автоотправки, submitUserText или persistChatMessages не выполнено.
