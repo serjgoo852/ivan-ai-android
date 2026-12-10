@@ -24,7 +24,7 @@
 - Сборки #43 и #44 — документационные коммиты, обе SUCCESS; код приложения ими не менялся.
 - **Подтверждено на телефоне после #38:** пользователь принял цветовой дизайн Этапа 1; кнопка «СВЕРНУТЬ» работает; «ИНТЕРНЕТ» реагирует и показывает «интернет оффлайн».
 - **Звук:** после #38 подпись выглядела обрезанной («ЗВУК V…»). В #40 исправлена разметка до 82dp × 48dp, но ручной результат на телефоне ещё не подтверждён.
-- **Микрофон:** пользователь сообщил, что нажатие «МИКРОФОН» не даёт видимой реакции. Причина на устройстве не установлена; RHVoice не является STT-провайдером.
+- **Микрофон / STT:** диагностика кода выполнена 2026-12-10; кнопка привязана к `VoiceController.toggleListening()`. Контроллер использует Android `SpeechRecognizer`, а не RHVoice. Есть проверки `RECORD_AUDIO` и `SpeechRecognizer.isRecognitionAvailable()`; API 31 выбирает on-device recognizer только если `isOnDeviceRecognitionAvailable()` true, иначе fallback на обычный системный recognizer. В Intent запрашивается `ru-RU` и `EXTRA_PREFER_OFFLINE=true` (это предпочтение, не гарантия offline). У кнопки нет отдельной UI-индикации; обратная связь — состояние аватара LISTENING и Toast. Точная причина поведения на Huawei не доказана без runtime-логов/ответа сервиса. Изменения VoiceController запрещены без отдельного прямого разрешения.
 - **IME / причина дрожания:** прежний listener вызывал updateViewLayout() синхронно внутри OnApplyWindowInsetsListener, что могло повторно запускать dispatch Insets после каждого изменения окна. Кроме того, screenHeight из displayMetrics смешивался с inset координатами окна.
 - **IME-логика в main:** commit `f77dde6`; после onEnd именно IME-анимации координата верха клавиатуры считается в координатах плавающего окна: screenY(view) + view.height - imeBottom. Высота окна сокращается, RecyclerView автоматически сжимается, нижняя строка остаётся над клавиатурой; при нехватке min-height панель сдвигается вверх; при hide исходные Y/height восстанавливаются.
 - **Actions #58 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48489244918. APK artifact 16373382373, 4,677,697 байт, SHA-256 `29f57705f974c942701f956f9e080ace03c5dd21ddc69892365eba8acba8ad32`, expires 2026-12-17.
@@ -73,3 +73,17 @@
 - Вести подробные журналы: `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`.
 - Обновлять эту выжимку после завершённых задач и проверок; заменять устаревшие статусы новыми, не превращать файл в сырой лог.
 - Не просить скриншоты; давать краткие фактические отчёты.
+
+
+## Диагностика кнопки «МИКРОФОН» — 2026-12-10
+
+- Проверены на main: `OverlayController.kt`, `VoiceController.kt`, `MainActivity.kt`, `view_overlay_panel.xml`.
+- XML: `microphoneButton` существует; click listener в `OverlayController.showPanel()` вызывает `voiceController.toggleListening()`. Привязка кнопки не отсутствует.
+- `VoiceController`: сначала при уже созданном recognizer вызывается `stopListening()`; иначе проверяется runtime-разрешение `RECORD_AUDIO`, затем `SpeechRecognizer.isRecognitionAvailable(context)`. При API >= 31 on-device распознаватель создаётся только при `isOnDeviceRecognitionAvailable(context)`; иначе вызывается `createSpeechRecognizer(context)`.
+- Intent: `ACTION_RECOGNIZE_SPEECH`, `LANGUAGE_MODEL_FREE_FORM`, `ru-RU`, `EXTRA_PREFER_OFFLINE=true`, partial results false, max results 1. EXTRA_PREFER_OFFLINE не гарантирует локальный движок.
+- Ошибки в коде переводятся в Toast (нет разрешения/системного сервиса/сбой/сеть/таймаут/нет совпадения). При успешном начале вызывается `onListeningChanged(true)`, который меняет состояние аватара. У самой кнопки нет отдельного текста/анимации/индикатора.
+- `MainActivity` запрашивает `RECORD_AUDIO` при запуске overlay; если пользователь отказал, сервис всё равно запускается, а VoiceController позже показывает Toast. В самом VoiceController повторного запроса разрешения нет.
+- Работа микрофона Яндекс-клавиатуры не подтверждает доступность Android SpeechRecognizer: клавиатура может использовать собственный STT-путь/провайдера. RHVoice «Михаил» — TTS, не STT.
+- Вероятная зона несовместимости на Huawei без GMS: обычный системный SpeechRecognizer может отсутствовать/не иметь работоспособного backend; локальный recognizer будет выбран только при положительном on-device availability. Однако точная причина отсутствия видимой реакции не установлена без runtime-диагностики: кодовые ветки Toast и avatar state предусмотрены.
+- Безопасные варианты: проверить разрешение Ivan AI в настройках Android; установить/включить совместимый системный сервис распознавания речи с поддержкой русского (если доступен для устройства); оставить ввод через микрофон Яндекс-клавиатуры как обходной путь. Не подменять RHVoice ролью STT.
+- Любая правка VoiceController.kt (например, явная проверка/выбор пакета STT, улучшенная UI-диагностика, альтернативный провайдер) требует отдельного прямого разрешения Владимира. В этой диагностической задаче код, разрешения, TTS, автоотправка и маршруты чата не изменялись.
