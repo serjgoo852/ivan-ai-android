@@ -240,30 +240,41 @@ class OverlayController(private val context: Context) {
             gravity = Gravity.TOP or Gravity.LEFT
             x = panelX
             y = panelY
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            softInputMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+            } else {
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            }
         }
 
         view.setOnApplyWindowInsetsListener { panelRoot, windowInsets ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val imeVisible = windowInsets.isVisible(WindowInsets.Type.ime())
                 val imeBottom = if (imeVisible) {
-                    windowInsets.getInsets(WindowInsets.Type.ime()).bottom
+                    maxOf(
+                        windowInsets.getInsets(WindowInsets.Type.ime()).bottom,
+                        windowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
+                    )
                 } else {
                     0
                 }
                 val statusBarTop = windowInsets.getInsets(WindowInsets.Type.statusBars()).top
-                val targetY = if (imeVisible) {
-                    (statusBarTop + dp(PANEL_MARGIN_DP))
-                } else {
-                    panelY
-                }
+                val safeTop = statusBarTop + dp(PANEL_MARGIN_DP)
+                val imeTop = (screenHeight - imeBottom).coerceAtLeast(0)
                 val availableHeight = (
-                    screenHeight - imeBottom - targetY - dp(PANEL_MARGIN_DP)
-                ).coerceAtLeast(dp(MIN_PANEL_HEIGHT_DP))
+                    imeTop - safeTop - dp(PANEL_MARGIN_DP)
+                ).coerceAtLeast(0)
                 val targetHeight = if (imeVisible) {
                     panelHeight.coerceAtMost(availableHeight)
                 } else {
                     panelHeight
+                }
+                // Anchor the panel's bottom edge immediately above the IME.
+                // This keeps the input row and its action buttons in the visible area.
+                val targetY = if (imeVisible) {
+                    (imeTop - targetHeight - dp(PANEL_MARGIN_DP)).coerceAtLeast(safeTop)
+                } else {
+                    panelY
                 }
 
                 if (params.y != targetY || params.height != targetHeight) {
@@ -514,7 +525,6 @@ class OverlayController(private val context: Context) {
         private const val PANEL_WIDTH_DP = 340
         private const val PANEL_HEIGHT_DP = 560
         private const val PANEL_MARGIN_DP = 8
-        private const val MIN_PANEL_HEIGHT_DP = 240
         private const val THINKING_DURATION_MS = 1_500L
         private const val SPEAKING_DURATION_MS = 2_000L
     }
