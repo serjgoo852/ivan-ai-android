@@ -97,4 +97,14 @@
 - В рамках этой узкой задачи менять только VoiceController.kt. Не затрагивать OverlayController.kt, MainActivity.kt, OverlayForegroundService.kt, Manifest/permissions, TTS, submitUserText(), persistChatMessages() и автоотправку.
 - Отдельно фиксировать CI и ручной Huawei runtime-тест.
 
-| A-015 | Активное прослушивание не видно на самой кнопке микрофона | Привязать только callback `onListeningChanged` к `microphoneButton`; сохранять исходный drawable, накладывать подсветку и контрастную рамку в активном состоянии, восстанавливать исходный фон на false; повторно применять флаг после пересоздания панели. Проверять запуск, stop, error, watchdog timeout и reset. Не менять логику запуска/чат/TTS/permissions. | Код добавлен в commit 0b5d165; CI и Huawei runtime test pending |
+| A-015 | Активное прослушивание не видно на самой кнопке микрофона | Привязать только callback `onListeningChanged` к `microphoneButton`; сохранять исходный drawable, накладывать подсветку и контрастную рамку в активном состоянии, восстанавливать исходный фон на false; повторно применять флаг после пересоздания панели. Проверять запуск, stop, error, watchdog timeout и reset. Не менять логику запуска/чат/TTS/permissions. | Код добавлен в commit 0b5d165; Actions #89 SUCCESS, artifact 16383860635; Huawei runtime test pending |
+
+
+## Срез перед передачей чата — 2026-12-10
+
+- IME geometry fix: `OverlayController.kt`, commit `22ce01a`; Actions #73 SUCCESS; artifact `16376890966`. Не считать проверенным без Huawei + Яндекс-клавиатуры.
+- STT diagnostics/watchdogs/reset: `VoiceController.kt`, commit `f078b21`; документационная фиксация `a6cb99e`; Actions #78 SUCCESS; artifact `16379116637`. Не считать STT работающим без Huawei runtime test.
+- Microphone button visual state: `OverlayController.kt`, commit `0b5d165`; Actions #89 SUCCESS; artifact `16383860635`. A-015 остаётся открытым до ручной проверки active/stop/error/timeout/reset.
+- Documentation-only Actions #94 (`3f472ab`) and #96 (`cfaf5dc`): SUCCESS. Они не подтверждают runtime и не меняют исходники приложения.
+- Обязательная граница: не изменять `submitUserText()`, `persistChatMessages()`, TTS, speech auto-send, `AndroidManifest.xml`/permissions и прочие контроллеры без отдельного разрешения.
+- Следующие работы не объединять: (1) Huawei verification; (2) speech output without RHVoice; (3) новый 2D avatar и app icon.
