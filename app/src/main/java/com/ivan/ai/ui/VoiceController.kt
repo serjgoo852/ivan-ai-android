@@ -260,7 +260,7 @@ class VoiceController(
     }
 
     private fun publishDiagnostic(status: String) {
-        onDiagnosticChanged("$status\\n$providerDescription")
+        onDiagnosticChanged("$status\n$providerDescription")
     }
 
     private fun isActive(id: Int) = activeSessionId == id
