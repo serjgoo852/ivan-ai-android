@@ -15,6 +15,35 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        getByName("debug") {
+            val keystorePath = System.getenv("ANDROID_DEBUG_KEYSTORE_PATH")
+            val keystorePassword = System.getenv("ANDROID_DEBUG_KEYSTORE_PASSWORD")
+            val keyAliasValue = System.getenv("ANDROID_DEBUG_KEY_ALIAS")
+            val keyPasswordValue = System.getenv("ANDROID_DEBUG_KEY_PASSWORD")
+
+            val persistentSigningValues = listOf(
+                keystorePath,
+                keystorePassword,
+                keyAliasValue,
+                keyPasswordValue
+            )
+
+            if (persistentSigningValues.all { !it.isNullOrBlank() }) {
+                storeFile = file(keystorePath!!)
+                storePassword = keystorePassword!!
+                keyAlias = keyAliasValue!!
+                keyPassword = keyPasswordValue!!
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
     buildFeatures {
         viewBinding = true
     }
