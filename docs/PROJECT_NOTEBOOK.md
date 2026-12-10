@@ -1,13 +1,13 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; репозиторий: https://github.com/serjgoo852/ivan-ai-android
-- **main до текущей задачи:** d247b66; рабочая ветка: `fix/ime-animation-stable`.
-- **Результат ручного теста #50:** дрожание исчезло; строка ввода и обе кнопки всё ещё под клавиатурой.
-- **Причина:** #50 применял геометрию по первому промежуточному IME inset; финальные значения игнорировались после latch. Также потерян max(IME, navigation bars).
-- **Исправление:** ждать окончания IME-анимации (`WindowInsetsAnimation.Callback.onEnd`), читать финальные `rootWindowInsets`, учитывать max(IME, navigation bars), менять геометрию один раз.
-- **Кодовый commit ветки:** 78390ca — только IME/window handling в `OverlayController.kt`; XML не менялся.
+- **main:** 61ab10f — IME final-insets fix объединён через PR #1.
+- **Ручной результат #50:** дрожание исчезло; строка ввода и обе кнопки остались под клавиатурой.
+- **Причина:** #50 зафиксировал первый промежуточный inset до конца анимации и потерял max(IME, navigation bars).
+- **Build #52:** FAILURE — не реализован обязательный WindowInsetsAnimation.Callback.onProgress.
+- **Текущая ветка:** `fix/ime-animation-callback-contract`; commit `ad60574` добавляет onProgress passthrough, IME-геометрия не меняется.
 - **Защищённые файлы/методы:** VoiceController, Activity, Service, Manifest/permissions, submitUserText, persistChatMessages, TTS и автоотправка речи не менялись.
-- **Следующий шаг:** merge в main → дождаться Actions + APK artifact → ручной тест на Huawei.
+- **Следующий шаг:** PR #2 → Actions #53 SUCCESS + APK artifact → ручной тест на Huawei.
 - **Важно:** CI не подтверждает поведение на физическом устройстве. Скриншоты не запрашивать.
 
 ## Назначение и архитектура

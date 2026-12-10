@@ -85,3 +85,12 @@
 35. Вместо расчёта по первому промежуточному Insets используется WindowInsetsAnimation.Callback.onEnd; внутри отложенного View.post читаются актуальные финальные rootWindowInsets. Нижний inset = max(IME, navigation bars). Панель поднимается/уменьшается один раз после окончания show-анимации; после hide-анимации однократно возвращаются panelY и panelHeight.
 36. Изменён только OverlayController.kt. view_overlay_panel.xml проверен, но не изменён. VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка речи не менялись.
 37. GitHub read-back и diff проверены. Кодовый commit находится в ветке fix/ime-animation-stable; PR/merge в main и новая Actions-сборка ещё ожидаются. Не считать задачу завершённой до зелёной сборки и ручного теста нового APK на Huawei.
+
+
+## Продолжение 2026-12-10 — результат Actions #52 и исправление callback
+
+38. После объединения PR #1 в main создан commit [61ab10f](https://github.com/serjgoo852/ivan-ai-android/commit/61ab10f335ecf1a33da50d13526e3e25debae638294ce6d284a21a141b03d8ed).
+39. GitHub Actions #52 завершилась FAILURE на Kotlin compile: анонимный WindowInsetsAnimation.Callback не реализовал обязательный abstract метод onProgress. Точный лог: OverlayController.kt:256, “Class '<anonymous>' is not abstract and does not implement abstract base class member 'onProgress'.”
+40. Ошибка исправляется в ветке fix/ime-animation-callback-contract, commit [ad60574](https://github.com/serjgoo852/ivan-ai-android/commit/ad60574dda91511368f4ed80b82d5470c52a827a7d3a62f874581940ff5fa23c): добавлен onProgress, который возвращает входящие insets без изменений. Это обязательный passthrough callback; IME-геометрия не меняется.
+41. Область изменений остаётся только OverlayController.kt и проектные журналы; VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка речи не затронуты.
+42. Новый PR и Actions #53 ещё ожидаются. Не считать исправление собранным до Build SUCCESS и загрузки APK artifact.
