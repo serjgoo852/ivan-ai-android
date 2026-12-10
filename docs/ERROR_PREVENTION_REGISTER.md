@@ -119,4 +119,7 @@
 - Ручной тест на Huawei Nova 12s обязателен: click, STARTING, ready/listening, stop, повторный запуск, ошибки, timeout, reset и текст ru-RU. До него исправление STT не считать подтверждённым.
 
 
-| A-017 | Длинная диагностика STT timeout обрезается в Android Toast, скрывая mode/service/offline | Полную диагностическую строку всегда писать в Logcat IvanAI.STT. Для Toast формировать отдельное короткое сообщение с sessionId, реальным watchdog stage, mode, offline flag и service candidate; не подменять PackageManager candidate фактическим backend. Для разных watchdog причин сохранять соответствующий stage. | Исправление в VoiceController.kt commit 33e4cfd; Actions #106 pending; Huawei retest pending |
+| A-017 | Длинная диагностика STT timeout обрезается в Android Toast, скрывая mode/service/offline | Полную диагностическую строку всегда писать в Logcat IvanAI.STT. Для Toast использовать отдельную компактную строку, ставить session ID/mode/service candidate/offline/stage в начало и ограничивать длину service candidate; не выдавать PackageManager candidate за фактический backend. | Первая версия 33e4cfd обрезалась на Huawei #106; новая версия 007b585, Actions #108 pending, Huawei retest pending |
+
+
+| A-018 | Toast обрезает поля диагностики STT, если длинный stage и session ID стоят раньше provider | Короткое сообщение строить с ключевыми полями в начале: STT#N, mode, service candidate (ограниченная длина), offline flag, короткий stage. Полный текст diagnostic всегда сохранять в Logcat. Уточнять, что resolveService() возвращает candidate, а не фактический backend. | Исправление VoiceController.kt commit 007b585; Actions #108 pending; Huawei retest pending |
