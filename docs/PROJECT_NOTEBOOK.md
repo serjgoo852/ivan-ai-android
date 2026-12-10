@@ -1,18 +1,20 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; репозиторий: https://github.com/serjgoo852/ivan-ai-android
-- **main:** f77dde6 — IME coordinate fix, PR #4 merged.
-- **Проверка APK #54 на Huawei:** дрожания нет; клавиатура всё ещё перекрывала нижний чат и строку ввода с кнопками.
-- **Причина:** IME inset был window-local, старый код смешивал его с координатой низа всего дисплея.
-- **Исправление:** screenY(view) + view.height - imeBottom; высота панели уменьшается, RecyclerView сжимается, input row остаётся над клавиатурой.
-- **Поведение:** верх панели сохраняется; если min-height 160dp не помещается — панель сдвигается вверх; при hide восстанавливаются исходные Y/height.
-- **Стабильность:** только IME onEnd + View.post; один updateViewLayout на переход, без feedback loop.
-- **Разметка:** RecyclerView имеет weight=1, строка ввода последняя; XML не менялся.
-- **Actions #58:** SUCCESS; https://github.com/serjgoo852/ivan-ai-android/actions/runs/48489244918
-- **APK #58:** ivan-ai-android-debug, 4 677 697 байт; artifact ID 16373382373; SHA-256 29f57705f974c942701f956f9e080ace03c5dd21ddc69892365eba8acba8ad32; до 2026-12-17.
-- **Защищённые файлы/методы:** VoiceController, Activity, Service, Manifest/permissions, submitUserText, persistChatMessages, TTS и автоотправка речи не менялись.
-- **Следующий шаг:** ручной тест APK #58 на Huawei: чат и вся строка ввода видны; нет дрожания; после закрытия IME геометрия возвращается.
-- **Важно:** CI не заменяет тест на устройстве. Скриншоты не запрашивать.
+- **main code:** f77dde6 — IME coordinate fix, PR #4 merged.
+- **Последняя подтверждённая CI:** Actions #58 SUCCESS; APK artifact 16373382373.
+- **IME:** APK #54 устранил дрожание, но клавиатура перекрывала нижнюю строку; исправление координат в f77dde6 собрано в #58.
+- **Ручная проверка APK #58:** ожидается; CI не доказывает поведение на Huawei.
+- **Микрофон:** привязка есть: microphoneButton → VoiceController.toggleListening().
+- **STT:** Android SpeechRecognizer; RECORD_AUDIO и isRecognitionAvailable проверяются; API 31 предпочитает on-device только при доступности, иначе обычный системный recognizer.
+- **Офлайн:** EXTRA_PREFER_OFFLINE — предпочтение, не гарантия локального распознавания; RHVoice «Михаил» — TTS, не STT.
+- **Обратная связь:** Toast при ошибках + состояние аватара LISTENING; отдельной индикации на кнопке нет.
+- **Причина на Huawei:** не доказана без runtime-диагностики; микрофон Яндекс-клавиатуры не подтверждает доступность Android SpeechRecognizer.
+- **Защищено:** VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, OverlayController.kt, Manifest/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка речи.
+- **Разрешение:** правка VoiceController.kt возможна только после отдельного прямого разрешения Владимира.
+- **Безопасный обход:** использовать микрофон Яндекс-клавиатуры; проверить RECORD_AUDIO и наличие совместимого русского STT-сервиса.
+- **Следующий шаг:** согласовать отдельную правку VoiceController.kt только если пользователь её разрешит; до этого код не менять.
+- **Правило:** не запрашивать скриншоты; отличать анализ кода, CI и фактическую проверку на устройстве.
 
 ## Назначение и архитектура
 
