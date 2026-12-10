@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **Текущий HEAD main:** `8572683512acb6e532561d49bdca5aa61023d8431ff32834341f5ed9e029a988` (STT diagnostic docs commit).
+- **Коммит STT-диагностики:** `8572683512acb6e532561d49bdca5aa61023d8431ff32834341f5ed9e029a988` (отдельный docs-only commit).
 - **Actions #73:** SUCCESS; APK с IME-правкой загружен, ручной тест Huawei ожидается.
 - **Actions #74:** SUCCESS; документационная сборка после IME.
 - **IME:** код OverlayController.kt обновлён в `22ce01a`; runtime-проверка Huawei ещё не подтверждена.
@@ -11,7 +11,7 @@
 - **Huawei без GMS:** точная runtime-ошибка не установлена; отсутствие GMS само по себе не доказывает отсутствие STT.
 - **Безопасный обход:** микрофон Яндекс-клавиатуры; RHVoice «Михаил» — TTS, не STT.
 - **Изменения приложения в STT-задаче:** не выполнялись; VoiceController.kt, MainActivity.kt, Manifest, service и чат-механизмы не менялись.
-- **Последний диагностический коммит:** будет указан после read-back; только документация.
+- **Actions #75:** SUCCESS для STT diagnostic docs commit; приложение не менялось.
 - **Правило:** CI, артефакт и ручной тест Huawei фиксировать раздельно; скриншоты не запрашивать.
 
 ## Назначение и архитектура
