@@ -264,15 +264,21 @@ class VoiceController(
     private fun timeoutSummary(id: Int, timeoutStage: String): String {
         val mode = Regex("mode=([^;]+)").find(providerDescription)
             ?.groupValues?.get(1) ?: "unknown"
-        val service = Regex("resolvedServiceCandidate=([^;]+)").find(providerDescription)
+        val serviceCandidate = Regex("resolvedServiceCandidate=([^;]+)").find(providerDescription)
             ?.groupValues?.get(1) ?: "unknown"
-        val stage = when {
-            timeoutStage.contains("служба не подтвердила запуск") -> "waiting_onReadyForSpeech"
-            timeoutStage.contains("ожидание результата после остановки") -> "waiting_result_after_stop"
-            timeoutStage.contains("после окончания речи") -> "waiting_recognition_result"
-            else -> timeoutStage.removePrefix("watchdog timeout: ").take(36)
+        val shortService = if (serviceCandidate.length > 24) {
+            serviceCandidate.take(21) + "..."
+        } else {
+            serviceCandidate
         }
-        return "STT timeout #$id; stage=$stage; mode=$mode; offline=true; service=$service"
+        val stage = when {
+            timeoutStage.contains("служба не подтвердила запуск") -> "ready"
+            timeoutStage.contains("ожидание результата после остановки") -> "stop"
+            timeoutStage.contains("после окончания речи") -> "result"
+            else -> timeoutStage.removePrefix("watchdog timeout: ").take(12)
+        }
+        // Keep the most useful fields at the start; long package names are capped for short Huawei Toasts.
+        return "STT#$id mode=$mode svcCand=$shortService offline=1 stage=$stage"
     }
 
     private fun finishRecognition(expectedId: Int? = activeSessionId) {
