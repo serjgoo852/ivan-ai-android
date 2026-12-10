@@ -15,7 +15,7 @@
 
 ## 2. Состояние кода, сборок и устройства
 
-- Последний кодовый commit в main: `33e4cfd3b4c2709228f64b7a593611cf10ee422442881544d33c7df8d14ba8aa` — компактный Toast при watchdog timeout: stage, mode, offline flag и RecognitionService candidate; полная диагностика остаётся в Logcat.
+- Последний кодовый commit в main: `007b58564243337b304cb441edd8809672c50b01d1b2678ea8930f656e7ed98e` — компактный timeout Toast в VoiceController.kt: mode, service candidate, offline, stage и session ID выведены в начало; имя службы сокращается в Toast, полная диагностика остаётся в IvanAI.STT.
 - **Actions #67 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48491718145; commit сборки 072eb10 (документационный, не менял код приложения). Artifact ivan-ai-android-debug, ID 16375167572, 4,677,689 bytes, SHA-256 03ea57458b731acc1e3c8175a283a143b606704a029654986830fa046f969bca, expires 2026-12-17.
 - **Ручная проверка APK #67 на Huawei: FAIL по двум пунктам.** Пользователь подтвердил: видимых изменений положения панели/зазора при клавиатуре нет; кнопка «МИКРОФОН» по-прежнему не работает, диктовка работает только через клавиатуру Яндекс.
 - #67 содержит тот же код IME, что и f77dde6; его commit 072eb10 менял только docs/ERROR_PREVENTION_REGISTER.md. Следовательно, #67 не содержит нового исправления поведения overlay.
@@ -183,3 +183,14 @@
 - Новый кодовый commit 33e4cfd3b4c2709228f64b7a593611cf10ee422442881544d33c7df8d14ba8aa: при timeout сохраняется полная запись STT_TIMEOUT в Logcat, а Toast становится компактным: sessionId, фактический watchdog stage, mode, offline=true и service candidate. Изменён только VoiceController.kt.
 - CI run #106: ожидает завершения на момент записи; не считать успешным до фактического conclusion и artifact. Предыдущий run #105 относится к промежуточному commit и не является финальной версией.
 - Huawei test подтверждает тайм-аут запуска, но не причину отсутствия onReadyForSpeech(). Не менять backend selection и offline flag до получения компактного runtime сообщения/provider evidence и последующего теста.
+
+
+## 2026-12-10 — Huawei 19:42: уточнение Toast и диагностики provider
+
+- Ручной тест APK Actions #106: Toast начинался с «STT timeout #1; stage=waiting_onReadyForSpeech; mode=...», продолжение обрезано; статус «Ожидаю», подсветка снята. Это подтверждает повторение startup timeout, но не раскрывает mode/service/offline.
+- Код: на API 31+ on-device создаётся только если isOnDeviceRecognitionAvailable(context)==true; иначе createSpeechRecognizer(context), то есть default system recognizer.
+- describeProvider() вызывает PackageManager.resolveService(Intent(RecognitionService.SERVICE_INTERFACE), MATCH_DEFAULT_ONLY) и queryIntentServices(). Это candidate/default resolution и список видимых сервисов, не фактический backend callback; при on-device mode candidate может не идентифицировать on-device backend.
+- SpeechRecognizer.isRecognitionAvailable() лишь обнаруживает службу. onReadyForSpeech() зависит от успешной инициализации выбранной службы, конфигурации языка ru-RU, доступной модели/аудио backend и реализации RecognitionService. Точная причина на Huawei не доказана.
+- Кодовый commit 007b58564243337b304cb441edd8809672c50b01d1b2678ea8930f656e7ed98e: только VoiceController.kt; Toast теперь начинается с STT#N mode=... svcCand=... offline=1 stage=..., service candidate ограничен по длине; полная диагностика сохраняется в Logcat.
+- GitHub read-back blob: 7ab8f0a8830e5f3bc7ea7ffa924681d95233580a8b0bf96549a408459a3db6e6. Actions #108 запущен; CI/artifact pending до завершения.
+- Huawei test подтверждает тайм-аут, но не mode/service и не успешный STT. Не менять provider selection, EXTRA_PREFER_OFFLINE, Manifest/permissions или защищённые методы без отдельного согласования.
