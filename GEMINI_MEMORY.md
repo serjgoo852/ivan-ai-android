@@ -98,3 +98,13 @@
 - GitHub Actions #73 completed SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48494448011
 - Artifact: `ivan-ai-android-debug`, ID `16376890966`, 4,678,272 bytes, SHA-256 `7f83742f7d91ae169846a3a027adf3993611010fe8395601d686ca53420b96ca`, expires 2026-12-17.
 - This is a successful CI build only. Huawei manual verification is still pending.
+
+## STT / microphone code diagnosis — 2026-12-10
+
+- Baseline main HEAD: `d958cf452aafd2965d1d620af2ea791da92528a7993764bc58b277e13fd67554`; Actions #74 SUCCESS.
+- `microphoneButton` click listener exists and calls `VoiceController.toggleListening()`.
+- Manifest declares RECORD_AUDIO and a package visibility query for RecognitionService. MainActivity requests RECORD_AUDIO on overlay startup; denial still allows service startup, while VoiceController only Toasts on later tap and does not request again.
+- Android 12 chooses on-device SpeechRecognizer only when `isOnDeviceRecognitionAvailable()` is true; otherwise it creates the default system recognizer. `isRecognitionAvailable()` does not prove a usable ru-RU model/backend. `EXTRA_PREFER_OFFLINE` is preference only.
+- RecognitionListener errors are mapped to Toast; avatar enters LISTENING before startListening. The microphone button itself has no distinct active/error visual state. No watchdog timeout exists if a provider never sends a terminal callback; recognizer remains non-null and next tap only calls stopListening.
+- Exact Huawei runtime failure remains unknown without provider identity/error callback/logs. GMS absence alone is not proof; Yandex keyboard can use independent STT. RHVoice is TTS only.
+- This was a documentation-only diagnostic step. No application source, permissions, service, chat submission/history, TTS, or speech auto-send code was changed.

@@ -255,3 +255,29 @@ Actions #54 SUCCESS; APK artifact 16373052575 uploaded. Manual Huawei verificati
 **Artifact:** `ivan-ai-android-debug`; ID `16376890966`; 4,678,272 bytes; SHA-256 `7f83742f7d91ae169846a3a027adf3993611010fe8395601d686ca53420b96ca`; expires 2026-12-17.
 
 **Device status:** not yet tested on Huawei. Do not mark the IME issue resolved until the user confirms panel movement, bottom margin, control visibility, and restoration after keyboard close.
+
+## 2026-12-10 — статическая диагностика кнопки «МИКРОФОН» / SpeechRecognizer
+
+**Объём:** только чтение `VoiceController.kt`, click wiring в `OverlayController.kt`, permission flow в `MainActivity.kt` и declarations в `AndroidManifest.xml`. Код приложения не изменялся.
+
+**Факты по цепочке:**
+1. `microphoneButton.setOnClickListener { voiceController.toggleListening() }` присутствует в `OverlayController.showPanel()`. Ошибки привязки кнопки в исходнике не обнаружено.
+2. Manifest содержит `RECORD_AUDIO`, `FOREGROUND_SERVICE_MICROPHONE` и package visibility query для `android.speech.RecognitionService`.
+3. `MainActivity` запрашивает `RECORD_AUDIO` при запуске overlay. При отказе permission callback всё равно запускает overlay service; `VoiceController` не запрашивает разрешение повторно, а показывает Toast при нажатии.
+4. `toggleListening()` проверяет permission, затем `SpeechRecognizer.isRecognitionAvailable(context)`. Эта проверка подтверждает наличие доступной recognition service, но не гарантирует, что backend запустится, что у него есть русская модель ru-RU или что он поддерживает офлайн.
+5. На Android 12/API 31 локальный recognizer выбирается только при `isOnDeviceRecognitionAvailable(context)==true`; иначе создаётся обычный системный `createSpeechRecognizer(context)`. Явный пакет/компонент STT-провайдера не выбирается.
+6. Intent запрашивает `ru-RU`, free-form, `EXTRA_PREFER_OFFLINE=true`, partial results выключены, один результат. `EXTRA_PREFER_OFFLINE` — предпочтение, не гарантия offline и не установка локальной модели.
+7. Синхронные SecurityException/прочие Exception обрабатываются Toast. Асинхронный `RecognitionListener.onError()` завершает сессию и показывает Toast для audio/client/permissions/network/no-match/busy/timeout; остальные коды идут в общий Toast с числовым кодом. `onResults()` завершает сессию и передаёт распознанный текст в существующий callback либо показывает Toast.
+8. При подготовке recognizer вызывается `onListeningChanged(true)` до `startListening()`; callback переводит аватар в LISTENING. `onReadyForSpeech()` повторяет это состояние. Сам текст/состояние кнопки не меняются, отдельной анимации/индикатора на кнопке нет.
+9. `onBeginningOfSpeech`, `onRmsChanged`, `onEndOfSpeech`, partial results и events не дают пользовательского статуса. В коде нет тайм-аута, который очищал бы зависшую сессию при отсутствии terminal callback. Пока `recognizer != null`, следующее нажатие вызывает только `stopListening()`; оно не создаёт новую сессию.
+10. Поэтому статически подтверждается корректная привязка и предусмотренные ветки Toast/avatar, но не подтверждается фактическая доставка callback на Huawei. Если provider не отвечает/не присылает terminal callback, видимая кнопка остаётся прежней, а внутреннее состояние может оставаться LISTENING. Если Toast не отображается, это требует runtime-проверки; из исходника нельзя установить, был ли Toast показан ОС.
+
+**Что не следует заключать:** отсутствие GMS само по себе не доказывает отсутствие Android SpeechRecognizer. Яндекс-клавиатура может использовать отдельный STT provider/backend; её диктовка не подтверждает доступность системной RecognitionService. RHVoice «Михаил» относится к TTS и не обеспечивает STT.
+
+**Безопасные варианты без изменения приложения:**
+- Проверить разрешение микрофона именно для Ivan AI в настройках Android.
+- Проверить наличие/активацию системной службы распознавания речи и поддержку русского языка/модели на устройстве, если такая служба доступна.
+- Пока использовать микрофон Яндекс-клавиатуры как рабочий обходной путь.
+- Для следующего отдельного изменения (только после прямого разрешения): добавить явный UI-индикатор кнопки, видимую причину/код ошибки, ограниченный watchdog для зависшей сессии и диагностику/выбор реально установленного STT provider. Не подменять STT через RHVoice.
+
+**Вывод:** причина на конкретном Huawei без runtime-кода ошибки/provider package/logs не установлена. Наиболее конкретная уязвимость кода — отсутствие отдельной индикации кнопки и тайм-аута на случай отсутствия callback; также availability check не проверяет ru-RU backend. В рамках этой задачи `VoiceController.kt`, `MainActivity.kt`, `OverlayController.kt`, Manifest/permissions, service, TTS, автоотправка, `submitUserText()` и `persistChatMessages()` не изменялись.

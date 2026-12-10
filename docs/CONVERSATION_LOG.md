@@ -155,3 +155,13 @@
 В `OverlayController.kt` добавлены общий идемпотентный расчёт, fallback listener, кэш финальных insets, стабильная исходная экранная координата нижней границы окна и восстановление исходной геометрии после скрытия IME. `updateViewLayout` вызывается только при изменении y/height. Защищённые компоненты не менялись. CI и ручная проверка Huawei учитываются раздельно.
 
 Сборка Actions #73 для коммита `22ce01a963582d7dd815b79b313d2e25863505a9c69b1838feedc384d89cfce0` завершилась `SUCCESS`: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48494448011. APK artifact `ivan-ai-android-debug`, ID `16376890966`, размер 4 678 272 байта, SHA-256 `7f83742f7d91ae169846a3a027adf3993611010fe8395601d686ca53420b96ca`, истекает 2026-12-17. Проверка на Huawei ещё не выполнена; результат CI не считается подтверждением runtime.
+
+## 2026-12-10 — отдельная диагностика STT без GMS
+
+Пользователь разрешил диагностику `VoiceController.kt`, но не просил менять код. На main проверены VoiceController, привязка кнопки в OverlayController, MainActivity и Manifest.
+
+Подтверждено: click listener существует; проверяется RECORD_AUDIO и `SpeechRecognizer.isRecognitionAvailable()`; на API 31 on-device recognizer используется только при положительном `isOnDeviceRecognitionAvailable()`, иначе выбирается стандартный системный provider. Запрашивается ru-RU; `EXTRA_PREFER_OFFLINE` не гарантирует локальную модель. Manifest содержит RECORD_AUDIO и query RecognitionService. MainActivity запрашивает permission при запуске overlay, но при отказе всё равно запускает service; VoiceController повторно permission не запрашивает.
+
+Ошибки синхронного запуска и RecognitionListener должны давать Toast; аватар переключается в LISTENING до `startListening()`. У кнопки нет отдельного состояния/индикатора; нет watchdog timeout, поэтому при отсутствии terminal callback recognizer может остаться ненулевым, а следующее нажатие только вызовет stopListening. Точную runtime-причину на Huawei без GMS установить по исходнику нельзя. Яндекс-клавиатура может иметь отдельный STT backend; RHVoice — TTS.
+
+В этой задаче приложение не менялось. Защищённые механизмы permission, service, TTS, submitUserText, persistChatMessages и автоотправки не затрагивались. Для следующего кодового этапа нужны отдельные прямые указания на конкретные изменения.

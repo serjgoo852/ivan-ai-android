@@ -1,20 +1,18 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android; https://github.com/serjgoo852/ivan-ai-android
-- **Ветка:** main; базовый HEAD перед IME-правкой: caf106c97a1c887fee7999c9276d7b149926f40256f3ea93b014ec2ba47e848b.
-- **APK #67 / Actions #72:** обе сборки SUCCESS; #67 вручную проверена на Huawei, IME и микрофон без изменений.
-- **Ручной IME-результат #67:** FAIL — панель не сдвинулась, нижний зазор остался прежним.
-- **Причина по статическому анализу:** коррекция зависела только от onEnd и rootWindowInsets; отсутствовал fallback через OnApplyWindowInsetsListener, root insets могли быть устаревшими.
-- **IME-правка:** OverlayController.kt — общий идемпотентный расчёт по insets, кэш последних значений, стабильная исходная нижняя координата, fallback listener, восстановление после скрытия IME.
-- **Защита от цикла:** геометрия обновляется только при изменении y/height; базовая координата не пересчитывается после сжатия окна.
-- **PANEL_MARGIN_DP:** 8dp — целевой зазор между панелью и верхом IME; навигационный inset учитывается.
-- **Проверка устройства:** runtime-этап сбоя на Huawei без logcat остаётся не подтверждён; после сборки требуется ручной тест APK.
-- **Защищено:** VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, AndroidManifest.xml/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка.
-- **Разрешение:** только IME/window handling в OverlayController.kt; прочие защищённые компоненты не менять.
-- **Коммит IME-правки:** `22ce01a963582d7dd815b79b313d2e25863505a9c69b1838feedc384d89cfce0`.
-- **Actions #73:** SUCCESS; APK artifact `16376890966`, SHA-256 `7f83742f7d91ae169846a3a027adf3993611010fe8395601d686ca53420b96ca`; expires 2026-12-17.
-- **Ручной тест:** ожидает установки APK на Huawei; CI не подтверждает runtime.
-- **Правило:** не просить скриншоты; не считать зелёный CI подтверждением работы на телефоне.
+- **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
+- **Ветка main:** `d958cf452aafd2965d1d620af2ea791da92528a7993764bc58b277e13fd67554`.
+- **Actions #73:** SUCCESS; APK с IME-правкой загружен, ручной тест Huawei ожидается.
+- **Actions #74:** SUCCESS; документационная сборка после IME.
+- **IME:** код OverlayController.kt обновлён в `22ce01a`; runtime-проверка Huawei ещё не подтверждена.
+- **STT-диагностика:** завершена статически; кнопка подключена к `toggleListening()`, явной ошибки привязки нет.
+- **Ключевой риск STT:** `isRecognitionAvailable()` не проверяет работоспособность backend/ru-RU; offline extra — только предпочтение.
+- **Обратная связь:** Toast + состояние аватара LISTENING; отдельного статуса/анимации кнопки нет; тайм-аута ожидания callback нет.
+- **Huawei без GMS:** точная runtime-ошибка не установлена; отсутствие GMS само по себе не доказывает отсутствие STT.
+- **Безопасный обход:** микрофон Яндекс-клавиатуры; RHVoice «Михаил» — TTS, не STT.
+- **Изменения приложения в STT-задаче:** не выполнялись; VoiceController.kt, MainActivity.kt, Manifest, service и чат-механизмы не менялись.
+- **Последний диагностический коммит:** будет указан после read-back; только документация.
+- **Правило:** CI, артефакт и ручной тест Huawei фиксировать раздельно; скриншоты не запрашивать.
 
 ## Назначение и архитектура
 
