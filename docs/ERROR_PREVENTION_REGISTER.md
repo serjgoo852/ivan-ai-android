@@ -137,3 +137,10 @@
 | ID | Риск | Предотвращение | Статус |
 |---|---|---|---|
 | A-021 | Автоматическое переключение с системного Google recognizer на случайный пакет из `queryIntentServices()` может выбрать неподдерживаемую, неэкспортируемую или неработающую службу. Наличие записи в PackageManager само по себе не доказывает, что служба поддерживает ru-RU или отвечает на startListening. | Сначала получить полный список `recognitionServices=...` из Logcat на целевом Huawei. Для конкретного кандидата проверить serviceInfo/component и только затем рассматривать `SpeechRecognizer.createSpeechRecognizer(context, component)`; не менять Manifest/permissions без отдельного разрешения. | Анализ выполнен; code change не требуется до получения списка с устройства. APK #118 CI SUCCESS; Huawei retest pending |
+
+
+## A-022 — MATCH_DEFAULT_ONLY can hide RecognitionService candidates
+
+| ID | Риск | Предотвращение | Статус |
+|---|---|---|---|
+| A-022 | Использование `MATCH_DEFAULT_ONLY` в диагностическом `queryIntentServices()` исключает службы, чей intent filter не содержит `CATEGORY_DEFAULT`, и может дать неполный список альтернатив. | Для инвентаризации использовать flags `0`; оставить `resolveService(..., MATCH_DEFAULT_ONLY)` для определения system default. Не менять фактический recognizer без подтверждённого service component и ручной проверки на Huawei. | Исправлено в VoiceController.kt, commit `e1c5d47`; Actions #120 выполняется; Huawei retest pending |

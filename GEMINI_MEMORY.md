@@ -230,3 +230,12 @@
 - No Huawei Logcat output containing the `recognitionServices=` list has been provided; therefore the presence/absence of alternative recognizers on this specific device is unknown.
 - No code change was justified: do not select an arbitrary service or bypass the system default until an actual alternative RecognitionService component is confirmed. Android API supports explicit service selection via `createSpeechRecognizer(context, serviceComponent)`, but its own reference requires verifying that the component exists and implements the recognition service contract.
 - The diagnostic code commit changed only VoiceController.kt; OverlayController and protected areas untouched. APK #118 has CI success but has not been manually tested on Huawei.
+
+
+## Huawei RecognitionService inventory query widened (2026-12-10)
+
+- Code commit `e1c5d47b3baf32f896d2565e4b47235a0ed6ec58aea24589dc6e3b272c351c83` changes only the `queryIntentServices()` flags in `VoiceController.kt` from `MATCH_DEFAULT_ONLY` to `0`, so diagnostic inventory also includes matching services without `CATEGORY_DEFAULT`.
+- `resolveService(..., MATCH_DEFAULT_ONLY)` and the selected default/system recognizer remain unchanged; this is an inventory-only diagnostic change, not provider fallback.
+- Android API reference defines `MATCH_DEFAULT_ONLY` as filtering to intent filters supporting `CATEGORY_DEFAULT`; omitting it is the correct way to avoid that particular narrowing of the candidate list.
+- Actions #120 is building this commit; artifact and final CI result pending at time of record. Manual Huawei test pending.
+- Actual Huawei `recognitionServices=...` list is still unknown; obtain it from `IvanAI.STT` Logcat before considering an explicit service component.

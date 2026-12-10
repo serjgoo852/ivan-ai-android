@@ -284,3 +284,12 @@
 4. The actual list returned by PackageManager on Huawei is not present in the screenshot/short Toast. No evidence currently establishes whether another RecognitionService is installed.
 5. No code change is justified before reading the device's `recognitionServices=...` Logcat field. Do not select an arbitrary package or alter Manifest/permissions.
 6. Actions #118 SUCCESS for diagnostic commit `a405b4a`; APK artifact `16394421904`. CI confirms build only; manual test of APK #118 pending.
+
+
+## 2026-12-10 — расширение списка RecognitionService
+
+1. В `queryIntentServices()` найден флаг `MATCH_DEFAULT_ONLY`, который по Android API ограничивает совпадения фильтрами с `CATEGORY_DEFAULT`; диагностический список мог пропускать другие службы.
+2. В `VoiceController.kt` изменён только флаг этого запроса на `0`. `resolveService(..., MATCH_DEFAULT_ONLY)` и выбор системной службы не менялись.
+3. Кодовый commit `e1c5d47b3baf32f896d2565e4b47235a0ed6ec58aea24589dc6e3b272c351c83`; GitHub read-back выполнен. Compare подтверждает только 1 строку замены в VoiceController.kt.
+4. Actions #120 выполняется; результат сборки и APK пока не подтверждены. Huawei test pending.
+5. Следующий диагностический факт — строка `recognitionServices=...` из `adb logcat -d -s IvanAI.STT` на Huawei. До её получения не выбирать альтернативный пакет.

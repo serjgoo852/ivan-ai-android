@@ -420,3 +420,12 @@ IME: `22ce01a`, Actions #73 SUCCESS, artifact `16376890966`. STT: `f078b21` / д
 - Exact list of services returned by PackageManager on the Huawei device has not been supplied. It is not possible to confirm an alternative recognizer from the current Toast or from GitHub source alone.
 - No code change made. Explicit service selection is available in Android API, but must be gated on a real candidate from the device and validated RecognitionService component; automatic fallback to an unverified package is not safe.
 - Existing diagnostic-only code commit: `a405b4acd4b3a01db0409faaa5051e68373dd6c7ef181ba589737b28c724c3e3`; Actions #118 SUCCESS; artifact `16394421904`. New APK manual Huawei test pending.
+
+
+## 2026-12-10 — broaden RecognitionService inventory query
+
+- Code review found `queryIntentServices()` was called with `PackageManager.MATCH_DEFAULT_ONLY`. Android documents that flag as limiting matches to filters supporting `Intent.CATEGORY_DEFAULT`; this could hide alternative RecognitionService components from the diagnostic inventory.
+- Minimal change only in `VoiceController.kt`: query flags changed to `0` with an explanatory comment. `resolveService(..., MATCH_DEFAULT_ONLY)` remains unchanged, so Android's default recognizer selection is not altered. No fallback or service switch was added.
+- Commit `e1c5d47b3baf32f896d2565e4b47235a0ed6ec58aea24589dc6e3b272c351c83`; GitHub read-back blob `c8329e1b2ce9739bd72eb57936ec53f13f4751b3b6a123b872aa831b14790096`. Compare from prior documentation HEAD confirms only VoiceController.kt changed (1 addition, 1 deletion).
+- Actions #120 (`48525335168`) was running at the time of this entry; artifact not yet confirmed. Huawei test of this change pending.
+- The full service list is logged under `IvanAI.STT` as `recognitionServices=...`; user must provide that Logcat line before any explicit service selection is considered.
