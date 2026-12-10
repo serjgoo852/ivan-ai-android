@@ -1,5 +1,7 @@
 package com.ivan.ai.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -40,6 +42,8 @@ class OverlayController(private val context: Context) {
     private var microphoneButton: Button? = null
     private var microphoneButtonDefaultBackground: android.graphics.drawable.Drawable? = null
     private var microphoneUiState = VoiceUiState.IDLE
+    private var sttDiagnosticView: TextView? = null
+    private var latestSttDiagnostic = "Диагностика STT пока не запускалась."
     private val voiceController = VoiceController(
         context = context,
         onRecognized = { recognizedText -> submitUserText(recognizedText) },
@@ -55,6 +59,10 @@ class OverlayController(private val context: Context) {
                     }
                 }
             }
+        },
+        onDiagnosticChanged = { diagnostic ->
+            latestSttDiagnostic = diagnostic
+            sttDiagnosticView?.text = diagnostic
         }
     )
 
@@ -191,6 +199,29 @@ class OverlayController(private val context: Context) {
 
         val view = inflater.inflate(R.layout.view_overlay_panel, null)
         val recyclerView = view.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        val diagnosticView = TextView(context).apply {
+            text = latestSttDiagnostic
+            setTextColor(Color.DKGRAY)
+            textSize = 10f
+            maxLines = 4
+            isTextSelectable = true
+            setPadding(dp(6), dp(4), dp(6), dp(4))
+            setOnLongClickListener {
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Ivan AI STT diagnostic", latestSttDiagnostic))
+                android.widget.Toast.makeText(context, "Диагностика STT скопирована", android.widget.Toast.LENGTH_SHORT).show()
+                true
+            }
+        }
+        (view as? android.widget.LinearLayout)?.addView(
+            diagnosticView,
+            1,
+            android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+        sttDiagnosticView = diagnosticView
         val input = view.findViewById<EditText>(R.id.chatInput)
         val sendButton = view.findViewById<Button>(R.id.sendButton)
         val collapseButton = view.findViewById<Button>(R.id.collapseButton)
@@ -589,6 +620,7 @@ class OverlayController(private val context: Context) {
         panelAttached = false
         microphoneButton = null
         microphoneButtonDefaultBackground = null
+        sttDiagnosticView = null
     }
 
     fun destroy() {
