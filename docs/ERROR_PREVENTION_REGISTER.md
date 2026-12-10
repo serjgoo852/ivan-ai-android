@@ -96,3 +96,5 @@
 - На Huawei без GMS isRecognitionAvailable не гарантирует работающий ru-RU backend; Яндекс-клавиатура может использовать отдельный сервис. Фактическую причину устанавливать по точному onError/provider output, а не предполагать.
 - В рамках этой узкой задачи менять только VoiceController.kt. Не затрагивать OverlayController.kt, MainActivity.kt, OverlayForegroundService.kt, Manifest/permissions, TTS, submitUserText(), persistChatMessages() и автоотправку.
 - Отдельно фиксировать CI и ручной Huawei runtime-тест.
+
+| A-015 | Активное прослушивание не видно на самой кнопке микрофона | Привязать только callback `onListeningChanged` к `microphoneButton`; сохранять исходный drawable, накладывать подсветку и контрастную рамку в активном состоянии, восстанавливать исходный фон на false; повторно применять флаг после пересоздания панели. Проверять запуск, stop, error, watchdog timeout и reset. Не менять логику запуска/чат/TTS/permissions. | Код добавлен в commit 0b5d165; CI и Huawei runtime test pending |
