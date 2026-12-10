@@ -203,4 +203,11 @@
 
 | ID | Риск | Предотвращение | Статус |
 |---|---|---|---|
-| A-029 | Полный список RecognitionService (package/class) обрезается или исчезает вместе с коротким Toast; пользователь не может спокойно передать фактический список для диагностики Huawei. | Передавать полный providerDescription из VoiceController в постоянное диагностическое поле OverlayController. Предоставить отдельную кнопку копирования полного текста в clipboard; ограничение видимых строк не должно ограничивать копируемое содержимое. Не включать автоматический fallback до получения реального списка с устройства. Проверять read-back, CI и отдельно ручное отображение/копирование на Huawei. | Код добавлен в VoiceController.kt и OverlayController.kt; CI #139 и ручной Huawei тест ожидают подтверждения |
+| A-029 | Полный список RecognitionService (package/class) обрезается или исчезает вместе с коротким Toast; пользователь не может спокойно передать фактический список для диагностики Huawei. | Передавать полный providerDescription из VoiceController в постоянное диагностическое поле OverlayController. Предоставить отдельную кнопку копирования полного текста в clipboard; ограничение видимых строк не должно ограничивать копируемое содержимое. Не включать автоматический fallback до получения реального списка с устройства. Проверять read-back, CI и отдельно ручное отображение/копирование на Huawei. | Код добавлен в VoiceController.kt и OverlayController.kt; первая сборка #139/#140 выявила Kotlin setter error, исправлено в 45d165b; CI #141 и ручной Huawei тест ожидают подтверждения |
+
+
+## 2026-12-11 — A-029: compile error в selectable TextView
+
+- CI #139/#140 обнаружил `OverlayController.kt:207:13 'val' cannot be reassigned` из-за `isTextSelectable = true`.
+- Использовать публичный setter `setTextIsSelectable(true)`; проверять Kotlin compile по фактическому Actions log, а не только по read-back.
+- Исправление внесено в code commit `45d165b`; Actions #141 выполняется.

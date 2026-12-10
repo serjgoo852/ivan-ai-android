@@ -491,3 +491,11 @@ IME: `22ce01a`, Actions #73 SUCCESS, artifact `16376890966`. STT: `f078b21` / д
 6. GitHub read-back обоих исходников выполнен. Compare от исходного HEAD показал ровно два изменённых файла: VoiceController.kt и OverlayController.kt; иных файлов в кодовом diff нет.
 7. Итоговый кодовый HEAD перед документированием: `40561a69ebf9b7537d6e8014140bcea5e49f18542b11d55640d5b7fa3cb781e8`. Actions #139 на этот HEAD запущен, но ещё выполнялся при записи; CI SUCCESS и artifact пока не подтверждены.
 8. Не подтверждено на Huawei: фактический полный `recognitionServices=`, корректность отображения/копирования на устройстве и успешный запуск STT. Следующий шаг после успешного CI — пользователь открывает панель, запускает диагностику, нажимает «Копировать диагностику» и передаёт полный текст. Повторная установка без нового APK не нужна.
+
+
+## 2026-12-11 — CI failure и исправление диагностического TextView
+
+- Actions #139 (code commit `40561a6`) и #140 (documentation commit) завершились FAILURE на Kotlin compile: `OverlayController.kt:207:13 'val' cannot be reassigned`.
+- Job log показал точную причину: присваивание `isTextSelectable = true`. В разрешённом участке заменено на `setTextIsSelectable(true)`; остальные строки и защищённые зоны не затронуты.
+- Исправляющий code commit: `45d165beac8a0db45cde097f09c58c953ee0d7b3b38a682137ef7949c6204553`.
+- Actions #141 запущен на исправленном commit и ещё выполнялся при записи. Итог CI/artifact pending.

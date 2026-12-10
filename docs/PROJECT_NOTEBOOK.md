@@ -3,17 +3,17 @@
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
 - **Назначение:** личное приложение и подарок племяннику к Новому году.
 - **Целевая схема:** всегда доступный локальный режим + расширенный режим по действующему ключу (интернет, файлы, выбранный модуль).
-- **main HEAD перед текущей STT-правкой:** 72803cab0cb297137d46039a9963bc6f000ed2cc7b2a84479358e61a68b4ac25.
-- **Последний code commit:** 40561a6; постоянная и копируемая STT-диагностика в VoiceController.kt/OverlayController.kt.
+- **main HEAD перед документационной фиксацией CI-исправления:** 45d165beac8a0db45cde097f09c58c953ee0d7b3b38a682137ef7949c6204553.
+- **Последний code commit:** 45d165b; исправлен Kotlin setter в диагностическом TextView.
 - **Actions #123:** SUCCESS; APK artifact 16398525544; CI подтверждает сборку, не runtime Huawei.
 - **Huawei Nova 12s:** Android 12/API 31, EMUI 14.2, без GMS; STT не запускает распознавание: mode=system offline=0, candidate Google Quick Search.
 - **Ручной тест:** после переустановки и отключения battery optimization симптом сохранился; artifact ID теста не подтверждён.
-- **STT неизвестно:** фактический Huawei services= / recognitionServices= ещё не получен; автоматический fallback не включать.
+- **CI:** #139–#140 FAILED на isTextSelectable; исправлено в 45d165b, #141 выполняется. Huawei runtime и полный services= ещё не проверены.
 - **Разрешённые правки:** VoiceController.kt; только визуальное состояние микрофона/аватара в OverlayController.kt.
 - **Защищено:** submitUserText(), persistChatMessages(), TTS, STT auto-send, Manifest/permissions и остальные контроллеры.
 - **Порядок:** стабилизировать STT и озвучку → этап А (одноразовые ключи) → этап Б (2D-аватар).
 - **Ключи:** 1 месяц / 1 год / бессрочно; без привязки к телефону; одноразовая активация; журнал выдачи генератора.
-- **Текущая задача:** полный RecognitionService inventory виден в панели и копируется; Actions #139 ожидает завершения.
+- **Текущая задача:** постоянная/копируемая STT-диагностика; Actions #141 проверяет исправление.
 - **Журналы:** все пять; блок быстрого старта — менее 25 строк, всё ниже сохранять.
 
 ## Назначение и архитектура
@@ -128,3 +128,11 @@ Ivan AI — Android-помощник с плавающей боковой пан
 - Автоматический выбор другой службы не включён; существующая логика provider selection сохранена.
 - Изменены ровно два исходника: `VoiceController.kt`, `OverlayController.kt`. Защищённые методы, TTS, автоотправка, Manifest/permissions, XML и остальные контроллеры не менялись.
 - Кодовый HEAD перед документированием: `40561a69ebf9b7537d6e8014140bcea5e49f18542b11d55640d5b7fa3cb781e8`; Actions #139 ещё выполнялся. Ручная проверка Huawei ожидает сборки.
+
+
+## 2026-12-11 — исправление Kotlin compile error в STT diagnostic panel
+
+- Actions #139 и документационный #140 завершились FAILURE: `OverlayController.kt:207:13 — 'val' cannot be reassigned`.
+- По job log ошибка вызвана Kotlin property binding `isTextSelectable = true`; заменено на `setTextIsSelectable(true)` в том же разрешённом диагностическом участке.
+- Code commit исправления: `45d165beac8a0db45cde097f09c58c953ee0d7b3b38a682137ef7949c6204553`.
+- Actions #141 на этот commit выполняется; не считать сборку успешной до завершения и проверки artifact.
