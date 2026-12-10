@@ -1,20 +1,20 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android; репозиторий: https://github.com/serjgoo852/ivan-ai-android
-- **main code:** f77dde6 — IME coordinate fix, PR #4 merged.
-- **Последняя подтверждённая CI:** Actions #58 SUCCESS; APK artifact 16373382373.
-- **IME:** APK #54 устранил дрожание, но клавиатура перекрывала нижнюю строку; исправление координат в f77dde6 собрано в #58.
-- **Ручная проверка APK #58:** ожидается; CI не доказывает поведение на Huawei.
-- **Микрофон:** привязка есть: microphoneButton → VoiceController.toggleListening().
-- **STT:** Android SpeechRecognizer; RECORD_AUDIO и isRecognitionAvailable проверяются; API 31 предпочитает on-device только при доступности, иначе обычный системный recognizer.
-- **Офлайн:** EXTRA_PREFER_OFFLINE — предпочтение, не гарантия локального распознавания; RHVoice «Михаил» — TTS, не STT.
-- **Обратная связь:** Toast при ошибках + состояние аватара LISTENING; отдельной индикации на кнопке нет.
-- **Причина на Huawei:** не доказана без runtime-диагностики; микрофон Яндекс-клавиатуры не подтверждает доступность Android SpeechRecognizer.
-- **Защищено:** VoiceController.kt, MainActivity.kt, OverlayForegroundService.kt, OverlayController.kt, Manifest/permissions, submitUserText(), persistChatMessages(), TTS и автоотправка речи.
-- **Разрешение:** правка VoiceController.kt возможна только после отдельного прямого разрешения Владимира.
-- **Безопасный обход:** использовать микрофон Яндекс-клавиатуры; проверить RECORD_AUDIO и наличие совместимого русского STT-сервиса.
-- **Следующий шаг:** согласовать отдельную правку VoiceController.kt только если пользователь её разрешит; до этого код не менять.
-- **Правило:** не запрашивать скриншоты; отличать анализ кода, CI и фактическую проверку на устройстве.
+- **Проект:** Ivan AI Android; https://github.com/serjgoo852/ivan-ai-android
+- **Код main:** f77dde6 — IME coordinate fix в OverlayController.kt.
+- **Actions #67:** SUCCESS; run https://github.com/serjgoo852/ivan-ai-android/actions/runs/48491718145.
+- **APK #67:** artifact 16375167572; 4,677,689 bytes; SHA-256 03ea57458b731acc1e3c8175a283a143b606704a029654986830fa046f969bca; expires 2026-12-17.
+- **Важно:** commit #67 (072eb10) документационный; код приложения не менялся относительно f77dde6.
+- **Ручной тест APK #67 на Huawei:** FAIL — положение панели и прежний нижний зазор не изменились; «МИКРОФОН» не работает.
+- **IME:** текущий callback onEnd + rootWindowInsets не дал фактической коррекции на Huawei; точный runtime-сбой неизвестен.
+- **Зазор:** PANEL_MARGIN_DP=8dp заложен в расчёт; это небольшой намеренный отступ, не объяснение отсутствия сдвига панели.
+- **Микрофон:** microphoneButton → VoiceController.toggleListening(); Android SpeechRecognizer, RECORD_AUDIO/isRecognitionAvailable, on-device при доступности, иначе системный.
+- **STT:** ru-RU; EXTRA_PREFER_OFFLINE не гарантирует offline. Toast/аватар предусмотрены, отдельного индикатора кнопки нет.
+- **Huawei без GMS:** вероятна проблема системного STT backend; точная runtime-причина не установлена. Яндекс диктовка использует отдельный путь; RHVoice — TTS.
+- **Защищено:** VoiceController, MainActivity, OverlayForegroundService, OverlayController, Manifest/permissions, submitUserText, persistChatMessages, TTS, автоотправка.
+- **Разрешение:** любые правки защищённой зоны — только после отдельного прямого разрешения.
+- **Дальше:** сначала согласовать отдельные точечные разрешения на STT и IME; до этого код не менять.
+- **Правило:** разделять CI SUCCESS и ручной тест; не просить скриншоты.
 
 ## Назначение и архитектура
 
