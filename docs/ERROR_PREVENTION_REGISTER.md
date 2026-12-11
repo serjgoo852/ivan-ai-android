@@ -663,4 +663,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 ## 2026-12-12 — A-088: Huawei overlay keyboard occlusion without per-frame flicker
 
-| A-088 | Removing manual IME geometry updates stops flicker but leaves the floating overlay at full-screen height; Huawei/Yandex IME then covers the chat input and action buttons. Per-frame WindowManager updates can reintroduce flicker. | Do not assume `SOFT_INPUT_ADJUST_RESIZE` reliably resizes this TYPE_APPLICATION_OVERLAY on the target Huawei. Use one geometry owner: `SOFT_INPUT_ADJUST_NOTHING`, cache IME insets during animation, do not relayout in `onProgress`, apply one coalesced height update after IME `onEnd`, and restore the original height when IME hides. Keep system-bar padding separate. Verify all controls on the physical Huawei; CI is not runtime proof. | Implemented as a candidate only in `OverlayController.kt`, commit `ed984e29bc8af8fc073f42b3784acfd0a4a1fa2934f1b4483388b736706fa31c`; CI #274 and manual Huawei validation pending. Supersedes the previous A-087 candidate after user-reported FAIL. |
+| A-088 | Removing manual IME geometry updates stops flicker but leaves the floating overlay at full-screen height; Huawei/Yandex IME then covers the chat input and action buttons. Per-frame WindowManager updates can reintroduce flicker. | Do not assume `SOFT_INPUT_ADJUST_RESIZE` reliably resizes this TYPE_APPLICATION_OVERLAY on the target Huawei. Use one geometry owner: `SOFT_INPUT_ADJUST_NOTHING`, cache IME insets during animation, do not relayout in `onProgress`, apply one coalesced height update after IME `onEnd`, and restore the original height when IME hides. Keep system-bar padding separate. Verify all controls on the physical Huawei; CI is not runtime proof. | Implemented only in `OverlayController.kt`, HEAD `7ba510994624f25cc382a1c9409baaff39422eee9dda894c0ecaf2952ae91c01`; CI #275 SUCCESS, artifact `16582385960`; manual Huawei validation pending. API <30 keeps ADJUST_RESIZE. Supersedes the previous A-087 candidate after user-reported FAIL. |
+
+
+## 2026-12-12 — A-088 implementation and CI read-back
+
+- Code HEAD: `7ba510994624f25cc382a1c9409baaff39422eee9dda894c0ecaf2952ae91c01`; only application source file changed: `OverlayController.kt`.
+- CI #275 SUCCESS; artifact `16582385960`; APK SHA-256 `869930b0287effd5c4ffa7e15b34f11d9afa12e46f1de0f34b93be0dc671af69`.
+- Huawei manual validation remains pending; do not close A-088 until the user confirms all chat controls remain visible and flicker is absent.
