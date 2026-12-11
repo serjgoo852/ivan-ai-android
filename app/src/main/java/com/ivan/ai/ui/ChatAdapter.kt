@@ -1,5 +1,7 @@
 package com.ivan.ai.ui
 
+import android.text.method.LinkMovementMethod
+import android.text.util.Linkify
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -42,6 +44,11 @@ class ChatAdapter(
     override fun onBindViewHolder(holder: MessageViewHolder, position: Int) {
         val message = messages[position]
         holder.messageText.text = message.content
+        // Make ordinary HTTP(S) URLs in assistant and user messages open through
+        // Android's default browser. Linkify.WEB_URLS does not activate arbitrary schemes.
+        Linkify.addLinks(holder.messageText, Linkify.WEB_URLS)
+        holder.messageText.movementMethod = LinkMovementMethod.getInstance()
+        holder.messageText.linksClickable = true
         holder.replayButton?.apply {
             visibility = if (!message.isFromUser && message.type == ChatMessageType.TEXT) View.VISIBLE else View.GONE
             contentDescription = "Повторить или продолжить озвучку"
