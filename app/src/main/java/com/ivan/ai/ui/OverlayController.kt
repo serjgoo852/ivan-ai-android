@@ -297,20 +297,6 @@ class OverlayController(private val context: Context) {
         var originalWindowBottomOnScreen: Int? = null
         var imeApplyPosted = false
 
-        // Never mutate WindowManager geometry from inside an Insets dispatch callback.
-        // Coalesce repeated IME callbacks into one main-thread layout update.
-        fun scheduleImeInsets(insets: WindowInsets?) {
-            if (insets != null) latestImeInsets = insets
-            if (imeApplyPosted) return
-            imeApplyPosted = true
-            view.post {
-                imeApplyPosted = false
-                if (panelAttached && panelView === view) {
-                    applyImeInsets(latestImeInsets ?: view.rootWindowInsets)
-                }
-            }
-        }
-
         // Keep one stable screen-space reference. view.height/location change after
         // updateViewLayout(), so recalculating the IME top from the resized view
         // would progressively drift on repeated inset dispatches.
@@ -361,6 +347,20 @@ class OverlayController(private val context: Context) {
                 }
                 imeAdjustmentApplied = false
                 originalWindowBottomOnScreen = null
+            }
+        }
+
+        // Never mutate WindowManager geometry from inside an Insets dispatch callback.
+        // Coalesce repeated IME callbacks into one main-thread layout update.
+        fun scheduleImeInsets(insets: WindowInsets?) {
+            if (insets != null) latestImeInsets = insets
+            if (imeApplyPosted) return
+            imeApplyPosted = true
+            view.post {
+                imeApplyPosted = false
+                if (panelAttached && panelView === view) {
+                    applyImeInsets(latestImeInsets ?: view.rootWindowInsets)
+                }
             }
         }
 
