@@ -128,10 +128,18 @@ object LocalMemoryStore {
         return runCatching {
             val entries = readEntries(context)
             if (entries.isEmpty()) return ""
+            val normalizedPrompt = prompt.lowercase().replace("ё", "е")
+            val specialCategory = when {
+                listOf("как меня зовут", "мое имя", "моё имя").any(normalizedPrompt::contains) -> "user_name"
+                listOf("как зовут мою собаку", "как зовут моего пса", "как зовут моего кота").any(normalizedPrompt::contains) -> "pet"
+                listOf("мой номер телефона", "какой у меня телефон").any(normalizedPrompt::contains) -> "phone"
+                else -> ""
+            }
             val queryTokens = tokens(prompt)
             val ranked = entries.map { entry ->
                 val entryTokens = tokens(entry.text)
-                val score = queryTokens.count(entryTokens::contains)
+                val score = queryTokens.count(entryTokens::contains) +
+                    if (specialCategory.isNotBlank() && entry.category == specialCategory) 10 else 0
                 entry to score
             }.filter { it.second > 0 }
                 .sortedByDescending { it.second }
