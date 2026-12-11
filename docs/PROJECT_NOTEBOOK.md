@@ -1,16 +1,16 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **main HEAD на начало сессии:** b8974ea8a33a0a5b719a85a317f3d535ec2d107369d986405b9f7c2b4abf23cb.
-- **Последний code commit:** 0f6cb77; только VoiceController.kt; Electroscope direct provider + ограниченный однократный system fallback.
-- **Actions #154:** SUCCESS; artifact 16471498006 (ivan-ai-android-debug), expires 2026-12-18.
-- **Actions #159:** SUCCESS на документационном HEAD b8974ea8a33a0a5b719a85a317f3d535ec2d107369d986405b9f7c2b4abf23cb; Huawei результат в этой сессии не предоставлен.
-- **Huawei inventory:** Google GoogleRecognitionService; Huawei FakeRecognitionService; Mail.ru ElectroscopeRecognitionService.
-- **Ручная диагностика до изменения:** system timeout, onDeviceAvailable=false, EXTRA_PREFER_OFFLINE=false; inventory трёх служб подтверждён.
-- **Ручной тест artifact 16471498006:** ожидает результата владельца; Electroscope bind/start, ru-RU и fallback не подтверждены.
-- **Защищено:** submitUserText(), persistChatMessages(), TTS/озвучка, автоотправка STT, Manifest/permissions и другие контроллеры.
-- **Разрешённая зона:** VoiceController.kt; OverlayController.kt — только визуальное состояние микрофона/аватара.
-- **Пять журналов:** обновлены одной документационной транзакцией; блок быстрого старта — 13 строк, лимит <25.
+- **main HEAD на начало сессии:** 57b5e8c129caf51decf11f20f4322abeeb0faf7d83f219325a827dbbeb85a8e7.
+- **Текущий code commit:** a2d46801dd8b47d0f7f989b351f8ef4448f7f1723d72f21cbf1e708a7b61e375 — только VoiceController.kt.
+- **Ручной тест artifact 16471498006 / Actions #154:** Electroscope выбран; callback onError, errorCode=9; успешное распознавание не подтверждено.
+- **Ключевой факт:** в исходной диагностике не было значения RECORD_AUDIO grant; причина errorCode=9 ещё не установлена.
+- **Исправление:** recordAudioGranted в диагностике; EXTRA_CALLING_PACKAGE=context.packageName; errorCode=9 разделяется на appPermissionDenied / providerPermissionDenied.
+- **Actions #163:** run 48685540612, на code commit a2d4680; при обновлении журнала — IN_PROGRESS, artifact ещё не подтверждён.
+- **Изменённый исходник:** VoiceController.kt; GitHub read-back blob b356fcb44df7383d0abe4a6230f134a9b3b523dd3911e14e9baa74d75033a69d.
+- **Защищено:** submitUserText(), persistChatMessages(), TTS, автоотправка STT, AndroidManifest.xml/permissions и другие контроллеры.
+- **Ручная проверка после новой сборки:** пока не выполнена; ждать artifact и отдельного результата Huawei.
+- **Обязательные журналы:** GEMINI_MEMORY.md, PROJECT_NOTEBOOK.md, WORK_LOG.md, CONVERSATION_LOG.md, ERROR_PREVENTION_REGISTER.md.
 
 ## Назначение и архитектура
 
@@ -191,3 +191,17 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Владелец не предоставил фактический результат установки/теста artifact на Huawei: поле результата оставлено шаблоном. Ручной runtime статус — ожидает результата, не PASS и не FAIL.
 - В этой сессии исходники и защищённые зоны не менялись. Все пять журналов обновлены; read-back проверен.
 - Следующий шаг: получить текст диагностики/Logcat с устройства и только после анализа решать вопрос о точечной правке VoiceController.kt.
+
+
+## 2026-12-11 — диагностика errorCode=9 после ручного теста artifact 16471498006 и точечное исправление
+
+- Ручной тест владельца на Huawei Nova 12s (Android 12/API 31, EMUI 14.2, без GMS), APK artifact `16471498006` / Actions #154: STT завершился `RecognitionListener.onError`, `errorCode=9` (`ERROR_INSUFFICIENT_PERMISSIONS`).
+- Фактическая диагностика: `requestedService=ru.mail.search.electroscope/ElectroscopeRecognitionService`; `selectedService=ru.mail.search.electroscope/.defaultassistant.presentation.ElectroscopeRecognitionService`; в inventory также присутствуют Google и Huawei Fake. `onDeviceAvailable=false`, `EXTRA_PREFER_OFFLINE=false`.
+- Выбор компонента Electroscope и доставка callback `onError` подтверждены пользовательским логом. Успешный `onReadyForSpeech()` и распознавание речи не подтверждены. Сам лог не содержит значения разрешения `RECORD_AUDIO`, поэтому по нему одному нельзя установить, кто именно отклонил доступ.
+- По разрешению владельца изменён только `app/src/main/java/com/ivan/ai/ui/VoiceController.kt`: результат `ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)` сохраняется как `recordAudioGranted=true/false` и включается в диагностическую строку до запуска STT; при false запуск прекращается без fallback.
+- В `RecognizerIntent` добавлен `RecognizerIntent.EXTRA_CALLING_PACKAGE=context.packageName`.
+- Для `ERROR_INSUFFICIENT_PERMISSIONS` добавлена отдельная ветка без fallback: при `recordAudioGranted=false` фиксируется `appPermissionDenied=true`; при `recordAudioGranted=true` и явном Electroscope — `providerPermissionDenied=true; serviceError=9`. Это диагностическая классификация ответа службы, а не доказательство конкретной внутренней причины отказа.
+- Read-back `VoiceController.kt` выполнен: blob SHA `b356fcb44df7383d0abe4a6230f134a9b3b523dd3911e14e9baa74d75033a69d`; commit изменения кода `a2d46801dd8b47d0f7f989b351f8ef4448f7f1723d72f21cbf1e708a7b61e375`. Commit diff содержит ровно один файл — `VoiceController.kt`.
+- Защищённые зоны не менялись: `submitUserText()`, `persistChatMessages()`, TTS/озвучка, автоотправка STT, `AndroidManifest.xml`, permissions и другие контроллеры.
+- Actions #163 (run ID `48685540612`) на code commit `a2d4680` запущен; на момент обновления журналов статус `in_progress`, Gradle setup выполняется. Итог сборки и artifact пока не подтверждены.
+- Остаётся проверить после успешной сборки на Huawei: значение `recordAudioGranted`; если false — системное разрешение приложения; если true и появляется `providerPermissionDenied=true; serviceError=9` — отказ/ограничение Electroscope. Также проверить, исчезла ли ошибка и появляется ли `onReadyForSpeech()`/распознанный текст. CI не подтверждает runtime работу телефона.

@@ -413,3 +413,17 @@ CI подтверждает компиляцию и упаковку. Отобр
 - В этой сессии код не менялся. Защищённые области не затрагивались; до результата с устройства не вносить новые правки и не запускать повторные тесты.
 - Следующее действие: получить текстовый результат с телефона (диагностика/Logcat без скриншота), затем определить необходимость точечной правки только `VoiceController.kt`.
 - В отчётах раздельно указывать: подтверждено CI; проверено вручную на Huawei; остаётся неизвестным.
+
+
+## 2026-12-11 — диагностика errorCode=9 после ручного теста artifact 16471498006 и точечное исправление
+
+- Ручной тест владельца на Huawei Nova 12s (Android 12/API 31, EMUI 14.2, без GMS), APK artifact `16471498006` / Actions #154: STT завершился `RecognitionListener.onError`, `errorCode=9` (`ERROR_INSUFFICIENT_PERMISSIONS`).
+- Фактическая диагностика: `requestedService=ru.mail.search.electroscope/ElectroscopeRecognitionService`; `selectedService=ru.mail.search.electroscope/.defaultassistant.presentation.ElectroscopeRecognitionService`; в inventory также присутствуют Google и Huawei Fake. `onDeviceAvailable=false`, `EXTRA_PREFER_OFFLINE=false`.
+- Выбор компонента Electroscope и доставка callback `onError` подтверждены пользовательским логом. Успешный `onReadyForSpeech()` и распознавание речи не подтверждены. Сам лог не содержит значения разрешения `RECORD_AUDIO`, поэтому по нему одному нельзя установить, кто именно отклонил доступ.
+- По разрешению владельца изменён только `app/src/main/java/com/ivan/ai/ui/VoiceController.kt`: результат `ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)` сохраняется как `recordAudioGranted=true/false` и включается в диагностическую строку до запуска STT; при false запуск прекращается без fallback.
+- В `RecognizerIntent` добавлен `RecognizerIntent.EXTRA_CALLING_PACKAGE=context.packageName`.
+- Для `ERROR_INSUFFICIENT_PERMISSIONS` добавлена отдельная ветка без fallback: при `recordAudioGranted=false` фиксируется `appPermissionDenied=true`; при `recordAudioGranted=true` и явном Electroscope — `providerPermissionDenied=true; serviceError=9`. Это диагностическая классификация ответа службы, а не доказательство конкретной внутренней причины отказа.
+- Read-back `VoiceController.kt` выполнен: blob SHA `b356fcb44df7383d0abe4a6230f134a9b3b523dd3911e14e9baa74d75033a69d`; commit изменения кода `a2d46801dd8b47d0f7f989b351f8ef4448f7f1723d72f21cbf1e708a7b61e375`. Commit diff содержит ровно один файл — `VoiceController.kt`.
+- Защищённые зоны не менялись: `submitUserText()`, `persistChatMessages()`, TTS/озвучка, автоотправка STT, `AndroidManifest.xml`, permissions и другие контроллеры.
+- Actions #163 (run ID `48685540612`) на code commit `a2d4680` запущен; на момент обновления журналов статус `in_progress`, Gradle setup выполняется. Итог сборки и artifact пока не подтверждены.
+- Остаётся проверить после успешной сборки на Huawei: значение `recordAudioGranted`; если false — системное разрешение приложения; если true и появляется `providerPermissionDenied=true; serviceError=9` — отказ/ограничение Electroscope. Также проверить, исчезла ли ошибка и появляется ли `onReadyForSpeech()`/распознанный текст. CI не подтверждает runtime работу телефона.

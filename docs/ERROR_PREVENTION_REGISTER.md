@@ -274,3 +274,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 | Риск | Предотвращение | Статус |
 |---|---|---|
 | Успешный Actions #159 на документационном HEAD ошибочно принимается за проверку STT-кода или телефона. | В каждом отчёте указывать SHA запуска, тип коммита, Actions run и artifact отдельно. Ручной тест признавать только по явному результату пользователя с Huawei; отсутствие результата считать pending, не PASS/FAIL. | Actions #159 SUCCESS; Huawei runtime artifact 16471498006 ожидает результата владельца |
+
+
+## A-032 — различать разрешение Ivan AI и отказ стороннего RecognitionService при errorCode=9
+
+| Риск | Предотвращение | Статус |
+|---|---|---|
+| `ERROR_INSUFFICIENT_PERMISSIONS` стороннего RecognitionService ошибочно интерпретируется как отсутствие RECORD_AUDIO у приложения. | До запуска STT проверять `ContextCompat.checkSelfPermission(...RECORD_AUDIO)`; фиксировать `recordAudioGranted` в диагностике; передавать `RecognizerIntent.EXTRA_CALLING_PACKAGE`; при error 9 не делать fallback, а явно разделять `appPermissionDenied=true` и `providerPermissionDenied=true; serviceError=9`. | Реализовано в VoiceController.kt, read-back подтверждён; ожидание Actions #163 и ручной проверки на Huawei |
+
