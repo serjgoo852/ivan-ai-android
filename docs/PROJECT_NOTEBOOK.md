@@ -1,16 +1,13 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android (ветка `main`).
-- **HEAD:** `72fc6e71d5b9ef87ea79a9f97855ba26bdc6fff699741bb4fc538aa8edd092f5` (чистая нарезка + сохранение пропорций).
-- **Источник:** `app/src/main/assets/f057f76e-3300-4d03-8aeb-c550385ad345.png`, 1536×1024; исходник не менять/не перезагружать.
-- **Нарезка:** левый блок x=14..498, y=63..864; заголовки, нижние плашки, рамки и правая тёмная сетка исключены.
-- **Геометрия:** портрет не растягивается в квадрат; пропорции сохранены, отрисовка ограничена круглой областью.
-- **Состояния:** IDLE/LISTENING/THINKING/SPEAKING — один портрет в светлом худи + разные Canvas-эффекты; новые картинки не генерировать.
-- **Речь:** крупный stage, чат 76dp; возврат пока по оценке длины текста, не по TTS callback.
-- **STT:** Vosk offline, ручной PASS на Huawei Nova 12s / Android 12 API31 / EMUI 14.2 / без GMS.
-- **Защищено:** submitUserText(), persistChatMessages(), VoiceController/TTS, автоотправка STT, AndroidManifest.xml, permissions и Vosk.
-- **CI:** проверить Actions для актуального HEAD; ручная проверка на Huawei ещё не выполнена.
-- **Обязательные журналы:** GEMINI_MEMORY.md, docs/PROJECT_NOTEBOOK.md, docs/WORK_LOG.md, docs/CONVERSATION_LOG.md, docs/ERROR_PREVENTION_REGISTER.md.
+- **HEAD до текущей записи:** `fa099efdfe6e801711cad69f90c819a26e66f73ea1ca9d4ff9e5b1c141c4af1e`.
+- **Источник поз:** существующий PNG `app/src/main/assets/f057f76e-3300-4d03-8aeb-c550385ad345.png`, правая сетка 3×3; новые изображения не генерировать.
+- **Аватар:** 9 программно вырезанных кадров, одежда тёмных кадров пиксельно гармонизируется до светлого худи; IDLE/LISTENING/THINKING/SPEAKING выбирают разные позы/мимику.
+- **SPEAKING:** чередование открытого рта/жестов; stage занимает основную область, чат остаётся 76dp; возврат по оценке длительности, не по TTS callback.
+- **Защищено:** submitUserText(), persistChatMessages(), VoiceController/TTS, STT auto-send, Vosk, AndroidManifest.xml и permissions.
+- **CI:** запускать/проверять Actions на новом кодовом HEAD; Huawei Nova 12s/API31 ручной тест ожидает.
+- **Обязательные журналы:** GEMINI_MEMORY.md и четыре файла в docs/.
 
 ## Назначение и архитектура
 

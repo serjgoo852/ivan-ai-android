@@ -10,10 +10,12 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
 import com.ivan.ai.model.AvatarState
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 
+/**
+ * Frame-based 2D avatar. Each state selects real pose/expression cells from the
+ * approved 3x3 atlas; speaking alternates open-mouth frames for visible lip motion.
+ */
 class CharacterAvatarView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -28,31 +30,22 @@ class CharacterAvatarView @JvmOverloads constructor(
             }
         }
 
-    private var animationPhase = 0f
+    private val frames = AvatarBitmapProvider.getFrames(context)
+    private var phase = 0f
     private var animator: ValueAnimator? = null
     private val density = resources.displayMetrics.density
-    private val portrait = AvatarBitmapProvider.get(context)
+    private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF173B70.toInt()
+        color = 0xFFE6F1FC.toInt()
         style = Paint.Style.FILL
     }
-    private val portraitPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val portraitClipPath = Path()
-    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF35CDBA.toInt()
         style = Paint.Style.STROKE
-        strokeWidth = 1.8f * density
+        strokeWidth = 2f * density
     }
-    private val effectPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF35CDBA.toInt()
-        style = Paint.Style.STROKE
-        strokeWidth = 2.4f * density
-        strokeCap = Paint.Cap.ROUND
-    }
-    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF35CDBA.toInt()
-        style = Paint.Style.FILL
-    }
+    private val framePath = Path()
+    private val frameRect = RectF()
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -68,120 +61,68 @@ class CharacterAvatarView @JvmOverloads constructor(
     private fun startAnimation() {
         if (animator?.isRunning == true) return
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 2_400L
+            duration = 3_600L
             repeatCount = ValueAnimator.INFINITE
             interpolator = LinearInterpolator()
             addUpdateListener {
-                animationPhase = it.animatedValue as Float
+                phase = it.animatedValue as Float
                 invalidate()
             }
             start()
         }
     }
 
+    private fun frameIndex(): Int {
+        val beat = (phase * 6f).toInt()
+        return when (avatarState) {
+            AvatarState.IDLE -> if (beat % 6 == 5) 4 else 4
+            AvatarState.LISTENING -> if (beat % 6 < 3) 2 else 1
+            AvatarState.THINKING -> if (beat % 6 < 3) 8 else 2
+            AvatarState.SPEAKING -> when (beat % 4) {
+                0, 2 -> 3
+                1 -> 7
+                else -> 5
+            }
+        }
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val side = minOf(width, height).toFloat()
-        if (side <= 0f) return
+        if (width <= 0 || height <= 0) return
+        val frame = frames.getOrNull(frameIndex()) ?: return
 
-        val cx = width / 2f
-        val cy = height / 2f
-        val radius = side * 0.43f
-        val wave = sin(animationPhase * 2f * PI).toFloat()
-        val speakingWave = sin(animationPhase * 10f * PI).toFloat()
-        val scale = when (avatarState) {
-            AvatarState.IDLE -> 1f + 0.009f * wave
-            AvatarState.LISTENING -> 1f + 0.004f * wave
-            AvatarState.THINKING -> 1f + 0.006f * sin(animationPhase * 4f * PI).toFloat()
-            AvatarState.SPEAKING -> 1f + 0.014f * speakingWave
-        }
-        val tilt = when (avatarState) {
-            AvatarState.LISTENING -> -0.8f
-            AvatarState.THINKING -> 1.0f * wave
-            AvatarState.SPEAKING -> 0.45f * speakingWave
-            AvatarState.IDLE -> 0.2f * wave
-        }
-        val bob = if (avatarState == AvatarState.SPEAKING) {
-            1.5f * density * speakingWave
-        } else 0f
-
-        canvas.drawCircle(cx, cy, radius * 1.08f, backgroundPaint)
+        val inset = 3f * density
+        frameRect.set(inset, inset, width - inset, height - inset)
+        val radius = 18f * density
+        framePath.reset()
+        framePath.addRoundRect(frameRect, radius, radius, Path.Direction.CW)
+        canvas.drawRoundRect(frameRect, radius, radius, backgroundPaint)
         canvas.save()
-        portraitClipPath.reset()
-        portraitClipPath.addCircle(cx, cy, radius * 1.08f, Path.Direction.CW)
-        canvas.clipPath(portraitClipPath)
-        canvas.rotate(tilt, cx, cy)
-        canvas.scale(scale, scale, cx, cy)
-        portrait?.let {
-            // Preserve the tall portrait's aspect ratio; never stretch the hoodie crop into a square.
-            val fitScale = minOf(
-                (radius * 2.16f) / it.width,
-                (radius * 2.16f) / it.height
-            )
-            val drawWidth = it.width * fitScale
-            val drawHeight = it.height * fitScale
-            val target = RectF(
-                cx - drawWidth / 2f,
-                cy - drawHeight / 2f + bob,
-                cx + drawWidth / 2f,
-                cy + drawHeight / 2f + bob
-            )
-            canvas.drawBitmap(it, null, target, portraitPaint)
+        canvas.clipPath(framePath)
+
+        // Fit the complete pose so raised hands and gestures are not cropped.
+        val scale = minOf(frameRect.width() / frame.width, frameRect.height() / frame.height)
+        val drawWidth = frame.width * scale
+        val drawHeight = frame.height * scale
+        val left = frameRect.centerX() - drawWidth / 2f
+        val top = frameRect.centerY() - drawHeight / 2f
+        canvas.drawBitmap(frame, null, RectF(left, top, left + drawWidth, top + drawHeight), imagePaint)
+
+        // A brief eyelid stroke supplies an additional blink beat between source poses.
+        val blinkWindow = phase in 0.47f..0.50f
+        if (blinkWindow) {
+            val eyeY = top + drawHeight * 0.485f
+            val eyePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFF49352D.toInt()
+                style = Paint.Style.STROKE
+                strokeWidth = maxOf(1.5f * density, drawWidth * 0.009f)
+                strokeCap = Paint.Cap.ROUND
+            }
+            for (eyeX in floatArrayOf(left + drawWidth * 0.39f, left + drawWidth * 0.61f)) {
+                canvas.drawLine(eyeX - drawWidth * 0.035f, eyeY, eyeX + drawWidth * 0.035f, eyeY, eyePaint)
+            }
         }
         canvas.restore()
-
-        when (avatarState) {
-            AvatarState.IDLE -> {
-                effectPaint.alpha = 100
-                canvas.drawArc(
-                    cx - radius * 1.12f, cy - radius * 1.12f,
-                    cx + radius * 1.12f, cy + radius * 1.12f,
-                    -90f + wave * 8f, 55f, false, effectPaint
-                )
-            }
-            AvatarState.LISTENING -> {
-                val pulse = 1f + 0.10f * (0.5f + 0.5f * wave)
-                effectPaint.alpha = 220
-                effectPaint.strokeWidth = 2.8f * density
-                canvas.drawArc(
-                    cx - radius * pulse * 1.12f, cy - radius * pulse * 1.12f,
-                    cx + radius * pulse * 1.12f, cy + radius * pulse * 1.12f,
-                    -48f, 96f, false, effectPaint
-                )
-                canvas.drawArc(
-                    cx - radius * pulse * 1.12f, cy - radius * pulse * 1.12f,
-                    cx + radius * pulse * 1.12f, cy + radius * pulse * 1.12f,
-                    132f, 96f, false, effectPaint
-                )
-            }
-            AvatarState.THINKING -> {
-                val orbitRadius = radius * 1.18f
-                for (i in 0..2) {
-                    val angle = animationPhase * 2f * PI + i * (2f * PI / 3f)
-                    val x = cx + cos(angle) * orbitRadius
-                    val y = cy + sin(angle) * orbitRadius
-                    dotPaint.alpha = 110 + i * 65
-                    canvas.drawCircle(x.toFloat(), y.toFloat(), (2.5f + i) * density, dotPaint)
-                }
-            }
-            AvatarState.SPEAKING -> {
-                val barCount = 9
-                val barGap = 4f * density
-                val barWidth = 2.8f * density
-                val totalWidth = barCount * barWidth + (barCount - 1) * barGap
-                val startX = cx - totalWidth / 2f
-                for (i in 0 until barCount) {
-                    val phase = animationPhase * 8f * PI + i * 0.72
-                    val heightFactor = 0.25f + 0.75f * (0.5f + 0.5f * sin(phase)).toFloat()
-                    val barHeight = (5f + 15f * heightFactor) * density
-                    val left = startX + i * (barWidth + barGap)
-                    effectPaint.alpha = 230
-                    effectPaint.strokeWidth = barWidth
-                    canvas.drawLine(left, cy + radius * 0.78f, left, cy + radius * 0.78f - barHeight, effectPaint)
-                }
-            }
-        }
-        ringPaint.alpha = 235
-        canvas.drawCircle(cx, cy, radius * 1.08f, ringPaint)
+        canvas.drawRoundRect(frameRect, radius, radius, borderPaint)
     }
 }
