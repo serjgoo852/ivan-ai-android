@@ -2,6 +2,7 @@ package com.ivan.ai.llm
 
 import android.net.Uri
 import android.text.Html
+import android.util.Log
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -25,6 +26,7 @@ object OnlineContextProvider {
     private const val MAX_RESULTS = 6
     private const val MAX_PAGE_EXCERPTS = 2
     private const val MAX_CONTEXT_CHARS = 3_500
+    private const val TAG = "IvanAI.Search"
 
     private data class SearchItem(
         val title: String,
@@ -107,7 +109,8 @@ object OnlineContextProvider {
         val liveSubjectTerms = listOf(
             "погод", "температур", "прогноз", "новост", "курс валют", "курс доллара",
             "курс евро", "обменный курс", "котиров", "акци", "биткоин", "криптовалют",
-            "latest", "weather", "forecast", "news", "exchange rate", "stock price"
+            "latest", "weather", "forecast", "news", "exchange rate", "stock price",
+            "президент", "путин", "глава государства", "премьер-министр", "сколько лет"
         )
         val explicitSearchTerms = listOf(
             "найди", "найти", "поищи", "поиск", "подбери", "найди информацию",
@@ -141,11 +144,13 @@ object OnlineContextProvider {
         )
         val results = mutableListOf<SearchItem>()
         val unavailable = mutableListOf<String>()
+        Log.i(TAG, "SEARCH_START: query=$query")
 
         endpoints.forEach { (provider, endpoint) ->
             val html = fetchHtml(endpoint, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS, MAX_RESPONSE_BYTES)
             if (html == null) {
                 unavailable += provider
+                Log.w(TAG, "SEARCH_PROVIDER_UNAVAILABLE: provider=$provider")
             } else {
                 val parsed = if (provider == "DuckDuckGo") {
                     parseDuckDuckGo(html)
@@ -153,6 +158,7 @@ object OnlineContextProvider {
                     parseGenericResults(html, provider)
                 }
                 results += parsed
+                Log.i(TAG, "SEARCH_PROVIDER_RESULT: provider=$provider; parsed=${parsed.size}")
                 if (parsed.isEmpty()) unavailable += "$provider (не удалось разобрать выдачу)"
             }
         }
@@ -204,7 +210,11 @@ object OnlineContextProvider {
             setRequestProperty("Accept-Language", "ru-RU,ru;q=0.9,en;q=0.7")
         }
         return try {
-            if (connection.responseCode !in 200..299) return null
+            val status = connection.responseCode
+            if (status !in 200..299) {
+                Log.w(TAG, "HTTP_NON_SUCCESS: host=${URL(url).host}; status=$status")
+                return null
+            }
             connection.inputStream.use { input ->
                 val output = ByteArrayOutputStream()
                 val buffer = ByteArray(8 * 1024)
@@ -218,7 +228,8 @@ object OnlineContextProvider {
                 }
                 output.toString("UTF-8")
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Log.w(TAG, "HTTP_REQUEST_FAILED: host=${runCatching { URL(url).host }.getOrDefault("unknown")}; type=${error.javaClass.simpleName}; message=${error.message}")
             null
         } finally {
             connection.disconnect()
