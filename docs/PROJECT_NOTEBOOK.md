@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка `main`.
-- **HEAD кода:** `fbc9b1f1657938f576454f897ff4f5a47ede13d2b2b4459b38ab054df8853787`; документационный commit будет следующим.
+- **Renderer commit:** `fbc9b1f1657938f576454f897ff4f5a47ede13d2b2b4459b38ab054df8853787`; **последний полный docs commit:** `1f0a619a2544c0774fab2e4a1b99054db429034ccbe30807d4cb756ea60a2136`.
 - **Единственный asset:** `app/src/main/assets/f057f76e-3300-4d03-8aeb-c550385ad345.png`; не перезагружать и не генерировать изображения.
 - **Персонаж:** только утверждённый подросток в светлом худи; левый портрет — постоянная база тела.
 - **Speaking renderer:** удалены чёрный процедурный овал рта и дефектные нижние pose/gesture overlays; используются узкие atlas crops глаз/рта.
