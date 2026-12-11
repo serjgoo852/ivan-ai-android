@@ -134,10 +134,10 @@ object LocalMemoryStore {
     fun captureConversationalFacts(context: Context, prompt: String) {
         val normalized = prompt.trim()
         val userName = Regex(
-            """(?iu)\\bменя\\s+зовут\\s+([\\p{L}][\\p{L}-]{1,30})"""
+            """(?iu)\bменя\s+зовут\s+([\p{L}][\p{L}-]{1,30})"""
         ).find(normalized)?.groupValues?.get(1)
         val dogName = Regex(
-            """(?iu)\\b(?:мою\\s+собаку\\s+зовут|моя\\s+собака\\s+по\\s+кличке|собаку\\s+зовут|моего\\s+пса\\s+зовут|пса\\s+зовут)\\s+([\\p{L}][\\p{L}-]{1,30})"""
+            """(?iu)\b(?:мою\s+собаку\s+зовут|моя\s+собака\s+по\s+кличке|собаку\s+зовут|моего\s+пса\s+зовут|пса\s+зовут)\s+([\p{L}][\p{L}-]{1,30})"""
         ).find(normalized)?.groupValues?.get(1)
 
         val facts = buildList {
