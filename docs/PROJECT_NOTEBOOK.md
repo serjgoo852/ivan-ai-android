@@ -2,19 +2,19 @@
 
 - **Проект:** Ivan AI Android; ветка `fix/huawei-test-stability-ui-voice`; PR #6 открыт/draft; main не изменён.
 - **main HEAD:** `a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8`.
-- **Последний проверенный PR HEAD:** `c7cda3e2811d9e3419717bb6e6540ac519de08529ba34f10e3b9efebb474d26e` (перед docs-only записью ниже).
-- **Кодовый commit клавиатуры:** `bef16e30fb88a4c8e5a633c7afe05165e717a349cb86beff1673bda0976253f7`; следом только комментарий в том же файле.
+- **Последний проверенный PR HEAD перед docs-only sync:** `3072d808959f9a23b86b72edf2442fef2e681bd8604d143d98ec20ef0b544fd9`.
+- **Кодовый commit клавиатуры:** `bef16e30fb88a4c8e5a633c7afe05165e717a349cb86beff1673bda0976253f7`; после него только комментарий и документация.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2 / API 31; без GMS.
 - **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён; модельный runtime не менялся.
-- **Клавиатура:** узкая правка только в `OverlayController.kt`; `SOFT_INPUT_ADJUST_RESIZE` включён; IME height считается от исходного `panelHeight`.
+- **Клавиатура:** узкая правка только в `OverlayController.kt`; включён `SOFT_INPUT_ADJUST_RESIZE`; IME height считается от исходного `panelHeight`.
 - **Причина прежнего поведения:** API 30+ принудительно использовал `SOFT_INPUT_ADJUST_NOTHING`, который запрещает платформенное изменение размера окна.
-- **CI #270 SUCCESS:** [Actions](https://github.com/serjgoo852/ivan-ai-android/actions/runs/48894455755); APK artifact `16579083575`, ZIP 89,886,114 bytes.
-- **CI #271 SUCCESS:** только комментарий в том же файле; artifact `16579218408`.
-- **CI #272:** проверяет последний HEAD `c7cda3e`; на момент записи ещё выполняется. #270–#272 запущены последовательно после трёх коммитов; лишние параллельные сборки не повторять.
+- **CI #270 SUCCESS:** [Actions](https://github.com/serjgoo852/ivan-ai-android/actions/runs/48894455755); artifact `16579083575`.
+- **CI #271 SUCCESS:** [Actions](https://github.com/serjgoo852/ivan-ai-android/actions/runs/48894494382); artifact `16579218408`.
+- **CI #272 SUCCESS:** [Actions](https://github.com/serjgoo852/ivan-ai-android/actions/runs/48894558424); artifact `16578193961`, ZIP 89,886,105 bytes, SHA-256 `9e629833ad6f8682d811a8c92cacd9b54cab05aebf4f6a6d29b8f740ea690c0e`, expires 2026-12-18T23:04:35Z.
 - **Изменённый продуктовый файл:** только `app/src/main/java/com/ivan/ai/ui/OverlayController.kt`.
 - **Защищённые зоны:** `submitUserText()`, `persistChatMessages()`, Vosk/STT, TTS, Manifest/permissions, история, аватар и модель не изменялись.
-- **Следующий шаг:** дождаться #272; затем установить APK и проверить несколько циклов клавиатуры, полную видимость нижней строки и отсутствие рывков.
-- **Статус:** сборка #270 успешна, но исправление не подтверждено на Huawei; дефект пока открыт.
+- **Следующий шаг:** установить APK #272 и проверить несколько циклов клавиатуры, полную видимость нижней строки и отсутствие рывков.
+- **Статус:** сборка SUCCESS, но исправление ещё не подтверждено на Huawei; дефект пока открыт.
 - **Ограничения:** main не менять; PR не сливать; поиск, погоду, ссылки и другие функции не трогать.
 - **Журналы:** пять журналов обновлены; read-back выполнять после записи.
 
