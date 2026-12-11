@@ -10,7 +10,7 @@
 - **Исправление:** renderer рисует только один базовый портрет; face crops, повторные зрачки и синтетические blink overlays удалены.
 - **Ограничение:** сейчас нет моргания и артикуляции; это временно, до чистой сегментации отдельных черт. Не заявлять lip-sync.
 - **Руки:** отключены до чистой сегментации; не возвращать старые overlays.
-- **CI:** #200 для renderer commit запущен; проверить итог и APK: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48727110401.
+- **CI:** #200 SUCCESS; APK artifact ivan-ai-android-debug (ID 16491889292, SHA-256 36eb4c5611231c437fb60e9e078451f8111687c728c24e9fdf59ee8715b6802f): https://github.com/serjgoo852/ivan-ai-android/actions/runs/48727110401.
 - **Защищено:** Manifest/permissions, Vosk, STT/TTS, автоотправка, submitUserText(), persistChatMessages(), чат и история.
 - **Приёмка:** повторная проверка на Huawei ещё не выполнена; CI не заменяет тест на телефоне.
 - **Перед работой:** читать GEMINI_MEMORY.md и четыре документа в docs; после работы обновлять все пять журналов.
