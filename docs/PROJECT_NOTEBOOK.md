@@ -1,23 +1,24 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка `main`.
-- **Кодовый HEAD:** `a0b5b1e43ae5cb22df62ed91ec366e33edf6a303584eb37cd14e8558a1e45957`.
-- **CI #234:** **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48747326454.
-- **APK:** artifact `16502111861`, 89 845 768 bytes; SHA-256 `db58c9e2e483064181f519e6af8db4d2e98208619cb99cdc84d68031d87439e6`.
+- **Кодовый HEAD:** `3c5fa3d02be53f54cdeecd9b275e9c41c72570b02cfffd6e1713f21889feefc7`.
+- **Улучшения блока:** `860e5cb3755494b74e26474fd5793d5d95e40f8b4ae37b6bbb39714d4f43cf3d`; TTS fallback fix: `3c5fa3d02be53f54cdeecd9b275e9c41c72570b02cfffd6e1713f21889feefc7`.
+- **CI #236:** **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48753726203.
+- **APK:** artifact `16504489462`, 89 849 750 bytes; expires 2026-12-18.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS; 8 GB RAM.
-- **Модель:** Gemma 4 E2B IT; `gemma-4-E2B-it.litertlm`; 2 588 147 712 bytes; SHA-256 `181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c`.
-- **SDK:** LiteRT-LM Android 0.18.0; Kotlin 2.3.10; AGP 8.5.2 / Gradle 8.7; CPU backend.
-- **Настройки:** context 2048; output 256; русский system prompt; generation timeout 120 секунд.
-- **Хранение:** модель вне APK; Wi-Fi-only DownloadManager или импорт локального .litertlm; проверка размера и SHA-256.
-- **Экран модели:** отдельная ModelActivity из главного окна; свободное место, статус и progress bar.
-- **Чат:** demo generator заменён GemmaProvider; submitUserText() и persistChatMessages() сохранены.
-- **Сеть:** INTERNET добавлен для загрузки; GPU/NPU и native library declarations не включены.
-- **Голос/STT/TTS:** Vosk, VoiceController, озвучивание, автоотправка STT и диагностика STT не переписывались.
-- **Аватар:** CharacterAvatarView.kt, AvatarBitmapProvider.kt и исходный PNG не менялись.
-- **Qwen:** полностью исключён; не добавлять.
-- **Huawei runtime:** ещё не проверены установка, загрузка, inference, качество русского, скорость, RAM, нагрев и стабильность.
-- **Журналы:** пять файлов синхронизированы одним общим docs-only commit; read-back обязателен.
-- **Защищено:** Vosk/voice/TTS/STT, чат-контракт/история, STT diagnostics и код/изображение аватара.
+- **Модель:** Gemma 4 E2B IT; LiteRT-LM Android 0.18.0; CPU; model file outside APK.
+- **Параметры:** context 2048; output 256; generation timeout 120 s.
+- **TTS cleanup:** `TtsTextSanitizer.kt` removes Markdown markers/links/URLs before speech.
+- **Stop:** dedicated «СТОП» control cancels Gemma generation and calls TTS stop; cancellation invalidates queued requests.
+- **TTS lifecycle:** avatar state follows utterance start/done/error/stop callbacks; disabling sound stops playback immediately.
+- **UI stability:** removed animated speaking-layout relayout; state changes are tied to real speech callbacks, not estimated duration.
+- **Gemma prompt:** explicit semantic-intent preservation for translations; greeting must not be replaced with gratitude/response-to-thanks; Russian grammar and uncertainty rules.
+- **VoiceController scope:** only TTS-related code changed; Vosk/STT recognition, diagnostics and ASR executor preserved.
+- **Protected:** `submitUserText()`, `persistChatMessages()`, message submission/history, Vosk/STT diagnostics, avatar renderer/assets and Manifest unchanged.
+- **Huawei runtime:** owner previously confirmed Gemma runs in the app; this new artifact has not yet been installed or manually retested.
+- **Next:** one consolidated Huawei test of TTS cleanup, Stop, sound toggle, stable avatar and translation accuracy; no micro-build installs.
+- **Journals:** all five synchronized together after green CI; GitHub read-back required.
+
 
 ## Назначение и архитектура
 

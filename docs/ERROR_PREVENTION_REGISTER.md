@@ -561,10 +561,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 | A-042 | Большая модель помещается в APK, загружается без контроля сети/хранилища или передаётся в Engine до полной проверки; долгий Engine.initialize()/generation блокирует UI или вызывает падение. | Хранить .litertlm вне APK; использовать app-specific storage, проверять свободное место, точный размер и SHA-256; Wi-Fi-only DownloadManager; запускать Engine и generation вне UI-потока; единый владелец Engine/Conversation, timeout и понятная ошибка; отдельно проверять целевое устройство. | Интеграция Gemma 4 E2B IT в Ivan AI: SDK LiteRT-LM 0.18.0, Kotlin 2.3.10, CPU, context 2048, output 256, отдельный экран ModelActivity. CI и Huawei runtime ожидают подтверждения. |
 
 
-| A-043 | При обновлении Kotlin Gradle Plugin legacy `kotlinOptions.jvmTarget` становится compile-script error, хотя код приложения и зависимости могут быть корректны. | При миграции на Kotlin 2.3+ перевести JVM target на `kotlin.compilerOptions.jvmTarget.set(JvmTarget.JVM_17)`; запускать CI и читать фактический Gradle log до объявления сборки успешной. | CI #232 остановился на deprecated `kotlinOptions.jvmTarget`; миграция на compilerOptions включена в корректирующий commit, повторный CI ожидает результата. |
+| A-043 | При обновлении Kotlin Gradle Plugin legacy `kotlinOptions.jvmTarget` становится compile-script error, хотя код приложения и зависимости могут быть корректны. | При миграции на Kotlin 2.3+ перевести JVM target на `kotlin.compilerOptions.jvmTarget.set(JvmTarget.JVM_17)`; запускать CI и читать фактический Gradle log до объявления сборки успешной. | CI #232 остановился на deprecated `kotlinOptions.jvmTarget`; миграция на compilerOptions включена в корректирующий commit, повторный CI ожидает результата. || Исправлено в кодовом коммите; последующий CI #234 SUCCESS подтвердил компиляцию и упаковку.
 
 
-| A-044 | При копировании большой модели вложенные `use`/buffered wrappers скрывают файловый дескриптор исходного FileOutputStream; в Kotlin 2.3 возникают ошибки inference, а `fd.sync()` у BufferedOutputStream недоступен. | Для больших файлов использовать явные InputStream/FileOutputStream типы, прямую запись в FileOutputStream, синхронизацию через его fd и гарантированное закрытие обоих потоков в finally. | CI #233 указал на строки локального импорта ModelActivity.kt; исправление добавлено, повторный CI ожидает результата. |
+| A-044 | При копировании большой модели вложенные `use`/buffered wrappers скрывают файловый дескриптор исходного FileOutputStream; в Kotlin 2.3 возникают ошибки inference, а `fd.sync()` у BufferedOutputStream недоступен. | Для больших файлов использовать явные InputStream/FileOutputStream типы, прямую запись в FileOutputStream, синхронизацию через его fd и гарантированное закрытие обоих потоков в finally. | CI #233 указал на строки локального импорта ModelActivity.kt; исправление добавлено, повторный CI ожидает результата. || Исправлено в commit перед CI #234; импортная правка вошла в зелёную сборку.
 
 
 ## Итог интеграции Gemma 4 E2B IT / CI — 2026-12-11
@@ -576,3 +576,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 - APK не содержит 2.59 GB model file: Gemma скачивается отдельно на устройстве или импортируется владельцем; CI не скачивает модель.
 - Все пять журналов финально синхронизируются этим общим docs-only commit с `[skip ci]`; код не меняется, успешный CI #234 относится к указанному code commit.
 - **Huawei Nova 12s runtime ещё не проверен:** установка APK, Wi-Fi download, импорт файла, CPU Engine.initialize, генерация, качество русского, TTFT/tok/s, RAM, температура и стабильность ожидают ручной проверки владельцем.
+
+
+| A-045 | Android TTS произносит Markdown-знаки («звёздочка», «решётка») вместо чистого текста. | Пропускать каждый ответ через отдельный sanitizer до TextToSpeech: сохранять читаемое содержимое, удалять разметку, маркеры списков, HTML и URL; проверять русский текст с bold/italic/list/link/code. | Реализовано в `TtsTextSanitizer.kt`; CI #235/#236 SUCCESS; Huawei retest pending. |
+| A-046 | Остановка generation может опоздать относительно executor queue или model initialization; устаревший ответ способен появиться после Stop. | Инвалидировать queued request синхронным epoch token; проверять его до и после model initialization; для активной generation вызывать LiteRT-LM cancelProcess на model executor; completion guard не должен публиковать отменённый ответ. | Реализовано в `GemmaProvider.cancelGeneration()`; CI #235/#236 SUCCESS; runtime retest pending. |
+| A-047 | Расчётная длительность TTS и animated relayout рассинхронизируют UI с реальной речью и вызывают мигание. | Состояние speaking связывать с UtteranceProgressListener start/done/error/stop; использовать utterance ID против callback старой фразы; выключение звука и Stop должны вызывать TTS stop; избегать повторных анимированных layout transitions. | Реализовано; CI #235/#236 SUCCESS; Huawei retest pending. |
+| A-048 | Перевод может подменить коммуникативную функцию исходной фразы близким по теме, но неверным выражением (например, приветствие — благодарностью). | В system prompt требовать определить речевой акт и сохранить смысл/отрицание/время/тон; для простого перевода сначала дать один точный естественный эквивалент; явно обозначать неопределённость. Добавить регрессионный ручной кейс «здравствуйте» → hello/hi. | Инструкция обновлена; качество модели на Huawei требует ручной проверки, гарантии безошибочности нет. |
+
+## CI #235/#236 — итог блока улучшений (2026-12-11)
+
+- Commit `860e5cb3755494b74e26474fd5793d5d95e40f8b4ae37b6bbb39714d4f43cf3d` — CI #235 SUCCESS.
+- Завершающий commit `3c5fa3d02be53f54cdeecd9b275e9c41c72570b02cfffd6e1713f21889feefc7` — CI #236 SUCCESS.
+- Artifact `16504489462`, 89,849,750 bytes, expires 2026-12-18T09:25:17Z.
+- Ручной тест на Huawei новой сборки ещё не проведён; не закрывать дефекты по одному факту зелёного CI.

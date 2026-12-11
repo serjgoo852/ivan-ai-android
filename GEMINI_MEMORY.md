@@ -746,3 +746,19 @@ CI подтверждает компиляцию и упаковку. Отобр
 - APK не содержит 2.59 GB model file: Gemma скачивается отдельно на устройстве или импортируется владельцем; CI не скачивает модель.
 - Все пять журналов финально синхронизируются этим общим docs-only commit с `[skip ci]`; код не меняется, успешный CI #234 относится к указанному code commit.
 - **Huawei Nova 12s runtime ещё не проверен:** установка APK, Wi-Fi download, импорт файла, CPU Engine.initialize, генерация, качество русского, TTFT/tok/s, RAM, температура и стабильность ожидают ручной проверки владельцем.
+
+
+## Актуальный статус: Gemma 4 E2B IT — речь, остановка и точность ответов (2026-12-11)
+
+- Владелец сообщил по живому тесту на Huawei: TTS проговаривал Markdown-маркеры; звук нельзя было полностью остановить; speaking UI мигал; перевод «здравствуйте» ошибочно выдавал thank you / you're welcome вместо приветствия.
+- Основной кодовый commit `860e5cb3755494b74e26474fd5793d5d95e40f8b4ae37b6bbb39714d4f43cf3d`; CI #235 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48753432748.
+- Последняя корректировка `3c5fa3d02be53f54cdeecd9b275e9c41c72570b02cfffd6e1713f21889feefc7`; CI #236 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48753726203.
+- APK artifact `ivan-ai-android-debug`, ID `16504489462`, 89,849,750 bytes; expires 2026-12-18T09:25:17Z.
+- Добавлен `TtsTextSanitizer.kt`: удаляет Markdown-форматирование, маркеры списков, ссылки и URL перед Android TTS, сохраняя читаемый текст.
+- В `VoiceController.kt` добавлены TTS-only методы/события: UtteranceProgressListener, уникальный utterance ID, stopSpeaking и callback состояния речи. Vosk/STT path, распознавание, диагностика и ASR executor не изменялись.
+- В `GemmaProvider.kt` добавлена отмена generation через cancelProcess и epoch invalidation, чтобы отменённый запрос не стартовал после очереди/инициализации. Таймаут 120 s и max output 256 сохранены.
+- В Overlay добавлена кнопка «СТОП», которая останавливает generation и текущую речь; отключение звука немедленно вызывает TTS stop.
+- Состояние аватара теперь синхронизируется с реальными TTS callbacks; расчётный таймер речи и анимированный переход speaking-layout удалены. Исправлен fallback, чтобы аватар не оставался в THINKING, если TTS отклонил фразу.
+- System prompt уточнён по сохранению коммуникативной задачи и значения при переводах, естественному русскому, грамматике и явному обозначению неопределённости. Это инструкция модели, не гарантия безошибочности.
+- Не менялись `submitUserText()`, `persistChatMessages()`, отправка текста, история, Vosk/STT diagnostics, avatar renderer/assets, Manifest и permissions.
+- Ручная проверка новой сборки на Huawei ещё не выполнена. Не утверждать, что поведение TTS/Stop/переводов подтверждено на устройстве; дождаться одного консолидированного теста владельца.

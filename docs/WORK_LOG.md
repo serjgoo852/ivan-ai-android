@@ -894,3 +894,19 @@ CI подтверждает компиляцию и упаковку. Отобр
 - APK не содержит 2.59 GB model file: Gemma скачивается отдельно на устройстве или импортируется владельцем; CI не скачивает модель.
 - Все пять журналов финально синхронизируются этим общим docs-only commit с `[skip ci]`; код не меняется, успешный CI #234 относится к указанному code commit.
 - **Huawei Nova 12s runtime ещё не проверен:** установка APK, Wi-Fi download, импорт файла, CPU Engine.initialize, генерация, качество русского, TTFT/tok/s, RAM, температура и стабильность ожидают ручной проверки владельцем.
+
+
+## 2026-12-11 — Gemma: очистка TTS, отмена ответа и стабилизация speaking UI (GPT)
+
+1. Перед работой проверены `main`, HEAD, Actions и пять журналов. Начальный HEAD: `e5640970eb0fb8f92d41c69f3547bc23840f542ec0cc6e7f6751e55b58127ecd`; CI #234 SUCCESS. GitHub API не предоставляет локальное состояние незапушенного рабочего дерева; проверялась удалённая ветка main.
+2. По результатам владельца согласован блок: убрать проговаривание Markdown, добавить остановку generation/TTS, устранить мигание speaking UI, усилить семантическую точность Gemma.
+3. Commit `860e5cb3755494b74e26474fd5793d5d95e40f8b4ae37b6bbb39714d4f43cf3d`: TTS sanitizer, TTS utterance callbacks, кнопка «СТОП», cancelProcess/epoch cancellation, стабильное состояние UI без анимированного relayout, усиленный system prompt. CI #235 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48753432748.
+4. В ходе read-back выявлен fallback: при отказе TTS аватар мог остаться в THINKING. Исправлено отдельным завершающим коммитом `3c5fa3d02be53f54cdeecd9b275e9c41c72570b02cfffd6e1713f21889feefc7`; перед TTS start состояние сбрасывается в IDLE. CI #236 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48753726203.
+5. Финальный APK artifact: `ivan-ai-android-debug`, ID `16504489462`, 89,849,750 bytes, expiry 2026-12-18T09:25:17Z. CI прошёл Kotlin compile, assembleDebug и upload artifact.
+6. TTS sanitizer сохраняет текст ссылок и форматированных фрагментов, убирает markdown markers/list markers/URLs/HTML tags и схлопывает лишние пробелы.
+7. TTS lifecycle использует `UtteranceProgressListener` и идентификатор utterance, чтобы завершение/остановка старой фразы не сбрасывали состояние новой. `stopSpeaking()` немедленно вызывает TextToSpeech.stop().
+8. `GemmaProvider.cancelGeneration()` синхронно инвалидирует queued request epoch, затем сериализованно вызывает LiteRT-LM `cancelProcess()`; проверка epoch после model initialization предотвращает запуск уже отменённого запроса.
+9. UI «СТОП» скрывается, когда нет generation и речи; отключение звука прерывает TTS. Avatar state следует реальным callback, расчётный таймер завершения речи убран, animated relayout speaking panel удалён.
+10. System prompt добавляет семантическую проверку переводов (коммуникативная функция, значение, отрицание, время, тон), пример «здравствуйте» → приветствие, не благодарность; параметры context=2048/output=256/timeout=120 s не менялись.
+11. Защищённые зоны: `submitUserText()`, `persistChatMessages()`, отправка текста/история, Vosk/STT recognition и diagnostics, avatar renderer/assets, Manifest/permissions не изменялись. В VoiceController менялся только TTS участок.
+12. Ручная проверка новой сборки на Huawei Nova 12s ещё не выполнена. CI подтверждает сборку, но не поведение TTS, Stop, UI и качество перевода на телефоне.
