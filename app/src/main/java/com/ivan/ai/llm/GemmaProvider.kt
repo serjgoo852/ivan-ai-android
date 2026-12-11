@@ -243,9 +243,11 @@ object GemmaProvider {
                 cacheDir = context.cacheDir.absolutePath
             )
         )
-        candidate.initialize()
-        engine = candidate
         try {
+            // Initialization itself can fail before the candidate is assigned to
+            // the shared engine field. Always close that partially initialized engine.
+            candidate.initialize()
+            engine = candidate
             conversation = candidate.createConversation(
                 ConversationConfig(
                     systemInstruction = Contents.of(SYSTEM_PROMPT),
@@ -256,8 +258,8 @@ object GemmaProvider {
             loadedPath = file.absolutePath
             setStatus(Status.READY)
         } catch (error: Throwable) {
-            candidate.close()
-            engine = null
+            runCatching { candidate.close() }
+            if (engine === candidate) engine = null
             conversation = null
             loadedPath = null
             throw error
