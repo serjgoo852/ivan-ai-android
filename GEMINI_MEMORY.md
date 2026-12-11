@@ -435,3 +435,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Новый artifact: `ivan-ai-android-debug`, ID `16474680077`, размер 4,691,560 bytes, не истёк; срок хранения до `2026-12-18T00:54:30Z`.
 - CI подтверждает компиляцию, сборку и упаковку. Он не подтверждает поведение STT на Huawei.
 - Следующий ручной тест должен быть выполнен именно на новой APK artifact `16474680077`, а не на предыдущей сборке `16471498006`. Проверить строку `recordAudioGranted` и классификацию `appPermissionDenied` либо `providerPermissionDenied; serviceError=9`; отдельно отметить, появился ли `onReadyForSpeech()` и распознанный текст.
+
+
+## 2026-12-11 — Huawei STT errorCode=9: блокировка Electroscope и граница локального ASR
+
+- Получен ручной результат владельца с Huawei Nova 12s для artifact `16474680077` / Actions #163: `recordAudioGranted=true`; выбран `ru.mail.search.electroscope/.defaultassistant.presentation.ElectroscopeRecognitionService`; callback `RecognitionListener.onError(errorCode=9)`; `providerPermissionDenied=true; serviceError=9`; `onDeviceAvailable=false`. Успешный `onReadyForSpeech()` и распознанный текст не подтверждены.
+- Актуальный HEAD перед изменением: `e344d88557aec0d934b737302e1a31d5a1e72a7ff8cc98252071214c937a5632`.
+- Владелец разрешил менять только `app/src/main/java/com/ivan/ai/ui/VoiceController.kt`; защищённые методы, TTS, автоотправка STT, Manifest, permissions и другие контроллеры не трогать.
+- Реализована process-lifetime защита: после явного `ERROR_INSUFFICIENT_PERMISSIONS(9)` устанавливается `electroscopeRejectedForProcess=true`; до перезапуска процесса повторный вызов Electroscope блокируется. Если on-device recognizer недоступен, последующие нажатия завершаются диагностикой, не создавая system-default/Electroscope recognizer.
+- Диагностика прямо сообщает `localAsrEngine=not-bundled` и `directAudioCapture=not-connected-to-asr`. В репозитории отсутствуют ASR runtime/dependency и модель (в Gradle только AndroidX/Material; в дереве нет Vosk/Whisper/Sherpa/model assets). Прямой AudioRecord/PCM-захват без ASR не превращает аудио в текст; такой бесполезный псевдо-STT не добавлялся.
+- Полноценный локальный/прямой STT в этой задаче не реализован: он требует отдельного ASR runtime и модели, а добавление зависимости/модели выходит за разрешённый единственный файл. Не выдавать защиту от повторного вызова за готовое распознавание. Для завершения офлайн-пути требуется отдельное решение владельца о расширении файлового scope и выборе движка/модели.
+- Code commit: `220e28239b3f2c8f3aa1a1271c6babf410ff0a7cbb350e20169f2fd2dfef3f63`; GitHub read-back blob `da2704078596aaa0a9e0ac2ec82a6592290e6024a1ca65c52a253decdb24126f`. Compare с предыдущим HEAD подтверждает ровно один изменённый файл: `VoiceController.kt` (+17/-2).
+- Actions #166 / run `48687255518` завершился `SUCCESS`; Build debug APK и Upload debug APK успешны. Artifact `ivan-ai-android-debug`, ID `16474693483`, 4,692,076 bytes, не истёк, expires `2026-12-18T01:06:29Z`.
+- CI подтверждает компиляцию/сборку/упаковку, но не STT runtime. Новая APK artifact `16474693483` ещё не проверена вручную на Huawei. Ручной тест предыдущей сборки `16474680077` подтверждает только отказ Electroscope и выданный RECORD_AUDIO.
