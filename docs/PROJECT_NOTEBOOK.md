@@ -1,13 +1,13 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android (ветка `main`).
-- **Кодовый HEAD:** `bf0e79d28e9c1ee86244312c928065c607df08eae52ee2ecaf404ca0a9dbaea9` (визуальный этап; документационный commit добавит пять журналов).
+- **Кодовый HEAD:** `bf0e79d28e9c1ee86244312c928065c607df08eae52ee2ecaf404ca0a9dbaea9`; журналы обновлены отдельным commit `6c8bc89cb6473e314c4ce8770d14d7d19eeca4258a3e178e1d16595f6c6777c5`.
 - **Исходник аватара:** `app/src/main/assets/f057f76e-3300-4d03-8aeb-c550385ad345.png`, 2,319,095 bytes; повторно не загружать и не генерировать.
 - **Аватар:** PNG напрямую из assets; Canvas-анимации IDLE/LISTENING/THINKING/SPEAKING; stage большого аватара при озвучке; чат 76dp.
 - **Ограничение:** завершение большого режима пока оценивается по длине текста; точного TTS completion callback нет, TTS защищён.
 - **STT:** Vosk offline, ручной PASS на Huawei Nova 12s / Android 12 API31 / EMUI 14.2 / без GMS.
 - **Защищено:** submitUserText(), persistChatMessages(), VoiceController/TTS, автоотправка STT, AndroidManifest.xml, permissions и контур Vosk.
-- **Проверка:** GitHub read-back выполнен; Actions #177–#181 ожидают итоговой сверки; device UI check pending.
+- **Проверка:** read-back исходников и пяти журналов выполнен; Actions #181 SUCCESS, APK artifact `16484310863`; ручная проверка UI на Huawei ожидается.
 - **Обязательные журналы:** GEMINI_MEMORY.md, docs/PROJECT_NOTEBOOK.md, docs/WORK_LOG.md, docs/CONVERSATION_LOG.md, docs/ERROR_PREVENTION_REGISTER.md.
 
 ## Назначение и архитектура
