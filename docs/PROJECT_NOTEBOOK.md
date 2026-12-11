@@ -12,10 +12,10 @@
 - **Поиск:** DDG / Google / Yandex HTML + Google News RSS; best-effort; результат на Huawei пока не подтверждён.
 - **Клавиатура:** IME insets применяются на каждом кадре анимации через coalesced View.post; navigation-bar padding не учитывается повторно при открытой IME. CI #261 выполняется; Huawei runtime pending.
 - **Защищено:** submitUserText(), persistChatMessages(), Vosk/ASR/STT, TTS, Manifest/permissions, avatar renderer/assets не переписывались.
-- **CI #261:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48810739445 — выполняется для текущего HEAD. Предыдущий CI #260 SUCCESS относится к коду до IME-правки.
-- **Предыдущий APK:** artifact `16534956089` относится к HEAD `8ef2c75`; не использовать как сборку с текущей IME-правкой.
+- **CI #261 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48810739445 — compile, assembleDebug, upload для текущего HEAD.
+- **APK CI #261:** artifact `16536951305`, ivan-ai-android-debug, ZIP 89,886,891 bytes; expires 2026-12-18T15:12:30Z.
 - **Ручная приёмка:** не выполнена; CI не подтверждает запуск браузера, память, поиск или IME на Huawei.
-- **Следующий шаг:** дождаться CI #261 и проверить его APK на Huawei: клавиатура открывается/закрывается без рывков, нижняя строка и все кнопки полностью видны. Не устанавливать промежуточные APK.
+- **Следующий шаг:** проверить APK CI #261 на Huawei: клавиатура открывается/закрывается без рывков, нижняя строка и все кнопки полностью видны. Не устанавливать промежуточные APK.
 
 ## Назначение и архитектура
 
