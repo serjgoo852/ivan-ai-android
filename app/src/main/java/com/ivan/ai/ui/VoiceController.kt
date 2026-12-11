@@ -1,5 +1,6 @@
 package com.ivan.ai.ui
 import android.Manifest
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -38,6 +39,9 @@ class VoiceController(
     private val preferOfflineRecognition = false
     private var providerDescription = "mode=not selected; EXTRA_PREFER_OFFLINE=$preferOfflineRecognition"
     private var currentStage = "idle"
+    private var usingExplicitProvider = false
+    private var fallbackAttempted = false
+    private var selectedProviderLabel = "not selected"
 
     init {
         textToSpeech = TextToSpeech(context) { status ->
@@ -85,6 +89,9 @@ class VoiceController(
         activeSessionId = id
         currentStage = "tap accepted; checking RECORD_AUDIO permission"
         providerDescription = "mode=not selected; EXTRA_PREFER_OFFLINE=$preferOfflineRecognition"
+        usingExplicitProvider = false
+        fallbackAttempted = false
+        selectedProviderLabel = "not selected"
         onVoiceStateChanged(VoiceUiState.STARTING)
         Log.i(TAG, diagnostic(id, currentStage))
 
@@ -118,39 +125,50 @@ class VoiceController(
             false
         }
         providerDescription = describeProvider(onDevice)
+        val electroscope = if (onDevice) null else findElectroscopeService()
+        usingExplicitProvider = electroscope != null
+        fallbackAttempted = electroscope == null
+        selectedProviderLabel = electroscope?.flattenToShortString() ?: if (onDevice) "on-device" else "system-default"
+        providerDescription += "; requestedService=$ELECTROSCOPE_PACKAGE/$ELECTROSCOPE_CLASS; selectedService=$selectedProviderLabel"
+        if (electroscope == null && !onDevice) {
+            providerDescription += "; providerFallback=system-default; fallbackReason=Electroscope service missing, disabled, or not exported"
+        }
         publishDiagnostic("Службы распознавания обнаружены")
-        currentStage = if (onDevice) "creating on-device recognizer" else "creating system recognizer"
+        currentStage = when {
+            onDevice -> "creating on-device recognizer"
+            electroscope != null -> "creating explicit Electroscope recognizer"
+            else -> "creating system-default recognizer"
+        }
         Log.i(TAG, diagnostic(id, currentStage))
 
         try {
-            recognizer = if (onDevice) {
-                SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-            } else {
-                SpeechRecognizer.createSpeechRecognizer(context)
+            recognizer = when {
+                onDevice -> SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+                electroscope != null -> SpeechRecognizer.createSpeechRecognizer(context, electroscope)
+                else -> SpeechRecognizer.createSpeechRecognizer(context)
             }
             currentStage = "setting RecognitionListener"
             recognizer?.setRecognitionListener(createListener(id))
-
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU")
-                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, preferOfflineRecognition)
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            }
             currentStage = "startListening() called; waiting for onReadyForSpeech()"
             Log.i(TAG, diagnostic(id, currentStage))
             scheduleWatchdog(id, START_TIMEOUT_MS, "служба не подтвердила запуск")
-            recognizer?.startListening(intent)
+            recognizer?.startListening(createRecognitionIntent())
         } catch (e: SecurityException) {
-            val details = diagnostic(id, currentStage, exception = e)
-            finishRecognition(id)
-            showDiagnostic("Android запретил запуск STT. $details")
+            if (usingExplicitProvider && !fallbackAttempted) {
+                startDefaultFallback(id, "Electroscope factory/start SecurityException: " + e.message)
+            } else {
+                val details = diagnostic(id, currentStage, exception = e)
+                finishRecognition(id)
+                showDiagnostic("Android запретил запуск STT. $details")
+            }
         } catch (e: Exception) {
-            val details = diagnostic(id, currentStage, exception = e)
-            finishRecognition(id)
-            showDiagnostic("Сбой запуска STT. $details")
+            if (usingExplicitProvider && !fallbackAttempted) {
+                startDefaultFallback(id, "Electroscope factory/start exception: " + e.javaClass.simpleName + ": " + e.message)
+            } else {
+                val details = diagnostic(id, currentStage, exception = e)
+                finishRecognition(id)
+                showDiagnostic("Сбой запуска STT. $details")
+            }
         }
     }
 
@@ -197,6 +215,10 @@ class VoiceController(
             currentStage = "RecognitionListener.onError"
             val details = diagnostic(id, currentStage, errorCode = error)
             Log.e(TAG, "STT_ERROR: $reason; $details")
+            if (usingExplicitProvider && !fallbackAttempted && shouldFallbackAfterProviderError(error)) {
+                startDefaultFallback(id, "Electroscope RecognitionListener.onError=" + error + " (" + reason + ")")
+                return
+            }
             finishRecognition(id)
             showDiagnostic("STT: $reason $details")
         }
@@ -217,6 +239,75 @@ class VoiceController(
         override fun onEvent(eventType: Int, params: Bundle?) = Unit
     }
 
+    private fun findElectroscopeService(): ComponentName? {
+        return try {
+            val service = context.packageManager.queryIntentServices(
+                Intent(RecognitionService.SERVICE_INTERFACE),
+                0
+            ).firstOrNull { resolveInfo ->
+                val info = resolveInfo.serviceInfo
+                info != null && info.packageName == ELECTROSCOPE_PACKAGE &&
+                    info.name.substringAfterLast('.') == ELECTROSCOPE_CLASS
+            }?.serviceInfo ?: run {
+                Log.w(TAG, "STT_PROVIDER_NOT_FOUND: $ELECTROSCOPE_PACKAGE/$ELECTROSCOPE_CLASS")
+                return null
+            }
+            if (!service.enabled || !service.applicationInfo.enabled || !service.exported) {
+                Log.w(TAG, "STT_PROVIDER_NOT_USABLE: enabled=${service.enabled}; appEnabled=${service.applicationInfo.enabled}; exported=${service.exported}; permission=${service.permission}")
+                return null
+            }
+            Log.i(TAG, "STT_PROVIDER_RESOLVED: package=${service.packageName}; class=${service.name}; exported=${service.exported}; permission=${service.permission}")
+            ComponentName(service.packageName, service.name)
+        } catch (e: Exception) {
+            Log.e(TAG, "STT_PROVIDER_QUERY_FAILED: ${e.javaClass.simpleName}: ${e.message}")
+            null
+        }
+    }
+
+    private fun createRecognitionIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU")
+        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, preferOfflineRecognition)
+        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+    }
+
+    private fun shouldFallbackAfterProviderError(error: Int): Boolean = when (error) {
+        SpeechRecognizer.ERROR_CLIENT,
+        SpeechRecognizer.ERROR_NETWORK,
+        SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
+        SpeechRecognizer.ERROR_SERVER -> true
+        else -> false
+    }
+
+    private fun startDefaultFallback(id: Int, reason: String) {
+        if (!isActive(id) || fallbackAttempted) return
+        fallbackAttempted = true
+        usingExplicitProvider = false
+        try {
+            recognizer?.let {
+                try { it.cancel() } catch (_: Exception) { }
+                try { it.destroy() } catch (_: Exception) { }
+            }
+            recognizer = null
+            selectedProviderLabel = "system-default (fallback)"
+            providerDescription += "; providerFallback=system-default; fallbackReason=$reason"
+            currentStage = "fallback: creating system-default recognizer"
+            publishDiagnostic("Electroscope недоступен; пробуем системную службу один раз")
+            Log.w(TAG, diagnostic(id, currentStage))
+            recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+            recognizer?.setRecognitionListener(createListener(id))
+            currentStage = "fallback startListening(); waiting for onReadyForSpeech()"
+            scheduleWatchdog(id, START_TIMEOUT_MS, "системная резервная служба не подтвердила запуск")
+            recognizer?.startListening(createRecognitionIntent())
+        } catch (e: Exception) {
+            val details = diagnostic(id, currentStage, exception = e)
+            finishRecognition(id)
+            showDiagnostic("Не запустилась ни Electroscope, ни системная резервная служба. $details")
+        }
+    }
     private fun describeProvider(onDevice: Boolean): String {
         val resolvedPackage = try {
             context.packageManager.resolveService(
@@ -274,6 +365,11 @@ class VoiceController(
             val timeoutStage = currentStage
             val details = diagnostic(id, timeoutStage)
             Log.e(TAG, "STT_TIMEOUT: $details")
+            if (usingExplicitProvider && !fallbackAttempted &&
+                timeoutStage.contains("служба не подтвердила запуск")) {
+                startDefaultFallback(id, "Electroscope startup timeout: $reason")
+                return@Runnable
+            }
             publishDiagnostic("Тайм-аут запуска/распознавания")
             finishRecognition(id)
             showMessage(timeoutSummary(id, timeoutStage))
@@ -331,6 +427,8 @@ class VoiceController(
 
     private companion object {
         const val TAG = "IvanAI.STT"
+        const val ELECTROSCOPE_PACKAGE = "ru.mail.search.electroscope"
+        const val ELECTROSCOPE_CLASS = "ElectroscopeRecognitionService"
         const val START_TIMEOUT_MS = 15_000L
         const val SESSION_TIMEOUT_MS = 90_000L
         const val STOP_TIMEOUT_MS = 15_000L
