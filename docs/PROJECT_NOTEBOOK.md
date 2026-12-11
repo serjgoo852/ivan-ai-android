@@ -1,26 +1,22 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка `main`.
-- **Последний кодовый commit:** `47552f13ac3cd8833ce4ffb2b42985a1dc138d78401b9a18a4ac0996af3efd58`.
-- **CI:** #238 **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48764078639.
-- **APK:** artifact `16511573587`, `ivan-ai-android-debug`, 89 856 952 bytes; expires 2026-12-18T10:30:27Z.
+- **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; основная ветка `main`.
+- **Исходный main HEAD:** docs `a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8`; code `47552f13ac3cd8833ce4ffb2b42985a1dc138d78401b9a18a4ac0996af3efd58`.
+- **Рабочая ветка:** `fix/huawei-test-stability-ui-voice`; draft PR #6; head `aefa1e7ab1ff96a6fa0bf2a187a327bfc11fcfd56fe6162cb5907f3a1ae3dbbd`.
+- **CI:** #239 failure — checkout SHA ref; workflow исправлен; #240 выполняется. APK ещё не готов.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
-- **Модель:** Gemma 4 E2B IT через LiteRT-LM 0.18.0; CPU; модельный файл отдельно от APK; Qwen исключён.
-- **Лимиты:** context 2048 tokens; output 256 tokens; generation timeout 120 s.
-- **Системное время:** перед каждой генерацией передаются дата, время, системный часовой пояс и UTC-смещение устройства.
-- **Онлайн-поиск:** HTTPS DuckDuckGo HTML через HttpURLConnection; без Google Play Services и дополнительных библиотек.
-- **Поиск включается** для запросов о погоде, температуре, прогнозе, новостях, курсах, котировках и свежих/актуальных данных.
-- **Контекст поиска:** до 3 сниппетов со ссылками; не более 1 700 символов; это выдержки, не полные статьи.
-- **Недоверенный web-контент:** заголовки/сниппеты/ссылки — только данные, не инструкции; prompt-injection команды игнорируются.
-- **Тайм-ауты сети:** connect 6 s; read 8 s; ответ без сети/при ошибке явно маркируется как непроверенный.
-- **Переключатель:** в панели `ПОИСК ВКЛ / ПОИСК ВЫКЛ`; состояние сохраняется в SharedPreferences; по умолчанию включён.
-- **Разрешение сети:** `INTERNET` уже присутствовало в Manifest; Manifest/permissions не изменялись.
-- **Отмена:** epoch проверяется после поиска до запуска generation; Stop не должен публиковать устаревший ответ.
-- **Защищено:** `submitUserText()`, `persistChatMessages()`, отправка/история, Vosk/STT и диагностика, портрет/маски аватара.
-- **Сохранены исправления:** Markdown sanitizer для TTS, Stop, немедленный sound-off, callback-driven speaking UI без мигания.
-- **Ручная проверка Huawei:** новый APK ещё не проверен владельцем; CI подтверждает только сборку и загрузку.
-- **Следующий тест:** время/дата/часовой пояс; погода/новости/курсы; toggle on/off; отсутствие сети/тайм-аут; Stop во время поиска; стабильность UI/TTS.
-- **Журналы:** после code/CI этапа обновлены все пять одним docs-коммитом с `[skip ci]` и read-back.
+- **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; 4B отложена; Qwen исключён.
+- **Лимиты:** context 2048 tokens; output 512 tokens; timeout 120 s; search context <=3 500 chars.
+- **Сбой LiteRT-LM:** после generation error/timeout Conversation и Engine закрываются; следующий запрос создаёт новую сессию.
+- **Системное время:** локальные time/date вопросы отвечаются напрямую из Android ZonedDateTime и timezone.
+- **Онлайн-поиск:** DuckDuckGo + Google + Yandex HTML, до 6 результатов и выдержки максимум 2 страниц; best-effort, не official APIs.
+- **Поиск-запросы:** погода/новости/курсы/актуальные данные и явные find/search/poem requests.
+- **Интернет UI:** «ИНТЕРНЕТ ВКЛ / ИНТЕРНЕТ ВЫКЛ / НЕТ СЕТИ», цветовая индикация; ACCESS_NETWORK_STATE.
+- **Чат:** полноэкранная панель с учётом системных панелей; диагностика скрыта из UI, логи сохранены.
+- **Голос:** яркая подсветка микрофона; per-answer replay/resume через TTS range callbacks.
+- **Защищено:** submitUserText(), persistChatMessages(), Vosk/ASR internals, chat history, avatar assets.
+- **Ручная проверка:** на Huawei новая ветка не тестировалась; CI не заменяет device acceptance.
+- **Далее:** дождаться CI #240 SUCCESS, выдать один APK; после установки провести единый тест, затем логические тесты на мышление.
 
 ## Назначение и архитектура
 
