@@ -1102,3 +1102,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Новая правка только в `OverlayController.kt`, code commit `ed984e29bc8af8fc073f42b3784acfd0a4a1fa2934f1b4483388b736706fa31c`: `SOFT_INPUT_ADJUST_NOTHING` исключает конкурирующий системный resize; IME insets кэшируются; во время `onProgress` геометрия не меняется; после `onEnd` выполняется одно coalesced изменение `LayoutParams.height`; при закрытии клавиатуры возвращается исходная высота.
 - Insets listener сохраняет system-bar padding и последний IME inset. Другие файлы приложения, Manifest/permissions, защищённые методы, XML и остальные функции не менялись.
 - CI #274 выполняется: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48899233328. Huawei runtime не подтверждён; дефект остаётся открытым до ручной приёмки.
+
+
+## 2026-12-12 — ручной результат APK #273 и коррекция IME, сборка #275
+
+- Пользователь сообщил о FAIL APK #273: мерцание исчезло, но поле ввода, микрофон, отправка и часть чата снова скрывались под Яндекс-клавиатурой.
+- Новая правка только в `OverlayController.kt`, HEAD `7ba510994624f25cc382a1c9409baaff39422eee9dda894c0ecaf2952ae91c01`: API 30+ использует `SOFT_INPUT_ADJUST_NOTHING`, IME insets кэшируются, `onProgress` не меняет геометрию, после `onEnd` выполняется одно coalesced изменение высоты окна; при скрытии IME восстанавливается исходная высота. Для API ниже 30 сохранён `SOFT_INPUT_ADJUST_RESIZE`.
+- Insets listener сохраняет system-bar padding и последний IME inset. Другие файлы приложения, Manifest/permissions, защищённые методы, XML и остальные функции не менялись.
+- CI #275 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48899582326. Artifact `16582385960`, ZIP 89,885,582 bytes, digest `sha256:cbbf548f664c636c52fb681bd62cbab6a7cb07cc294824dc54a720802516d213`.
+- APK извлечён и проверен: `app-debug.apk`, 139 MB, SHA-256 `869930b0287effd5c4ffa7e15b34f11d9afa12e46f1de0f34b93be0dc671af69`.
+- Сборка не подтверждает поведение на Huawei. Ручной тест APK #275 обязателен; IME-дефект остаётся открытым до подтверждения полной видимости чата/контролов и отсутствия мерцания.
