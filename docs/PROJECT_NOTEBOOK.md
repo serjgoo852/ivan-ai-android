@@ -1,13 +1,17 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android (ветка `main`).
-- **HEAD до текущей записи:** `fa099efdfe6e801711cad69f90c819a26e66f73ea1ca9d4ff9e5b1c141c4af1e`.
-- **Источник поз:** существующий PNG `app/src/main/assets/f057f76e-3300-4d03-8aeb-c550385ad345.png`, правая сетка 3×3; новые изображения не генерировать.
-- **Аватар:** 9 программно вырезанных кадров, одежда тёмных кадров пиксельно гармонизируется до светлого худи; IDLE/LISTENING/THINKING/SPEAKING выбирают разные позы/мимику.
-- **SPEAKING:** чередование открытого рта/жестов; stage занимает основную область, чат остаётся 76dp; возврат по оценке длительности, не по TTS callback.
-- **Защищено:** submitUserText(), persistChatMessages(), VoiceController/TTS, STT auto-send, Vosk, AndroidManifest.xml и permissions.
-- **CI:** запускать/проверять Actions на новом кодовом HEAD; Huawei Nova 12s/API31 ручной тест ожидает.
-- **Обязательные журналы:** GEMINI_MEMORY.md и четыре файла в docs/.
+- **HEAD:** `ec93b78749e73ad184a45df432adc1897b67e98b9d4f9bedb50c6982e506c873`.
+- **Единственный asset:** `app/src/main/assets/f057f76e-3300-4d03-8aeb-c550385ad345.png`; не перезагружать и не генерировать новые изображения.
+- **Постоянная база:** вырезанный левый портрет конкретного подростка в светлом худи; исходные пропорции сохранены.
+- **Анимация:** правая сетка 3×3 используется только для прозрачных слоёв глаз/рта/жестов; целые кадры больше не показываются.
+- **Движение:** дыхание, взгляд, моргание, процедурная артикуляция и плавное смешивание жестовых слоёв; фонемный lip-sync пока не реализован.
+- **ChatAdapter:** мини-аватар — тот же живой `CharacterAvatarView`, получает общий AvatarState.
+- **SPEAKING:** большой stage, внизу чат 76dp; возврат по оценке текста, не по TTS callback.
+- **Защищено:** Manifest, VoiceController/TTS, Vosk, permissions, STT auto-send, submitUserText(), persistChatMessages().
+- **CI:** #190 для текущего HEAD ожидает завершения; #188 SUCCESS относится к отвергнутой покадровой реализации.
+- **Проверка устройства:** Huawei Nova 12s / Android 12 / API 31 ещё не проверен на новом композитном renderer.
+- **Журналы:** GEMINI_MEMORY.md, WORK_LOG.md, CONVERSATION_LOG.md, ERROR_PREVENTION_REGISTER.md и этот блок.
 
 ## Назначение и архитектура
 
