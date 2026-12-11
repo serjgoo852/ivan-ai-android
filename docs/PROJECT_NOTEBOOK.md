@@ -2,8 +2,9 @@
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; основная ветка `main`.
 - **Исходный main HEAD:** docs `a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8`; code `47552f13ac3cd8833ce4ffb2b42985a1dc138d78401b9a18a4ac0996af3efd58`.
-- **Рабочая ветка:** `fix/huawei-test-stability-ui-voice`; draft PR #6; head `aefa1e7ab1ff96a6fa0bf2a187a327bfc11fcfd56fe6162cb5907f3a1ae3dbbd`.
-- **CI:** #239 failure — checkout SHA ref; workflow исправлен; #240 выполняется. APK ещё не готов.
+- **Рабочая ветка:** `fix/huawei-test-stability-ui-voice`; draft PR #6; code commit `4cc8ada093523b9ef8309fa3353ccab9f5d871390d37eed674acdfb51532c4db`.
+- **CI:** #241 **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48787040028; #239/#240 — выявленные и исправленные ошибки checkout/Kotlin.
+- **APK:** artifact `16523237598`, `ivan-ai-android-debug`, 89,866,570 bytes (ZIP); expires 2026-12-18T12:56:55Z.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
 - **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; 4B отложена; Qwen исключён.
 - **Лимиты:** context 2048 tokens; output 512 tokens; timeout 120 s; search context <=3 500 chars.
@@ -15,8 +16,8 @@
 - **Чат:** полноэкранная панель с учётом системных панелей; диагностика скрыта из UI, логи сохранены.
 - **Голос:** яркая подсветка микрофона; per-answer replay/resume через TTS range callbacks.
 - **Защищено:** submitUserText(), persistChatMessages(), Vosk/ASR internals, chat history, avatar assets.
-- **Ручная проверка:** на Huawei новая ветка не тестировалась; CI не заменяет device acceptance.
-- **Далее:** дождаться CI #240 SUCCESS, выдать один APK; после установки провести единый тест, затем логические тесты на мышление.
+- **Ручная проверка:** APK готов к установке, Huawei runtime ещё не проверен.
+- **Далее:** один консолидированный тест владельца; после установки подготовить логические тесты на мышление.
 
 ## Назначение и архитектура
 

@@ -842,3 +842,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 - CI #239 провалился только на checkout; причина найдена и исправлена в workflow.
 - CI #240 запущен на актуальной ветке; итог и artifact пока не подтверждены.
 - Ручной тест Huawei Nova 12s ещё не проводился.
+
+
+
+## 2026-12-11 — результат сборки и APK-кандидат
+
+- Исправлена ошибка checkout PR workflow: вместо SHA-256 commit ref используется branch name.
+- Первая компиляция #240 выявила shadowing свойств HttpURLConnection параметрами timeout; исправлено через `this.connectTimeout` / `this.readTimeout`.
+- CI #241 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48787040028; Kotlin compile, assembleDebug и upload прошли.
+- Code commit: `4cc8ada093523b9ef8309fa3353ccab9f5d871390d37eed674acdfb51532c4db`; draft PR #6: https://github.com/serjgoo852/ivan-ai-android/pull/6; main не изменён.
+- APK artifact `16523237598`, ZIP 89,866,570 bytes (ZIP), срок хранения до 2026-12-18T12:56:55Z.
+- APK SHA-256: `1a55c3d0428be44cf55b18c31c12100eb5ae60b1123e67b1b7b138864cc97896`; размер распакованного APK 145,362,101 bytes.
+- Huawei Nova 12s runtime ещё не проверен. Пользователь должен установить один APK и провести согласованный консолидированный тест.
+- После установки подготовить отдельные логические тесты на мышление; модель Gemma 4 E2B пока остаётся без замены.

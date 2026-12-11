@@ -977,3 +977,17 @@ CI подтверждает компиляцию и упаковку. Отобр
 11. Добавлено исправление CI workflow: checkout должен брать PR branch, а не всегда main. Первая попытка #239 провалилась на checkout, потому что actions/checkout интерпретировал 64-символьный SHA как имя ref. Workflow изменён на github.head_ref || github.ref_name; CI #240 проверяет исправленный путь.
 12. Кодовый PR #6: https://github.com/serjgoo852/ivan-ai-android/pull/6; branch head `aefa1e7ab1ff96a6fa0bf2a187a327bfc11fcfd56fe6162cb5907f3a1ae3dbbd`. main не изменён. Ручной Huawei тест не выполнен; APK/CI SUCCESS пока не подтверждены.
 13. После успешной сборки владелец должен установить один кандидат APK и выполнить консолидированный тест. Логические тесты на мышление подготовить после установки, как согласовано.
+
+
+
+## 2026-12-11 — CI #241 SUCCESS и выпуск APK-кандидата для Huawei
+
+1. CI #239 завершился ошибкой на checkout: actions/checkout пытался получить 64-символьный SHA-256 commit id как имя branch ref. Workflow изменён на `github.head_ref || github.ref_name`.
+2. CI #240 прошёл checkout и setup, но Kotlin compile выявил две ошибки в `OnlineContextProvider.fetchHtml()`: параметры `connectTimeout` / `readTimeout` перекрывали одноимённые свойства HttpURLConnection в `apply`.
+3. Исправление: присваивание квалифицировано как `this.connectTimeout = connectTimeout` и `this.readTimeout = readTimeout`.
+4. Code commit: `4cc8ada093523b9ef8309fa3353ccab9f5d871390d37eed674acdfb51532c4db`. PR #6 остаётся draft; main не изменён.
+5. CI #241 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48787040028. Checkout, Java/Gradle setup, signing validation, Kotlin compile, assembleDebug и upload artifact завершились успешно.
+6. APK artifact: `16523237598`, `ivan-ai-android-debug`, 89,866,570 bytes (ZIP); expires 2026-12-18T12:56:55Z.
+7. ZIP artifact распакован в рабочей среде; APK size 145,362,101 bytes; SHA-256 `1a55c3d0428be44cf55b18c31c12100eb5ae60b1123e67b1b7b138864cc97896`.
+8. CI подтверждает только compile/assemble/upload. Huawei Nova 12s runtime ещё не проверен.
+9. Следующий шаг — передать APK владельцу для одной консолидированной ручной проверки. После установки подготовить логические тесты на рассуждение и мышление.
