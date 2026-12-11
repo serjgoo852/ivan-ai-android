@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android (ветка `main`).
-- **HEAD:** `ec93b78749e73ad184a45df432adc1897b67e98b9d4f9bedb50c6982e506c873`.
+- **HEAD:** `e42d9d4fe7ae9691ed1982490b61a2819aa355809877db768cb02ed45a9c7a82`.
 - **Единственный asset:** `app/src/main/assets/f057f76e-3300-4d03-8aeb-c550385ad345.png`; не перезагружать и не генерировать новые изображения.
 - **Постоянная база:** вырезанный левый портрет конкретного подростка в светлом худи; исходные пропорции сохранены.
 - **Анимация:** правая сетка 3×3 используется только для прозрачных слоёв глаз/рта/жестов; целые кадры больше не показываются.
@@ -9,7 +9,7 @@
 - **ChatAdapter:** мини-аватар — тот же живой `CharacterAvatarView`, получает общий AvatarState.
 - **SPEAKING:** большой stage, внизу чат 76dp; возврат по оценке текста, не по TTS callback.
 - **Защищено:** Manifest, VoiceController/TTS, Vosk, permissions, STT auto-send, submitUserText(), persistChatMessages().
-- **CI:** #190 SUCCESS на кодовом HEAD; artifact `16486827615` (66.7 MB). #191 на документационном HEAD ещё выполняется; #188 SUCCESS относится к отвергнутой покадровой реализации.
+- **CI:** #190 SUCCESS для предыдущего renderer; #193 проверяет текущую коррекцию gesture overlay и ожидает запуска/завершения.
 - **Проверка устройства:** Huawei Nova 12s / Android 12 / API 31 ещё не проверен на новом композитном renderer.
 - **Журналы:** GEMINI_MEMORY.md, WORK_LOG.md, CONVERSATION_LOG.md, ERROR_PREVENTION_REGISTER.md и этот блок.
 
