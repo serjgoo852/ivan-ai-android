@@ -9,7 +9,7 @@
 - **ChatAdapter:** мини-аватар — тот же живой `CharacterAvatarView`, получает общий AvatarState.
 - **SPEAKING:** большой stage, внизу чат 76dp; возврат по оценке текста, не по TTS callback.
 - **Защищено:** Manifest, VoiceController/TTS, Vosk, permissions, STT auto-send, submitUserText(), persistChatMessages().
-- **CI:** #190 для текущего HEAD ожидает завершения; #188 SUCCESS относится к отвергнутой покадровой реализации.
+- **CI:** #190 SUCCESS на кодовом HEAD; artifact `16486827615` (66.7 MB). #191 на документационном HEAD ещё выполняется; #188 SUCCESS относится к отвергнутой покадровой реализации.
 - **Проверка устройства:** Huawei Nova 12s / Android 12 / API 31 ещё не проверен на новом композитном renderer.
 - **Журналы:** GEMINI_MEMORY.md, WORK_LOG.md, CONVERSATION_LOG.md, ERROR_PREVENTION_REGISTER.md и этот блок.
 
