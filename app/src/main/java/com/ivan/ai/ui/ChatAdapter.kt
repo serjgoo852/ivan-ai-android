@@ -4,6 +4,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -14,7 +15,8 @@ import com.ivan.ai.model.ChatMessage
 import com.ivan.ai.model.ChatMessageType
 
 class ChatAdapter(
-    private val messages: MutableList<ChatMessage> = mutableListOf()
+    private val messages: MutableList<ChatMessage> = mutableListOf(),
+    private val onReplay: (String) -> Unit = {}
 ) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
 
     private var avatarState: AvatarState = AvatarState.IDLE
@@ -40,6 +42,11 @@ class ChatAdapter(
     override fun onBindViewHolder(holder: MessageViewHolder, position: Int) {
         val message = messages[position]
         holder.messageText.text = message.content
+        holder.replayButton?.apply {
+            visibility = if (!message.isFromUser && message.type == ChatMessageType.TEXT) View.VISIBLE else View.GONE
+            contentDescription = "Повторить или продолжить озвучку"
+            setOnClickListener { onReplay(message.content) }
+        }
         holder.messageText.textAlignment = if (message.isFromUser) {
             View.TEXT_ALIGNMENT_TEXT_END
         } else {
@@ -69,6 +76,7 @@ class ChatAdapter(
 
     class MessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val messageText: TextView = itemView.findViewById(R.id.messageText)
+        val replayButton: Button? = itemView.findViewById(R.id.replayButton)
         val messageRow: LinearLayout? = itemView.findViewById(R.id.messageRow)
         val messageAvatar: CharacterAvatarView? = replaceAvatarPlaceholder(itemView)
 

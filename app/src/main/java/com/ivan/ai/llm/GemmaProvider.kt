@@ -3,6 +3,7 @@ package com.ivan.ai.llm
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
@@ -21,7 +22,7 @@ object GemmaProvider {
     data class Snapshot(val status: Status, val error: String? = null)
 
     private const val CONTEXT_TOKENS = 2048
-    private const val MAX_OUTPUT_TOKENS = 256
+    private const val MAX_OUTPUT_TOKENS = 512
     private const val GENERATION_TIMEOUT_MS = 120_000L
     private const val SYSTEM_PROMPT = """
 Ты — Иван, интеллектуальный помощник. По умолчанию общайся на грамотном, естественном русском языке.
@@ -127,9 +128,10 @@ object GemmaProvider {
                             generation.completed.compareAndSet(false, true)
                         ) {
                             runCatching { activeConversation.cancelProcess() }
+                            releaseLoadedEngine()
                             activeGeneration = null
                             busy = false
-                            val message = "Генерация превысила лимит ожидания 120 секунд."
+                            val message = "Генерация превысила лимит ожидания 120 секунд. Сеанс модели сброшен; повторите запрос."
                             setStatus(Status.ERROR, message)
                             deliver(onComplete, null, message)
                         }
@@ -164,6 +166,8 @@ object GemmaProvider {
                                     generation.completed.compareAndSet(false, true)
                                 ) {
                                     mainHandler.removeCallbacks(timeout)
+                                    runCatching { activeConversation.cancelProcess() }
+                                    releaseLoadedEngine()
                                     activeGeneration = null
                                     busy = false
                                     val message = userFacingError(error)
@@ -176,6 +180,9 @@ object GemmaProvider {
                     maxOutputToken = MAX_OUTPUT_TOKENS
                 )
             } catch (error: Throwable) {
+                activeGeneration?.timeout?.let { mainHandler.removeCallbacks(it) }
+                runCatching { conversation?.cancelProcess() }
+                releaseLoadedEngine()
                 activeGeneration = null
                 busy = false
                 val message = userFacingError(error)
@@ -250,10 +257,12 @@ object GemmaProvider {
     }
 
     private fun releaseLoadedEngine() {
-        conversation?.close()
+        val oldConversation = conversation
         conversation = null
-        engine?.close()
+        runCatching { oldConversation?.close() }
+        val oldEngine = engine
         engine = null
+        runCatching { oldEngine?.close() }
         loadedPath = null
     }
 
@@ -266,10 +275,10 @@ object GemmaProvider {
     }
 
     private fun userFacingError(error: Throwable): String {
-        val detail = error.message?.takeIf { it.isNotBlank() }
+        Log.e("IvanAI.Gemma", "LiteRT-LM generation failed; engine session will be recreated", error)
         return when (error) {
-            is OutOfMemoryError -> "Недостаточно оперативной памяти для запуска Gemma. Закройте другие приложения и повторите попытку."
-            else -> "Ошибка LiteRT-LM: ${detail ?: error.javaClass.simpleName}"
+            is OutOfMemoryError -> "Недостаточно оперативной памяти для ответа. Закройте другие приложения и повторите попытку."
+            else -> "Не удалось завершить ответ локальной модели. Сеанс модели сброшен; повторите запрос."
         }
     }
 }
