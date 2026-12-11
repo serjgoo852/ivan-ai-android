@@ -209,7 +209,7 @@ object OnlineContextProvider {
                 "User-Agent",
                 "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"
             )
-            setRequestProperty("Accept", "text/html,application/xhtml+xml")
+            setRequestProperty("Accept", "text/html,application/xhtml+xml,application/rss+xml,application/xml;q=0.9")
             setRequestProperty("Accept-Language", "ru-RU,ru;q=0.9,en;q=0.7")
         }
         return try {
