@@ -125,6 +125,45 @@ object LocalMemoryStore {
         return null
     }
 
+    /**
+     * Automatically retain only clear conversational self-introductions:
+     * the user's name and their dog's name. No broad chat mining or other
+     * personal-data extraction is performed.
+     */
+    @Synchronized
+    fun captureConversationalFacts(context: Context, prompt: String) {
+        val normalized = prompt.trim()
+        val userName = Regex(
+            """(?iu)\\bменя\\s+зовут\\s+([\\p{L}][\\p{L}-]{1,30})"""
+        ).find(normalized)?.groupValues?.get(1)
+        val dogName = Regex(
+            """(?iu)\\b(?:мою\\s+собаку\\s+зовут|моя\\s+собака\\s+по\\s+кличке|собаку\\s+зовут|моего\\s+пса\\s+зовут|пса\\s+зовут)\\s+([\\p{L}][\\p{L}-]{1,30})"""
+        ).find(normalized)?.groupValues?.get(1)
+
+        val facts = buildList {
+            userName?.let { add("Пользователя зовут $it." to "user_name") }
+            dogName?.let { add("Собаку пользователя зовут $it." to "pet") }
+        }
+        if (facts.isEmpty()) return
+
+        runCatching {
+            val entries = readEntries(context)
+            val now = System.currentTimeMillis()
+            facts.forEach { (fact, category) ->
+                val existing = entries.indexOfFirst { it.category == category }
+                if (existing >= 0) {
+                    entries[existing] = entries[existing].copy(text = fact, updatedAt = now)
+                } else {
+                    entries += Entry(UUID.randomUUID().toString(), fact, category, now, now)
+                }
+            }
+            writeEntries(context, entries)
+            Log.i(TAG, "MEMORY_AUTO_CAPTURED: categories=${facts.joinToString { it.second }}")
+        }.onFailure {
+            Log.e(TAG, "MEMORY_AUTO_CAPTURE_FAILED", it)
+        }
+    }
+
     @Synchronized
     fun contextFor(context: Context, prompt: String): String {
         return runCatching {
