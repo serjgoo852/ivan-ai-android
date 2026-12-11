@@ -1,16 +1,16 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **main HEAD (после последней фиксации):** будет указан GitHub read-back после обновления журналов.
-- **Последний code commit:** 45d165be; STT diagnostic panel; автоматический fallback не включён.
-- **Actions #141:** SUCCESS; APK artifact 16470511783; CI подтверждает сборку кода.
-- **Actions #143:** SUCCESS на commit 2333a877f1a24847a1bd6456bcfef85ff7e64ba75e80965f22b735ac8c53cf3e.
+- **main HEAD перед фиксацией этой записи:** d7ee08e7e7b9e9464ba3427093438384e976e8317bb44ecdb3ff3f6c244882f7.
+- **Последний code commit:** 45d165be; STT diagnostic panel; fallback не включён.
+- **Actions #143:** SUCCESS на HEAD 2333a877; **Actions #148:** SUCCESS на HEAD d7ee08e.
 - **Huawei Nova 12s:** Android 12/API 31, EMUI 14.2, без GMS.
-- **Ручная проверка artifact 16470511783:** пользователь сообщил о тесте, но диагностический текст в сообщении отсутствует; `recognitionServices=` не получен.
-- **STT:** фактический RecognitionService/backend не установлен; причина timeout не подтверждена.
-- **Следующий шаг:** получить полный скопированный diagnostic payload или Logcat `IvanAI.STT`; затем разобрать package/class кандидатов.
-- **Не переключать provider и не включать fallback** до подтверждения подходящего компонента.
-- **Разрешённая зона будущего точечного теста:** только `VoiceController.kt`, после разбора списка и согласования.
+- **Получен Huawei inventory:** GoogleRecognitionService; Huawei FakeRecognitionService; Mail.ru ElectroscopeRecognitionService.
+- **Диагностика:** mode=system; onDeviceAvailable=false; EXTRA_PREFER_OFFLINE=false; resolvedServiceCandidate=Google; STT timeout.
+- **Ни один backend ещё не подтверждён успешным запуском.** Inventory означает обнаружение компонентов, не готовность службы.
+- **Следующий кандидат для проверки:** Mail.ru ElectroscopeRecognitionService; сначала проверить metadata, exported/permission/enabled и bind.
+- **Разрешённая зона будущего точечного теста:** только VoiceController.kt и только после согласования владельца.
+- **Не включать fallback и не выбирать Huawei FakeRecognitionService вслепую.**
 - **Защищено:** submitUserText(), persistChatMessages(), TTS/озвучка, автоотправка STT, Manifest/permissions и другие контроллеры.
 - **Пять журналов:** обновлять все; быстрый старт менее 25 строк, нижнюю историю сохранять.
 
@@ -150,3 +150,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Ручная проверка: пользователь инициировал тест на устройстве, но переданный диагностический payload пуст; отображение/копирование и STT runtime остаются неподтверждёнными.
 - Следующий шаг без изменения кода: получить повторно именно скопированный текст диагностики целиком (или Logcat `IvanAI.STT`, строку `recognitionServices=`). Не просить скриншот, не повторять установку APK и не менять настройки батареи.
 - До получения фактического компонента не переключать RecognitionService и не включать автоматический fallback. После получения списка проверить каждый кандидат по `packageName/className`; затем предложить отдельный контролируемый тест только в `VoiceController.kt`, не затрагивая защищённые методы, TTS, автоотправку, Manifest/permissions и другие контроллеры.
+
+## 2026-12-11 — получен RecognitionService inventory с Huawei Nova 12s
+
+- Пользователь передал полный текст диагностики после запуска STT: `Тайм-аут запуска/распознавания`; `mode=system`; `onDeviceAvailable=false`; `EXTRA_PREFER_OFFLINE=false`; `resolvedServiceCandidate=com.google.android.googlequicksearchbox`; `recognitionServices=com.google.android.googlequicksearchbox/GoogleRecognitionService, com.huawei.hiassistantoversea/FakeRecognitionService, ru.mail.search.electroscope/ElectroscopeRecognitionService`.
+- На устройстве обнаружены три компонента: Google `GoogleRecognitionService`; Huawei `FakeRecognitionService`; Mail.ru `ElectroscopeRecognitionService`. Наличие в PackageManager inventory подтверждено пользовательской диагностикой, но само по себе не доказывает bind/start success, готовность backend или поддержку `ru-RU`.
+- Google указан как resolvedServiceCandidate, однако запуск системного recognizer завершается timeout. Это не доказывает, что Google backend реально ответил или что компонент можно успешно вызвать напрямую.
+- Huawei-компонент содержит `Fake` в имени класса; предварительно не считать его рабочим STT provider без проверки реализации/ответа. Mail.ru Electroscope — отдельный кандидат для контролируемой проверки, но доступность, разрешения службы и поддержка русского языка пока не подтверждены.
+- Текущий `VoiceController.kt` на main использует `SpeechRecognizer.createSpeechRecognizer(context)` для system mode и передаёт `RecognizerIntent.EXTRA_PREFER_OFFLINE` из `preferOfflineRecognition`; в полученной диагностике значение false. Автоматический fallback и прямой выбор компонента не реализованы.
+- Рекомендованный следующий этап до изменения кода: проверить package/service metadata и возможность bind для `ru.mail.search.electroscope/ElectroscopeRecognitionService` (exported, required permission `android.permission.BIND_RECOGNITION_SERVICE`, enabled state); затем, при положительной проверке и согласовании владельца, отдельный тест через `SpeechRecognizer.createSpeechRecognizer(context, ComponentName)` только в `VoiceController.kt`. Не переключать provider постоянно и не включать автоматический fallback.
+- Защищённые зоны не менялись: `submitUserText()`, `persistChatMessages()`, TTS/озвучка, автоотправка STT, `AndroidManifest.xml`, permissions и другие контроллеры.
+- CI: Actions #143 SUCCESS на HEAD `2333a877f1a24847a1bd6456bcfef85ff7e64ba75e80965f22b735ac8c53cf3e`; Actions #148 SUCCESS на документационном HEAD `d7ee08e7e7b9e9464ba3427093438384e976e8317bb44ecdb3ff3f6c244882f7`. CI подтверждает сборку, не работу служб на Huawei.
+- Ручная проверка Huawei: получен полный diagnostic payload и список трёх служб; подтверждён STT timeout и значения mode/onDevice/offline/candidate. Ручной успешный запуск любой из трёх служб пока не подтверждён.
