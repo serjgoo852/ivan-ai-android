@@ -28,6 +28,8 @@ import com.ivan.ai.R
 import com.ivan.ai.model.AvatarState
 import com.ivan.ai.model.ChatMessage
 import com.ivan.ai.model.ChatMessageType
+import com.ivan.ai.llm.GemmaModelStore
+import com.ivan.ai.llm.GemmaProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.hypot
@@ -79,7 +81,6 @@ class OverlayController(private val context: Context) {
     private var internetMode = true
     private var pendingReplyAt = preferences.getLong(KEY_PENDING_REPLY_AT, 0L)
     private var stateResetAt = preferences.getLong(KEY_STATE_RESET_AT, 0L)
-    private var pendingReplyRunnable: Runnable? = null
     private var stateResetRunnable: Runnable? = null
     private var speakingLayoutExpanded = false
 
@@ -483,41 +484,28 @@ class OverlayController(private val context: Context) {
     }
 
     private fun scheduleDemoReply() {
-        pendingReplyRunnable?.let(handler::removeCallbacks)
-        pendingReplyAt = System.currentTimeMillis() + THINKING_DURATION_MS
-        preferences.edit().putLong(KEY_PENDING_REPLY_AT, pendingReplyAt).apply()
-        schedulePendingReply(THINKING_DURATION_MS)
+        pendingReplyAt = 0L
+        preferences.edit().remove(KEY_PENDING_REPLY_AT).apply()
+        val prompt = chatMessages.lastOrNull { it.isFromUser }?.content
+        if (prompt.isNullOrBlank()) {
+            finishAssistantReply(context.getString(R.string.model_generation_failed))
+            return
+        }
+        GemmaProvider.generate(context.applicationContext, GemmaModelStore.modelFile(context), prompt) { answer, error ->
+            finishAssistantReply(answer?.takeIf { it.isNotBlank() } ?: error ?: context.getString(R.string.model_generation_failed))
+        }
     }
 
-    private fun schedulePendingReply(delayMs: Long) {
-        pendingReplyRunnable?.let(handler::removeCallbacks)
-        val replyRunnable = Runnable {
-            pendingReplyRunnable = null
-            pendingReplyAt = 0L
-            preferences.edit().remove(KEY_PENDING_REPLY_AT).apply()
-
-            val reply = ChatMessage(context.getString(R.string.local_demo_reply))
-            val activeAdapter = panelView
-                ?.findViewById<RecyclerView>(R.id.chatRecyclerView)
-                ?.adapter as? ChatAdapter
-            if (activeAdapter != null) {
-                activeAdapter.addMessage(reply)
-            } else {
-                chatMessages.add(reply)
-            }
-            persistChatMessages()
-            if (soundEnabled) voiceController.speak(reply.content)
-            updateAvatarState(AvatarState.SPEAKING)
-            panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.let { recyclerView ->
-                val itemCount = recyclerView.adapter?.itemCount ?: 0
-                if (itemCount > 0) {
-                    recyclerView.scrollToPosition(itemCount - 1)
-                }
-            }
-            scheduleIdleReset(estimateSpeechDurationMs(reply.content))
-        }
-        pendingReplyRunnable = replyRunnable
-        handler.postDelayed(replyRunnable, delayMs.coerceAtLeast(0L))
+    private fun finishAssistantReply(text: String) {
+        val reply = ChatMessage(text)
+        val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        val adapter = recycler?.adapter as? ChatAdapter
+        if (adapter != null) adapter.addMessage(reply) else chatMessages.add(reply)
+        persistChatMessages()
+        if (soundEnabled) voiceController.speak(reply.content)
+        updateAvatarState(AvatarState.SPEAKING)
+        recycler?.let { if ((it.adapter?.itemCount ?: 0) > 0) it.scrollToPosition(it.adapter!!.itemCount - 1) }
+        scheduleIdleReset(estimateSpeechDurationMs(reply.content))
     }
 
     private fun scheduleIdleReset(delayMs: Long) {
@@ -539,8 +527,10 @@ class OverlayController(private val context: Context) {
 
     private fun restorePendingUiState() {
         if (pendingReplyAt > 0L) {
-            schedulePendingReply(pendingReplyAt - System.currentTimeMillis())
-        } else if (avatarState == AvatarState.SPEAKING && stateResetAt > 0L) {
+            pendingReplyAt = 0L
+            preferences.edit().remove(KEY_PENDING_REPLY_AT).apply()
+        }
+        if (avatarState == AvatarState.SPEAKING && stateResetAt > 0L) {
             scheduleIdleReset(stateResetAt - System.currentTimeMillis())
         } else if (avatarState == AvatarState.THINKING || avatarState == AvatarState.SPEAKING) {
             stateResetAt = 0L
@@ -683,8 +673,6 @@ class OverlayController(private val context: Context) {
     fun destroy() {
         hidePanel()
         voiceController.destroy()
-        pendingReplyRunnable?.let(handler::removeCallbacks)
-        pendingReplyRunnable = null
         stateResetRunnable?.let(handler::removeCallbacks)
         stateResetRunnable = null
 
@@ -722,7 +710,6 @@ class OverlayController(private val context: Context) {
         private const val PANEL_HEIGHT_DP = 560
         private const val PANEL_MARGIN_DP = 8
         private const val MIN_PANEL_HEIGHT_DP = 160
-        private const val THINKING_DURATION_MS = 1_500L
         private const val SPEAKING_BASE_DURATION_MS = 900L
         private const val SPEAKING_CHAT_HEIGHT_DP = 76
     }

@@ -1,23 +1,24 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка `main`.
-- **Кодовый HEAD на момент аудита:** `a91db8fef0d25d4a6a78d0bc584dbacb327513bb59457c25f2e52a53b5450274`; последующие коммиты этой сессии — только синхронизация журналов.
-- **Последний CI:** #224 **SUCCESS**, run https://github.com/serjgoo852/ivan-ai-android/actions/runs/48739202812; artifact ID `16498302381` (docs-only HEAD).
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS; 8 GB RAM.
-- **Главный вывод аудита:** LLM в Android-приложении пока нет; локальный engine, модель, API-клиент, tokenizer/chat template, system prompt и generation config отсутствуют.
-- **Чат сейчас:** `sendMessage → submitUserText → scheduleDemoReply`; выводится фиксированный `local_demo_reply`, не ответ ИИ.
-- **Режим Internet/Offline:** пока только переключает подпись кнопки; реального сетевого/API-маршрута нет.
-- **Голос:** Vosk offline STT ru-RU уже подключён и ранее вручную проверен владельцем; Android TextToSpeech озвучивает текст. Это не LLM.
-- **Gradle:** Vosk 0.3.75 + JNA 5.18.1 + AndroidX/Material/RecyclerView; LLM runtime отсутствует.
-- **Кандидат:** Gemma 4 E2B IT в официальном формате LiteRT-LM `.litertlm`, размер около 2.58 GB, Apache-2.0; русский заявлен в многоязычной поддержке, качество на Huawei ещё не проверено.
-- **Рантайм-кандидат:** LiteRT-LM Kotlin API, Android CPU first; официальный бенчмарк 47 tok/s / 1.73 GB peak RAM — только на Samsung S26 Ultra, не переносить на Snapdragon 778G.
-- **Ограничение GPU:** требует optional native-library declarations в Manifest; Manifest защищён. На первом тесте GPU/NPU не использовать.
-- **Qwen:** полностью исключён решением владельца; не предлагать и не подключать.
-- **Следующий шаг:** согласовать изолированный preflight через официальную Google AI Edge Gallery + Gemma 4 E2B на Huawei; CPU, context 2048, output 256; измерить скорость/RAM/нагрев/стабильность.
-- **Изменения кода в этой сессии:** нет; только аудит и синхронизация журналов.
-- **Защищено:** Manifest/permissions, Vosk, VoiceController/TTS, STT auto-send, submitUserText(), persistChatMessages(), отправка/история чата, STT diagnostics.
-- **Аватар:** стабильный одиночный портрет; руки/blink/lip articulation отключены до подтверждения масок.
-- **Huawei model test:** не выполнен; не запускать новые сборки Ivan AI и не интегрировать LLM до согласования владельца.
+- **Текущая задача:** интеграция Gemma 4 E2B IT через LiteRT-LM непосредственно в Ivan AI.
+- **Модель:** официальный `gemma-4-E2B-it.litertlm`; 2 588 147 712 байт; SHA-256 `181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c`.
+- **SDK:** `com.google.ai.edge.litertlm:litertlm-android:0.18.0`; Kotlin 2.3.10; CPU backend.
+- **Настройки:** контекст 2048 токенов; максимум ответа 256 токенов; системная инструкция для естественного грамотного русского и отказа от выдуманных фактов.
+- **Хранение:** модель не включается в APK; загрузка через DownloadManager только по Wi-Fi либо импорт локального `.litertlm`; проверка размера и SHA-256.
+- **Экран модели:** отдельная `ModelActivity`, открывается из главного окна; показывает свободное место, статус и прогресс.
+- **Чат:** `submitUserText()` и `persistChatMessages()` сохранены; демонстрационный генератор заменён вызовом `GemmaProvider`.
+- **Сеть:** добавлено только разрешение `INTERNET` для загрузки файла; GPU/NPU не включены, дополнительные native declarations не нужны.
+- **Голос/STT/TTS:** Vosk, VoiceController, озвучивание, автоотправка STT и диагностика STT не переписывались.
+- **Аватар:** `CharacterAvatarView.kt`, `AvatarBitmapProvider.kt` и исходный PNG не менялись.
+- **Qwen:** полностью исключён; не добавлять.
+- **Проверки:** ждать CI на итоговом коммите; ручной запуск Gemma, скорость, RAM, нагрев и стабильность на Huawei ещё не подтверждены.
+- **Последний исходный HEAD:** `15bdb1dcb32bcb3d0398910b99c10d58a1635abb4f463ec0c11fb8a624182489`.
+- **Правило коммитов:** все пять журналов обновлять одним общим коммитом; проверить GitHub read-back.
+- **Защищено:** Vosk/voice/TTS/STT, `submitUserText()`, `persistChatMessages()`, история, отправка текста, STT diagnostics и код/изображение аватара.
+
+## Назначение и архитектура
 
 ## Назначение и архитектура
 

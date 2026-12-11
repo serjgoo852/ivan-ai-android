@@ -51,6 +51,10 @@ class MainActivity : AppCompatActivity() {
         binding.btnStopOverlay.setOnClickListener {
             stopService(Intent(this, OverlayForegroundService::class.java))
         }
+
+        binding.btnModel.setOnClickListener {
+            startActivity(Intent(this, ModelActivity::class.java))
+        }
     }
 
     override fun onResume() {

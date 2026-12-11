@@ -853,3 +853,18 @@ CI подтверждает компиляцию и упаковку. Отобр
 - После успешного preflight — отдельное согласование интеграции LiteRT-LM в новый изолированный LLM-модуль; сохранить существующий чат-контракт и protected zones. Первые настройки генерации не зажимать: системная инструкция для грамотного русского/многоязычия, температура/top-p/top-k по официальной рекомендации модели, streaming, отмена, watchdog/timeout, освобождение ресурсов; точные значения подтвердить тестом.
 - **Код приложения не менялся.** Не менялись Manifest/permissions, Vosk, VoiceController/TTS, STT auto-send, `submitUserText()`, `persistChatMessages()`, отправка текста, история чата, STT diagnostics и renderer/PNG аватара. Новые APK ради проверки модели не запускались; Actions #224 был автоматическим CI на docs-only commit.
 - Ручная проверка Gemma 4 E2B на Huawei Nova 12s не выполнена. Следующий шаг ожидает решения владельца о внешнем isolated preflight; никаких изменений модельного runtime в main не вносить до этого согласования.
+
+
+## Интеграция Gemma 4 E2B IT непосредственно в Ivan AI — 2026-12-11
+
+- Владелец подтвердил отказ от отдельной Google AI Edge Gallery и согласовал отдельный экран «Модель» из главного окна приложения.
+- Подключён официальный Android SDK LiteRT-LM `com.google.ai.edge.litertlm:litertlm-android:0.18.0`; Kotlin Gradle Plugin обновлён с 2.0.10 до 2.3.10. AGP 8.5.2 / Gradle 8.7 сохранены.
+- Добавлен отдельный `GemmaProvider`: CPU backend, Engine context 2048, Conversation maxOutputToken 256, system instruction для естественного русского, background single-thread executor, проверка SHA-256, timeout и обработка ошибок.
+- Добавлен `GemmaModelStore`: официальный файл `gemma-4-E2B-it.litertlm`, точный размер 2 588 147 712 байт, SHA-256 `181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c`.
+- Добавлен `ModelActivity`: свободное место, состояние, DownloadManager с ограничением Wi-Fi, прогресс, системный выбор локального .litertlm и проверка целостности.
+- Модель хранится отдельно от APK в app-specific external files; копия/загрузка не запускается в сборке CI. Для загрузки добавлено INTERNET permission. GPU/NPU declarations не добавлялись.
+- Демонстрационный ответ заменён вызовом GemmaProvider; `submitUserText()`, `persistChatMessages()`, ChatAdapter/history contract, Vosk, VoiceController, TTS, STT auto-send/diagnostics не переписывались.
+- `CharacterAvatarView.kt`, `AvatarBitmapProvider.kt` и PNG не менялись. Qwen не добавлялся.
+- Проверки до CI: проверены официальная документация Kotlin/LiteRT-LM, API SDK 0.18.0, model card, размер и SHA-256; изменения собраны в один commit, чтобы запустить один CI workflow.
+- **Не подтверждено до CI:** фактическая компиляция всего проекта и выпуск APK.
+- **Не подтверждено до Huawei:** установка APK, Wi-Fi download на EMUI, импорт файла, CPU initialization, качество русского, TTFT/tok/s, RAM, нагрев и длительная стабильность.

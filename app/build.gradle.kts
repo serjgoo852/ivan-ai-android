@@ -74,6 +74,7 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.google.material)
     implementation(libs.androidx.recyclerview)
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
 }
 
 val VOSK_MODEL_URL =
