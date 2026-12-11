@@ -90,6 +90,22 @@
             android:singleLine="true" />
     </LinearLayout>
 
+    <FrameLayout
+        android:id="@+id/avatarStage"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="gone">
+
+        <com.ivan.ai.ui.CharacterAvatarView
+            android:id="@+id/speakingAvatar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center"
+            android:contentDescription="@string/avatar_description"
+            android:padding="10dp" />
+    </FrameLayout>
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/chatRecyclerView"
         android:layout_width="match_parent"
