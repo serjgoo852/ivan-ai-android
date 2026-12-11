@@ -468,3 +468,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Последний подтверждённый artifact: ID `16474458808`, размер 64,433,869 bytes, expires `2026-12-18T01:19:02Z`. APK около 64.4 MB, включает модель и Vosk/JNA native libraries. В логах предупреждение strip для `libjnidispatch.so` и `libvosk.so`: библиотеки упакованы без strip, это не ошибка сборки.
 - CI подтверждает компиляцию, загрузку модели в build pipeline, проверку checksum и упаковку APK. Он не подтверждает работу микрофона/реальное распознавание на телефоне. Ручной тест новой APK на Huawei Nova 12s ещё не выполнен; runtime/offline speech-to-text остаётся неподтверждённым до устройства.
 - Известные ограничения: небольшая модель экономит размер, но имеет более высокий WER, чем большая серверная русская модель; ориентир runtime memory около 300 MB. При первом запуске нужна свободная память/место для распаковки. Интернет во время распознавания не нужен.
+
+
+## 2026-12-11 — финальная упаковка лицензии и Actions #172
+
+- В `app/src/main/assets/VOSK_MODEL_LICENSE.txt` добавлен текст Apache License 2.0 для распространяемых Vosk Android/русской модели; файл включён в APK assets. Добавлен `docs/ASR_MODEL.md` с моделью, checksum, способом доставки, памятью, точностью и ручным тест-планом.
+- В `VoiceController.kt` блок TTS (`init`, `setSpeechEnabled`, `speak`) восстановлен побайтно в исходный вид относительно baseline 7468c594...; проверка read-back подтвердила полное совпадение блока. TTS shutdown строки сохранены.
+- GitHub compare для защищённых файлов: `app/src/main/AndroidManifest.xml` blob SHA `531b17eef768e2044e27f248e57393e5cda83289924cd99874a48a8561f50240` совпадает с baseline; `OverlayController.kt` blob SHA `9d53d4e63dc7dcc81cf85a9e15618749cb2e01dae12193dbe96f155e4ecc4371` совпадает с baseline. `submitUserText()`, `persistChatMessages()`, разрешения и auto-send callback не изменялись.
+- Actions #172 / run `48689343088` на документационном HEAD `5712e15671e407e2d596401973968d94fc85402ed3c724d5ac36907219d9fa81` завершился `SUCCESS`: model SHA verification, Kotlin compilation, APK assembly и artifact upload успешны.
+- Финальный APK artifact #172: ID `16475942270`, размер 64,438,658 bytes, expires `2026-12-18T01:21:48Z`. Сборка содержит локальную русскую модель и Apache license asset.
+- Ручная проверка STT на Huawei Nova 12s всё ещё не выполнена. CI не подтверждает реальную работу микрофона/точность распознавания; требуется установка artifact #172 и ручная проверка.
