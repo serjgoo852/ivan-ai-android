@@ -100,6 +100,7 @@ object GemmaProvider {
         modelFile: File,
         prompt: String,
         onlineSearchEnabled: Boolean = true,
+        additionalContext: String? = null,
         onComplete: (String?, String?) -> Unit
     ) {
         val requestEpoch = generationCancellationEpoch.get()
@@ -114,7 +115,14 @@ object GemmaProvider {
                     initializeInternal(context.applicationContext, modelFile)
                 }
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
-                val enrichedPrompt = OnlineContextProvider.enrichPrompt(prompt, onlineSearchEnabled)
+                val enrichedPrompt = buildString {
+                    append(OnlineContextProvider.enrichPrompt(prompt, onlineSearchEnabled))
+                    if (!additionalContext.isNullOrBlank()) {
+                        appendLine()
+                        appendLine()
+                        appendLine(additionalContext)
+                    }
+                }
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
                 val activeConversation = conversation ?: error("Сеанс Gemma не создан.")
                 val generation = GenerationState()
