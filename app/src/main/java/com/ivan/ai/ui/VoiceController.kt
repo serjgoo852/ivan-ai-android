@@ -1,22 +1,26 @@
 package com.ivan.ai.ui
+
 import android.Manifest
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.speech.RecognitionListener
-import android.speech.RecognitionService
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.util.Log
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import org.json.JSONObject
+import org.vosk.Model
+import org.vosk.Recognizer
+import org.vosk.android.RecognitionListener
+import org.vosk.android.SpeechService
+import java.io.BufferedInputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.util.Locale
+import java.util.concurrent.Executors
+import java.util.zip.ZipInputStream
 
 enum class VoiceUiState { IDLE, STARTING, LISTENING, STOPPING }
 
@@ -26,29 +30,46 @@ class VoiceController(
     private val onVoiceStateChanged: (VoiceUiState) -> Unit,
     private val onDiagnosticChanged: (String) -> Unit
 ) {
-    private var recognizer: SpeechRecognizer? = null
     private var textToSpeech: TextToSpeech? = null
     private var speechEnabled = true
     private var ttsReady = false
+
     private val handler = Handler(Looper.getMainLooper())
+    private val asrExecutor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "Ivan-Vosk-ASR").apply { isDaemon = true }
+    }
+
+    @Volatile
+    private var activeSessionId: Int? = null
+
+    @Volatile
+    private var destroyed = false
+
+    @Volatile
+    private var modelState = "not-loaded"
+
     private var watchdog: Runnable? = null
     private var sessionCounter = 0
-    private var activeSessionId: Int? = null
     private var stopRequestedSessionId: Int? = null
-    // Controlled Huawei diagnostic: allow either online or offline recognition.
-    private val preferOfflineRecognition = false
     private var recordAudioGranted = false
-    private var providerDescription = "mode=not selected; recordAudioGranted=false; EXTRA_PREFER_OFFLINE=$preferOfflineRecognition"
     private var currentStage = "idle"
-    private var usingExplicitProvider = false
-    private var fallbackAttempted = false
-    private var selectedProviderLabel = "not selected"
+    private var providerDescription =
+        "engine=Vosk; mode=offline; language=ru-RU; model=$MODEL_DIRECTORY_NAME; modelState=not-loaded"
+
+    // Session resources are handed to and released through the serialized ASR executor.
+    private var speechService: SpeechService? = null
+    private var voskRecognizer: Recognizer? = null
+    private val recognizedSegments = mutableListOf<String>()
+
+    // Accessed only from asrExecutor.
+    private var voskModel: Model? = null
 
     init {
         textToSpeech = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 val languageStatus = textToSpeech?.setLanguage(Locale("ru", "RU"))
-                ttsReady = languageStatus != TextToSpeech.LANG_MISSING_DATA && languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
+                ttsReady = languageStatus != TextToSpeech.LANG_MISSING_DATA &&
+                    languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
                 if (!ttsReady) showMessage("Русский голос TTS не найден. Проверьте движок озвучивания.")
             } else {
                 ttsReady = false
@@ -57,322 +78,311 @@ class VoiceController(
         }
     }
 
-    fun setSpeechEnabled(enabled: Boolean) { speechEnabled = enabled; if (!enabled) textToSpeech?.stop() }
-    fun speak(text: String) { if (speechEnabled && ttsReady && text.isNotBlank()) textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ivan_reply") }
+    fun setSpeechEnabled(enabled: Boolean) {
+        speechEnabled = enabled
+        if (!enabled) textToSpeech?.stop()
+    }
+
+    fun speak(text: String) {
+        if (speechEnabled && ttsReady && text.isNotBlank()) {
+            textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ivan_reply")
+        }
+    }
 
     fun toggleListening() {
-        Log.i(TAG, "MIC_TAP: toggleListening() entered; activeSessionId=$activeSessionId")
+        if (destroyed) return
+        Log.i(TAG, "MIC_TAP: local Vosk toggle; activeSessionId=$activeSessionId")
 
-        if (recognizer != null) {
-            val currentId = activeSessionId
-            if (currentId != null && stopRequestedSessionId != currentId) {
-                currentStage = "stopListening requested"
-                stopRequestedSessionId = currentId
-                onVoiceStateChanged(VoiceUiState.STOPPING)
-                Log.i(TAG, diagnostic(currentId, currentStage))
-                try {
-                    recognizer?.stopListening()
-                    if (isActive(currentId)) {
-                        scheduleWatchdog(currentId, STOP_TIMEOUT_MS, "ожидание результата после остановки")
-                    }
-                } catch (e: Exception) {
-                    val details = diagnostic(currentId, currentStage, exception = e)
-                    finishRecognition(currentId)
-                    showDiagnostic("Не удалось остановить STT. $details")
-                }
-                return
+        val currentId = activeSessionId
+        if (currentId != null) {
+            if (stopRequestedSessionId != currentId) {
+                requestStop(currentId)
+            } else {
+                Log.w(TAG, "MIC_TAP: cancelling local ASR sessionId=$currentId")
+                finishRecognition(currentId)
+                showDiagnostic("Локальное распознавание отменено.")
             }
-            Log.w(TAG, "MIC_TAP: second tap resets previous sessionId=$currentId")
-            finishRecognition(currentId)
+            return
         }
 
         val id = ++sessionCounter
         activeSessionId = id
-        currentStage = "tap accepted; checking RECORD_AUDIO permission"
-        recordAudioGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        providerDescription = "mode=not selected; recordAudioGranted=$recordAudioGranted; EXTRA_PREFER_OFFLINE=$preferOfflineRecognition"
-        usingExplicitProvider = false
-        fallbackAttempted = false
-        selectedProviderLabel = "not selected"
+        stopRequestedSessionId = null
+        recognizedSegments.clear()
+        recordAudioGranted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        providerDescription =
+            "engine=Vosk; mode=offline; language=ru-RU; model=$MODEL_DIRECTORY_NAME; " +
+                "recordAudioGranted=$recordAudioGranted; modelState=$modelState"
+        currentStage = "tap accepted; checking RECORD_AUDIO"
         onVoiceStateChanged(VoiceUiState.STARTING)
         Log.i(TAG, diagnostic(id, currentStage))
 
         if (!recordAudioGranted) {
             val details = diagnostic(id, "permission check failed")
             finishRecognition(id)
-            showDiagnostic("Нет разрешения на микрофон. Откройте Иван AI и разрешите доступ. $details")
+            showDiagnostic("Нет разрешения Ivan AI на микрофон. $details")
             return
         }
 
-        val recognitionAvailable = try {
-            SpeechRecognizer.isRecognitionAvailable(context)
-        } catch (e: Exception) {
-            val details = diagnostic(id, "isRecognitionAvailable() threw", exception = e)
-            finishRecognition(id)
-            showDiagnostic("Не удалось проверить службу распознавания. $details")
-            return
-        }
-        if (!recognitionAvailable) {
-            val details = diagnostic(id, "isRecognitionAvailable() returned false")
-            finishRecognition(id)
-            showDiagnostic("STT недоступен: Android не нашёл службу распознавания. $details")
-            return
-        }
+        currentStage = "loading bundled Russian model and initializing local Vosk"
+        publishDiagnostic("Подготовка автономного распознавания речи…")
+        scheduleWatchdog(id, MODEL_LOAD_TIMEOUT_MS, "локальная модель не загрузилась")
 
-        val onDevice = try {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
-        } catch (e: Exception) {
-            Log.w(TAG, diagnostic(id, "isOnDeviceRecognitionAvailable() failed", exception = e))
-            false
+        asrExecutor.execute {
+            var createdRecognizer: Recognizer? = null
+            var createdService: SpeechService? = null
+            try {
+                var model = voskModel
+                if (model == null) {
+                    modelState = "extracting"
+                    val modelDirectory = installModelFromAssets()
+                    modelState = "initializing"
+                    model = Model(modelDirectory.absolutePath)
+                    voskModel = model
+                    modelState = "loaded"
+                    Log.i(TAG, "VOSK_MODEL_READY: path=${modelDirectory.absolutePath}")
+                }
+
+                if (destroyed || activeSessionId != id) return@execute
+
+                currentStage = "creating Vosk recognizer at ${SAMPLE_RATE_HZ}Hz"
+                createdRecognizer = Recognizer(model, SAMPLE_RATE_HZ.toFloat())
+                currentStage = "creating direct microphone AudioRecord service"
+                createdService = SpeechService(createdRecognizer, SAMPLE_RATE_HZ.toFloat())
+
+                val recognizerForSession = createdRecognizer
+                val serviceForSession = createdService
+                handler.post {
+                    if (destroyed || activeSessionId != id) {
+                        // The service has not started yet; it is safe to release it here.
+                        runCatching { serviceForSession.cancel() }
+                        runCatching { serviceForSession.shutdown() }
+                        runCatching { recognizerForSession.close() }
+                        return@post
+                    }
+
+                    voskRecognizer = recognizerForSession
+                    speechService = serviceForSession
+                    try {
+                        val started = serviceForSession.startListening(createVoskListener(id))
+                        if (!started) {
+                            val details = diagnostic(id, "Vosk SpeechService refused to start")
+                            finishRecognition(id)
+                            showDiagnostic("Не удалось запустить локальный захват микрофона. $details")
+                            return@post
+                        }
+                        currentStage = "Vosk AudioRecord active; local Russian decoding started"
+                        providerDescription =
+                            "engine=Vosk; mode=offline; language=ru-RU; model=$MODEL_DIRECTORY_NAME; " +
+                                "modelState=loaded; sampleRate=${SAMPLE_RATE_HZ}Hz; source=AudioRecord/VOICE_RECOGNITION"
+                        Log.i(TAG, diagnostic(id, currentStage))
+                        publishDiagnostic("Локальное распознавание активно. Говорите и нажмите микрофон для завершения.")
+                        onVoiceStateChanged(VoiceUiState.LISTENING)
+                        scheduleWatchdog(id, SESSION_TIMEOUT_MS, "превышено время одной голосовой сессии")
+                    } catch (e: Exception) {
+                        val details = diagnostic(id, "Vosk startListening failed", exception = e)
+                        finishRecognition(id)
+                        showDiagnostic("Ошибка запуска локального STT. $details")
+                    }
+                }
+            } catch (e: Exception) {
+                runCatching { createdService?.cancel() }
+                runCatching { createdService?.shutdown() }
+                runCatching { createdRecognizer?.close() }
+                handler.post {
+                    if (activeSessionId == id) {
+                        val details = diagnostic(id, "local model/audio initialization failed", exception = e)
+                        finishRecognition(id)
+                        showDiagnostic("Не удалось подготовить автономный русский STT. Проверьте целостность модели и свободную память. $details")
+                    }
+                }
+            }
         }
-        providerDescription = describeProvider(onDevice)
-        if (!onDevice && electroscopeRejectedForProcess) {
-            providerDescription += "; electroscopeBlocked=true; blockReason=previous ERROR_INSUFFICIENT_PERMISSIONS(9); localAsrEngine=not-bundled; directAudioCapture=not-connected-to-asr"
-            currentStage = "local fallback unavailable: no bundled ASR engine"
-            val details = diagnostic(id, currentStage)
-            Log.e(TAG, "STT_LOCAL_ENGINE_UNAVAILABLE: $details")
-            finishRecognition(id)
-            showDiagnostic("STT остановлен: Electroscope ранее вернул errorCode=9. Повторный вызов службы заблокирован. В приложении пока нет встроенного локального движка распознавания речи; прямой захват аудио без ASR не может преобразовать речь в текст. $details")
-            return
-        }
-        val electroscope = if (onDevice) null else findElectroscopeService()
-        usingExplicitProvider = electroscope != null
-        fallbackAttempted = electroscope == null
-        selectedProviderLabel = electroscope?.flattenToShortString() ?: if (onDevice) "on-device" else "system-default"
-        providerDescription += "; requestedService=$ELECTROSCOPE_PACKAGE/$ELECTROSCOPE_CLASS; selectedService=$selectedProviderLabel"
-        if (electroscope == null && !onDevice) {
-            providerDescription += "; providerFallback=system-default; fallbackReason=Electroscope service missing, disabled, or not exported"
-        }
-        publishDiagnostic("Службы распознавания обнаружены")
-        currentStage = when {
-            onDevice -> "creating on-device recognizer"
-            electroscope != null -> "creating explicit Electroscope recognizer"
-            else -> "creating system-default recognizer"
-        }
+    }
+
+    private fun requestStop(id: Int) {
+        if (!isActive(id)) return
+        stopRequestedSessionId = id
+        currentStage = "user requested stop; waiting for local Vosk final result"
+        onVoiceStateChanged(VoiceUiState.STOPPING)
+        publishDiagnostic("Завершаем распознавание и формируем текст…")
         Log.i(TAG, diagnostic(id, currentStage))
+        scheduleWatchdog(id, STOP_TIMEOUT_MS, "локальный движок не завершил выдачу текста")
 
-        try {
-            recognizer = when {
-                onDevice -> SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-                electroscope != null -> SpeechRecognizer.createSpeechRecognizer(context, electroscope)
-                else -> SpeechRecognizer.createSpeechRecognizer(context)
-            }
-            currentStage = "setting RecognitionListener"
-            recognizer?.setRecognitionListener(createListener(id))
-            currentStage = "startListening() called; waiting for onReadyForSpeech()"
-            Log.i(TAG, diagnostic(id, currentStage))
-            scheduleWatchdog(id, START_TIMEOUT_MS, "служба не подтвердила запуск")
-            recognizer?.startListening(createRecognitionIntent())
-        } catch (e: SecurityException) {
-            if (usingExplicitProvider && !fallbackAttempted) {
-                startDefaultFallback(id, "Electroscope factory/start SecurityException: " + e.message)
-            } else {
-                val details = diagnostic(id, currentStage, exception = e)
-                finishRecognition(id)
-                showDiagnostic("Android запретил запуск STT. $details")
-            }
-        } catch (e: Exception) {
-            if (usingExplicitProvider && !fallbackAttempted) {
-                startDefaultFallback(id, "Electroscope factory/start exception: " + e.javaClass.simpleName + ": " + e.message)
-            } else {
-                val details = diagnostic(id, currentStage, exception = e)
-                finishRecognition(id)
-                showDiagnostic("Сбой запуска STT. $details")
+        val service = speechService
+        if (service == null) {
+            val details = diagnostic(id, "stop requested before microphone service became ready")
+            finishRecognition(id)
+            showDiagnostic("Подготовка модели ещё не завершена; запись не начиналась. Повторите нажатие через несколько секунд. $details")
+            return
+        }
+
+        asrExecutor.execute {
+            try {
+                val stopped = service.stop()
+                if (!stopped) {
+                    handler.post {
+                        if (isActive(id)) {
+                            val details = diagnostic(id, "Vosk SpeechService had no active recording thread")
+                            finishRecognition(id)
+                            showDiagnostic("Локальная запись уже остановлена; текст не получен. $details")
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                handler.post {
+                    if (isActive(id)) {
+                        val details = diagnostic(id, "Vosk stop failed", exception = e)
+                        finishRecognition(id)
+                        showDiagnostic("Ошибка остановки локального распознавания. $details")
+                    }
+                }
             }
         }
     }
 
-    private fun createListener(id: Int) = object : RecognitionListener {
-        override fun onReadyForSpeech(params: Bundle?) {
+    private fun createVoskListener(id: Int) = object : RecognitionListener {
+        override fun onPartialResult(hypothesis: String?) {
             if (!isActive(id) || stopRequestedSessionId == id) return
-            currentStage = "onReadyForSpeech: recognizer ready"
+            val partial = parseVoskText(hypothesis, "partial")
+            if (partial.isNotBlank()) {
+                currentStage = "Vosk partial result received"
+                publishDiagnostic("Распознаётся: $partial")
+            }
+        }
+
+        override fun onResult(hypothesis: String?) {
+            if (!isActive(id)) return
+            val segment = parseVoskText(hypothesis, "text")
+            if (segment.isNotBlank()) {
+                recognizedSegments.add(segment)
+                currentStage = "Vosk utterance segment accepted"
+                Log.i(TAG, "VOSK_SEGMENT_ACCEPTED: sessionId=$id; chars=${segment.length}")
+            }
+        }
+
+        override fun onFinalResult(hypothesis: String?) {
+            if (!isActive(id)) return
+            val finalSegment = parseVoskText(hypothesis, "text")
+            if (finalSegment.isNotBlank()) recognizedSegments.add(finalSegment)
+            val recognizedText = recognizedSegments.joinToString(" ").trim()
+            currentStage = "Vosk final result received"
             Log.i(TAG, diagnostic(id, currentStage))
-            onVoiceStateChanged(VoiceUiState.LISTENING)
-            scheduleWatchdog(id, SESSION_TIMEOUT_MS, "нет завершающего ответа службы")
-        }
-        override fun onBeginningOfSpeech() {
-            if (isActive(id) && stopRequestedSessionId != id) {
-                currentStage = "onBeginningOfSpeech: user speech detected"
-                Log.i(TAG, diagnostic(id, currentStage))
-                scheduleWatchdog(id, SESSION_TIMEOUT_MS, "превышено максимальное время распознавания")
-            }
-        }
-        override fun onRmsChanged(rmsdB: Float) = Unit
-        override fun onBufferReceived(buffer: ByteArray?) = Unit
-        override fun onEndOfSpeech() {
-            if (isActive(id)) {
-                currentStage = "onEndOfSpeech: waiting for recognition result"
-                Log.i(TAG, diagnostic(id, currentStage))
-                scheduleWatchdog(id, STOP_TIMEOUT_MS, "служба не вернула результат после окончания речи")
-            }
-        }
-        override fun onError(error: Int) {
-            if (!isActive(id)) {
-                Log.w(TAG, "STALE_CALLBACK_IGNORED: callback=onError; callbackSessionId=$id; activeSessionId=$activeSessionId")
-                return
-            }
-            if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                currentStage = "RecognitionListener.onError"
-                val reason = if (!recordAudioGranted) {
-                    providerDescription += "; appPermissionDenied=true; serviceError=$error"
-                    "У Ivan AI отсутствует системное разрешение RECORD_AUDIO."
-                } else if (usingExplicitProvider) {
-                    electroscopeRejectedForProcess = true
-                    providerDescription += "; providerPermissionDenied=true; serviceError=$error; electroscopeBlocked=true; blockReason=ERROR_INSUFFICIENT_PERMISSIONS(9); localAsrEngine=not-bundled"
-                    "Electroscope вернул ERROR_INSUFFICIENT_PERMISSIONS при выданном приложению RECORD_AUDIO. Повторный вызов Electroscope заблокирован до перезапуска процесса."
-                } else {
-                    providerDescription += "; serviceError=$error"
-                    "Служба распознавания вернула ERROR_INSUFFICIENT_PERMISSIONS при выданном приложению RECORD_AUDIO."
-                }
-                val details = diagnostic(id, currentStage, errorCode = error)
-                Log.e(TAG, "STT_PERMISSION_ERROR: $reason; $details")
-                finishRecognition(id)
-                showDiagnostic("STT: $reason $details")
-                return
-            }
-            val reason = when (error) {
-                SpeechRecognizer.ERROR_AUDIO -> "Ошибка аудиозаписи."
-                SpeechRecognizer.ERROR_CLIENT -> "Внутренняя ошибка клиента распознавания."
-                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Нет разрешения на микрофон."
-                SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Служба распознавания недоступна по сети."
-                SpeechRecognizer.ERROR_NO_MATCH -> "Речь не распознана. Попробуйте ещё раз."
-                SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Служба распознавания занята."
-                SpeechRecognizer.ERROR_SERVER -> "Внутренняя ошибка сервера распознавания."
-                SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Речь не обнаружена."
-                else -> "Неизвестная ошибка распознавания."
-            }
-            currentStage = "RecognitionListener.onError"
-            val details = diagnostic(id, currentStage, errorCode = error)
-            Log.e(TAG, "STT_ERROR: $reason; $details")
-            if (usingExplicitProvider && !fallbackAttempted && shouldFallbackAfterProviderError(error)) {
-                startDefaultFallback(id, "Electroscope RecognitionListener.onError=" + error + " (" + reason + ")")
-                return
-            }
             finishRecognition(id)
-            showDiagnostic("STT: $reason $details")
-        }
-        override fun onResults(results: Bundle?) {
-            if (!isActive(id)) {
-                Log.w(TAG, "STALE_CALLBACK_IGNORED: callback=onResults; callbackSessionId=$id; activeSessionId=$activeSessionId")
-                return
+            if (recognizedText.isNotBlank()) {
+                Log.i(TAG, "VOSK_TEXT_ACCEPTED: sessionId=$id; chars=${recognizedText.length}")
+                onRecognized(recognizedText)
+            } else {
+                showDiagnostic("Vosk завершил локальную обработку, но речь не распознана. Попробуйте говорить ближе к микрофону.")
             }
-            Log.i(TAG, "STT_RESULT_ACCEPTED: sessionId=$id; stopRequested=${stopRequestedSessionId == id}")
-            currentStage = "onResults received"
-            Log.i(TAG, diagnostic(id, currentStage))
-            val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
-            val emptyDetails = diagnostic(id, "empty recognition result")
-            finishRecognition(id)
-            if (!text.isNullOrBlank()) onRecognized(text) else showDiagnostic("STT не вернул текст. $emptyDetails")
         }
-        override fun onPartialResults(partialResults: Bundle?) = Unit
-        override fun onEvent(eventType: Int, params: Bundle?) = Unit
+
+        override fun onError(exception: Exception?) {
+            if (!isActive(id)) return
+            val details = diagnostic(
+                id,
+                "Vosk local recognition error",
+                exception = exception ?: IOException("Unknown Vosk error")
+            )
+            Log.e(TAG, "VOSK_ERROR: $details")
+            finishRecognition(id)
+            showDiagnostic("Ошибка локального распознавания или захвата микрофона. $details")
+        }
+
+        override fun onTimeout() {
+            if (!isActive(id)) return
+            val details = diagnostic(id, "Vosk recognition timeout")
+            finishRecognition(id)
+            showDiagnostic("Истекло время локального распознавания. $details")
+        }
     }
 
-    private fun findElectroscopeService(): ComponentName? {
+    private fun parseVoskText(json: String?, key: String): String {
+        if (json.isNullOrBlank()) return ""
         return try {
-            val service = context.packageManager.queryIntentServices(
-                Intent(RecognitionService.SERVICE_INTERFACE),
-                0
-            ).firstOrNull { resolveInfo ->
-                val info = resolveInfo.serviceInfo
-                info != null && info.packageName == ELECTROSCOPE_PACKAGE &&
-                    info.name.substringAfterLast('.') == ELECTROSCOPE_CLASS
-            }?.serviceInfo ?: run {
-                Log.w(TAG, "STT_PROVIDER_NOT_FOUND: $ELECTROSCOPE_PACKAGE/$ELECTROSCOPE_CLASS")
-                return null
-            }
-            if (!service.enabled || !service.applicationInfo.enabled || !service.exported) {
-                Log.w(TAG, "STT_PROVIDER_NOT_USABLE: enabled=${service.enabled}; appEnabled=${service.applicationInfo.enabled}; exported=${service.exported}; permission=${service.permission}")
-                return null
-            }
-            Log.i(TAG, "STT_PROVIDER_RESOLVED: package=${service.packageName}; class=${service.name}; exported=${service.exported}; permission=${service.permission}")
-            ComponentName(service.packageName, service.name)
+            JSONObject(json).optString(key, "").trim()
         } catch (e: Exception) {
-            Log.e(TAG, "STT_PROVIDER_QUERY_FAILED: ${e.javaClass.simpleName}: ${e.message}")
-            null
+            Log.w(TAG, "VOSK_JSON_PARSE_FAILED: key=$key; ${e.javaClass.simpleName}: ${e.message}")
+            ""
         }
     }
 
-    private fun createRecognitionIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-        putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU")
-        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, preferOfflineRecognition)
-        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-    }
-
-    private fun shouldFallbackAfterProviderError(error: Int): Boolean = when (error) {
-        SpeechRecognizer.ERROR_CLIENT,
-        SpeechRecognizer.ERROR_NETWORK,
-        SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
-        SpeechRecognizer.ERROR_SERVER -> true
-        else -> false
-    }
-
-    private fun startDefaultFallback(id: Int, reason: String) {
-        if (!isActive(id) || fallbackAttempted) return
-        fallbackAttempted = true
-        usingExplicitProvider = false
-        try {
-            recognizer?.let {
-                try { it.cancel() } catch (_: Exception) { }
-                try { it.destroy() } catch (_: Exception) { }
-            }
-            recognizer = null
-            selectedProviderLabel = "system-default (fallback)"
-            providerDescription += "; providerFallback=system-default; fallbackReason=$reason"
-            currentStage = "fallback: creating system-default recognizer"
-            publishDiagnostic("Electroscope недоступен; пробуем системную службу один раз")
-            Log.w(TAG, diagnostic(id, currentStage))
-            recognizer = SpeechRecognizer.createSpeechRecognizer(context)
-            recognizer?.setRecognitionListener(createListener(id))
-            currentStage = "fallback startListening(); waiting for onReadyForSpeech()"
-            scheduleWatchdog(id, START_TIMEOUT_MS, "системная резервная служба не подтвердила запуск")
-            recognizer?.startListening(createRecognitionIntent())
-        } catch (e: Exception) {
-            val details = diagnostic(id, currentStage, exception = e)
-            finishRecognition(id)
-            showDiagnostic("Не запустилась ни Electroscope, ни системная резервная служба. $details")
+    /**
+     * The ZIP is bundled in the APK. It is extracted once to private app storage,
+     * so first use and every later recognition work without network access.
+     */
+    private fun installModelFromAssets(): File {
+        val modelDirectory = File(context.filesDir, MODEL_DIRECTORY_NAME)
+        val readyMarker = File(modelDirectory, MODEL_READY_MARKER)
+        val acousticModel = File(modelDirectory, "am/final.mdl")
+        if (readyMarker.isFile && readyMarker.readText() == MODEL_SHA256 && acousticModel.isFile) {
+            return modelDirectory
         }
-    }
-    private fun describeProvider(onDevice: Boolean): String {
-        val resolvedPackage = try {
-            context.packageManager.resolveService(
-                Intent(RecognitionService.SERVICE_INTERFACE),
-                PackageManager.MATCH_DEFAULT_ONLY
-            )?.serviceInfo?.packageName
-        } catch (_: Exception) { null }
-        val candidates = try {
-            context.packageManager.queryIntentServices(
-                Intent(RecognitionService.SERVICE_INTERFACE),
-                0 // Include matching services without CATEGORY_DEFAULT as well.
-            ).mapNotNull { resolveInfo ->
-                resolveInfo.serviceInfo?.let { service ->
-                    "${service.packageName}/${service.name.substringAfterLast('.')}"
+
+        modelDirectory.deleteRecursively()
+        if (!modelDirectory.mkdirs() && !modelDirectory.isDirectory) {
+            throw IOException("Cannot create private model directory: ${modelDirectory.absolutePath}")
+        }
+
+        val canonicalRoot = modelDirectory.canonicalFile
+        context.assets.open(MODEL_ARCHIVE_ASSET).use { asset ->
+            ZipInputStream(BufferedInputStream(asset)).use { zip ->
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    val normalizedName = entry.name.replace('\\\\', '/')
+                    val relativeName = normalizedName.removePrefix("$MODEL_DIRECTORY_NAME/")
+                    if (relativeName.isNotBlank()) {
+                        val output = File(modelDirectory, relativeName)
+                        val canonicalOutput = output.canonicalFile
+                        if (!canonicalOutput.path.startsWith(canonicalRoot.path + File.separator)) {
+                            throw IOException("Unsafe model archive entry: ${entry.name}")
+                        }
+                        if (entry.isDirectory) {
+                            if (!output.mkdirs() && !output.isDirectory) {
+                                throw IOException("Cannot create model directory: ${output.absolutePath}")
+                            }
+                        } else {
+                            output.parentFile?.let { parent ->
+                                if (!parent.mkdirs() && !parent.isDirectory) {
+                                    throw IOException("Cannot create model folder: ${parent.absolutePath}")
+                                }
+                            }
+                            FileOutputStream(output).use { destination -> zip.copyTo(destination) }
+                        }
+                    }
+                    zip.closeEntry()
+                    entry = zip.nextEntry
                 }
-            }.distinct().sorted().joinToString(", ")
-        } catch (_: Exception) { "query failed" }
-        val mode = if (onDevice) "on-device" else "system"
-        return "mode=$mode; onDeviceAvailable=$onDevice; EXTRA_PREFER_OFFLINE=$preferOfflineRecognition; " +
-            "resolvedServiceCandidate=${resolvedPackage ?: "unknown"}; " +
-            "recognitionServices=${candidates.ifBlank { "none listed" }}"
+            }
+        }
+
+        if (!acousticModel.isFile) {
+            modelDirectory.deleteRecursively()
+            throw IOException("Model archive is incomplete: am/final.mdl is missing")
+        }
+        readyMarker.writeText(MODEL_SHA256)
+        Log.i(TAG, "VOSK_MODEL_EXTRACTED: path=${modelDirectory.absolutePath}")
+        return modelDirectory
     }
+
+    private fun isActive(id: Int): Boolean = activeSessionId == id
 
     private fun diagnostic(
         id: Int,
         stage: String,
-        errorCode: Int? = null,
         exception: Exception? = null
     ): String {
-        val code = errorCode?.toString() ?: "n/a"
         val exceptionInfo = exception?.let {
             "; exception=${it.javaClass.simpleName}: ${it.message ?: "no message"}"
         } ?: ""
-        return "sessionId=$id; stage=$stage; errorCode=$code; $providerDescription$exceptionInfo"
+        return "sessionId=$id; stage=$stage; $providerDescription$exceptionInfo"
+    }
+
+    private fun publishDiagnostic(status: String) {
+        onDiagnosticChanged("$status\n$providerDescription")
     }
 
     private fun showDiagnostic(message: String) {
@@ -381,92 +391,91 @@ class VoiceController(
         showMessage(message)
     }
 
-    private fun publishDiagnostic(status: String) {
-        onDiagnosticChanged("$status\n$providerDescription")
-    }
-
-    private fun isActive(id: Int) = activeSessionId == id
-
-    private fun scheduleWatchdog(id: Int?, delay: Long, reason: String) {
-        if (id == null || !isActive(id)) return
+    private fun scheduleWatchdog(id: Int, delay: Long, reason: String) {
+        if (!isActive(id)) return
         watchdog?.let(handler::removeCallbacks)
         val task = Runnable {
             if (!isActive(id)) return@Runnable
-            currentStage = "watchdog timeout: $reason"
-            val timeoutStage = currentStage
-            val details = diagnostic(id, timeoutStage)
-            Log.e(TAG, "STT_TIMEOUT: $details")
-            if (usingExplicitProvider && !fallbackAttempted &&
-                timeoutStage.contains("служба не подтвердила запуск")) {
-                startDefaultFallback(id, "Electroscope startup timeout: $reason")
-                return@Runnable
-            }
-            publishDiagnostic("Тайм-аут запуска/распознавания")
+            val details = diagnostic(id, "watchdog timeout: $reason")
+            Log.e(TAG, "VOSK_TIMEOUT: $details")
             finishRecognition(id)
-            showMessage(timeoutSummary(id, timeoutStage))
+            showDiagnostic("Локальный STT остановлен по тайм-ауту. $details")
         }
         watchdog = task
         handler.postDelayed(task, delay)
     }
 
-    private fun timeoutSummary(id: Int, timeoutStage: String): String {
-        val mode = Regex("mode=([^;]+)").find(providerDescription)
-            ?.groupValues?.get(1) ?: "unknown"
-        val serviceCandidate = Regex("resolvedServiceCandidate=([^;]+)").find(providerDescription)
-            ?.groupValues?.get(1) ?: "unknown"
-        val serviceName = serviceCandidate.substringAfterLast('.').ifBlank { "unknown" }
-        val shortService = if (serviceName.length > 18) serviceName.take(15) + "..." else serviceName
-        val offline = if (preferOfflineRecognition) 1 else 0
-        val serviceInventory = Regex("recognitionServices=([^;]+)")
-            .find(providerDescription)?.groupValues?.get(1) ?: "unknown"
-        val shortInventory = if (serviceInventory.length > 96) {
-            serviceInventory.take(93) + "..."
-        } else serviceInventory
-        val stage = when {
-            timeoutStage.contains("служба не подтвердила запуск") -> "ready"
-            timeoutStage.contains("ожидание результата после остановки") -> "stop"
-            timeoutStage.contains("после окончания речи") -> "result"
-            else -> timeoutStage.removePrefix("watchdog timeout: ").take(12)
-        }
-        // Keep the most useful fields at the start; long package names are capped for short Huawei Toasts.
-        return "STT#$id mode=$mode offline=$offline stage=$stage svc=$shortService services=$shortInventory"
-    }
-
+    /**
+     * Invalidates the session first, then releases AudioRecord/Recognizer off the UI thread.
+     * Model stays loaded between sessions and is released only when the controller is destroyed.
+     */
     private fun finishRecognition(expectedId: Int? = activeSessionId) {
         if (expectedId != null && activeSessionId != expectedId) return
         watchdog?.let(handler::removeCallbacks)
         watchdog = null
+        val completedId = activeSessionId
         activeSessionId = null
         stopRequestedSessionId = null
         currentStage = "idle"
-        Log.i(TAG, "STT_SESSION_INVALIDATED: completedSessionId=$expectedId; nextSessionId=${sessionCounter + 1}")
-        try { recognizer?.cancel(); recognizer?.destroy() } catch (_: Exception) { /* Service may already have released its session. */ }
-        recognizer = null
+        val service = speechService
+        val recognizer = voskRecognizer
+        speechService = null
+        voskRecognizer = null
+        recognizedSegments.clear()
+
+        if (service != null || recognizer != null) {
+            runCatching {
+                asrExecutor.execute {
+                    if (service != null) {
+                        runCatching { service.cancel() }
+                        runCatching { service.shutdown() }
+                    }
+                    runCatching { recognizer?.close() }
+                }
+            }.onFailure {
+                Log.w(TAG, "VOSK_RESOURCE_RELEASE_SKIPPED: ${it.javaClass.simpleName}: ${it.message}")
+            }
+        }
+
         onVoiceStateChanged(VoiceUiState.IDLE)
-        Log.i(TAG, "STT_STATE: IDLE; completedSessionId=$expectedId")
+        Log.i(TAG, "VOSK_SESSION_INVALIDATED: completedSessionId=$completedId")
     }
 
-    private fun showMessage(message: String) { Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
+    private fun showMessage(message: String) {
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+    }
 
     fun destroy() {
+        if (destroyed) return
+        destroyed = true
         finishRecognition()
         textToSpeech?.stop()
         textToSpeech?.shutdown()
         textToSpeech = null
         ttsReady = false
+
+        runCatching {
+            asrExecutor.execute {
+                runCatching { voskModel?.close() }
+                voskModel = null
+                modelState = "released"
+                Log.i(TAG, "VOSK_MODEL_RELEASED")
+            }
+        }.onFailure {
+            Log.w(TAG, "VOSK_MODEL_RELEASE_SKIPPED: ${it.javaClass.simpleName}: ${it.message}")
+        }
+        asrExecutor.shutdown()
     }
 
     private companion object {
-        const val TAG = "IvanAI.STT"
-        const val ELECTROSCOPE_PACKAGE = "ru.mail.search.electroscope"
-        const val ELECTROSCOPE_CLASS = "ElectroscopeRecognitionService"
-        const val START_TIMEOUT_MS = 15_000L
-        const val SESSION_TIMEOUT_MS = 90_000L
+        const val TAG = "IvanAI.STT.Vosk"
+        const val MODEL_DIRECTORY_NAME = "vosk-model-small-ru-0.22"
+        const val MODEL_ARCHIVE_ASSET = "vosk-model-small-ru-0.22.zip"
+        const val MODEL_READY_MARKER = ".ivan-model-ready"
+        const val MODEL_SHA256 = "961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4"
+        const val SAMPLE_RATE_HZ = 16_000
+        const val MODEL_LOAD_TIMEOUT_MS = 120_000L
+        const val SESSION_TIMEOUT_MS = 180_000L
         const val STOP_TIMEOUT_MS = 15_000L
-
-        // Prevent repeated calls to a provider that explicitly rejected microphone access.
-        // The block lasts for the current app process; a process restart permits a fresh probe.
-        @Volatile
-        var electroscopeRejectedForProcess: Boolean = false
     }
 }
