@@ -1,23 +1,22 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка `main`.
-- **Кодовый HEAD:** `3c5fa3d02be53f54cdeecd9b275e9c41c72570b02cfffd6e1713f21889feefc7`.
-- **Улучшения блока:** `860e5cb3755494b74e26474fd5793d5d95e40f8b4ae37b6bbb39714d4f43cf3d`; TTS fallback fix: `3c5fa3d02be53f54cdeecd9b275e9c41c72570b02cfffd6e1713f21889feefc7`.
-- **CI #236:** **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48753726203.
-- **APK:** artifact `16504489462`, 89 849 750 bytes; expires 2026-12-18.
-- **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS; 8 GB RAM.
-- **Модель:** Gemma 4 E2B IT; LiteRT-LM Android 0.18.0; CPU; model file outside APK.
-- **Параметры:** context 2048; output 256; generation timeout 120 s.
-- **TTS cleanup:** `TtsTextSanitizer.kt` removes Markdown markers/links/URLs before speech.
-- **Stop:** dedicated «СТОП» control cancels Gemma generation and calls TTS stop; cancellation invalidates queued requests.
-- **TTS lifecycle:** avatar state follows utterance start/done/error/stop callbacks; disabling sound stops playback immediately.
-- **UI stability:** removed animated speaking-layout relayout; state changes are tied to real speech callbacks, not estimated duration.
-- **Gemma prompt:** explicit semantic-intent preservation for translations; greeting must not be replaced with gratitude/response-to-thanks; Russian grammar and uncertainty rules.
-- **VoiceController scope:** only TTS-related code changed; Vosk/STT recognition, diagnostics and ASR executor preserved.
-- **Protected:** `submitUserText()`, `persistChatMessages()`, message submission/history, Vosk/STT diagnostics, avatar renderer/assets and Manifest unchanged.
-- **Huawei runtime:** owner previously confirmed Gemma runs in the app; this new artifact has not yet been installed or manually retested.
-- **Next:** one consolidated Huawei test of TTS cleanup, Stop, sound toggle, stable avatar and translation accuracy; no micro-build installs.
-- **Journals:** all five synchronized together after green CI; GitHub read-back required.
+- **Последний кодовый commit:** `3c5fa3d02be53f54cdeecd9b275e9c41c72570b02cfffd6e1713f21889feefc7`.
+- **Последний CI:** #236 **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48753726203.
+- **APK для единой проверки:** artifact `16504489462`, 89 849 750 bytes; expires 2026-12-18.
+- **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS; 8 GB RAM; по сообщению владельца свободно около 181+ GB из 256 GB.
+- **Модель:** Gemma 4 E2B IT, официальный `.litertlm` (~2.58 GB), встроена в Ivan AI через LiteRT-LM 0.18.0; отдельная Google AI Edge Gallery не используется.
+- **Model UI:** отдельный экран «Модель»; DownloadManager (Wi-Fi) / импорт локального файла; CPU backend; фоновая инициализация.
+- **Параметры:** context 2048; output 256; generation timeout 120 s; модельный файл вне APK.
+- **Qwen:** всё семейство исключено решением владельца из-за плохого русского, пропуска букв/слов, ошибок и галлюцинаций на тестах при temperature ~0.32/0.7/0.8.
+- **Первый Huawei сигнал:** Gemma запускается в приложении и принимает роль «Иван»; отмечены TTS-разметка, Stop/sound-off, мигание UI и семантически неверный перевод «здравствуйте».
+- **TTS/Stop/UI fixes:** `TtsTextSanitizer.kt`, кнопка «СТОП», немедленный TTS stop, callback-driven avatar state, удалён animated speaking relayout.
+- **Gemma prompt:** уточнено сохранение речевого акта и значения при переводах, естественный русский и обозначение неопределённости.
+- **CI #235/#236:** зелёные; APK artifact `16504489462` готов для одного консолидированного теста владельца.
+- **Защищено:** `submitUserText()`, `persistChatMessages()`, отправка/история чата, Vosk/STT и диагностика, портрет/маски аватара, Manifest и permissions.
+- **Режим владельца:** промежуточные микро-сборки не устанавливаются; владелец скачивает указанный APK и передаёт фактические результаты одного теста Huawei.
+- **Huawei retest:** новая сборка ещё не подтверждена ручным тестом; CI означает только успешную сборку и загрузку artifact.
+- **Журналы:** пять файлов синхронизировать одним docs-only commit с `[skip ci]`; после записи выполнить read-back всех пяти.
 
 
 ## Назначение и архитектура
