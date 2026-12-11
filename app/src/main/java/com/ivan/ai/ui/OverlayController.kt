@@ -16,6 +16,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
+import android.view.WindowInsetsAnimation
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -283,14 +284,47 @@ class OverlayController(private val context: Context) {
             gravity = Gravity.TOP or Gravity.LEFT
             x = panelX
             y = panelY
-            // Keep platform resize as a fallback for this focusable overlay window.
-            // IME insets below still drive frame-by-frame sizing where dispatched.
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            // The overlay owns IME geometry below; prevent a second system resize.
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         }
 
-        // Let the focusable overlay window use the platform's ADJUST_RESIZE behavior.
-        // Do not also mutate WindowManager.LayoutParams from IME callbacks: the system
-        // resize and manual per-frame resizing compete and can cause visible flicker.
+        // Keep geometry stable during the IME animation. Resize once after the
+        // transition completes instead of issuing WindowManager updates per frame.
+        var imeAnimationRunning = false
+        var latestImeInsets: WindowInsets? = null
+        var imeResizePosted = false
+
+        fun applyImeInsets(insets: WindowInsets?) {
+            if (insets == null || !panelAttached || panelView !== view) return
+            val targetHeight = if (insets.isVisible(WindowInsets.Type.ime())) {
+                val imeBottom = maxOf(
+                    insets.getInsets(WindowInsets.Type.ime()).bottom,
+                    insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+                )
+                (panelHeight - imeBottom - dp(PANEL_MARGIN_DP)).coerceAtLeast(0)
+            } else {
+                panelHeight
+            }
+
+            if (params.height != targetHeight || params.y != panelY) {
+                params.height = targetHeight
+                params.y = panelY
+                windowManager.updateViewLayout(view, params)
+            }
+        }
+
+        fun scheduleImeResize(insets: WindowInsets?) {
+            if (insets != null) latestImeInsets = insets
+            if (imeResizePosted) return
+            imeResizePosted = true
+            view.post {
+                imeResizePosted = false
+                if (panelAttached && panelView === view) {
+                    applyImeInsets(latestImeInsets ?: view.rootWindowInsets)
+                }
+            }
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             view.setOnApplyWindowInsetsListener { rootView, insets ->
                 val systemBars = insets.getInsets(
@@ -299,8 +333,6 @@ class OverlayController(private val context: Context) {
                 val left = dp(10)
                 val top = dp(10) + systemBars.top
                 val right = dp(10)
-                // The IME inset already includes the area occupied by the
-                // keyboard/navigation strip. Do not reserve the navigation bar twice.
                 val bottom = dp(10) + if (insets.isVisible(WindowInsets.Type.ime())) {
                     0
                 } else {
@@ -311,8 +343,38 @@ class OverlayController(private val context: Context) {
                 ) {
                     rootView.setPadding(left, top, right, bottom)
                 }
+                latestImeInsets = insets
+                if (!imeAnimationRunning) scheduleImeResize(insets)
                 insets
             }
+
+            view.setWindowInsetsAnimationCallback(
+                object : WindowInsetsAnimation.Callback(
+                    WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE
+                ) {
+                    override fun onPrepare(animation: WindowInsetsAnimation) {
+                        super.onPrepare(animation)
+                        if ((animation.typeMask and WindowInsets.Type.ime()) != 0) {
+                            imeAnimationRunning = true
+                        }
+                    }
+
+                    override fun onProgress(
+                        insets: WindowInsets,
+                        runningAnimations: MutableList<WindowInsetsAnimation>
+                    ): WindowInsets {
+                        latestImeInsets = insets
+                        return insets
+                    }
+
+                    override fun onEnd(animation: WindowInsetsAnimation) {
+                        super.onEnd(animation)
+                        if ((animation.typeMask and WindowInsets.Type.ime()) == 0) return
+                        imeAnimationRunning = false
+                        scheduleImeResize(latestImeInsets ?: view.rootWindowInsets)
+                    }
+                }
+            )
         }
 
         windowManager.addView(view, params)
@@ -680,6 +742,7 @@ class OverlayController(private val context: Context) {
         private const val HANDLE_WIDTH_DP = 64
         private const val HANDLE_HEIGHT_DP = 76
         private const val DRAG_THRESHOLD_DP = 10
+        private const val PANEL_MARGIN_DP = 8
         private const val SPEAKING_CHAT_HEIGHT_DP = 76
     }
 }
