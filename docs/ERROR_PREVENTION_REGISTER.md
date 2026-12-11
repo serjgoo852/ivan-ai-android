@@ -565,3 +565,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 
 | A-044 | При копировании большой модели вложенные `use`/buffered wrappers скрывают файловый дескриптор исходного FileOutputStream; в Kotlin 2.3 возникают ошибки inference, а `fd.sync()` у BufferedOutputStream недоступен. | Для больших файлов использовать явные InputStream/FileOutputStream типы, прямую запись в FileOutputStream, синхронизацию через его fd и гарантированное закрытие обоих потоков в finally. | CI #233 указал на строки локального импорта ModelActivity.kt; исправление добавлено, повторный CI ожидает результата. |
+
+
+## Итог интеграции Gemma 4 E2B IT / CI — 2026-12-11
+
+- **Кодовый commit:** `a0b5b1e43ae5cb22df62ed91ec366e33edf6a303584eb37cd14e8558a1e45957`.
+- **CI #234:** **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48747326454. Kotlin compile, assembleDebug и upload artifact прошли.
+- **APK artifact:** `ivan-ai-android-debug`, ID `16502111861`, 89 845 768 bytes; SHA-256 `db58c9e2e483064181f519e6af8db4d2e98208619cb99cdc84d68031d87439e6`; expires 2026-12-18.
+- CI #232 остановился на устаревшем `kotlinOptions.jvmTarget`; CI #233 выявил ошибки типов/доступа к fd при импорте; оба исправления включены до успешного CI #234.
+- APK не содержит 2.59 GB model file: Gemma скачивается отдельно на устройстве или импортируется владельцем; CI не скачивает модель.
+- Все пять журналов финально синхронизируются этим общим docs-only commit с `[skip ci]`; код не меняется, успешный CI #234 относится к указанному code commit.
+- **Huawei Nova 12s runtime ещё не проверен:** установка APK, Wi-Fi download, импорт файла, CPU Engine.initialize, генерация, качество русского, TTFT/tok/s, RAM, температура и стабильность ожидают ручной проверки владельцем.

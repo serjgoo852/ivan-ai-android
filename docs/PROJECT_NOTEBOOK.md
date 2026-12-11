@@ -1,9 +1,11 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка `main`.
-- **Текущий HEAD:** `0d1379f94b05c20eab2b7542a8d52461b37356fc4b29c0ec617b2ad6c269761f`; следующий commit исправляет импорт файла.
+- **Кодовый HEAD:** `a0b5b1e43ae5cb22df62ed91ec366e33edf6a303584eb37cd14e8558a1e45957`.
+- **CI #234:** **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48747326454.
+- **APK:** artifact `16502111861`, 89 845 768 bytes; SHA-256 `db58c9e2e483064181f519e6af8db4d2e98208619cb99cdc84d68031d87439e6`.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS; 8 GB RAM.
-- **Модель:** Gemma 4 E2B IT; `gemma-4-E2B-it.litertlm`; 2 588 147 712 байт; SHA-256 `181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c`.
+- **Модель:** Gemma 4 E2B IT; `gemma-4-E2B-it.litertlm`; 2 588 147 712 bytes; SHA-256 `181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c`.
 - **SDK:** LiteRT-LM Android 0.18.0; Kotlin 2.3.10; AGP 8.5.2 / Gradle 8.7; CPU backend.
 - **Настройки:** context 2048; output 256; русский system prompt; generation timeout 120 секунд.
 - **Хранение:** модель вне APK; Wi-Fi-only DownloadManager или импорт локального .litertlm; проверка размера и SHA-256.
@@ -13,10 +15,11 @@
 - **Голос/STT/TTS:** Vosk, VoiceController, озвучивание, автоотправка STT и диагностика STT не переписывались.
 - **Аватар:** CharacterAvatarView.kt, AvatarBitmapProvider.kt и исходный PNG не менялись.
 - **Qwen:** полностью исключён; не добавлять.
-- **CI #233:** FAIL на импорте локального файла (nested use / fd у buffered stream); исправление подготовлено, CI #234 ожидается.
 - **Huawei runtime:** ещё не проверены установка, загрузка, inference, качество русского, скорость, RAM, нагрев и стабильность.
-- **Журналы:** все пять обновляются одним общим коммитом; после записи обязателен GitHub read-back.
+- **Журналы:** пять файлов синхронизированы одним общим docs-only commit; read-back обязателен.
 - **Защищено:** Vosk/voice/TTS/STT, чат-контракт/история, STT diagnostics и код/изображение аватара.
+
+## Назначение и архитектура
 
 ## Назначение и архитектура
 
