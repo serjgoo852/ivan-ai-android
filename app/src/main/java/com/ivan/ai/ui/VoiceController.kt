@@ -37,7 +37,8 @@ class VoiceController(
     private var stopRequestedSessionId: Int? = null
     // Controlled Huawei diagnostic: allow either online or offline recognition.
     private val preferOfflineRecognition = false
-    private var providerDescription = "mode=not selected; EXTRA_PREFER_OFFLINE=$preferOfflineRecognition"
+    private var recordAudioGranted = false
+    private var providerDescription = "mode=not selected; recordAudioGranted=false; EXTRA_PREFER_OFFLINE=$preferOfflineRecognition"
     private var currentStage = "idle"
     private var usingExplicitProvider = false
     private var fallbackAttempted = false
@@ -88,14 +89,15 @@ class VoiceController(
         val id = ++sessionCounter
         activeSessionId = id
         currentStage = "tap accepted; checking RECORD_AUDIO permission"
-        providerDescription = "mode=not selected; EXTRA_PREFER_OFFLINE=$preferOfflineRecognition"
+        recordAudioGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        providerDescription = "mode=not selected; recordAudioGranted=$recordAudioGranted; EXTRA_PREFER_OFFLINE=$preferOfflineRecognition"
         usingExplicitProvider = false
         fallbackAttempted = false
         selectedProviderLabel = "not selected"
         onVoiceStateChanged(VoiceUiState.STARTING)
         Log.i(TAG, diagnostic(id, currentStage))
 
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        if (!recordAudioGranted) {
             val details = diagnostic(id, "permission check failed")
             finishRecognition(id)
             showDiagnostic("Нет разрешения на микрофон. Откройте Иван AI и разрешите доступ. $details")
@@ -201,6 +203,24 @@ class VoiceController(
                 Log.w(TAG, "STALE_CALLBACK_IGNORED: callback=onError; callbackSessionId=$id; activeSessionId=$activeSessionId")
                 return
             }
+            if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                currentStage = "RecognitionListener.onError"
+                val reason = if (!recordAudioGranted) {
+                    providerDescription += "; appPermissionDenied=true; serviceError=$error"
+                    "У Ivan AI отсутствует системное разрешение RECORD_AUDIO."
+                } else if (usingExplicitProvider) {
+                    providerDescription += "; providerPermissionDenied=true; serviceError=$error"
+                    "Electroscope вернул ERROR_INSUFFICIENT_PERMISSIONS при выданном приложению RECORD_AUDIO."
+                } else {
+                    providerDescription += "; serviceError=$error"
+                    "Служба распознавания вернула ERROR_INSUFFICIENT_PERMISSIONS при выданном приложению RECORD_AUDIO."
+                }
+                val details = diagnostic(id, currentStage, errorCode = error)
+                Log.e(TAG, "STT_PERMISSION_ERROR: $reason; $details")
+                finishRecognition(id)
+                showDiagnostic("STT: $reason $details")
+                return
+            }
             val reason = when (error) {
                 SpeechRecognizer.ERROR_AUDIO -> "Ошибка аудиозаписи."
                 SpeechRecognizer.ERROR_CLIENT -> "Внутренняя ошибка клиента распознавания."
@@ -265,6 +285,7 @@ class VoiceController(
     }
 
     private fun createRecognitionIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU")
