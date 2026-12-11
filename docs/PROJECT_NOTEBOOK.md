@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка `main`.
-- **Текущий main HEAD:** `a91db8fef0d25d4a6a78d0bc584dbacb327513bb59457c25f2e52a53b5450274`.
+- **Кодовый HEAD на момент аудита:** `a91db8fef0d25d4a6a78d0bc584dbacb327513bb59457c25f2e52a53b5450274`; последующие коммиты этой сессии — только синхронизация журналов.
 - **Последний CI:** #224 **SUCCESS**, run https://github.com/serjgoo852/ivan-ai-android/actions/runs/48739202812; artifact ID `16498302381` (docs-only HEAD).
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS; 8 GB RAM.
 - **Главный вывод аудита:** LLM в Android-приложении пока нет; локальный engine, модель, API-клиент, tokenizer/chat template, system prompt и generation config отсутствуют.
