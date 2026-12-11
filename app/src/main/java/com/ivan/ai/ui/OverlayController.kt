@@ -374,7 +374,13 @@ class OverlayController(private val context: Context) {
                 val left = dp(10)
                 val top = dp(10) + systemBars.top
                 val right = dp(10)
-                val bottom = dp(10) + systemBars.bottom
+                // The IME inset already includes the area occupied by the
+                // keyboard/navigation strip. Do not reserve the navigation bar twice.
+                val bottom = dp(10) + if (insets.isVisible(WindowInsets.Type.ime())) {
+                    0
+                } else {
+                    systemBars.bottom
+                }
                 if (rootView.paddingLeft != left || rootView.paddingTop != top ||
                     rootView.paddingRight != right || rootView.paddingBottom != bottom
                 ) {
@@ -400,7 +406,11 @@ class OverlayController(private val context: Context) {
                         insets: WindowInsets,
                         runningAnimations: MutableList<WindowInsetsAnimation>
                     ): WindowInsets {
+                        // Apply each animation frame through the coalesced View.post path.
+                        // This keeps the input row above the moving IME instead of resizing
+                        // the overlay only after the keyboard has finished opening.
                         latestImeInsets = insets
+                        scheduleImeInsets(insets)
                         return insets
                     }
 
