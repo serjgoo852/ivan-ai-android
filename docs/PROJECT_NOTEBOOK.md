@@ -2,7 +2,7 @@
 
 - **Проект:** Ivan AI Android; рабочая ветка `fix/huawei-test-stability-ui-voice`; PR #6 draft; main не изменён.
 - **main HEAD:** `a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8`.
-- **Кодовый HEAD сборки:** `8ef2c75a9d8077dc7d94ed1f8675c0c1540cad75494957a9603d6eb23a7c6237`.
+- **Последний кодовый HEAD:** `67e80e84aa3a6a67e694e9533f0130bf253aa81ea47a693bb79cc926d12a19fa` (IME animation fix).
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2 / API 31; без GMS.
 - **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён; 4B не менять.
 - **Лимиты:** context 2048; output 512 tokens; generation timeout 120 s.
@@ -10,12 +10,12 @@
 - **Память:** AES-GCM / Android Keystore / noBackupFilesDir / 150 MiB; ручные команды + автофиксация явных фраз «меня зовут…» и «собаку зовут…».
 - **Показ памяти:** команда «покажи память» обрабатывается локально до вызова Gemma; runtime на Huawei ещё не подтверждён.
 - **Поиск:** DDG / Google / Yandex HTML + Google News RSS; best-effort; результат на Huawei пока не подтверждён.
-- **Клавиатура:** IME inset coalescing и отложенное обновление WindowManager; визуальное поведение на Huawei всё ещё требует проверки.
+- **Клавиатура:** IME insets применяются на каждом кадре анимации через coalesced View.post; navigation-bar padding не учитывается повторно при открытой IME. CI #261 выполняется; Huawei runtime pending.
 - **Защищено:** submitUserText(), persistChatMessages(), Vosk/ASR/STT, TTS, Manifest/permissions, avatar renderer/assets не переписывались.
-- **CI #260 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48805611458 — compile, assembleDebug, upload.
-- **APK artifact:** `16534956089`, ivan-ai-android-debug, ZIP 89,886,870 bytes; expires 2026-12-18T14:45:20Z.
+- **CI #261:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48810739445 — выполняется для текущего HEAD. Предыдущий CI #260 SUCCESS относится к коду до IME-правки.
+- **Предыдущий APK:** artifact `16534956089` относится к HEAD `8ef2c75`; не использовать как сборку с текущей IME-правкой.
 - **Ручная приёмка:** не выполнена; CI не подтверждает запуск браузера, память, поиск или IME на Huawei.
-- **Следующий шаг:** один консолидированный тест этой сборки; не устанавливать промежуточные APK.
+- **Следующий шаг:** дождаться CI #261 и проверить его APK на Huawei: клавиатура открывается/закрывается без рывков, нижняя строка и все кнопки полностью видны. Не устанавливать промежуточные APK.
 
 ## Назначение и архитектура
 
