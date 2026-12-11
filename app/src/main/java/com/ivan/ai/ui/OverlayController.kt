@@ -81,6 +81,7 @@ class OverlayController(private val context: Context) {
     private var stateResetAt = preferences.getLong(KEY_STATE_RESET_AT, 0L)
     private var pendingReplyRunnable: Runnable? = null
     private var stateResetRunnable: Runnable? = null
+    private var speakingLayoutExpanded = false
 
     private var downRawX = 0f
     private var downRawY = 0f
@@ -513,7 +514,7 @@ class OverlayController(private val context: Context) {
                     recyclerView.scrollToPosition(itemCount - 1)
                 }
             }
-            scheduleIdleReset(SPEAKING_DURATION_MS)
+            scheduleIdleReset(estimateSpeechDurationMs(reply.content))
         }
         pendingReplyRunnable = replyRunnable
         handler.postDelayed(replyRunnable, delayMs.coerceAtLeast(0L))
@@ -612,12 +613,53 @@ class OverlayController(private val context: Context) {
         preferences.edit().putString(KEY_AVATAR_STATE, state.name).apply()
         handleView?.findViewById<CharacterAvatarView>(R.id.handleAvatar)?.avatarState = state
         panelView?.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.avatarState = state
+        panelView?.findViewById<CharacterAvatarView>(R.id.speakingAvatar)?.avatarState = state
         panelView?.findViewById<TextView>(R.id.avatarStateLabel)?.text = when (state) {
             AvatarState.IDLE -> context.getString(R.string.avatar_state_idle)
             AvatarState.LISTENING -> context.getString(R.string.avatar_state_listening)
             AvatarState.THINKING -> context.getString(R.string.avatar_state_thinking)
             AvatarState.SPEAKING -> context.getString(R.string.avatar_state_speaking)
         }
+        setSpeakingLayoutExpanded(state == AvatarState.SPEAKING)
+    }
+
+    private fun setSpeakingLayoutExpanded(expanded: Boolean) {
+        val root = panelView as? android.view.ViewGroup ?: return
+        val stage = root.findViewById<View>(R.id.avatarStage) ?: return
+        val recycler = root.findViewById<RecyclerView>(R.id.chatRecyclerView) ?: return
+        if (speakingLayoutExpanded == expanded && stage.visibility == if (expanded) View.VISIBLE else View.GONE) return
+
+        android.transition.TransitionManager.beginDelayedTransition(
+            root,
+            android.transition.AutoTransition().setDuration(360L)
+        )
+        speakingLayoutExpanded = expanded
+        stage.visibility = if (expanded) View.VISIBLE else View.GONE
+        val stageParams = stage.layoutParams as android.widget.LinearLayout.LayoutParams
+        val chatParams = recycler.layoutParams as android.widget.LinearLayout.LayoutParams
+        if (expanded) {
+            stageParams.height = 0
+            stageParams.weight = 1f
+            chatParams.height = dp(SPEAKING_CHAT_HEIGHT_DP)
+            chatParams.weight = 0f
+        } else {
+            stageParams.height = 0
+            stageParams.weight = 1f
+            chatParams.height = 0
+            chatParams.weight = 1f
+        }
+        stage.layoutParams = stageParams
+        recycler.layoutParams = chatParams
+        recycler.post {
+            val count = recycler.adapter?.itemCount ?: 0
+            if (count > 0) recycler.scrollToPosition(count - 1)
+        }
+    }
+
+    private fun estimateSpeechDurationMs(text: String): Long {
+        // TTS callbacks are intentionally untouched; estimate duration from text length.
+        val spokenMs = (text.trim().length * 72L).coerceIn(1_600L, 24_000L)
+        return SPEAKING_BASE_DURATION_MS + spokenMs
     }
 
     private fun hidePanel() {
@@ -679,6 +721,7 @@ class OverlayController(private val context: Context) {
         private const val PANEL_MARGIN_DP = 8
         private const val MIN_PANEL_HEIGHT_DP = 160
         private const val THINKING_DURATION_MS = 1_500L
-        private const val SPEAKING_DURATION_MS = 2_000L
+        private const val SPEAKING_BASE_DURATION_MS = 900L
+        private const val SPEAKING_CHAT_HEIGHT_DP = 76
     }
 }
