@@ -284,17 +284,14 @@ class OverlayController(private val context: Context) {
             gravity = Gravity.TOP or Gravity.LEFT
             x = panelX
             y = panelY
-            softInputMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-            } else {
-                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-            }
+            // Keep platform resize as a fallback for this focusable overlay window.
+            // IME insets below still drive frame-by-frame sizing where dispatched.
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
 
         var imeAdjustmentApplied = false
         var imeAnimationRunning = false
         var latestImeInsets: WindowInsets? = null
-        var originalWindowBottomOnScreen: Int? = null
         var imeApplyPosted = false
 
         // Keep one stable screen-space reference. view.height/location change after
@@ -311,25 +308,12 @@ class OverlayController(private val context: Context) {
                 )
                 if (imeBottom <= 0 || view.height <= 0) return
 
-                if (originalWindowBottomOnScreen == null) {
-                    val location = IntArray(2)
-                    view.getLocationOnScreen(location)
-                    originalWindowBottomOnScreen = location[1] + view.height
-                }
-                val imeTopOnScreen = (
-                    (originalWindowBottomOnScreen ?: return) - imeBottom
-                ).coerceAtLeast(0)
-
-                // Preserve the header and input controls; use the 8dp margin only
-                // between the panel bottom and the IME top.
-                val minimumPanelHeight = dp(MIN_PANEL_HEIGHT_DP)
+                // Use the immutable initial LayoutParams height, not view.height:
+                // the platform may already have resized the attached overlay for IME.
+                // The panel stays top-anchored; only its bottom edge follows the keyboard.
                 val margin = dp(PANEL_MARGIN_DP)
-                val targetY = minOf(
-                    panelY,
-                    (imeTopOnScreen - minimumPanelHeight - margin).coerceAtLeast(0)
-                )
-                val availableHeight = (imeTopOnScreen - targetY - margin).coerceAtLeast(0)
-                val targetHeight = panelHeight.coerceAtMost(availableHeight)
+                val targetY = panelY
+                val targetHeight = (panelHeight - imeBottom - margin).coerceAtLeast(0)
 
                 if (params.y != targetY || params.height != targetHeight) {
                     params.y = targetY
@@ -346,7 +330,6 @@ class OverlayController(private val context: Context) {
                     windowManager.updateViewLayout(view, params)
                 }
                 imeAdjustmentApplied = false
-                originalWindowBottomOnScreen = null
             }
         }
 
@@ -792,7 +775,6 @@ class OverlayController(private val context: Context) {
         private const val HANDLE_HEIGHT_DP = 76
         private const val DRAG_THRESHOLD_DP = 10
         private const val PANEL_MARGIN_DP = 8
-        private const val MIN_PANEL_HEIGHT_DP = 160
         private const val SPEAKING_CHAT_HEIGHT_DP = 76
     }
 }
