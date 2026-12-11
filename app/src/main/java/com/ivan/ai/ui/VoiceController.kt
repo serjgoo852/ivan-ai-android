@@ -127,6 +127,15 @@ class VoiceController(
             false
         }
         providerDescription = describeProvider(onDevice)
+        if (!onDevice && electroscopeRejectedForProcess) {
+            providerDescription += "; electroscopeBlocked=true; blockReason=previous ERROR_INSUFFICIENT_PERMISSIONS(9); localAsrEngine=not-bundled; directAudioCapture=not-connected-to-asr"
+            currentStage = "local fallback unavailable: no bundled ASR engine"
+            val details = diagnostic(id, currentStage)
+            Log.e(TAG, "STT_LOCAL_ENGINE_UNAVAILABLE: $details")
+            finishRecognition(id)
+            showDiagnostic("STT остановлен: Electroscope ранее вернул errorCode=9. Повторный вызов службы заблокирован. В приложении пока нет встроенного локального движка распознавания речи; прямой захват аудио без ASR не может преобразовать речь в текст. $details")
+            return
+        }
         val electroscope = if (onDevice) null else findElectroscopeService()
         usingExplicitProvider = electroscope != null
         fallbackAttempted = electroscope == null
@@ -209,8 +218,9 @@ class VoiceController(
                     providerDescription += "; appPermissionDenied=true; serviceError=$error"
                     "У Ivan AI отсутствует системное разрешение RECORD_AUDIO."
                 } else if (usingExplicitProvider) {
-                    providerDescription += "; providerPermissionDenied=true; serviceError=$error"
-                    "Electroscope вернул ERROR_INSUFFICIENT_PERMISSIONS при выданном приложению RECORD_AUDIO."
+                    electroscopeRejectedForProcess = true
+                    providerDescription += "; providerPermissionDenied=true; serviceError=$error; electroscopeBlocked=true; blockReason=ERROR_INSUFFICIENT_PERMISSIONS(9); localAsrEngine=not-bundled"
+                    "Electroscope вернул ERROR_INSUFFICIENT_PERMISSIONS при выданном приложению RECORD_AUDIO. Повторный вызов Electroscope заблокирован до перезапуска процесса."
                 } else {
                     providerDescription += "; serviceError=$error"
                     "Служба распознавания вернула ERROR_INSUFFICIENT_PERMISSIONS при выданном приложению RECORD_AUDIO."
@@ -453,5 +463,10 @@ class VoiceController(
         const val START_TIMEOUT_MS = 15_000L
         const val SESSION_TIMEOUT_MS = 90_000L
         const val STOP_TIMEOUT_MS = 15_000L
+
+        // Prevent repeated calls to a provider that explicitly rejected microphone access.
+        // The block lasts for the current app process; a process restart permits a fresh probe.
+        @Volatile
+        var electroscopeRejectedForProcess: Boolean = false
     }
 }
