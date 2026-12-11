@@ -1,15 +1,16 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **main HEAD:** `220e28239b3f2c8f3aa1a1271c6babf410ff0a7cbb350e20169f2fd2dfef3f63` (кодовый commit).
-- **Ручной Huawei факт:** artifact `16474680077`: `recordAudioGranted=true`, Electroscope `errorCode=9`, `providerPermissionDenied=true`; on-device recognizer недоступен.
-- **Последняя правка:** только `VoiceController.kt`; повторный вызов Electroscope блокируется до перезапуска процесса.
-- **Ограничение:** локальный ASR runtime и модель в репозитории отсутствуют; прямой захват аудио без движка не даёт текст. Полноценный офлайн STT не реализован.
-- **Actions #166:** SUCCESS, run `48687255518`; debug APK artifact `16474693483`, 4,692,076 bytes, expires 2026-12-18.
-- **Read-back:** `VoiceController.kt` blob `da2704078596aaa0a9e0ac2ec82a6592290e6024a1ca65c52a253decdb24126f`.
-- **Защищено:** submitUserText(), persistChatMessages(), TTS, автоотправка STT, Manifest/permissions и остальные контроллеры не менялись.
-- **Huawei runtime новой APK:** artifact `16474693483` ожидает ручного теста; CI не подтверждает работу микрофона/распознавания.
-- **Следующее архитектурное решение:** владелец должен отдельно разрешить расширение scope для ASR runtime и модели.
+- **Последний STT code commit:** `aeaa95b386329424aed80fe6568ef93ca2edaec75f4dd1fac386912e10652535`; Vosk offline path реализован в VoiceController.kt.
+- **Движок:** Vosk Android 0.3.75 + JNA 5.18.1; прямой AudioRecord/VOICE_RECOGNITION, mono PCM16, 16 kHz; без GMS/RecognitionService/клавиатуры.
+- **Русская модель:** vosk-model-small-ru-0.22; ZIP 46,236,750 bytes; SHA-256 `961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4`; Apache-2.0.
+- **Поставка:** модель скачивается и проверяется Gradle при сборке, встраивается ZIP в APK; первое использование распаковывает модель в private filesDir; runtime интернет не нужен.
+- **Память/точность:** ориентир модели ~300 MB RAM; WER зависит от набора, опубликованы 22.71 audiobook / 31.97 YouTube / 29.89 SOVA / 11.79 Golos.
+- **Actions #171:** SUCCESS, run `48688966243`; artifact `16474458808`, 64,433,869 bytes, expires 2026-12-18T01:19:02Z.
+- **CI:** model SHA verified; compileDebugKotlin, assembleDebug, upload artifact — SUCCESS. APK около 64.4 MB.
+- **Ручной Huawei Nova 12s/API31:** новая APK ещё не проверена; офлайн-распознавание на устройстве пока НЕ подтверждено.
+- **Защищено:** submitUserText(), persistChatMessages(), TTS logic, auto-send callback, AndroidManifest/permissions, OverlayController и другие контроллеры не менялись.
+- **Последние файлы кода:** VoiceController.kt и app/build.gradle.kts; модельный asset генерируется при сборке, не хранится в Git.
 - **Обязательные журналы:** GEMINI_MEMORY.md, PROJECT_NOTEBOOK.md, WORK_LOG.md, CONVERSATION_LOG.md, ERROR_PREVENTION_REGISTER.md.
 
 ## Назначение и архитектура
@@ -226,3 +227,18 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Code commit: `220e28239b3f2c8f3aa1a1271c6babf410ff0a7cbb350e20169f2fd2dfef3f63`; GitHub read-back blob `da2704078596aaa0a9e0ac2ec82a6592290e6024a1ca65c52a253decdb24126f`. Compare с предыдущим HEAD подтверждает ровно один изменённый файл: `VoiceController.kt` (+17/-2).
 - Actions #166 / run `48687255518` завершился `SUCCESS`; Build debug APK и Upload debug APK успешны. Artifact `ivan-ai-android-debug`, ID `16474693483`, 4,692,076 bytes, не истёк, expires `2026-12-18T01:06:29Z`.
 - CI подтверждает компиляцию/сборку/упаковку, но не STT runtime. Новая APK artifact `16474693483` ещё не проверена вручную на Huawei. Ручной тест предыдущей сборки `16474680077` подтверждает только отказ Electroscope и выданный RECORD_AUDIO.
+
+
+## 2026-12-11 — автономный offline STT на Vosk для Huawei без GMS
+
+- Владелец расширил scope: разрешены Gradle, VoiceController.kt и поставка офлайн-модели; защищённые методы, TTS, автоотправка STT, Manifest/permissions и остальные контроллеры остаются закрытыми. OverlayController.kt не менялся.
+- Перед работой проверены Actions #167 (run 48687663402, SUCCESS, документационный HEAD 7468c594...) и перечитаны все пять обязательных журналов.
+- Выбран Vosk Android `0.3.75` + JNA `5.18.1`; модель `vosk-model-small-ru-0.22` (Apache-2.0), официальная Android-мобильная русская модель. Архив 46,236,750 bytes; SHA-256 `961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4`. Официальная таблица указывает небольшой модели примерно 300 MB runtime memory; опубликованные WER: 22.71 audiobook, 31.97 YouTube, 29.89 SOVA devices, 11.79 Golos crowd. Это ориентиры набора тестов, не гарантия точности на Huawei.
+- Gradle task `downloadVoskRussianModel` скачивает архив во время сборки, проверяет точный размер и SHA-256, добавляет ZIP в generated APK assets; телефон не скачивает модель и не требует интернета для STT после установки. APK включает архив. Первое нажатие микрофона распаковывает его в private filesDir, затем Vosk загружает модель.
+- VoiceController.kt использует Vosk `SpeechService`, который сам открывает микрофон через Android AudioRecord/VOICE_RECOGNITION, mono PCM16, 16 kHz. Streaming результаты агрегируются; финальный текст передаётся существующему callback `onRecognized`. Android SpeechRecognizer, GMS, Electroscope и клавиатура не участвуют.
+- Добавлены фоновые подготовка модели/остановка AudioRecord, watchdog, диагностика загрузки/распаковки/инициализации/захвата/финального результата и освобождение SpeechService, Recognizer и Model. Модель переиспользуется между сессиями и освобождается при destroy. TTS init/setSpeechEnabled/speak восстановлены побайтно в прежнем виде; TTS shutdown строки сохранены.
+- Кодовый commit `aeaa95b386329424aed80fe6568ef93ca2edaec75f4dd1fac386912e10652535`; финальный VoiceController blob после восстановления исходного TTS-блока указан в read-back документационного commit. В базовом compare до документирования менялись только `app/build.gradle.kts` и `VoiceController.kt`; `AndroidManifest.xml`, OverlayController.kt, MainActivity, разрешения и protected callbacks не менялись.
+- История CI: Actions #168 failed — Gradle Kotlin DSL запрещал `const val` в script; исправлено на `val`. Actions #169 failed — лишнее экранирование backslash в Kotlin char literal; исправлено на `replace('\\\\', '/')`. Actions #170 SUCCESS (run 48688938860) — первая рабочая сборка с Vosk. Actions #171 SUCCESS (run 48688966243) на кодовом HEAD `aeaa95b386329424aed80fe6568ef93ca2edaec75f4dd1fac386912e10652535`: Gradle скачал модель и подтвердил SHA-256; `compileDebugKotlin`, `assembleDebug` и Upload artifact прошли.
+- Последний подтверждённый artifact: ID `16474458808`, размер 64,433,869 bytes, expires `2026-12-18T01:19:02Z`. APK около 64.4 MB, включает модель и Vosk/JNA native libraries. В логах предупреждение strip для `libjnidispatch.so` и `libvosk.so`: библиотеки упакованы без strip, это не ошибка сборки.
+- CI подтверждает компиляцию, загрузку модели в build pipeline, проверку checksum и упаковку APK. Он не подтверждает работу микрофона/реальное распознавание на телефоне. Ручной тест новой APK на Huawei Nova 12s ещё не выполнен; runtime/offline speech-to-text остаётся неподтверждённым до устройства.
+- Известные ограничения: небольшая модель экономит размер, но имеет более высокий WER, чем большая серверная русская модель; ориентир runtime memory около 300 MB. При первом запуске нужна свободная память/место для распаковки. Интернет во время распознавания не нужен.

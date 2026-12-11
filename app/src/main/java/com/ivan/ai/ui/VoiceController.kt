@@ -68,8 +68,7 @@ class VoiceController(
         textToSpeech = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 val languageStatus = textToSpeech?.setLanguage(Locale("ru", "RU"))
-                ttsReady = languageStatus != TextToSpeech.LANG_MISSING_DATA &&
-                    languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
+                ttsReady = languageStatus != TextToSpeech.LANG_MISSING_DATA && languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
                 if (!ttsReady) showMessage("Русский голос TTS не найден. Проверьте движок озвучивания.")
             } else {
                 ttsReady = false
@@ -78,16 +77,8 @@ class VoiceController(
         }
     }
 
-    fun setSpeechEnabled(enabled: Boolean) {
-        speechEnabled = enabled
-        if (!enabled) textToSpeech?.stop()
-    }
-
-    fun speak(text: String) {
-        if (speechEnabled && ttsReady && text.isNotBlank()) {
-            textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ivan_reply")
-        }
-    }
+    fun setSpeechEnabled(enabled: Boolean) { speechEnabled = enabled; if (!enabled) textToSpeech?.stop() }
+    fun speak(text: String) { if (speechEnabled && ttsReady && text.isNotBlank()) textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ivan_reply") }
 
     fun toggleListening() {
         if (destroyed) return

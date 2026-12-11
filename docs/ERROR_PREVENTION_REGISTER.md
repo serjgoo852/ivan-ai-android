@@ -310,3 +310,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Code commit: `220e28239b3f2c8f3aa1a1271c6babf410ff0a7cbb350e20169f2fd2dfef3f63`; GitHub read-back blob `da2704078596aaa0a9e0ac2ec82a6592290e6024a1ca65c52a253decdb24126f`. Compare с предыдущим HEAD подтверждает ровно один изменённый файл: `VoiceController.kt` (+17/-2).
 - Actions #166 / run `48687255518` завершился `SUCCESS`; Build debug APK и Upload debug APK успешны. Artifact `ivan-ai-android-debug`, ID `16474693483`, 4,692,076 bytes, не истёк, expires `2026-12-18T01:06:29Z`.
 - CI подтверждает компиляцию/сборку/упаковку, но не STT runtime. Новая APK artifact `16474693483` ещё не проверена вручную на Huawei. Ручной тест предыдущей сборки `16474680077` подтверждает только отказ Electroscope и выданный RECORD_AUDIO.
+
+
+## A-034 — локальный ASR: проверять архив модели и не подменять STT записью звука
+
+| Риск | Предотвращение / проверка | Статус |
+|---|---|---|
+| Повреждённая или подменённая модель; build не может скачать модель; приложение ошибочно принимает PCM capture за распознавание; утечка AudioRecord/Recognizer/Model. | Во время Gradle build проверять точный размер и SHA-256 модели. Встраивать архив в APK, распаковывать в private filesDir с проверкой canonical path и контрольным marker. Использовать Vosk SpeechService с локальной русской моделью, передавать только финальный распознанный текст; останавливать и освобождать ресурсы вне UI thread. CI compile/package не считать доказательством работы микрофона — требовать ручной тест на Huawei API31. | SHA-256 и размер проверены в Actions #171; сборка SUCCESS. Ручной Huawei runtime ещё не подтверждён. |
+
+## A-035 — Gradle Kotlin DSL и Kotlin escape regressions в ASR build pipeline
+
+| Риск | Предотвращение / проверка | Статус |
+|---|---|---|
+| `const val` в Gradle Kotlin script не компилируется; Kotlin char literal для ZIP path separator получает лишние backslash escapes. | Для script-level Gradle values использовать `val`; проверять Kotlin char literal как `'\\\\'` в исходнике Kotlin. Требовать Actions compileDebugKotlin + assembleDebug после изменений. | Обнаружено в Actions #168/#169, исправлено; Actions #170/#171 SUCCESS. |
