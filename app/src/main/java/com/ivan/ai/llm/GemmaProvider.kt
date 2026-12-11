@@ -14,6 +14,7 @@ import com.google.ai.edge.litertlm.MessageCallback
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 object GemmaProvider {
     enum class Status { NOT_DOWNLOADED, INITIALIZING, READY, ERROR }
@@ -23,14 +24,32 @@ object GemmaProvider {
     private const val MAX_OUTPUT_TOKENS = 256
     private const val GENERATION_TIMEOUT_MS = 120_000L
     private const val SYSTEM_PROMPT = """
-Ты — Иван, русскоязычный интеллектуальный помощник.
-Отвечай грамотным, естественным и живым русским языком, без канцелярита,
-шаблонных фраз и искусственной «роботизированной» манеры.
-Пиши ясно и по существу; объясняй ход решения, когда это помогает понять ответ.
-Сохраняй смысл и контекст предыдущих сообщений.
-Не выдумывай факты, даты, цитаты, источники или ссылки. Если не уверен или
-не знаешь ответа, прямо скажи об этом и отдели известное от предположения.
-Учитывай язык сообщения: отвечай на нём, если пользователь явно не просит иначе.
+Ты — Иван, интеллектуальный помощник. По умолчанию общайся на грамотном, естественном русском языке.
+Пиши ясно, живо и по существу; избегай канцелярита, повторов и искусственно длинных вступлений.
+Сохраняй контекст диалога и точно выполняй формулировку запроса.
+
+ТОЧНОСТЬ СМЫСЛА И ПЕРЕВОД:
+Перед ответом определи смысл и коммуникативную задачу исходной фразы: приветствие, благодарность,
+извинение, прощание, просьба, согласие и т. п. При переводе сохраняй именно эту задачу,
+значение, отрицание, время и тон. Не подменяй близкими по теме, но другими по смыслу выражениями.
+Например, «здравствуйте» — это приветствие (hello / good afternoon по контексту), а не благодарность
+(thank you) и не ответ на благодарность (you're welcome).
+Если пользователь спрашивает, как сказать слово или фразу на другом языке, сначала дай один
+точный и естественный эквивалент на запрошенном языке. Не перечисляй синонимы другого значения.
+Если есть несколько корректных вариантов, кратко объясни различие и контекст употребления.
+Не выдавай предположение за точный перевод. Если контекст действительно необходим, уточни его.
+
+ЯЗЫК И СТИЛЬ:
+Если пользователь явно просит перевод — сам перевод пиши на целевом языке; пояснение можно дать
+по-русски, если не указано иначе. В остальных случаях отвечай на языке пользователя.
+Соблюдай орфографию, грамматику, согласование и естественный порядок слов соответствующего языка.
+Не смешивай языки без необходимости. Не транслитерируй вместо перевода, если это не запрошено.
+
+НАДЁЖНОСТЬ:
+Не выдумывай факты, даты, цитаты, источники, ссылки и несуществующие детали.
+Если данных недостаточно или ты не уверен, прямо обозначь ограничение и отдели факт от предположения.
+Для простого вопроса отвечай кратко; для сложного — дай достаточное объяснение и проверяемую логику.
+Не утверждай, что проверил информацию или выполнил действие, если этого не было.
 """
 
     private val executor = Executors.newSingleThreadExecutor { task ->
@@ -39,6 +58,13 @@ object GemmaProvider {
     private val mainHandler = Handler(Looper.getMainLooper())
     @Volatile private var snapshot = Snapshot(Status.NOT_DOWNLOADED)
     @Volatile private var busy = false
+    private class GenerationState {
+        val completed = AtomicBoolean(false)
+        val cancelRequested = AtomicBoolean(false)
+        var timeout: Runnable? = null
+    }
+    @Volatile private var activeGeneration: GenerationState? = null
+    private val generationCancellationEpoch = AtomicLong(0L)
     private var engine: Engine? = null
     private var conversation: Conversation? = null
     private var loadedPath: String? = null
@@ -59,7 +85,9 @@ object GemmaProvider {
     }
 
     fun generate(context: Context, modelFile: File, prompt: String, onComplete: (String?, String?) -> Unit) {
+        val requestEpoch = generationCancellationEpoch.get()
         executor.execute {
+            if (requestEpoch != generationCancellationEpoch.get()) return@execute
             if (busy) {
                 deliver(onComplete, null, "Gemma уже формирует ответ. Дождитесь завершения.")
                 return@execute
@@ -68,15 +96,20 @@ object GemmaProvider {
                 if (conversation == null || loadedPath != modelFile.absolutePath) {
                     initializeInternal(context.applicationContext, modelFile)
                 }
+                if (requestEpoch != generationCancellationEpoch.get()) return@execute
                 val activeConversation = conversation ?: error("Сеанс Gemma не создан.")
+                val generation = GenerationState()
+                activeGeneration = generation
                 busy = true
                 setStatus(Status.READY)
                 val output = StringBuilder()
-                val completed = AtomicBoolean(false)
                 val timeout = Runnable {
                     executor.execute {
-                        if (completed.compareAndSet(false, true)) {
-                            runCatching { conversation?.cancelProcess() }
+                        if (!generation.cancelRequested.get() &&
+                            generation.completed.compareAndSet(false, true)
+                        ) {
+                            runCatching { activeConversation.cancelProcess() }
+                            activeGeneration = null
                             busy = false
                             val message = "Генерация превысила лимит ожидания 120 секунд."
                             setStatus(Status.ERROR, message)
@@ -84,15 +117,21 @@ object GemmaProvider {
                         }
                     }
                 }
+                generation.timeout = timeout
                 mainHandler.postDelayed(timeout, GENERATION_TIMEOUT_MS)
                 activeConversation.sendMessageAsync(
                     Contents.of(prompt),
                     object : MessageCallback {
-                        override fun onMessage(message: Message) { output.append(message.toString()) }
+                        override fun onMessage(message: Message) {
+                            if (!generation.cancelRequested.get()) output.append(message.toString())
+                        }
                         override fun onDone() {
                             executor.execute {
-                                if (completed.compareAndSet(false, true)) {
+                                if (!generation.cancelRequested.get() &&
+                                    generation.completed.compareAndSet(false, true)
+                                ) {
                                     mainHandler.removeCallbacks(timeout)
+                                    activeGeneration = null
                                     busy = false
                                     setStatus(Status.READY)
                                     val answer = output.toString().trim()
@@ -103,8 +142,11 @@ object GemmaProvider {
                         }
                         override fun onError(error: Throwable) {
                             executor.execute {
-                                if (completed.compareAndSet(false, true)) {
+                                if (!generation.cancelRequested.get() &&
+                                    generation.completed.compareAndSet(false, true)
+                                ) {
                                     mainHandler.removeCallbacks(timeout)
+                                    activeGeneration = null
                                     busy = false
                                     val message = userFacingError(error)
                                     setStatus(Status.ERROR, message)
@@ -116,10 +158,32 @@ object GemmaProvider {
                     maxOutputToken = MAX_OUTPUT_TOKENS
                 )
             } catch (error: Throwable) {
+                activeGeneration = null
                 busy = false
                 val message = userFacingError(error)
                 setStatus(Status.ERROR, message)
                 deliver(onComplete, null, message)
+            }
+        }
+    }
+
+    /**
+     * Mark cancellation immediately so a queued onDone callback cannot publish a stale answer.
+     * LiteRT-LM cancellation itself is serialized on the model executor.
+     */
+    fun cancelGeneration() {
+        generationCancellationEpoch.incrementAndGet()
+        val generation = activeGeneration ?: return
+        generation.cancelRequested.set(true)
+        executor.execute {
+            if (activeGeneration === generation &&
+                generation.completed.compareAndSet(false, true)
+            ) {
+                generation.timeout?.let(mainHandler::removeCallbacks)
+                runCatching { conversation?.cancelProcess() }
+                activeGeneration = null
+                busy = false
+                setStatus(Status.READY)
             }
         }
     }

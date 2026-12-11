@@ -42,6 +42,9 @@ class OverlayController(private val context: Context) {
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
     private val handler = Handler(Looper.getMainLooper())
     private var microphoneButton: Button? = null
+    private var stopButton: Button? = null
+    private var isGeneratingReply = false
+    private var isSpeechPlaying = false
     private var microphoneButtonDefaultBackground: android.graphics.drawable.Drawable? = null
     private var microphoneUiState = VoiceUiState.IDLE
     private var sttDiagnosticView: TextView? = null
@@ -65,6 +68,19 @@ class OverlayController(private val context: Context) {
         onDiagnosticChanged = { diagnostic ->
             latestSttDiagnostic = diagnostic
             sttDiagnosticView?.text = diagnostic
+        },
+        onSpeechStateChanged = { speaking ->
+            isSpeechPlaying = speaking
+            if (speaking) {
+                stateResetRunnable?.let(handler::removeCallbacks)
+                stateResetRunnable = null
+                stateResetAt = 0L
+                preferences.edit().remove(KEY_STATE_RESET_AT).apply()
+                updateAvatarState(AvatarState.SPEAKING)
+            } else if (avatarState == AvatarState.SPEAKING) {
+                updateAvatarState(AvatarState.IDLE)
+            }
+            updateStopButtonVisibility()
         }
     )
 
@@ -246,6 +262,9 @@ class OverlayController(private val context: Context) {
             ?.newDrawable(context.resources)?.mutate() ?: microphoneButton.background
         updateMicrophoneButtonVisual()
         val soundButton = view.findViewById<Button>(R.id.soundButton)
+        val stopButton = view.findViewById<Button>(R.id.stopButton)
+        this.stopButton = stopButton
+        stopButton.setOnClickListener { stopCurrentResponse() }
         val modeButton = view.findViewById<Button>(R.id.modeButton)
         val adapter = ChatAdapter(chatMessages)
 
@@ -484,6 +503,8 @@ class OverlayController(private val context: Context) {
     }
 
     private fun scheduleDemoReply() {
+        isGeneratingReply = true
+        updateStopButtonVisibility()
         pendingReplyAt = 0L
         preferences.edit().remove(KEY_PENDING_REPLY_AT).apply()
         val prompt = chatMessages.lastOrNull { it.isFromUser }?.content
@@ -492,7 +513,11 @@ class OverlayController(private val context: Context) {
             return
         }
         GemmaProvider.generate(context.applicationContext, GemmaModelStore.modelFile(context), prompt) { answer, error ->
-            finishAssistantReply(answer?.takeIf { it.isNotBlank() } ?: error ?: context.getString(R.string.model_generation_failed))
+            isGeneratingReply = false
+            if (answer != null || error != null) {
+                finishAssistantReply(answer?.takeIf { it.isNotBlank() } ?: error ?: context.getString(R.string.model_generation_failed))
+            }
+            updateStopButtonVisibility()
         }
     }
 
@@ -502,10 +527,32 @@ class OverlayController(private val context: Context) {
         val adapter = recycler?.adapter as? ChatAdapter
         if (adapter != null) adapter.addMessage(reply) else chatMessages.add(reply)
         persistChatMessages()
-        if (soundEnabled) voiceController.speak(reply.content)
-        updateAvatarState(AvatarState.SPEAKING)
+        if (soundEnabled) {
+            isSpeechPlaying = true
+            updateStopButtonVisibility()
+            voiceController.speak(reply.content)
+        } else {
+            updateAvatarState(AvatarState.IDLE)
+        }
         recycler?.let { if ((it.adapter?.itemCount ?: 0) > 0) it.scrollToPosition(it.adapter!!.itemCount - 1) }
-        scheduleIdleReset(estimateSpeechDurationMs(reply.content))
+        updateStopButtonVisibility()
+    }
+
+    private fun stopCurrentResponse() {
+        GemmaProvider.cancelGeneration()
+        isGeneratingReply = false
+        voiceController.stopSpeaking()
+        isSpeechPlaying = false
+        stateResetRunnable?.let(handler::removeCallbacks)
+        stateResetRunnable = null
+        stateResetAt = 0L
+        preferences.edit().remove(KEY_STATE_RESET_AT).apply()
+        updateAvatarState(AvatarState.IDLE)
+        updateStopButtonVisibility()
+    }
+
+    private fun updateStopButtonVisibility() {
+        stopButton?.visibility = if (isGeneratingReply || isSpeechPlaying) View.VISIBLE else View.GONE
     }
 
     private fun scheduleIdleReset(delayMs: Long) {
@@ -621,10 +668,8 @@ class OverlayController(private val context: Context) {
         val recycler = root.findViewById<RecyclerView>(R.id.chatRecyclerView) ?: return
         if (speakingLayoutExpanded == expanded && stage.visibility == if (expanded) View.VISIBLE else View.GONE) return
 
-        android.transition.TransitionManager.beginDelayedTransition(
-            root,
-            android.transition.AutoTransition().setDuration(360L)
-        )
+        // Apply the single speaking-state layout change immediately; animated
+        // relayouts caused visible flicker on the compact floating panel.
         speakingLayoutExpanded = expanded
         stage.visibility = if (expanded) View.VISIBLE else View.GONE
         val stageParams = stage.layoutParams as android.widget.LinearLayout.LayoutParams
@@ -648,12 +693,6 @@ class OverlayController(private val context: Context) {
         }
     }
 
-    private fun estimateSpeechDurationMs(text: String): Long {
-        // TTS callbacks are intentionally untouched; estimate duration from text length.
-        val spokenMs = (text.trim().length * 72L).coerceIn(1_600L, 24_000L)
-        return SPEAKING_BASE_DURATION_MS + spokenMs
-    }
-
     private fun hidePanel() {
         val view = panelView ?: return
         if (panelAttached) {
@@ -668,6 +707,7 @@ class OverlayController(private val context: Context) {
         microphoneButton = null
         microphoneButtonDefaultBackground = null
         sttDiagnosticView = null
+        stopButton = null
     }
 
     fun destroy() {
@@ -710,7 +750,6 @@ class OverlayController(private val context: Context) {
         private const val PANEL_HEIGHT_DP = 560
         private const val PANEL_MARGIN_DP = 8
         private const val MIN_PANEL_HEIGHT_DP = 160
-        private const val SPEAKING_BASE_DURATION_MS = 900L
         private const val SPEAKING_CHAT_HEIGHT_DP = 76
     }
 }

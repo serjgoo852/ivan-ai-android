@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -28,11 +29,13 @@ class VoiceController(
     private val context: Context,
     private val onRecognized: (String) -> Unit,
     private val onVoiceStateChanged: (VoiceUiState) -> Unit,
-    private val onDiagnosticChanged: (String) -> Unit
+    private val onDiagnosticChanged: (String) -> Unit,
+    private val onSpeechStateChanged: (Boolean) -> Unit
 ) {
     private var textToSpeech: TextToSpeech? = null
     private var speechEnabled = true
     private var ttsReady = false
+    @Volatile private var activeUtteranceId: String? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val asrExecutor = Executors.newSingleThreadExecutor { task ->
@@ -69,6 +72,14 @@ class VoiceController(
             if (status == TextToSpeech.SUCCESS) {
                 val languageStatus = textToSpeech?.setLanguage(Locale("ru", "RU"))
                 ttsReady = languageStatus != TextToSpeech.LANG_MISSING_DATA && languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
+                textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String) {
+                        if (activeUtteranceId == utteranceId) publishSpeechState(true)
+                    }
+                    override fun onDone(utteranceId: String) = finishUtterance(utteranceId)
+                    override fun onError(utteranceId: String) = finishUtterance(utteranceId)
+                    override fun onStop(utteranceId: String, interrupted: Boolean) = finishUtterance(utteranceId)
+                })
                 if (!ttsReady) showMessage("Русский голос TTS не найден. Проверьте движок озвучивания.")
             } else {
                 ttsReady = false
@@ -77,8 +88,41 @@ class VoiceController(
         }
     }
 
-    fun setSpeechEnabled(enabled: Boolean) { speechEnabled = enabled; if (!enabled) textToSpeech?.stop() }
-    fun speak(text: String) { if (speechEnabled && ttsReady && text.isNotBlank()) textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ivan_reply") }
+    fun setSpeechEnabled(enabled: Boolean) {
+        speechEnabled = enabled
+        if (!enabled) stopSpeaking()
+    }
+
+    fun speak(text: String) {
+        val cleanText = TtsTextSanitizer.clean(text)
+        if (!speechEnabled || !ttsReady || cleanText.isBlank()) {
+            publishSpeechState(false)
+            return
+        }
+        val utteranceId = "ivan_reply_${System.nanoTime()}"
+        activeUtteranceId = utteranceId
+        val result = textToSpeech?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        if (result == TextToSpeech.ERROR) {
+            activeUtteranceId = null
+            publishSpeechState(false)
+        }
+    }
+
+    fun stopSpeaking() {
+        activeUtteranceId = null
+        textToSpeech?.stop()
+        publishSpeechState(false)
+    }
+
+    private fun finishUtterance(utteranceId: String) {
+        if (activeUtteranceId != utteranceId) return
+        activeUtteranceId = null
+        publishSpeechState(false)
+    }
+
+    private fun publishSpeechState(speaking: Boolean) {
+        handler.post { onSpeechStateChanged(speaking) }
+    }
 
     fun toggleListening() {
         if (destroyed) return
