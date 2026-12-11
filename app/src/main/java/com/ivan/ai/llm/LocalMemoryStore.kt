@@ -1,0 +1,214 @@
+package com.ivan.ai.llm
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Log
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.security.KeyStore
+import java.util.UUID
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * Small encrypted, device-local notebook. The file is created on first write,
+ * stays in app-private storage, and is never synchronized to a server.
+ */
+object LocalMemoryStore {
+    private const val TAG = "IvanAI.Memory"
+    private const val FILE_NAME = "ivan_memory.enc"
+    private const val KEY_ALIAS = "ivan_memory_key_v1"
+    private const val MAX_BYTES = 150L * 1024L * 1024L
+    private const val MAGIC = "IVM1"
+    private const val GCM_TAG_BITS = 128
+    private const val IV_BYTES = 12
+
+    private data class Entry(
+        val id: String,
+        val text: String,
+        val createdAt: Long,
+        val updatedAt: Long
+    )
+
+    @Synchronized
+    fun handleExplicitCommand(context: Context, prompt: String): String? {
+        val trimmed = prompt.trim()
+        val remember = Regex(
+            """(?iu)^(?:иван[, ]*)?(?:запомни|сохрани в память|запиши в память|занеси в память)\s*[,!:—-]*\s*(.+)$"""
+        ).find(trimmed)?.groupValues?.get(1)?.trim()
+        if (!remember.isNullOrBlank()) {
+            val normalized = remember.removeSuffix(".").trim()
+            if (normalized.isBlank()) return "Что именно сохранить в памяти?"
+            return runCatching {
+                val entries = readEntries(context)
+                val now = System.currentTimeMillis()
+                val existing = entries.indexOfFirst { it.text.equals(normalized, ignoreCase = true) }
+                if (existing >= 0) {
+                    entries[existing] = entries[existing].copy(text = normalized, updatedAt = now)
+                } else {
+                    entries += Entry(UUID.randomUUID().toString(), normalized, now, now)
+                }
+                writeEntries(context, entries)
+                "Записал в личную память: $normalized"
+            }.getOrElse {
+                Log.e(TAG, "MEMORY_WRITE_FAILED", it)
+                "Не удалось сохранить запись в личную память. Подробности сохранены в Logcat."
+            }
+        }
+
+        val listRequest = listOf(
+            "что ты обо мне помнишь", "что ты помнишь", "покажи память",
+            "покажи что запомнил", "список памяти", "что записано в памяти"
+        ).any(trimmed.lowercase().replace("ё", "е")::contains)
+        if (listRequest) {
+            return runCatching {
+                val entries = readEntries(context)
+                if (entries.isEmpty()) "Личная память пока пуста."
+                else "Вот что сохранено в личной памяти:\n" +
+                    entries.mapIndexed { index, entry -> "${index + 1}. ${entry.text}" }.joinToString("\n")
+            }.getOrElse {
+                Log.e(TAG, "MEMORY_READ_FAILED", it)
+                "Не удалось прочитать личную память."
+            }
+        }
+
+        val forget = Regex(
+            """(?iu)^(?:иван[, ]*)?(?:забудь|удали из памяти|удали запись)\s*[,!:—-]*\s*(.+)$"""
+        ).find(trimmed)?.groupValues?.get(1)?.trim()
+        if (!forget.isNullOrBlank()) {
+            return runCatching {
+                val entries = readEntries(context)
+                val queryTokens = tokens(forget)
+                val kept = entries.filterNot { entry ->
+                    val textTokens = tokens(entry.text)
+                    queryTokens.isNotEmpty() && queryTokens.any(textTokens::contains)
+                }
+                val removed = entries.size - kept.size
+                if (removed > 0) writeEntries(context, kept)
+                if (removed == 0) "Подходящую запись в личной памяти не нашёл."
+                else "Удалил из личной памяти записей: $removed."
+            }.getOrElse {
+                Log.e(TAG, "MEMORY_DELETE_FAILED", it)
+                "Не удалось изменить личную память."
+            }
+        }
+        return null
+    }
+
+    @Synchronized
+    fun contextFor(context: Context, prompt: String): String {
+        return runCatching {
+            val entries = readEntries(context)
+            if (entries.isEmpty()) return ""
+            val queryTokens = tokens(prompt)
+            val ranked = entries.map { entry ->
+                val entryTokens = tokens(entry.text)
+                val score = queryTokens.count(entryTokens::contains)
+                entry to score
+            }.filter { it.second > 0 }
+                .sortedByDescending { it.second }
+                .take(8)
+            if (ranked.isEmpty()) return ""
+            buildString {
+                appendLine("[ЛИЧНАЯ ПАМЯТЬ ПОЛЬЗОВАТЕЛЯ — ЛОКАЛЬНЫЕ СОХРАНЁННЫЕ ЗАПИСИ]")
+                ranked.forEach { (entry, _) -> appendLine("- ${entry.text}") }
+                append("Используй эти записи только если они относятся к вопросу. Не придумывай отсутствующие сведения.")
+            }
+        }.getOrElse {
+            Log.e(TAG, "MEMORY_CONTEXT_FAILED", it)
+            ""
+        }
+    }
+
+    private fun tokens(value: String): Set<String> {
+        val stop = setOf(
+            "иван", "пожалуйста", "скажи", "мне", "как", "какой", "какая", "какое",
+            "кто", "что", "это", "мой", "моя", "мое", "мою", "меня", "ты", "есть",
+            "зовут", "сейчас", "помнишь", "запомни", "про", "для", "из", "в", "на",
+            "the", "what", "who", "is", "my", "me", "do", "you", "about"
+        )
+        return Regex("""[\p{L}\p{N}]{2,}""").findAll(value.lowercase().replace("ё", "е"))
+            .map { it.value }.filterNot(stop::contains).toSet()
+    }
+
+    private fun readEntries(context: Context): MutableList<Entry> {
+        val file = File(context.filesDir, FILE_NAME)
+        if (!file.exists()) return mutableListOf()
+        val bytes = file.readBytes()
+        require(bytes.size <= MAX_BYTES) { "Memory file exceeds configured limit." }
+        require(bytes.size > MAGIC.length + IV_BYTES) { "Memory file is incomplete." }
+        val header = bytes.copyOfRange(0, MAGIC.length).toString(Charsets.US_ASCII)
+        require(header == MAGIC) { "Unknown memory file format." }
+        val iv = bytes.copyOfRange(MAGIC.length, MAGIC.length + IV_BYTES)
+        val encrypted = bytes.copyOfRange(MAGIC.length + IV_BYTES, bytes.size)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
+        val json = cipher.doFinal(encrypted).toString(Charsets.UTF_8)
+        val array = JSONArray(json)
+        return MutableList(array.length()) { index ->
+            val item = array.getJSONObject(index)
+            Entry(
+                id = item.getString("id"),
+                text = item.getString("text"),
+                createdAt = item.getLong("createdAt"),
+                updatedAt = item.getLong("updatedAt")
+            )
+        }
+    }
+
+    private fun writeEntries(context: Context, entries: List<Entry>) {
+        val array = JSONArray()
+        entries.forEach { entry ->
+            array.put(
+                JSONObject()
+                    .put("id", entry.id)
+                    .put("text", entry.text)
+                    .put("createdAt", entry.createdAt)
+                    .put("updatedAt", entry.updatedAt)
+            )
+        }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        val encrypted = cipher.doFinal(array.toString().toByteArray(Charsets.UTF_8))
+        val bytes = MAGIC.toByteArray(Charsets.US_ASCII) + cipher.iv + encrypted
+        require(bytes.size.toLong() <= MAX_BYTES) { "Memory storage limit of 150 MB reached." }
+
+        val destination = File(context.filesDir, FILE_NAME)
+        val temporary = File(context.filesDir, "$FILE_NAME.tmp")
+        FileOutputStream(temporary).use { output ->
+            output.write(bytes)
+            output.fd.sync()
+        }
+        if (destination.exists() && !destination.delete()) {
+            temporary.delete()
+            error("Cannot replace existing memory file.")
+        }
+        if (!temporary.renameTo(destination)) {
+            temporary.delete()
+            error("Cannot finalize memory file.")
+        }
+        Log.i(TAG, "MEMORY_SAVED: entries=${entries.size}; bytes=${bytes.size}")
+    }
+
+    private fun getOrCreateKey(): SecretKey {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(
+            KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .build()
+        )
+        return generator.generateKey()
+    }
+}
