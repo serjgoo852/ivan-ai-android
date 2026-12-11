@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
@@ -48,7 +49,7 @@ class CharacterAvatarView @JvmOverloads constructor(
     private val whitePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val mouthPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF542B32.toInt() }
     private val destination = RectF()
-    private val sourcePatch = RectF()
+    private val sourcePatch = Rect()
     private val destinationPatch = RectF()
 
     override fun onAttachedToWindow() {
@@ -140,7 +141,7 @@ class CharacterAvatarView @JvmOverloads constructor(
 
     private fun drawLowerPose(canvas: Canvas, bitmap: Bitmap, alpha: Float, targetTop: Float) {
         if (alpha <= 0f) return
-        sourcePatch.set(0f, bitmap.height * 0.34f, bitmap.width.toFloat(), bitmap.height.toFloat())
+        sourcePatch.set(0, (bitmap.height * 0.34f).toInt(), bitmap.width, bitmap.height)
         destinationPatch.set(
             destination.left,
             targetTop,
@@ -160,8 +161,8 @@ class CharacterAvatarView @JvmOverloads constructor(
             AvatarState.SPEAKING, AvatarState.IDLE -> poseLayers.getOrNull(4)
         } ?: return
         sourcePatch.set(
-            frame.width * 0.20f, frame.height * 0.28f,
-            frame.width * 0.80f, frame.height * 0.47f
+            (frame.width * 0.20f).toInt(), (frame.height * 0.28f).toInt(),
+            (frame.width * 0.80f).toInt(), (frame.height * 0.47f).toInt()
         )
         destinationPatch.set(
             destination.left + destination.width() * 0.205f,
@@ -210,8 +211,8 @@ class CharacterAvatarView @JvmOverloads constructor(
             AvatarState.IDLE -> neutral
         }
         sourcePatch.set(
-            selected.width * 0.365f, selected.height * 0.485f,
-            selected.width * 0.635f, selected.height * 0.675f
+            (selected.width * 0.365f).toInt(), (selected.height * 0.485f).toInt(),
+            (selected.width * 0.635f).toInt(), (selected.height * 0.675f).toInt()
         )
         destinationPatch.set(
             destination.left + destination.width() * 0.395f,
