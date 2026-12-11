@@ -1,23 +1,28 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; основная ветка `main`.
-- **Исходный main HEAD:** docs `a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8`; code `47552f13ac3cd8833ce4ffb2b42985a1dc138d78401b9a18a4ac0996af3efd58`.
-- **Рабочая ветка:** `fix/huawei-test-stability-ui-voice`; draft PR #6; code commit `4cc8ada093523b9ef8309fa3353ccab9f5d871390d37eed674acdfb51532c4db`.
-- **CI:** #241 **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48787040028; #239/#240 — выявленные и исправленные ошибки checkout/Kotlin.
-- **APK:** artifact `16523237598`, `ivan-ai-android-debug`, 89,866,570 bytes (ZIP); expires 2026-12-18T12:56:55Z.
-- **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
-- **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; 4B отложена; Qwen исключён.
-- **Лимиты:** context 2048 tokens; output 512 tokens; timeout 120 s; search context <=3 500 chars.
-- **Сбой LiteRT-LM:** после generation error/timeout Conversation и Engine закрываются; следующий запрос создаёт новую сессию.
-- **Системное время:** локальные time/date вопросы отвечаются напрямую из Android ZonedDateTime и timezone.
-- **Онлайн-поиск:** DuckDuckGo + Google + Yandex HTML, до 6 результатов и выдержки максимум 2 страниц; best-effort, не official APIs.
-- **Поиск-запросы:** погода/новости/курсы/актуальные данные и явные find/search/poem requests.
-- **Интернет UI:** «ИНТЕРНЕТ ВКЛ / ИНТЕРНЕТ ВЫКЛ / НЕТ СЕТИ», цветовая индикация; ACCESS_NETWORK_STATE.
-- **Чат:** полноэкранная панель с учётом системных панелей; диагностика скрыта из UI, логи сохранены.
-- **Голос:** яркая подсветка микрофона; per-answer replay/resume через TTS range callbacks.
-- **Защищено:** submitUserText(), persistChatMessages(), Vosk/ASR internals, chat history, avatar assets.
-- **Ручная проверка:** APK готов к установке, Huawei runtime ещё не проверен.
-- **Далее:** один консолидированный тест владельца; после установки подготовить логические тесты на мышление.
+- **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; main не изменён.
+- **Исходная точка main:** a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8.
+- **Рабочая ветка:** fix/huawei-test-stability-ui-voice; draft PR #6: https://github.com/serjgoo852/ivan-ai-android/pull/6.
+- **Текущий code HEAD:** c3b787d8af42ec54f36394b454baddf983ad736d0c1dd380b4473d96a38d70fc.
+- **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2 / API 31; без GMS.
+- **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; 4B отложена, Qwen исключён.
+- **Лимиты модели:** context 2048; output 512 tokens; generation timeout 120 s.
+- **Клавиатура:** IME Insets coalescing; WindowManager geometry updates выполняются через View.post; одинаковые padding не назначаются повторно.
+- **Ссылки:** HTTP(S) в сообщениях кликабельны; Android Linkify открывает системный браузер по умолчанию.
+- **Личная память:** ivan_memory.enc, AES-GCM через Android Keystore, приватный noBackupFilesDir, лимит 150 MiB; файл создаётся при первой записи.
+- **Команды памяти:** запомнить, показать, обновить, удалить отдельные записи; полная очистка требует отдельного подтверждения.
+- **Поиск памяти:** локальный keyword/category recall; это не векторный/семантический поиск.
+- **Поиск:** DuckDuckGo, Google, Yandex HTML; для новостей добавлен Google News RSS; ошибки/количество результатов пишутся в Logcat.
+- **Актуальные запросы:** погода/новости/курсы и вопросы о действующих президентах/возрасте публичных лиц направляются в поиск.
+- **Сбой LiteRT-LM:** failed Conversation/Engine закрываются; частично инициализированный Engine также освобождается.
+- **Интернет UI:** ИНТЕРНЕТ ВКЛ / ИНТЕРНЕТ ВЫКЛ / НЕТ СЕТИ; validated connectivity indicator.
+- **Остальные PR #6 изменения:** local time/date, TTS replay/resume, яркий микрофон, скрытая UI-диагностика, полноэкранная панель.
+- **CI #247 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48795511471 — keyboard/link changes compile.
+- **CI #252 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48796273454 — memory/engine cleanup compile.
+- **CI #256 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48796656753 — latest code compile/assemble/upload.
+- **APK artifact:** 16528960034, ivan-ai-android-debug, ZIP 89,882,638 bytes; expires 2026-12-18T13:55:03Z.
+- **Ручная приёмка Huawei:** ещё не выполнена; CI не подтверждает runtime-поведение клавиатуры, поиска, браузера, памяти и модели.
+- **Следующий шаг:** один консолидированный тест APK владельцем; отдельно проверить Logcat search-provider diagnostics и восстановление Gemma после ошибки.
 
 ## Назначение и архитектура
 

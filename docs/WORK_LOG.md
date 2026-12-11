@@ -991,3 +991,21 @@ CI подтверждает компиляцию и упаковку. Отобр
 7. ZIP artifact распакован в рабочей среде; APK size 145,362,101 bytes; SHA-256 `1a55c3d0428be44cf55b18c31c12100eb5ae60b1123e67b1b7b138864cc97896`.
 8. CI подтверждает только compile/assemble/upload. Huawei Nova 12s runtime ещё не проверен.
 9. Следующий шаг — передать APK владельцу для одной консолидированной ручной проверки. После установки подготовить логические тесты на рассуждение и мышление.
+
+## 2026-12-11 — дополнительные исправления по итогам пользовательских вопросов (PR #6)
+
+1. До начала изменений перечитаны пять обязательных журналов, текущий PR #6, branch HEAD и исходники OverlayController, ChatAdapter, OnlineContextProvider, GemmaProvider, view_overlay_panel.xml и ChatMessage.
+2. Владелец подтвердил пакет: убрать дёргание нижней панели при открытии клавиатуры; добавить локальную память на 100–200 MB (зафиксирован лимит 150 MiB); сделать ссылки открываемыми во внешнем браузере; исправить нестабильный онлайн-поиск и восстановление локальной модели. Модель Gemma 4 E2B оставить.
+3. ChatAdapter: добавлены Linkify.WEB_URLS и LinkMovementMethod; HTTP(S) ссылки в сообщениях открываются через стандартную обработку Android ACTION_VIEW. CI #242 SUCCESS на commit 1989d835.
+4. OverlayController: IME insets сохраняются, повторные callbacks объединяются; обновление WindowManager geometry выполняется через View.post после Insets dispatch; padding назначается только при изменении значений. Это предотвращает feedback-loop relayout в callback. CI #247 SUCCESS на commit 7836f2f.
+5. В первом варианте IME scheduler был объявлен до вызываемой локальной функции applyImeInsets; Kotlin compile error Unresolved reference applyImeInsets в #243/#245/#246. Блок scheduler перенесён ниже applyImeInsets; #247 подтвердил компиляцию.
+6. Добавлен LocalMemoryStore.kt: файл ivan_memory.enc в noBackupFilesDir, AES/GCM/NoPadding, ключ AES в Android Keystore, 12-byte IV, GCM tag, атомарная замена файла, ограничение размера 150 MiB. Файл не создаётся заранее, появляется при первой записи; Android backup исключён через noBackupFilesDir.
+7. Интеграция памяти в OverlayController/GemmaProvider: явные команды сохранить, показать список, обновить запись, удалить по совпадающим ключам; полное удаление требует отдельной подтверждающей фразы. В контекст модели добавляется до 8 релевантных записей по keyword/category matching. Это базовый локальный retrieval, не vector/embedding search.
+8. В первом memory commit не была добавлена функция categoryOf, CI #244/#248/#249 завершились Kotlin compile error Unresolved reference categoryOf. Функция и нормализация токенов добавлены; CI #250 SUCCESS, затем #252 SUCCESS подтвердил noBackup/atomic-write версию.
+9. GemmaProvider.initializeInternal(): candidate.initialize() перенесён внутрь try/catch; при любой ошибке частично созданный Engine закрывается, даже если он ещё не присвоен shared field. Это устраняет потенциальную утечку ресурса после startup exception.
+10. OnlineContextProvider: добавлен TAG IvanAI.Search; Logcat фиксирует query, недоступность каждого provider, HTTP status/exception и число распарсенных результатов. Добавлены freshness terms президент, Путин, сколько лет.
+11. Для запросов, содержащих новости, добавлен Google News RSS fallback. RSS links из news.google.com допускаются как источники; обычные внешние ссылки сохраняют HTTP(S) validation.
+12. В первых RSS builds #253/#254/#255 обнаружена ошибка return Sequence вместо List; в parseRssResults добавлен toList(). Исправление подтверждено CI #256.
+13. CI #256 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48796656753; head c3b787d8af42ec54f36394b454baddf983ad736d0c1dd380b4473d96a38d70fc; artifact 16528960034, ivan-ai-android-debug, ZIP 89,882,638 bytes, expires 2026-12-18T13:55:03Z.
+14. PR #6 остаётся draft, base main; main HEAD не менялся. CI подтверждает Kotlin compile, assembleDebug и upload, но не runtime на Huawei.
+15. Следующий шаг — один консолидированный ручной тест: клавиатура (поле/микрофон/отправка всегда видимы, без jitter); сохранить/найти/обновить/удалить имя и факт о собаке; ссылка открывает браузер; новости России/погода/текущие президенты; повторный запрос после ошибки модели. При сетевом отказе смотреть IvanAI.Search Logcat.

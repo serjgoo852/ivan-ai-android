@@ -855,3 +855,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - APK SHA-256: `1a55c3d0428be44cf55b18c31c12100eb5ae60b1123e67b1b7b138864cc97896`; размер распакованного APK 145,362,101 bytes.
 - Huawei Nova 12s runtime ещё не проверен. Пользователь должен установить один APK и провести согласованный консолидированный тест.
 - После установки подготовить отдельные логические тесты на мышление; модель Gemma 4 E2B пока остаётся без замены.
+
+## 2026-12-11 — согласование и реализация консолидированного Android-пакета
+
+- Пользователь подтвердил совместную реализацию ранее зафиксированных дефектов и новых запросов; модель не менять.
+- В пакет включены IME keyboard jitter, encrypted local memory 150 MiB, clickable HTTP(S) links to default browser, online search/news reliability diagnostics and Google News RSS fallback, Gemma failed-engine cleanup.
+- Личная память — отдельный приватный файл ivan_memory.enc в noBackupFilesDir, AES-GCM/Android Keystore; file appears on first save. Команды memory explicit; full wipe requires confirmation. Keyword/category matching is initial implementation, not semantic embeddings.
+- Ссылки открываются Android Linkify/LinkMovementMethod; CI compile passed.
+- Последняя сборка CI #256 SUCCESS; artifact 16528960034; PR #6 draft, main unchanged.
+- Huawei runtime acceptance not yet received. Do not call any of these runtime fixes verified until user tests the new APK.
