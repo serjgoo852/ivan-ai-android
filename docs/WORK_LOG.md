@@ -1093,3 +1093,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Подготовлена узкая правка только `OverlayController.kt`: системный `SOFT_INPUT_ADJUST_RESIZE` остаётся единственным механизмом изменения геометрии окна; удаляются ручные изменения `WindowManager.LayoutParams`, coalescing/post path и `WindowInsetsAnimation.Callback`; сохраняется `OnApplyWindowInsetsListener` только для безопасного system-bar padding. Клавиатурный listener не вызывает `updateViewLayout()`.
 - Не изменяются Manifest/permissions, `submitUserText()`, `persistChatMessages()`, Vosk/STT, TTS, история, Gemma/LiteRT-LM, память, поиск, ссылки, аватар и XML-разметка.
 - Статус после коммита: CI ожидается; runtime-проверка новой сборки на Huawei обязательна. Не объявлять устранение мерцания подтверждённым до ручного теста.
+
+
+## 2026-12-12 — ручной результат APK #273 и новая коррекция IME
+
+- Пользователь проверил APK #273: мерцание исчезло, но поле ввода, микрофон, отправка и часть чата снова скрыты под Яндекс-клавиатурой. Предыдущий кандидат с одним `SOFT_INPUT_ADJUST_RESIZE` не прошёл ручную приёмку.
+- Вывод: системный resize не обеспечивает нужную геометрию плавающей панели на Huawei; непрерывный ручной resize на каждом кадре анимации создаёт мерцание.
+- Новая правка только в `OverlayController.kt`, code commit `ed984e29bc8af8fc073f42b3784acfd0a4a1fa2934f1b4483388b736706fa31c`: `SOFT_INPUT_ADJUST_NOTHING` исключает конкурирующий системный resize; IME insets кэшируются; во время `onProgress` геометрия не меняется; после `onEnd` выполняется одно coalesced изменение `LayoutParams.height`; при закрытии клавиатуры возвращается исходная высота.
+- Insets listener сохраняет system-bar padding и последний IME inset. Другие файлы приложения, Manifest/permissions, защищённые методы, XML и остальные функции не менялись.
+- CI #274 выполняется: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48899233328. Huawei runtime не подтверждён; дефект остаётся открытым до ручной приёмки.
