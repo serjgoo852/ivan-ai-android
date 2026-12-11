@@ -1,8 +1,11 @@
 package com.ivan.ai.ui
 
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.ivan.ai.R
@@ -39,6 +42,13 @@ class ChatAdapter(
         } else {
             View.TEXT_ALIGNMENT_TEXT_START
         }
+        if (holder.messageRow != null && holder.messageAvatar != null) {
+            holder.messageAvatar.visibility = if (message.isFromUser) View.GONE else View.VISIBLE
+            holder.messageRow.gravity = if (message.isFromUser) Gravity.END else Gravity.START
+            if (!message.isFromUser) {
+                holder.messageAvatar.setImageBitmap(AvatarBitmapProvider.get(holder.itemView.context))
+            }
+        }
     }
 
     override fun getItemCount(): Int = messages.size
@@ -50,6 +60,8 @@ class ChatAdapter(
 
     class MessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val messageText: TextView = itemView.findViewById(R.id.messageText)
+        val messageRow: LinearLayout? = itemView.findViewById(R.id.messageRow)
+        val messageAvatar: ImageView? = itemView.findViewById(R.id.messageAvatar)
     }
 
     companion object {
