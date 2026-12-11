@@ -294,9 +294,8 @@ class OverlayController(private val context: Context) {
         var latestImeInsets: WindowInsets? = null
         var imeApplyPosted = false
 
-        // Keep one stable screen-space reference. view.height/location change after
-        // updateViewLayout(), so recalculating the IME top from the resized view
-        // would progressively drift on repeated inset dispatches.
+        // Always derive target geometry from the original window LayoutParams.
+        // The attached view's measured height can change as the IME opens/closes.
         fun applyImeInsets(insets: WindowInsets?) {
             if (insets == null || !panelAttached || panelView !== view) return
             latestImeInsets = insets
