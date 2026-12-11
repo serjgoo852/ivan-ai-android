@@ -4,7 +4,6 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
@@ -13,14 +12,13 @@ import android.view.View
 import android.view.animation.LinearInterpolator
 import com.ivan.ai.model.AvatarState
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * Layered 2D rig for the approved teenager.
- *
- * The light-hoodie portrait remains the fixed identity/body layer. The 3x3 atlas
- * contributes only clipped eye/mouth patches and transparent lower-body gesture
- * layers; complete source cells are never displayed as slideshow frames.
+ * Lightweight 2D face animation for the approved light-hoodie portrait.
+ * The portrait remains the only body layer. Atlas patches are restricted to
+ * facial features; unmasked lower-body cells are deliberately never composited.
  */
 class CharacterAvatarView @JvmOverloads constructor(
     context: Context,
@@ -42,12 +40,9 @@ class CharacterAvatarView @JvmOverloads constructor(
     private var animator: ValueAnimator? = null
     private val density = resources.displayMetrics.density
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val layerPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val featurePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val skinPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE9B9A5.toInt() }
     private val eyePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF49352D.toInt() }
-    private val whitePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-    private val mouthPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF542B32.toInt() }
     private val destination = RectF()
     private val sourcePatch = Rect()
     private val destinationPatch = RectF()
@@ -83,9 +78,10 @@ class CharacterAvatarView @JvmOverloads constructor(
         if (width <= 0 || height <= 0) return
 
         val inset = 2f * density
-        val availableWidth = width - inset * 2f
-        val availableHeight = height - inset * 2f
-        val scale = minOf(availableWidth / base.width, availableHeight / base.height)
+        val scale = minOf(
+            (width - inset * 2f) / base.width,
+            (height - inset * 2f) / base.height
+        )
         val drawWidth = base.width * scale
         val drawHeight = base.height * scale
         destination.set(
@@ -95,91 +91,52 @@ class CharacterAvatarView @JvmOverloads constructor(
             (height + drawHeight) / 2f
         )
 
-        val breath = 1f + sin(phase * (2f * PI).toFloat()) * 0.0045f
-        val verticalDrift = sin(phase * (2f * PI).toFloat()) * destination.height() * 0.003f
+        val cycle = phase * (2f * PI).toFloat()
+        val breath = 1f + sin(cycle) * 0.0035f
+        val verticalDrift = sin(cycle) * destination.height() * 0.0025f
+        val headSway = sin(cycle * 0.5f) * 0.22f
+
         canvas.save()
         canvas.translate(destination.centerX(), destination.centerY() + verticalDrift)
+        canvas.rotate(headSway)
         canvas.scale(breath, breath)
         canvas.translate(-destination.centerX(), -destination.centerY())
         canvas.drawBitmap(base, null, destination, bitmapPaint)
 
-        drawGestureLayer(canvas)
         drawEyeLayer(canvas)
         drawMouthLayer(canvas)
         drawGaze(canvas)
         canvas.restore()
     }
 
-    /**
-     * Draw only the shoulder/arm/hand portion of pose cells, never their heads.
-     * Adjacent layers cross-fade continuously so the body does not jump between
-     * complete photographs.
-     */
-    private fun drawGestureLayer(canvas: Canvas) {
-        if (poseLayers.size < 8 || avatarState == AvatarState.IDLE) return
-        val sequence = when (avatarState) {
-            AvatarState.LISTENING -> intArrayOf(0, 0)
-            AvatarState.THINKING -> intArrayOf(2, 2)
-            AvatarState.SPEAKING -> intArrayOf(3, 0, 7, 1)
-            AvatarState.IDLE -> intArrayOf(4, 4)
-        }
-        val segment = if (sequence.size == 2) 0f else phase * sequence.size
-        val index = segment.toInt().coerceIn(0, sequence.lastIndex)
-        val first = sequence[index]
-        val second = sequence[(index + 1) % sequence.size]
-        val blend = if (sequence.size == 2) 0f else smoothStep(segment - index)
-        val top = destination.top + destination.height() * 0.57f
-        val clip = RectF(destination.left, top, destination.right, destination.bottom)
-        canvas.save()
-        canvas.clipRect(clip)
-        drawLowerPose(canvas, poseLayers[first], 1f - blend, top)
-        if (blend > 0.001f && second != first) {
-            drawLowerPose(canvas, poseLayers[second], blend, top)
-        }
-        canvas.restore()
-    }
-
-    private fun drawLowerPose(canvas: Canvas, bitmap: Bitmap, alpha: Float, targetTop: Float) {
-        if (alpha <= 0f) return
-        sourcePatch.set(0, (bitmap.height * 0.64f).toInt(), bitmap.width, bitmap.height)
-        destinationPatch.set(
-            destination.left,
-            targetTop,
-            destination.right,
-            destination.bottom
-        )
-        layerPaint.alpha = (alpha * 255f).toInt().coerceIn(0, 255)
-        canvas.drawBitmap(bitmap, sourcePatch, destinationPatch, layerPaint)
-        layerPaint.alpha = 255
-    }
-
-    /** Eye patches are independent from mouth patches and the hoodie/body layer. */
+    /** Only the eye-region crop is composited; no pose or torso pixels are drawn. */
     private fun drawEyeLayer(canvas: Canvas) {
         val frame = when (avatarState) {
             AvatarState.LISTENING -> poseLayers.getOrNull(4)
             AvatarState.THINKING -> poseLayers.getOrNull(2)
             AvatarState.SPEAKING, AvatarState.IDLE -> poseLayers.getOrNull(4)
         } ?: return
+
         sourcePatch.set(
-            (frame.width * 0.20f).toInt(), (frame.height * 0.28f).toInt(),
-            (frame.width * 0.80f).toInt(), (frame.height * 0.47f).toInt()
+            (frame.width * 0.29f).toInt(), (frame.height * 0.30f).toInt(),
+            (frame.width * 0.71f).toInt(), (frame.height * 0.44f).toInt()
         )
         destinationPatch.set(
-            destination.left + destination.width() * 0.205f,
-            destination.top + destination.height() * 0.205f,
-            destination.left + destination.width() * 0.795f,
-            destination.top + destination.height() * 0.315f
+            destination.left + destination.width() * 0.335f,
+            destination.top + destination.height() * 0.225f,
+            destination.left + destination.width() * 0.665f,
+            destination.top + destination.height() * 0.305f
         )
-        featurePaint.alpha = 218
+        featurePaint.alpha = 205
         canvas.drawBitmap(frame, sourcePatch, destinationPatch, featurePaint)
         featurePaint.alpha = 255
 
         val blink = blinkAmount()
         if (blink > 0.02f) {
             val eyeY = destination.top + destination.height() * 0.263f
-            val eyeWidth = destination.width() * 0.064f
-            val eyeHeight = destination.height() * 0.014f
-            skinPaint.alpha = (blink * 245f).toInt().coerceIn(0, 245)
+            val eyeWidth = destination.width() * 0.060f
+            val eyeHeight = destination.height() * 0.012f
+            skinPaint.alpha = (blink * 235f).toInt().coerceIn(0, 235)
             for (eyeX in floatArrayOf(
                 destination.left + destination.width() * 0.405f,
                 destination.left + destination.width() * 0.595f
@@ -189,69 +146,52 @@ class CharacterAvatarView @JvmOverloads constructor(
                     eyeX + eyeWidth, eyeY + eyeHeight, skinPaint
                 )
                 canvas.drawLine(
-                    eyeX - eyeWidth * 0.8f, eyeY,
-                    eyeX + eyeWidth * 0.8f, eyeY, eyePaint
+                    eyeX - eyeWidth * 0.75f, eyeY,
+                    eyeX + eyeWidth * 0.75f, eyeY, eyePaint
                 )
             }
             skinPaint.alpha = 255
         }
     }
 
-    /** Open-mouth source patches are composited only over the mouth, not the full face. */
+    /**
+     * Use only the atlas mouth crop. No synthetic dark oval, teeth overlay,
+     * or face-sized patch is drawn over the portrait.
+     */
     private fun drawMouthLayer(canvas: Canvas) {
-        val neutral = poseLayers.getOrNull(4) ?: return
-        val openA = poseLayers.getOrNull(3) ?: neutral
-        val openB = poseLayers.getOrNull(5) ?: openA
-        val segment = phase * 7f
-        val speakingOpen = avatarState == AvatarState.SPEAKING
+        if (poseLayers.size <= 5) return
         val selected = when (avatarState) {
-            AvatarState.SPEAKING -> if ((segment.toInt() % 3) == 1) openB else openA
-            AvatarState.LISTENING -> neutral
-            AvatarState.THINKING -> poseLayers.getOrNull(2) ?: neutral
-            AvatarState.IDLE -> neutral
+            AvatarState.SPEAKING -> {
+                val syllable = (phase * 7f).toInt() % 3
+                if (syllable == 1) poseLayers[5] else poseLayers[3]
+            }
+            AvatarState.THINKING -> poseLayers.getOrNull(2) ?: poseLayers[4]
+            AvatarState.LISTENING, AvatarState.IDLE -> poseLayers[4]
         }
+
         sourcePatch.set(
-            (selected.width * 0.365f).toInt(), (selected.height * 0.485f).toInt(),
-            (selected.width * 0.635f).toInt(), (selected.height * 0.675f).toInt()
+            (selected.width * 0.405f).toInt(), (selected.height * 0.505f).toInt(),
+            (selected.width * 0.595f).toInt(), (selected.height * 0.645f).toInt()
         )
         destinationPatch.set(
-            destination.left + destination.width() * 0.395f,
-            destination.top + destination.height() * 0.355f,
-            destination.left + destination.width() * 0.605f,
-            destination.top + destination.height() * 0.445f
+            destination.left + destination.width() * 0.435f,
+            destination.top + destination.height() * 0.365f,
+            destination.left + destination.width() * 0.565f,
+            destination.top + destination.height() * 0.435f
         )
-        featurePaint.alpha = if (speakingOpen) 245 else 205
+        featurePaint.alpha = if (avatarState == AvatarState.SPEAKING) 235 else 190
         canvas.drawBitmap(selected, sourcePatch, destinationPatch, featurePaint)
         featurePaint.alpha = 255
-
-        if (speakingOpen) {
-            val pulse = (0.5f + 0.5f * sin(phase * 2f * PI.toFloat() * 7f)).coerceIn(0f, 1f)
-            val mouthWidth = destination.width() * 0.043f
-            val mouthHeight = destination.height() * (0.009f + pulse * 0.023f)
-            val centerX = destination.centerX()
-            val centerY = destination.top + destination.height() * 0.402f
-            canvas.drawOval(
-                centerX - mouthWidth, centerY - mouthHeight,
-                centerX + mouthWidth, centerY + mouthHeight, mouthPaint
-            )
-            if (pulse > 0.58f) {
-                canvas.drawOval(
-                    centerX - mouthWidth * 0.55f, centerY - mouthHeight * 0.55f,
-                    centerX + mouthWidth * 0.55f, centerY,
-                    whitePaint
-                )
-            }
-        }
     }
 
     private fun drawGaze(canvas: Canvas) {
         val shift = when (avatarState) {
-            AvatarState.IDLE -> sin(phase * 2f * PI.toFloat()) * 0.003f
-            AvatarState.LISTENING -> 0.004f
-            AvatarState.THINKING -> -0.006f
-            AvatarState.SPEAKING -> sin(phase * 2f * PI.toFloat() * 2f) * 0.004f
+            AvatarState.IDLE -> sin(phase * 2f * PI.toFloat()) * 0.0025f
+            AvatarState.LISTENING -> 0.003f
+            AvatarState.THINKING -> -0.0045f
+            AvatarState.SPEAKING -> sin(phase * 2f * PI.toFloat() * 2f) * 0.003f
         }
-        val pupilRadius = destination.width() * 0.006f
+        val pupilRadius = destination.width() * 0.005f
         val pupilY = destination.top + destination.height() * 0.263f
         for (eyeX in floatArrayOf(
             destination.left + destination.width() * (0.405f + shift),
@@ -264,12 +204,7 @@ class CharacterAvatarView @JvmOverloads constructor(
     private fun blinkAmount(): Float {
         val cycle = (phase * 1.7f) % 1f
         val center = if (avatarState == AvatarState.SPEAKING) 0.76f else 0.42f
-        val distance = kotlin.math.abs(cycle - center)
+        val distance = abs(cycle - center)
         return (1f - distance / 0.055f).coerceIn(0f, 1f)
-    }
-
-    private fun smoothStep(value: Float): Float {
-        val t = value.coerceIn(0f, 1f)
-        return t * t * (3f - 2f * t)
     }
 }
