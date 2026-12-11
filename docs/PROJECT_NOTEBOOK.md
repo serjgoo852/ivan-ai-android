@@ -1,27 +1,21 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; main не изменён.
-- **Исходная точка main:** a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8.
-- **Рабочая ветка:** fix/huawei-test-stability-ui-voice; draft PR #6: https://github.com/serjgoo852/ivan-ai-android/pull/6.
-- **Текущий code HEAD:** c3b787d8af42ec54f36394b454baddf983ad736d0c1dd380b4473d96a38d70fc.
+- **Проект:** Ivan AI Android; рабочая ветка `fix/huawei-test-stability-ui-voice`; PR #6 draft; main не изменён.
+- **main HEAD:** `a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8`.
+- **Кодовый HEAD сборки:** `8ef2c75a9d8077dc7d94ed1f8675c0c1540cad75494957a9603d6eb23a7c6237`.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2 / API 31; без GMS.
-- **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; 4B отложена, Qwen исключён.
-- **Лимиты модели:** context 2048; output 512 tokens; generation timeout 120 s.
-- **Клавиатура:** IME Insets coalescing; WindowManager geometry updates выполняются через View.post; одинаковые padding не назначаются повторно.
-- **Ссылки:** HTTP(S) в сообщениях кликабельны; Android Linkify открывает системный браузер по умолчанию.
-- **Личная память:** ivan_memory.enc, AES-GCM через Android Keystore, приватный noBackupFilesDir, лимит 150 MiB; файл создаётся при первой записи.
-- **Команды памяти:** запомнить, показать, обновить, удалить отдельные записи; полная очистка требует отдельного подтверждения.
-- **Поиск памяти:** локальный keyword/category recall; это не векторный/семантический поиск.
-- **Поиск:** DuckDuckGo, Google, Yandex HTML; для новостей добавлен Google News RSS; ошибки/количество результатов пишутся в Logcat.
-- **Актуальные запросы:** погода/новости/курсы и вопросы о действующих президентах/возрасте публичных лиц направляются в поиск.
-- **Сбой LiteRT-LM:** failed Conversation/Engine закрываются; частично инициализированный Engine также освобождается.
-- **Интернет UI:** ИНТЕРНЕТ ВКЛ / ИНТЕРНЕТ ВЫКЛ / НЕТ СЕТИ; validated connectivity indicator.
-- **CI #247 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48795511471 — keyboard/link changes compile.
-- **CI #252 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48796273454 — memory/engine cleanup compile.
-- **CI #256 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48796656753 — latest code compile/assemble/upload.
-- **APK artifact:** 16528960034, ivan-ai-android-debug, ZIP 89,882,638 bytes; expires 2026-12-18T13:55:03Z.
-- **Ручная приёмка Huawei:** ещё не выполнена; CI не подтверждает runtime-поведение клавиатуры, поиска, браузера, памяти и модели.
-- **Следующий шаг:** один консолидированный тест APK владельцем; отдельно проверить Logcat search-provider diagnostics и восстановление Gemma после ошибки.
+- **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён; 4B не менять.
+- **Лимиты:** context 2048; output 512 tokens; generation timeout 120 s.
+- **Ссылки:** SafeBrowserUrlSpan запускает только HTTP(S) с FLAG_ACTIVITY_NEW_TASK; ошибки внешнего перехода перехватываются.
+- **Память:** AES-GCM / Android Keystore / noBackupFilesDir / 150 MiB; ручные команды + автофиксация явных фраз «меня зовут…» и «собаку зовут…».
+- **Показ памяти:** команда «покажи память» обрабатывается локально до вызова Gemma; runtime на Huawei ещё не подтверждён.
+- **Поиск:** DDG / Google / Yandex HTML + Google News RSS; best-effort; результат на Huawei пока не подтверждён.
+- **Клавиатура:** IME inset coalescing и отложенное обновление WindowManager; визуальное поведение на Huawei всё ещё требует проверки.
+- **Защищено:** submitUserText(), persistChatMessages(), Vosk/ASR/STT, TTS, Manifest/permissions, avatar renderer/assets не переписывались.
+- **CI #260 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48805611458 — compile, assembleDebug, upload.
+- **APK artifact:** `16534956089`, ivan-ai-android-debug, ZIP 89,886,870 bytes; expires 2026-12-18T14:45:20Z.
+- **Ручная приёмка:** не выполнена; CI не подтверждает запуск браузера, память, поиск или IME на Huawei.
+- **Следующий шаг:** один консолидированный тест этой сборки; не устанавливать промежуточные APK.
 
 ## Назначение и архитектура
 
