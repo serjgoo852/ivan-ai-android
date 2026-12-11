@@ -8,6 +8,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.KeyStore
 import java.util.UUID
 import javax.crypto.Cipher
@@ -188,7 +190,7 @@ object LocalMemoryStore {
     }
 
     private fun readEntries(context: Context): MutableList<Entry> {
-        val file = File(context.filesDir, FILE_NAME)
+        val file = File(context.noBackupFilesDir, FILE_NAME)
         if (!file.exists()) return mutableListOf()
         val bytes = file.readBytes()
         require(bytes.size <= MAX_BYTES) { "Memory file exceeds configured limit." }
@@ -231,19 +233,21 @@ object LocalMemoryStore {
         val bytes = MAGIC.toByteArray(Charsets.US_ASCII) + cipher.iv + encrypted
         require(bytes.size.toLong() <= MAX_BYTES) { "Memory storage limit of 150 MB reached." }
 
-        val destination = File(context.filesDir, FILE_NAME)
-        val temporary = File(context.filesDir, "$FILE_NAME.tmp")
+        val destination = File(context.noBackupFilesDir, FILE_NAME)
+        val temporary = File(context.noBackupFilesDir, "$FILE_NAME.tmp")
         FileOutputStream(temporary).use { output ->
             output.write(bytes)
             output.fd.sync()
         }
-        if (destination.exists() && !destination.delete()) {
-            temporary.delete()
-            error("Cannot replace existing memory file.")
-        }
-        if (!temporary.renameTo(destination)) {
-            temporary.delete()
-            error("Cannot finalize memory file.")
+        try {
+            Files.move(
+                temporary.toPath(),
+                destination.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE
+            )
+        } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+            Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
         Log.i(TAG, "MEMORY_SAVED: entries=${entries.size}; bytes=${bytes.size}")
     }
