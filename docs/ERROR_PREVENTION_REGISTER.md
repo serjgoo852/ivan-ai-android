@@ -562,3 +562,6 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 
 | A-043 | При обновлении Kotlin Gradle Plugin legacy `kotlinOptions.jvmTarget` становится compile-script error, хотя код приложения и зависимости могут быть корректны. | При миграции на Kotlin 2.3+ перевести JVM target на `kotlin.compilerOptions.jvmTarget.set(JvmTarget.JVM_17)`; запускать CI и читать фактический Gradle log до объявления сборки успешной. | CI #232 остановился на deprecated `kotlinOptions.jvmTarget`; миграция на compilerOptions включена в корректирующий commit, повторный CI ожидает результата. |
+
+
+| A-044 | При копировании большой модели вложенные `use`/buffered wrappers скрывают файловый дескриптор исходного FileOutputStream; в Kotlin 2.3 возникают ошибки inference, а `fd.sync()` у BufferedOutputStream недоступен. | Для больших файлов использовать явные InputStream/FileOutputStream типы, прямую запись в FileOutputStream, синхронизацию через его fd и гарантированное закрытие обоих потоков в finally. | CI #233 указал на строки локального импорта ModelActivity.kt; исправление добавлено, повторный CI ожидает результата. |

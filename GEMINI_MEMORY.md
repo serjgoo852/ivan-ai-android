@@ -728,3 +728,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Replaced the deprecated Android Kotlin `kotlinOptions` block with `kotlin.compilerOptions.jvmTarget.set(JvmTarget.JVM_17)`; AGP 8.5.2, Gradle 8.7 and Kotlin 2.3.10 remain unchanged.
 - Added cleanup of a partial DownloadManager model file after a failed download.
 - All five project journals are being updated together in this corrective commit. The next Actions run is required to validate compilation and APK packaging; no successful CI is claimed yet.
+
+
+## CI correction: local model import stream handling — 2026-12-11
+
+- CI #233 (run ID `48746963001`) passed Gradle configuration, signing validation, resource processing, Manifest processing and Vosk archive verification; Kotlin compilation then found two type-inference errors around nested `use` calls and an invalid `fd` access on the buffered stream.
+- Reworked local .litertlm import to use explicit `InputStream` and `FileOutputStream` variables with `try/finally`, direct writes, `fd.sync()` on the actual file stream, and explicit close handling.
+- This is a focused correction in ModelActivity only. Next CI #234 must compile Kotlin sources and package the APK before the implementation can be marked build-verified.

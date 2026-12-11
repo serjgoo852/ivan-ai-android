@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка `main`.
-- **Текущий исходный HEAD:** `ccb093583fc1e2a65348735962df4a92d19357eee8ec65743bb4e6fe8a3dffd8`; CI #232 выявил устаревший Kotlin DSL.
+- **Текущий HEAD:** `0d1379f94b05c20eab2b7542a8d52461b37356fc4b29c0ec617b2ad6c269761f`; следующий commit исправляет импорт файла.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS; 8 GB RAM.
 - **Модель:** Gemma 4 E2B IT; `gemma-4-E2B-it.litertlm`; 2 588 147 712 байт; SHA-256 `181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c`.
 - **SDK:** LiteRT-LM Android 0.18.0; Kotlin 2.3.10; AGP 8.5.2 / Gradle 8.7; CPU backend.
@@ -13,10 +13,12 @@
 - **Голос/STT/TTS:** Vosk, VoiceController, озвучивание, автоотправка STT и диагностика STT не переписывались.
 - **Аватар:** CharacterAvatarView.kt, AvatarBitmapProvider.kt и исходный PNG не менялись.
 - **Qwen:** полностью исключён; не добавлять.
-- **CI #232:** FAIL до Kotlin source compile: legacy kotlinOptions.jvmTarget запрещён KGP 2.3.10; исправление на compilerOptions готовится.
+- **CI #233:** FAIL на импорте локального файла (nested use / fd у buffered stream); исправление подготовлено, CI #234 ожидается.
 - **Huawei runtime:** ещё не проверены установка, загрузка, inference, качество русского, скорость, RAM, нагрев и стабильность.
 - **Журналы:** все пять обновляются одним общим коммитом; после записи обязателен GitHub read-back.
 - **Защищено:** Vosk/voice/TTS/STT, чат-контракт/история, STT diagnostics и код/изображение аватара.
+
+## Назначение и архитектура
 
 ## Назначение и архитектура
 

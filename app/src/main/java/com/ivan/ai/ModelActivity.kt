@@ -212,27 +212,30 @@ class ModelActivity : AppCompatActivity() {
         worker.execute {
             val temp = File(modelFile.parentFile, "${GemmaModelStore.MODEL_FILE_NAME}.part")
             try {
-                val input = contentResolver.openInputStream(uri) ?: error("Не удалось открыть выбранный файл.")
+                val inputStream: java.io.InputStream =
+                    contentResolver.openInputStream(uri) ?: error("Не удалось открыть выбранный файл.")
+                val outputStream = FileOutputStream(temp)
                 var copied = 0L
-                input.use { source ->
-                    FileOutputStream(temp).buffered().use { target ->
-                        val buffer = ByteArray(1024 * 1024)
-                        while (true) {
-                            val count = source.read(buffer)
-                            if (count < 0) break
-                            target.write(buffer, 0, count)
-                            copied += count
-                            if (copied % (16L * 1024L * 1024L) < buffer.size) {
-                                val current = copied
-                                runOnUiThread {
-                                    progressBar.isIndeterminate = false
-                                    progressBar.progress = ((current * 100L) / GemmaModelStore.MODEL_SIZE_BYTES).toInt().coerceIn(0, 100)
-                                    progressText.text = "${progressBar.progress}% · ${formatBytes(current)}"
-                                }
+                try {
+                    val buffer = ByteArray(1024 * 1024)
+                    while (true) {
+                        val count = inputStream.read(buffer)
+                        if (count < 0) break
+                        outputStream.write(buffer, 0, count)
+                        copied += count
+                        if (copied % (16L * 1024L * 1024L) < buffer.size) {
+                            val current = copied
+                            runOnUiThread {
+                                progressBar.isIndeterminate = false
+                                progressBar.progress = ((current * 100L) / GemmaModelStore.MODEL_SIZE_BYTES).toInt().coerceIn(0, 100)
+                                progressText.text = "${progressBar.progress}% · ${formatBytes(current)}"
                             }
                         }
-                        target.fd.sync()
                     }
+                    outputStream.fd.sync()
+                } finally {
+                    runCatching { inputStream.close() }
+                    runCatching { outputStream.close() }
                 }
                 if (!GemmaModelStore.isValid(temp)) error(getString(R.string.model_invalid_file))
                 if (modelFile.exists() && !modelFile.delete()) error("Не удалось заменить предыдущий файл модели.")
