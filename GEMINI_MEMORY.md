@@ -37,7 +37,7 @@
 - **Устройство:** Huawei Nova 12s, Android 12 / EMUI 14.2 / API 31, без GMS.
 - **main HEAD:** `a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8`; main не изменялся.
 - **Рабочая ветка / PR:** `fix/huawei-test-stability-ui-voice`; draft PR #6: https://github.com/serjgoo852/ivan-ai-android/pull/6.
-- **Последний кодовый HEAD:** `67e80e84aa3a6a67e694e9533f0130bf253aa81ea47a693bb79cc926d12a19fa` (IME animation fix).
+- **Последний кодовый HEAD:** `67e80e84aa3a6a67e694e9533f0130bf253aa81ea47a693bb79cc926d12a19fa` (IME candidate; user-tested on Huawei with no visible change; NOT fixed).
 - **CI #261 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48810739445; checkout, Kotlin compile, assembleDebug и upload завершились успешно для текущего кодового HEAD.
 - **APK:** artifact `16534956089`, `ivan-ai-android-debug`, ZIP 89,886,870 bytes; expires 2026-12-18T14:45:20Z. Digest: `sha256:b86874894ad67eb79b7a29d826a1f90113ea25c4b90e377c2c025ba2a050a86a`.
 - **Gemma:** context 2048 tokens; output 512; timeout 120 s; cleanup/reinitialization after generation errors remains in PR #6.
@@ -45,11 +45,11 @@
 - **Личная память:** добавлено локальное автоматическое сохранение только явных фраз самопредставления «меня зовут …» и «собаку/пса зовут …»; остальные сведения из обычного разговора автоматически не извлекаются. Шифрование AES-GCM/Keystore/noBackupFilesDir сохраняется.
 - **Команда памяти:** «покажи память» уже распознаётся существующим локальным обработчиком до Gemma; на Huawei прежний вопрос-уточнение указывает на непроверенный runtime path/старую сборку. Новая сборка должна проверить это поведение.
 - **Онлайн-поиск:** DDG/Google/Yandex HTML и Google News RSS остаются best-effort; реальная доступность и разбор выдачи на Huawei не подтверждены. Не объявлять поиск исправленным по CI.
-- **IME:** в OverlayController.kt добавлена отправка актуальных IME insets на каждом кадре WindowInsetsAnimation через существующий coalesced View.post; нижний padding не резервирует navigation bar повторно при видимой IME. Код read-back и CI #261 SUCCESS; Huawei runtime ещё не проверен.
+- **IME — НЕ ИСПРАВЛЕНО:** пользователь проверил APK #261 на Huawei Nova 12s: ничего не изменилось. В commit 67e80e84 менялись только onProgress scheduleImeInsets и нижний padding. Найдена ошибка: targetY=minOf(panelY=0, nonnegative) всегда 0, подъёма панели нет. CI #261 подтверждает только сборку. Нужна диагностика доставки IME insets/animation в overlay и экранной геометрии.
 - **Защищённые зоны:** `submitUserText()`, `persistChatMessages()`, Vosk/ASR/STT, TTS, Manifest/permissions, avatar renderer/assets не переписывались. В `scheduleDemoReply()` добавлен отдельный вызов узкого memory-capture.
 - **Ручная проверка:** CI подтверждает только компиляцию/упаковку. Browser hand-off, память, online search, IME и Gemma recovery на Huawei ещё не проверены.
 - **APK CI #261:** artifact `16536951305`, ivan-ai-android-debug, ZIP 89,886,891 bytes; expires 2026-12-18T15:12:30Z; digest `sha256:b349285d95330ba896c25ac37f3a2185b008b8a1d890d12b1a219ec11eeb9081`.
-- **Следующий шаг:** установить APK CI #261 на Huawei Nova 12s и проверить несколько циклов клавиатуры; убедиться, что нижние кнопки целиком видны без рывков. PR не сливать без решения владельца.
+- **Следующий шаг:** диагностировать на Huawei фактические IME insets/callbacks, размеры/координаты overlay и положение нижней строки; только затем проектировать новое исправление. Не повторять прежнюю формулу.
 
 ---
 
