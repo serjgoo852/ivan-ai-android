@@ -864,3 +864,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Ссылки открываются Android Linkify/LinkMovementMethod; CI compile passed.
 - Последняя сборка CI #256 SUCCESS; artifact 16528960034; PR #6 draft, main unchanged.
 - Huawei runtime acceptance not yet received. Do not call any of these runtime fixes verified until user tests the new APK.
+
+
+## 2026-12-12 — пользователь сообщил о падении после открытия ссылки; подготовлен новый APK-кандидат
+
+- Пользователь описал: нажал ссылку из ответа Ivan AI; открылся браузер со страницей ChatGPT GPT-6; затем завершились и основное приложение, и плавающая панель. После повторного запуска они восстановились. Скриншот не запрашивался; crash trace не предоставлен.
+- При проверке кода установлено, что ChatAdapter использовал стандартный URLSpan, а чат отображается в окне, созданном OverlayForegroundService. У Service context запуск Activity без FLAG_ACTIVITY_NEW_TASK способен аварийно завершить процесс. Это вероятная причина, но не подтверждённая фактическим stack trace.
+- В ChatAdapter добавлен SafeBrowserUrlSpan: только HTTP/HTTPS, ACTION_VIEW + FLAG_ACTIVITY_NEW_TASK, обработка отсутствия браузера/запрета запуска/прочих RuntimeException.
+- Пользователь ранее сообщил, что обычный разговор не сохраняет его имя и кличку собаки. Добавлен автоматический capture только явных форм «меня зовут …» и «собаку/пса зовут …»; другие личные данные автоматически не извлекаются.
+- Проверен путь команды «по кодовому слову покажи память»: подстрока «покажи память» уже распознаётся локальным обработчиком до вызова Gemma. Необходимо проверить на новом APK, а не считать проблему устранённой по одному просмотру кода.
+- Повторно соблюдены ограничения: main не изменялся; PR #6 остаётся draft; submitUserText(), persistChatMessages(), Vosk/ASR/STT, TTS, Manifest/permissions, avatar renderer/assets не переписывались. Модель осталась Gemma 4 E2B IT.
+- CI #260 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48805611458; build/assemble/upload успешны.
+- APK artifact: 16534956089; ZIP 89,886,870 bytes; expires 2026-12-18T14:45:20Z.
+- Неподтверждено на Huawei: URL hand-off и отсутствие crash, автосохранение/показ памяти, реальная поисковая выдача, IME jitter и восстановление Gemma после ошибки. CI не заменяет эти проверки.
