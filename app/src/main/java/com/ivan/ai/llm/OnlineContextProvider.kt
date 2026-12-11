@@ -24,7 +24,7 @@ object OnlineContextProvider {
     private const val MAX_PAGE_BYTES = 180_000
     private const val MAX_RESULTS = 6
     private const val MAX_PAGE_EXCERPTS = 2
-    private const val MAX_CONTEXT_CHARS = 5_500
+    private const val MAX_CONTEXT_CHARS = 3_500
 
     private data class SearchItem(
         val title: String,
@@ -298,7 +298,7 @@ object OnlineContextProvider {
         val readable = body
             .replace(Regex("""(?is)<(script|style|noscript|svg|nav|header|footer)[^>]*>.*?</\1>"""), " ")
             .replace(Regex("""(?is)<[^>]+>"""), " ")
-        return cleanHtml(readable).take(720).takeIf { it.length >= 80 }
+        return cleanHtml(readable).take(500).takeIf { it.length >= 80 }
     }
 
     private fun cleanHtml(raw: String): String =
