@@ -1,16 +1,16 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **Последний STT code commit:** `aeaa95b386329424aed80fe6568ef93ca2edaec75f4dd1fac386912e10652535`; Vosk offline path в VoiceController.kt.
-- **Движок:** Vosk Android 0.3.75 + JNA 5.18.1; прямой AudioRecord/VOICE_RECOGNITION, mono PCM16, 16 kHz; без GMS/RecognitionService/клавиатуры.
-- **Русская модель:** vosk-model-small-ru-0.22; ZIP 46,236,750 bytes; SHA-256 `961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4`; Apache-2.0 license включена в assets.
-- **Поставка:** модель скачивается и проверяется Gradle при сборке, встраивается ZIP в APK; первое использование распаковывает модель в private filesDir; runtime интернет не нужен.
-- **Память/точность:** ориентир модели ~300 MB RAM; WER зависит от набора: 22.71 audiobook / 31.97 YouTube / 29.89 SOVA / 11.79 Golos.
-- **Actions #172:** SUCCESS, run `48689343088`; финальный artifact `16475942270`, 64,438,658 bytes, expires 2026-12-18.
-- **CI:** model SHA verified; compileDebugKotlin, assembleDebug, upload artifact — SUCCESS. APK около 64.4 MB.
-- **Ручной Huawei Nova 12s/API31:** новая APK ещё не проверена; офлайн-распознавание на устройстве пока НЕ подтверждено.
-- **Защищено:** submitUserText(), persistChatMessages(), TTS block, auto-send callback, AndroidManifest/permissions, OverlayController и другие контроллеры не менялись.
-- **Кодовые файлы:** VoiceController.kt и app/build.gradle.kts; модельный asset генерируется при сборке, не хранится в Git.
+- **Актуальный main HEAD до записи результата:** `75259a5aa8c0e226687c1a0c2a3b558feeabfd2503a1774d1ef97dad4c2ae0f1`.
+- **STT:** Vosk Android 0.3.75 + JNA 5.18.1; локальная русская модель vosk-model-small-ru-0.22.
+- **Диагностика Huawei:** engine=Vosk; mode=offline; language=ru-RU; modelState=loaded; sampleRate=16000Hz; source=AudioRecord/VOICE_RECOGNITION.
+- **Ручной тест:** PASS на Huawei Nova 12s, Android 12/API31, EMUI 14.2, без GMS; голосовой текст появляется в чате.
+- **Ограничение сессии:** для следующей реплики нужно снова нажать «МИКРОФОН»; владелец принимает поведение, правки не разрешены/не требуются.
+- **Последний CI до записи:** Actions #173 SUCCESS, run 48689614431; artifact 16475682962 (64,438,706 bytes), expires 2026-12-18.
+- **CI подтверждает:** проверку модели/SHA при сборке, Kotlin compile, APK assembly и upload; CI сам по себе не доказывает runtime STT.
+- **Защищено:** submitUserText(), persistChatMessages(), TTS/озвучка, auto-send STT, AndroidManifest.xml, permissions и другие контроллеры не менялись.
+- **Кодовый commit Vosk:** aeaa95b386329424aed80fe6568ef93ca2edaec75f4dd1fac386912e10652535.
+- **Модель:** ZIP 46,236,750 bytes; SHA-256 961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4; Apache-2.0.
 - **Обязательные журналы:** GEMINI_MEMORY.md, PROJECT_NOTEBOOK.md, WORK_LOG.md, CONVERSATION_LOG.md, ERROR_PREVENTION_REGISTER.md.
 
 ## Назначение и архитектура
@@ -252,3 +252,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Actions #172 / run `48689343088` на документационном HEAD `5712e15671e407e2d596401973968d94fc85402ed3c724d5ac36907219d9fa81` завершился `SUCCESS`: model SHA verification, Kotlin compilation, APK assembly и artifact upload успешны.
 - Финальный APK artifact #172: ID `16475942270`, размер 64,438,658 bytes, expires `2026-12-18T01:21:48Z`. Сборка содержит локальную русскую модель и Apache license asset.
 - Ручная проверка STT на Huawei Nova 12s всё ещё не выполнена. CI не подтверждает реальную работу микрофона/точность распознавания; требуется установка artifact #172 и ручная проверка.
+
+
+## 2026-12-11 — успешный ручной тест локального Vosk STT на Huawei Nova 12s
+
+- Владелец подтвердил успешный ручной тест на Huawei Nova 12s: Android 12 / API 31, EMUI 14.2, устройство без GMS.
+- Диагностика устройства: `engine=Vosk`; `mode=offline`; `language=ru-RU`; `model=vosk-model-small-ru-0.22`; `modelState=loaded`; `sampleRate=16000Hz`; `source=AudioRecord/VOICE_RECOGNITION`.
+- Кнопка «МИКРОФОН» запускает автономный локальный STT: русская речь преобразуется в текст и попадает в чат. Работа подтверждена без GMS, без Electroscope и без привязки к клавиатуре. На скриншоте видны диагностические параметры и распознанные фразы в чате.
+- Особенность сессии по оценке владельца: для следующего голосового ввода после реплики нужно повторно нажать «МИКРОФОН»; автоматическое завершение/пауза не срабатывает самостоятельно. Владелец принимает текущее поведение; это не задача на исправление в рамках текущего этапа.
+- Защищённая зона не менялась в связи с ручным тестом: `submitUserText()`, `persistChatMessages()`, TTS/озвучка, автоотправка STT, `AndroidManifest.xml`, runtime permissions и другие контроллеры остаются вне scope. Кодовых изменений по результату теста не выполнялось.
+- Ручной результат подтверждает работоспособность локального offline STT на указанном устройстве и этой конфигурации. Он не является количественной оценкой точности/WER на разных дикторах и условиях, не подтверждает тесты на других устройствах/версиях Android, длительную нагрузку или энергопотребление.
+
