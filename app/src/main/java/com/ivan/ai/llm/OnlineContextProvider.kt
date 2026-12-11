@@ -240,10 +240,10 @@ object OnlineContextProvider {
     }
 
     private fun parseRssResults(xml: String, provider: String): List<SearchItem> {
-        return Regex("""(?is)<item\\b[^>]*>(.*?)</item>""").findAll(xml).mapNotNull { match ->
+        return Regex("""(?is)<item\b[^>]*>(.*?)</item>""").findAll(xml).mapNotNull { match ->
             val item = match.groupValues[1]
             fun tag(name: String): String {
-                val raw = Regex("""(?is)<$name\\b[^>]*>(.*?)</$name>""")
+                val raw = Regex("""(?is)<$name\b[^>]*>(.*?)</$name>""")
                     .find(item)?.groupValues?.get(1).orEmpty()
                 return cleanHtml(raw.replace("<![CDATA[", "").replace("]]>", ""))
             }
