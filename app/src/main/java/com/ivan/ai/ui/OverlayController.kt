@@ -285,7 +285,11 @@ class OverlayController(private val context: Context) {
             x = panelX
             y = panelY
             // The overlay owns IME geometry below; prevent a second system resize.
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+            softInputMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+            } else {
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            }
         }
 
         // Keep geometry stable during the IME animation. Resize once after the
