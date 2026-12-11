@@ -16,7 +16,6 @@
 - **Актуальные запросы:** погода/новости/курсы и вопросы о действующих президентах/возрасте публичных лиц направляются в поиск.
 - **Сбой LiteRT-LM:** failed Conversation/Engine закрываются; частично инициализированный Engine также освобождается.
 - **Интернет UI:** ИНТЕРНЕТ ВКЛ / ИНТЕРНЕТ ВЫКЛ / НЕТ СЕТИ; validated connectivity indicator.
-- **Остальные PR #6 изменения:** local time/date, TTS replay/resume, яркий микрофон, скрытая UI-диагностика, полноэкранная панель.
 - **CI #247 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48795511471 — keyboard/link changes compile.
 - **CI #252 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48796273454 — memory/engine cleanup compile.
 - **CI #256 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48796656753 — latest code compile/assemble/upload.
