@@ -128,7 +128,7 @@ class CharacterAvatarView @JvmOverloads constructor(
         val first = sequence[index]
         val second = sequence[(index + 1) % sequence.size]
         val blend = if (sequence.size == 2) 0f else smoothStep(segment - index)
-        val top = destination.top + destination.height() * 0.405f
+        val top = destination.top + destination.height() * 0.57f
         val clip = RectF(destination.left, top, destination.right, destination.bottom)
         canvas.save()
         canvas.clipRect(clip)
@@ -141,7 +141,7 @@ class CharacterAvatarView @JvmOverloads constructor(
 
     private fun drawLowerPose(canvas: Canvas, bitmap: Bitmap, alpha: Float, targetTop: Float) {
         if (alpha <= 0f) return
-        sourcePatch.set(0, (bitmap.height * 0.34f).toInt(), bitmap.width, bitmap.height)
+        sourcePatch.set(0, (bitmap.height * 0.64f).toInt(), bitmap.width, bitmap.height)
         destinationPatch.set(
             destination.left,
             targetTop,

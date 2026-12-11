@@ -94,7 +94,7 @@ internal object AvatarBitmapProvider {
         val height = bitmap.height
         val pixels = IntArray(width * height)
         bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-        val torsoStart = (height * 0.57f).toInt()
+        val torsoStart = (height * 0.45f).toInt()
         for (y in 0 until height) {
             val row = y * width
             for (x in 0 until width) {
