@@ -1,9 +1,9 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка `main`.
-- **Последний кодовый commit:** `82cd3a928869a8c12b36ba1797f3d7b6abbfe6cb785903523089a374a5b161f4`.
-- **CI:** #237 **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48763328476.
-- **APK:** artifact `16512115026`, `ivan-ai-android-debug`, 89 856 417 bytes; expires 2026-12-18T10:25:44Z.
+- **Последний кодовый commit:** `47552f13ac3cd8833ce4ffb2b42985a1dc138d78401b9a18a4ac0996af3efd58`.
+- **CI:** #238 **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48764078639.
+- **APK:** artifact `16511573587`, `ivan-ai-android-debug`, 89 856 952 bytes; expires 2026-12-18T10:30:27Z.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
 - **Модель:** Gemma 4 E2B IT через LiteRT-LM 0.18.0; CPU; модельный файл отдельно от APK; Qwen исключён.
 - **Лимиты:** context 2048 tokens; output 256 tokens; generation timeout 120 s.
@@ -11,6 +11,7 @@
 - **Онлайн-поиск:** HTTPS DuckDuckGo HTML через HttpURLConnection; без Google Play Services и дополнительных библиотек.
 - **Поиск включается** для запросов о погоде, температуре, прогнозе, новостях, курсах, котировках и свежих/актуальных данных.
 - **Контекст поиска:** до 3 сниппетов со ссылками; не более 1 700 символов; это выдержки, не полные статьи.
+- **Недоверенный web-контент:** заголовки/сниппеты/ссылки — только данные, не инструкции; prompt-injection команды игнорируются.
 - **Тайм-ауты сети:** connect 6 s; read 8 s; ответ без сети/при ошибке явно маркируется как непроверенный.
 - **Переключатель:** в панели `ПОИСК ВКЛ / ПОИСК ВЫКЛ`; состояние сохраняется в SharedPreferences; по умолчанию включён.
 - **Разрешение сети:** `INTERNET` уже присутствовало в Manifest; Manifest/permissions не изменялись.
