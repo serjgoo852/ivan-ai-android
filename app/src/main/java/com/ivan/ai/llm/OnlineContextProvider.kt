@@ -254,7 +254,7 @@ object OnlineContextProvider {
                 url.startsWith("http://news.google.com/")
             if (title.isBlank() || (!allowedNewsUrl && !isExternalHttpUrl(url))) null
             else SearchItem(title, description, url.take(240), provider)
-        }.distinctBy { it.url }.take(MAX_RESULTS)
+        }.distinctBy { it.url }.take(MAX_RESULTS).toList()
     }
 
     private fun parseDuckDuckGo(html: String): List<SearchItem> {
