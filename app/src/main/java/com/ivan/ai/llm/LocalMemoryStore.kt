@@ -31,6 +31,7 @@ object LocalMemoryStore {
     private data class Entry(
         val id: String,
         val text: String,
+        val category: String,
         val createdAt: Long,
         val updatedAt: Long
     )
@@ -47,11 +48,19 @@ object LocalMemoryStore {
             return runCatching {
                 val entries = readEntries(context)
                 val now = System.currentTimeMillis()
-                val existing = entries.indexOfFirst { it.text.equals(normalized, ignoreCase = true) }
+                val category = categoryOf(normalized)
+                val existing = entries.indexOfFirst {
+                    it.text.equals(normalized, ignoreCase = true) ||
+                        (category.isNotBlank() && it.category == category)
+                }
                 if (existing >= 0) {
-                    entries[existing] = entries[existing].copy(text = normalized, updatedAt = now)
+                    entries[existing] = entries[existing].copy(
+                        text = normalized,
+                        category = category,
+                        updatedAt = now
+                    )
                 } else {
-                    entries += Entry(UUID.randomUUID().toString(), normalized, now, now)
+                    entries += Entry(UUID.randomUUID().toString(), normalized, category, now, now)
                 }
                 writeEntries(context, entries)
                 "Записал в личную память: $normalized"
@@ -75,6 +84,20 @@ object LocalMemoryStore {
                 Log.e(TAG, "MEMORY_READ_FAILED", it)
                 "Не удалось прочитать личную память."
             }
+        }
+
+        val clearAllPhrase = trimmed.lowercase().replace("ё", "е")
+        if (clearAllPhrase in setOf("подтверждаю очисти всю память", "подтверждаю удали всю память")) {
+            return runCatching {
+                writeEntries(context, emptyList())
+                "Очистил всю личную память."
+            }.getOrElse {
+                Log.e(TAG, "MEMORY_CLEAR_FAILED", it)
+                "Не удалось очистить личную память."
+            }
+        }
+        if (clearAllPhrase in setOf("очисти всю память", "удали всю память", "очисти память полностью")) {
+            return "Для защиты от случайного удаления подтверди командой: «подтверждаю, очисти всю память»."
         }
 
         val forget = Regex(
@@ -155,6 +178,7 @@ object LocalMemoryStore {
             Entry(
                 id = item.getString("id"),
                 text = item.getString("text"),
+                category = item.optString("category", ""),
                 createdAt = item.getLong("createdAt"),
                 updatedAt = item.getLong("updatedAt")
             )
@@ -168,6 +192,7 @@ object LocalMemoryStore {
                 JSONObject()
                     .put("id", entry.id)
                     .put("text", entry.text)
+                    .put("category", entry.category)
                     .put("createdAt", entry.createdAt)
                     .put("updatedAt", entry.updatedAt)
             )
