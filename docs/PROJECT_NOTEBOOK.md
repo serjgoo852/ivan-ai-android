@@ -1,14 +1,13 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **main HEAD (код):** 0f6cb77e06a27120b7c4f1a6a6ab73339c26628d8e996e2d117efccd6285c146.
-- **Последнее изменение:** только VoiceController.kt; прямой выбор Electroscope + ограниченный однократный system fallback.
+- **main HEAD (после журнала):** будет указан после read-back.
+- **Последний code commit:** 0f6cb77; только VoiceController.kt; прямой Electroscope + ограниченный однократный system fallback.
+- **Actions #154:** SUCCESS на кодовом commit 0f6cb77; artifact 16471498006.
 - **Huawei inventory:** Google GoogleRecognitionService; Huawei FakeRecognitionService; Mail.ru ElectroscopeRecognitionService.
 - **Ручная диагностика до изменения:** system mode, onDeviceAvailable=false, EXTRA_PREFER_OFFLINE=false, timeout; список трёх служб подтверждён.
-- **Прямой Electroscope:** ещё не проверен на устройстве; runtime, ru-RU и fallback не подтверждены.
-- **CI #143:** SUCCESS на HEAD 2333a877.
-- **CI #148:** SUCCESS на документационном HEAD d7ee08e.
-- **Новый CI для 0f6cb77:** ожидает завершения.
+- **Новый Electroscope provider:** CI SUCCESS; runtime на Huawei, ru-RU и fallback ещё не проверены.
+- **Предыдущие CI:** #143 SUCCESS; #148 SUCCESS.
 - **Защищено:** submitUserText(), persistChatMessages(), TTS/озвучка, автоотправка STT, Manifest/permissions и другие контроллеры.
 - **Пять журналов:** обновлять все; быстрый старт менее 25 строк, нижнюю историю сохранять.
 
@@ -173,3 +172,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - AndroidManifest.xml уже содержит queries для android.speech.RecognitionService; его не меняли.
 - Предыдущие CI: Actions #143 SUCCESS на HEAD 2333a877; Actions #148 SUCCESS на документационном HEAD d7ee08e. Новый кодовый commit 0f6cb77 запустил новый Actions workflow; итог нового CI фиксируется после завершения.
 - Следующий шаг после SUCCESS: установить новый artifact и проверить на Huawei прямой Electroscope; зафиксировать selected provider, onReadyForSpeech/onError, распознавание русского текста и fallback. CI не заменяет ручной runtime тест.
+
+## 2026-12-11 — итог CI прямого Electroscope provider
+
+- Actions #154 на кодовом commit 0f6cb77 завершился SUCCESS; job Assemble Android debug APK успешно выполнил Build debug APK и Upload debug APK.
+- Artifact: ivan-ai-android-debug, ID 16471498006, expires 2026-12-18.
+- Это подтверждает Kotlin/Android compile, сборку и упаковку APK для изменения VoiceController.kt. Не подтверждает runtime bind, готовность Electroscope, поддержку ru-RU или работу fallback на Huawei.
+- Ручная проверка новой сборки на Huawei ещё не выполнена. До неё прямой Electroscope и поведение резервной службы остаются неподтверждёнными.
+- Ветка main после записи пяти журналов должна быть перечитана; code commit остаётся 0f6cb77.

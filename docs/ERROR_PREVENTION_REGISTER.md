@@ -259,3 +259,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - AndroidManifest.xml уже содержит queries для android.speech.RecognitionService; его не меняли.
 - Предыдущие CI: Actions #143 SUCCESS на HEAD 2333a877; Actions #148 SUCCESS на документационном HEAD d7ee08e. Новый кодовый commit 0f6cb77 запустил новый Actions workflow; итог нового CI фиксируется после завершения.
 - Следующий шаг после SUCCESS: установить новый artifact и проверить на Huawei прямой Electroscope; зафиксировать selected provider, onReadyForSpeech/onError, распознавание русского текста и fallback. CI не заменяет ручной runtime тест.
+
+## 2026-12-11 — итог CI прямого Electroscope provider
+
+- Actions #154 на кодовом commit 0f6cb77 завершился SUCCESS; job Assemble Android debug APK успешно выполнил Build debug APK и Upload debug APK.
+- Artifact: ivan-ai-android-debug, ID 16471498006, expires 2026-12-18.
+- Это подтверждает Kotlin/Android compile, сборку и упаковку APK для изменения VoiceController.kt. Не подтверждает runtime bind, готовность Electroscope, поддержку ru-RU или работу fallback на Huawei.
+- Ручная проверка новой сборки на Huawei ещё не выполнена. До неё прямой Electroscope и поведение резервной службы остаются неподтверждёнными.
+- Ветка main после записи пяти журналов должна быть перечитана; code commit остаётся 0f6cb77.
