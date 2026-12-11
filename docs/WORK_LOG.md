@@ -575,3 +575,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Защищённые зоны не менялись: `submitUserText()`, `persistChatMessages()`, TTS/озвучка, автоотправка STT, `AndroidManifest.xml`, permissions и другие контроллеры.
 - Actions #163 (run ID `48685540612`) на code commit `a2d4680` запущен; на момент обновления журналов статус `in_progress`, Gradle setup выполняется. Итог сборки и artifact пока не подтверждены.
 - Остаётся проверить после успешной сборки на Huawei: значение `recordAudioGranted`; если false — системное разрешение приложения; если true и появляется `providerPermissionDenied=true; serviceError=9` — отказ/ограничение Electroscope. Также проверить, исчезла ли ошибка и появляется ли `onReadyForSpeech()`/распознанный текст. CI не подтверждает runtime работу телефона.
+
+
+## 2026-12-11 — итог Actions #163: новая тестовая APK собрана
+
+- Actions #163, run ID `48685540612`, на code commit `a2d46801dd8b47d0f7f989b351f8ef4448f7f1723d72f21cbf1e708a7b61e375` завершился `SUCCESS`. Все шаги job `Assemble Android debug APK`, включая `Build debug APK` и `Upload debug APK`, завершились успешно.
+- Новый artifact: `ivan-ai-android-debug`, ID `16474680077`, размер 4,691,560 bytes, не истёк; срок хранения до `2026-12-18T00:54:30Z`.
+- CI подтверждает компиляцию, сборку и упаковку. Он не подтверждает поведение STT на Huawei.
+- Следующий ручной тест должен быть выполнен именно на новой APK artifact `16474680077`, а не на предыдущей сборке `16471498006`. Проверить строку `recordAudioGranted` и классификацию `appPermissionDenied` либо `providerPermissionDenied; serviceError=9`; отдельно отметить, появился ли `onReadyForSpeech()` и распознанный текст.
