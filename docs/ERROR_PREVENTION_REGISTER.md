@@ -654,3 +654,8 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 
 | A-086 | Успешная сборка APK для новой геометрии overlay может ошибочно восприниматься как доказательство, что IME больше не перекрывает панель. | Отделять CI compile/assemble/upload от ручной проверки на целевом OEM. Не закрывать IME-дефект до нескольких циклов клавиатуры и подтверждения полной видимости поля/микрофона/Stop/Send без скачков. | CI #270/#271/#272 SUCCESS; artifact #272 `16578193961`; Huawei runtime ещё не выполнен. |
+
+
+## 2026-12-12 — A-087: конкурирующий системный и ручной resize overlay
+
+| A-087 | При открытой Яндекс-клавиатуре плавающая панель мерцает, хотя нижние кнопки уже видны. | Для одного overlay окна должен быть один владелец геометрии при IME. Если включён `SOFT_INPUT_ADJUST_RESIZE`, не менять одновременно `WindowManager.LayoutParams.height` из `WindowInsetsAnimation.onProgress`/IME callbacks. Insets listener может обслуживать только padding/system bars и не должен вызывать `updateViewLayout()`. Проверить show/hide циклы на целевом Huawei; CI не доказывает runtime. | В текущей правке удалён ручной IME resize и сохранён системный resize; CI и Huawei runtime pending. |

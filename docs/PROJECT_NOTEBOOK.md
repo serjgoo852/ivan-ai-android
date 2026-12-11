@@ -1,22 +1,19 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android; ветка `fix/huawei-test-stability-ui-voice`; PR #6 открыт/draft; main не изменён.
+- **Проект:** Ivan AI Android; PR #6 draft; ветка `fix/huawei-test-stability-ui-voice`; main не изменён.
 - **main HEAD:** `a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8`.
-- **Последний проверенный PR HEAD перед docs-only sync:** `3072d808959f9a23b86b72edf2442fef2e681bd8604d143d98ec20ef0b544fd9`.
-- **Кодовый commit клавиатуры:** `bef16e30fb88a4c8e5a633c7afe05165e717a349cb86beff1673bda0976253f7`; после него только комментарий и документация.
+- **Предыдущий PR HEAD:** `3ad8d3121486224a0d5984a8102d9903b330ccf7256f07de16e84d4324aba851`.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2 / API 31; без GMS.
-- **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён; модельный runtime не менялся.
-- **Клавиатура:** узкая правка только в `OverlayController.kt`; включён `SOFT_INPUT_ADJUST_RESIZE`; IME height считается от исходного `panelHeight`.
-- **Причина прежнего поведения:** API 30+ принудительно использовал `SOFT_INPUT_ADJUST_NOTHING`, который запрещает платформенное изменение размера окна.
-- **CI #270 SUCCESS:** [Actions](https://github.com/serjgoo852/ivan-ai-android/actions/runs/48894455755); artifact `16579083575`.
-- **CI #271 SUCCESS:** [Actions](https://github.com/serjgoo852/ivan-ai-android/actions/runs/48894494382); artifact `16579218408`.
-- **CI #272 SUCCESS:** [Actions](https://github.com/serjgoo852/ivan-ai-android/actions/runs/48894558424); artifact `16578193961`, ZIP 89,886,105 bytes, SHA-256 `9e629833ad6f8682d811a8c92cacd9b54cab05aebf4f6a6d29b8f740ea690c0e`, expires 2026-12-18T23:04:35Z.
-- **Изменённый продуктовый файл:** только `app/src/main/java/com/ivan/ai/ui/OverlayController.kt`.
-- **Защищённые зоны:** `submitUserText()`, `persistChatMessages()`, Vosk/STT, TTS, Manifest/permissions, история, аватар и модель не изменялись.
-- **Следующий шаг:** установить APK #272 и проверить несколько циклов клавиатуры, полную видимость нижней строки и отсутствие рывков.
-- **Статус:** сборка SUCCESS, но исправление ещё не подтверждено на Huawei; дефект пока открыт.
-- **Ограничения:** main не менять; PR не сливать; поиск, погоду, ссылки и другие функции не трогать.
-- **Журналы:** пять журналов обновлены; read-back выполнять после записи.
+- **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён.
+- **Ручной результат APK #272:** нижняя строка видна; мерцание только при открытой Яндекс-клавиатуре; при закрытой клавиатуре стабильно.
+- **Причина-кандидат:** системный `ADJUST_RESIZE` конкурирует с ручным изменением высоты overlay из IME callbacks.
+- **Новая правка:** только `OverlayController.kt`; системный resize — единственный владелец геометрии; insets listener оставлен для padding; ручные IME `updateViewLayout()`/animation callback удаляются.
+- **Защищённые зоны:** чат/история, STT/TTS, Manifest/permissions, модель, память, поиск, ссылки, аватар — не менять.
+- **Код:** новая правка подготовлена; CI ожидается после коммита.
+- **PR:** открыт/draft; main не менять; PR не сливать.
+- **Приёмка:** проверить на Huawei несколько циклов открытия/закрытия Яндекс-клавиатуры, видимость нижней строки и отсутствие мерцания.
+- **Статус:** IME не закрывать до зелёного CI и положительного ручного теста.
+- **Журналы:** все пять обновляются одним пакетом; read-back после записи.
 
 ## Назначение и архитектура
 
@@ -473,3 +470,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Code commit `82cd3a928869a8c12b36ba1797f3d7b6abbfe6cb785903523089a374a5b161f4`; CI #237 SUCCESS; APK artifact `16512115026`, 89,856,417 bytes, expiry 2026-12-18T10:25:44Z.
 - Новый APK ещё не проверен на Huawei Nova 12s. Ручная приёмка: время/дата/timezone, погода/новости/курсы, online/offline toggle, сохранение настройки, airplane mode/timeout/no results, Stop во время поиска, TTS/sound-off/UI регрессия.
 - Защищённые зоны без изменений: `submitUserText()`, `persistChatMessages()`, отправка текста, история, Vosk/STT и диагностика, портрет/маски/renderer аватара. Qwen остаётся исключённым.
+
+
+## 2026-12-12 — ручной результат APK #272 и устранение конкурирующего IME resize
+
+- Пользователь проверил APK #272 на Huawei Nova 12s: нижняя строка (поле ввода, микрофон, отправка) теперь полностью видна; мерцание возникает только при открытой Яндекс-клавиатуре, после закрытия панели стабильна.
+- В актуальном `OverlayController.kt` подтверждены два параллельных механизма: `SOFT_INPUT_ADJUST_RESIZE` и ручная смена `LayoutParams.height` через coalesced callbacks `WindowInsetsAnimation.onProgress` / `OnApplyWindowInsetsListener`. Системный resize и ручной per-frame resize могут конкурировать и повторно раскладывать окно; это вероятный источник мерцания.
+- Владелец разрешил аккуратную коррекцию только клавиатурной логики; ограничения Google и защищённые зоны проекта сохраняются.
+- Подготовлена узкая правка только `OverlayController.kt`: системный `SOFT_INPUT_ADJUST_RESIZE` остаётся единственным механизмом изменения геометрии окна; удаляются ручные изменения `WindowManager.LayoutParams`, coalescing/post path и `WindowInsetsAnimation.Callback`; сохраняется `OnApplyWindowInsetsListener` только для безопасного system-bar padding. Клавиатурный listener не вызывает `updateViewLayout()`.
+- Не изменяются Manifest/permissions, `submitUserText()`, `persistChatMessages()`, Vosk/STT, TTS, история, Gemma/LiteRT-LM, память, поиск, ссылки, аватар и XML-разметка.
+- Статус после коммита: CI ожидается; runtime-проверка новой сборки на Huawei обязательна. Не объявлять устранение мерцания подтверждённым до ручного теста.

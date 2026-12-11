@@ -16,7 +16,6 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
-import android.view.WindowInsetsAnimation
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -289,66 +288,10 @@ class OverlayController(private val context: Context) {
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
 
-        var imeAdjustmentApplied = false
-        var imeAnimationRunning = false
-        var latestImeInsets: WindowInsets? = null
-        var imeApplyPosted = false
-
-        // Always derive target geometry from the original window LayoutParams.
-        // The attached view's measured height can change as the IME opens/closes.
-        fun applyImeInsets(insets: WindowInsets?) {
-            if (insets == null || !panelAttached || panelView !== view) return
-            latestImeInsets = insets
-
-            if (insets.isVisible(WindowInsets.Type.ime())) {
-                val imeBottom = maxOf(
-                    insets.getInsets(WindowInsets.Type.ime()).bottom,
-                    insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-                )
-                if (imeBottom <= 0 || view.height <= 0) return
-
-                // Use the immutable initial LayoutParams height, not view.height:
-                // the platform may already have resized the attached overlay for IME.
-                // The panel stays top-anchored; only its bottom edge follows the keyboard.
-                val margin = dp(PANEL_MARGIN_DP)
-                val targetY = panelY
-                val targetHeight = (panelHeight - imeBottom - margin).coerceAtLeast(0)
-
-                if (params.y != targetY || params.height != targetHeight) {
-                    params.y = targetY
-                    params.height = targetHeight
-                    windowManager.updateViewLayout(view, params)
-                }
-                imeAdjustmentApplied = true
-            } else if (imeAdjustmentApplied) {
-                // Restore once when IME becomes hidden; reset the baseline so the
-                // next keyboard session starts from the original, unmodified window.
-                if (params.y != panelY || params.height != panelHeight) {
-                    params.y = panelY
-                    params.height = panelHeight
-                    windowManager.updateViewLayout(view, params)
-                }
-                imeAdjustmentApplied = false
-            }
-        }
-
-        // Never mutate WindowManager geometry from inside an Insets dispatch callback.
-        // Coalesce repeated IME callbacks into one main-thread layout update.
-        fun scheduleImeInsets(insets: WindowInsets?) {
-            if (insets != null) latestImeInsets = insets
-            if (imeApplyPosted) return
-            imeApplyPosted = true
-            view.post {
-                imeApplyPosted = false
-                if (panelAttached && panelView === view) {
-                    applyImeInsets(latestImeInsets ?: view.rootWindowInsets)
-                }
-            }
-        }
-
+        // Let the focusable overlay window use the platform's ADJUST_RESIZE behavior.
+        // Do not also mutate WindowManager.LayoutParams from IME callbacks: the system
+        // resize and manual per-frame resizing compete and can cause visible flicker.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // Fallback path: apply insets even if the IME animation callback is not
-            // dispatched by a particular overlay/keyboard combination.
             view.setOnApplyWindowInsetsListener { rootView, insets ->
                 val systemBars = insets.getInsets(
                     WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars()
@@ -368,44 +311,8 @@ class OverlayController(private val context: Context) {
                 ) {
                     rootView.setPadding(left, top, right, bottom)
                 }
-                latestImeInsets = insets
-                if (!imeAnimationRunning) scheduleImeInsets(insets)
                 insets
             }
-
-            view.setWindowInsetsAnimationCallback(
-                object : WindowInsetsAnimation.Callback(
-                    WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE
-                ) {
-                    override fun onPrepare(animation: WindowInsetsAnimation) {
-                        super.onPrepare(animation)
-                        if ((animation.typeMask and WindowInsets.Type.ime()) != 0) {
-                            imeAnimationRunning = true
-                        }
-                    }
-
-                    override fun onProgress(
-                        insets: WindowInsets,
-                        runningAnimations: MutableList<WindowInsetsAnimation>
-                    ): WindowInsets {
-                        // Apply each animation frame through the coalesced View.post path.
-                        // This keeps the input row above the moving IME instead of resizing
-                        // the overlay only after the keyboard has finished opening.
-                        latestImeInsets = insets
-                        scheduleImeInsets(insets)
-                        return insets
-                    }
-
-                    override fun onEnd(animation: WindowInsetsAnimation) {
-                        super.onEnd(animation)
-                        if ((animation.typeMask and WindowInsets.Type.ime()) == 0) return
-                        imeAnimationRunning = false
-                        // Prefer the final insets delivered during animation; rootWindowInsets
-                        // can still contain the previous visibility state at onEnd.
-                        scheduleImeInsets(latestImeInsets ?: view.rootWindowInsets)
-                    }
-                }
-            )
         }
 
         windowManager.addView(view, params)
@@ -773,7 +680,6 @@ class OverlayController(private val context: Context) {
         private const val HANDLE_WIDTH_DP = 64
         private const val HANDLE_HEIGHT_DP = 76
         private const val DRAG_THRESHOLD_DP = 10
-        private const val PANEL_MARGIN_DP = 8
         private const val SPEAKING_CHAT_HEIGHT_DP = 76
     }
 }
