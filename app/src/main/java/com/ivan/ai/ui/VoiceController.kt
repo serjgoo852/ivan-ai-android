@@ -135,26 +135,26 @@ class VoiceController(
             var createdRecognizer: Recognizer? = null
             var createdService: SpeechService? = null
             try {
-                var model = voskModel
-                if (model == null) {
+                val loadedModel = voskModel ?: run {
                     modelState = "extracting"
                     val modelDirectory = installModelFromAssets()
                     modelState = "initializing"
-                    model = Model(modelDirectory.absolutePath)
-                    voskModel = model
-                    modelState = "loaded"
-                    Log.i(TAG, "VOSK_MODEL_READY: path=${modelDirectory.absolutePath}")
+                    Model(modelDirectory.absolutePath).also { model ->
+                        voskModel = model
+                        modelState = "loaded"
+                    }.also {
+                        Log.i(TAG, "VOSK_MODEL_READY: path=${modelDirectory.absolutePath}")
+                    }
                 }
 
                 if (destroyed || activeSessionId != id) return@execute
 
                 currentStage = "creating Vosk recognizer at ${SAMPLE_RATE_HZ}Hz"
-                createdRecognizer = Recognizer(model, SAMPLE_RATE_HZ.toFloat())
+                val recognizerForSession = Recognizer(loadedModel, SAMPLE_RATE_HZ.toFloat())
+                createdRecognizer = recognizerForSession
                 currentStage = "creating direct microphone AudioRecord service"
-                createdService = SpeechService(createdRecognizer, SAMPLE_RATE_HZ.toFloat())
-
-                val recognizerForSession = createdRecognizer
-                val serviceForSession = createdService
+                val serviceForSession = SpeechService(recognizerForSession, SAMPLE_RATE_HZ.toFloat())
+                createdService = serviceForSession
                 handler.post {
                     if (destroyed || activeSessionId != id) {
                         // The service has not started yet; it is safe to release it here.
