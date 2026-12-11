@@ -37,18 +37,18 @@
 - **Устройство:** Huawei Nova 12s, Android 12 / EMUI 14.2 / API 31, без GMS.
 - **main HEAD:** `a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8`; main не изменялся.
 - **Рабочая ветка / PR:** `fix/huawei-test-stability-ui-voice`; draft PR #6: https://github.com/serjgoo852/ivan-ai-android/pull/6.
-- **Кодовый HEAD сборки:** `8ef2c75a9d8077dc7d94ed1f8675c0c1540cad75494957a9603d6eb23a7c6237`.
-- **CI #260 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48805611458; checkout, Kotlin compile, assembleDebug и upload завершились успешно.
+- **Последний кодовый HEAD:** `67e80e84aa3a6a67e694e9533f0130bf253aa81ea47a693bb79cc926d12a19fa` (IME animation fix; CI #261 выполняется).
+- **Предыдущий CI #260 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48805611458 (код до текущей IME-правки). **CI #261:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48810739445; запущен для текущего HEAD, результат пока не получен.
 - **APK:** artifact `16534956089`, `ivan-ai-android-debug`, ZIP 89,886,870 bytes; expires 2026-12-18T14:45:20Z. Digest: `sha256:b86874894ad67eb79b7a29d826a1f90113ea25c4b90e377c2c025ba2a050a86a`.
 - **Gemma:** context 2048 tokens; output 512; timeout 120 s; cleanup/reinitialization after generation errors remains in PR #6.
 - **Ссылки:** Linkify spans заменены на SafeBrowserUrlSpan; разрешены только HTTP(S), ACTION_VIEW запускается с FLAG_ACTIVITY_NEW_TASK, ошибки запуска перехватываются. Это вероятная причина устранения падения при внешнем переходе из Service-контекста, но crash trace отсутствует — причина не доказана.
 - **Личная память:** добавлено локальное автоматическое сохранение только явных фраз самопредставления «меня зовут …» и «собаку/пса зовут …»; остальные сведения из обычного разговора автоматически не извлекаются. Шифрование AES-GCM/Keystore/noBackupFilesDir сохраняется.
 - **Команда памяти:** «покажи память» уже распознаётся существующим локальным обработчиком до Gemma; на Huawei прежний вопрос-уточнение указывает на непроверенный runtime path/старую сборку. Новая сборка должна проверить это поведение.
 - **Онлайн-поиск:** DDG/Google/Yandex HTML и Google News RSS остаются best-effort; реальная доступность и разбор выдачи на Huawei не подтверждены. Не объявлять поиск исправленным по CI.
-- **IME:** inset coalescing и posted WindowManager updates сохранены; пользователь ранее сообщил, что дрожание осталось. Полное исправление не подтверждено и требует проверки новой сборки.
+- **IME:** в OverlayController.kt добавлена отправка актуальных IME insets на каждом кадре WindowInsetsAnimation через существующий coalesced View.post; нижний padding не резервирует navigation bar повторно при видимой IME. Код read-back подтверждён; CI #261 выполняется; Huawei runtime ещё не проверен.
 - **Защищённые зоны:** `submitUserText()`, `persistChatMessages()`, Vosk/ASR/STT, TTS, Manifest/permissions, avatar renderer/assets не переписывались. В `scheduleDemoReply()` добавлен отдельный вызов узкого memory-capture.
 - **Ручная проверка:** CI подтверждает только компиляцию/упаковку. Browser hand-off, память, online search, IME и Gemma recovery на Huawei ещё не проверены.
-- **Следующий шаг:** один консолидированный тест artifact #16534956089; PR не сливать без решения владельца.
+- **Следующий шаг:** дождаться CI #261 и проверить его APK на Huawei Nova 12s: открыть/закрыть клавиатуру несколько раз и убедиться, что нижние кнопки целиком видны без рывков. PR не сливать без решения владельца.
 
 ---
 
