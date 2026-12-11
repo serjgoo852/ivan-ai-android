@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
@@ -36,6 +37,7 @@ class CharacterAvatarView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
     private val portraitPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val portraitClipPath = Path()
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF35CDBA.toInt()
         style = Paint.Style.STROKE
@@ -105,10 +107,25 @@ class CharacterAvatarView @JvmOverloads constructor(
 
         canvas.drawCircle(cx, cy, radius * 1.08f, backgroundPaint)
         canvas.save()
+        portraitClipPath.reset()
+        portraitClipPath.addCircle(cx, cy, radius * 1.08f, Path.Direction.CW)
+        canvas.clipPath(portraitClipPath)
         canvas.rotate(tilt, cx, cy)
         canvas.scale(scale, scale, cx, cy)
         portrait?.let {
-            val target = RectF(cx - radius, cy - radius + bob, cx + radius, cy + radius + bob)
+            // Preserve the tall portrait's aspect ratio; never stretch the hoodie crop into a square.
+            val fitScale = minOf(
+                (radius * 2.16f) / it.width,
+                (radius * 2.16f) / it.height
+            )
+            val drawWidth = it.width * fitScale
+            val drawHeight = it.height * fitScale
+            val target = RectF(
+                cx - drawWidth / 2f,
+                cy - drawHeight / 2f + bob,
+                cx + drawWidth / 2f,
+                cy + drawHeight / 2f + bob
+            )
             canvas.drawBitmap(it, null, target, portraitPaint)
         }
         canvas.restore()
