@@ -528,6 +528,9 @@ class OverlayController(private val context: Context) {
         if (adapter != null) adapter.addMessage(reply) else chatMessages.add(reply)
         persistChatMessages()
         if (soundEnabled) {
+            // Leave THINKING before TTS starts; if the TTS engine rejects the
+            // utterance, the avatar must not remain stuck in THINKING.
+            updateAvatarState(AvatarState.IDLE)
             isSpeechPlaying = true
             updateStopButtonVisibility()
             voiceController.speak(reply.content)
