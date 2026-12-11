@@ -499,6 +499,7 @@ class OverlayController(private val context: Context) {
             finishAssistantReply(context.getString(R.string.model_generation_failed))
             return
         }
+        LocalMemoryStore.captureConversationalFacts(context, prompt)
         LocalMemoryStore.handleExplicitCommand(context, prompt)?.let { memoryReply ->
             isGeneratingReply = false
             finishAssistantReply(memoryReply)
