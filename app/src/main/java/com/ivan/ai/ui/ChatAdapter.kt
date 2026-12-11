@@ -46,6 +46,9 @@ class ChatAdapter(
             holder.messageAvatar.visibility = if (message.isFromUser) View.GONE else View.VISIBLE
             holder.messageRow.gravity = if (message.isFromUser) Gravity.END else Gravity.START
             if (!message.isFromUser) {
+                holder.messageAvatar.scaleType = ImageView.ScaleType.CENTER_CROP
+                holder.messageAvatar.contentDescription =
+                    holder.itemView.context.getString(R.string.avatar_description)
                 holder.messageAvatar.setImageBitmap(AvatarBitmapProvider.get(holder.itemView.context))
             }
         }
