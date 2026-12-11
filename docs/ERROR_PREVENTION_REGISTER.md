@@ -246,3 +246,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Защищённые зоны не менялись: `submitUserText()`, `persistChatMessages()`, TTS/озвучка, автоотправка STT, `AndroidManifest.xml`, permissions и другие контроллеры.
 - CI: Actions #143 SUCCESS на HEAD `2333a877f1a24847a1bd6456bcfef85ff7e64ba75e80965f22b735ac8c53cf3e`; Actions #148 SUCCESS на документационном HEAD `d7ee08e7e7b9e9464ba3427093438384e976e8317bb44ecdb3ff3f6c244882f7`. CI подтверждает сборку, не работу служб на Huawei.
 - Ручная проверка Huawei: получен полный diagnostic payload и список трёх служб; подтверждён STT timeout и значения mode/onDevice/offline/candidate. Ручной успешный запуск любой из трёх служб пока не подтверждён.
+
+## 2026-12-11 — прямой выбор Electroscope RecognitionService (кодовый commit 0f6cb77)
+
+- На Huawei Nova 12s пользовательская диагностика подтвердила inventory из трёх служб: Google com.google.android.googlequicksearchbox/GoogleRecognitionService, Huawei com.huawei.hiassistantoversea/FakeRecognitionService, Mail.ru ru.mail.search.electroscope/ElectroscopeRecognitionService. Текущая сессия завершалась timeout в system mode; onDeviceAvailable=false.
+- По явному запросу владельца изменён только app/src/main/java/com/ivan/ai/ui/VoiceController.kt. Compare от предыдущего HEAD f86abc0 показывает ровно один изменённый файл; Manifest, permissions, другие контроллеры и защищённые методы не менялись.
+- Добавлен точный поиск RecognitionService по package ru.mail.search.electroscope и class suffix ElectroscopeRecognitionService через PackageManager.queryIntentServices(). Перед вызовом проверяются наличие, enabled state приложения/службы и exported; ComponentName строится из фактических serviceInfo.packageName и serviceInfo.name.
+- При найденном кандидате используется SpeechRecognizer.createSpeechRecognizer(context, componentName). Сохраняются ru-RU, текущий EXTRA_PREFER_OFFLINE=false и существующие тайминги.
+- Ограниченный fallback: если Electroscope не найден/выключен/not exported — используется системный default; если explicit service не создаётся, не запускается, выдаёт операционную ошибку или не подтверждает старт watchdog — выполняется одна попытка system-default. Повторный fallback исключён. NO_MATCH/SPEECH_TIMEOUT не запускают fallback.
+- В диагностику добавлены requestedService, selectedService, providerFallback/fallbackReason; Logcat получает фактические package/class, exported и permission.
+- Ручная проверка Huawei до этого изменения подтвердила только inventory и timeout. Прямой вызов Electroscope, успешный bind, поддержку ru-RU и fallback ещё не проверяли.
+- AndroidManifest.xml уже содержит queries для android.speech.RecognitionService; его не меняли.
+- Предыдущие CI: Actions #143 SUCCESS на HEAD 2333a877; Actions #148 SUCCESS на документационном HEAD d7ee08e. Новый кодовый commit 0f6cb77 запустил новый Actions workflow; итог нового CI фиксируется после завершения.
+- Следующий шаг после SUCCESS: установить новый artifact и проверить на Huawei прямой Electroscope; зафиксировать selected provider, onReadyForSpeech/onError, распознавание русского текста и fallback. CI не заменяет ручной runtime тест.
