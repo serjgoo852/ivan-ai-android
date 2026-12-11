@@ -725,3 +725,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Проверки до CI: проверены официальная документация Kotlin/LiteRT-LM, API SDK 0.18.0, model card, размер и SHA-256; изменения собраны в один commit, чтобы запустить один CI workflow.
 - **Не подтверждено до CI:** фактическая компиляция всего проекта и выпуск APK.
 - **Не подтверждено до Huawei:** установка APK, Wi-Fi download на EMUI, импорт файла, CPU initialization, качество русского, TTFT/tok/s, RAM, нагрев и длительная стабильность.
+
+
+## CI correction after initial Kotlin 2.3.10 migration — 2026-12-11
+
+- CI #232 (run ID `48746702158`) reached Gradle project configuration and failed before Kotlin source compilation because Kotlin Gradle Plugin 2.3.10 treats legacy `kotlinOptions.jvmTarget` as an error. Persistent signing validation passed.
+- Replaced the deprecated Android Kotlin `kotlinOptions` block with `kotlin.compilerOptions.jvmTarget.set(JvmTarget.JVM_17)`; AGP 8.5.2, Gradle 8.7 and Kotlin 2.3.10 remain unchanged.
+- Added cleanup of a partial DownloadManager model file after a failed download.
+- All five project journals are being updated together in this corrective commit. The next Actions run is required to validate compilation and APK packaging; no successful CI is claimed yet.

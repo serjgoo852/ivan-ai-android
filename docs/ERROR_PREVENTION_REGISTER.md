@@ -559,3 +559,6 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 
 | A-042 | Большая модель помещается в APK, загружается без контроля сети/хранилища или передаётся в Engine до полной проверки; долгий Engine.initialize()/generation блокирует UI или вызывает падение. | Хранить .litertlm вне APK; использовать app-specific storage, проверять свободное место, точный размер и SHA-256; Wi-Fi-only DownloadManager; запускать Engine и generation вне UI-потока; единый владелец Engine/Conversation, timeout и понятная ошибка; отдельно проверять целевое устройство. | Интеграция Gemma 4 E2B IT в Ivan AI: SDK LiteRT-LM 0.18.0, Kotlin 2.3.10, CPU, context 2048, output 256, отдельный экран ModelActivity. CI и Huawei runtime ожидают подтверждения. |
+
+
+| A-043 | При обновлении Kotlin Gradle Plugin legacy `kotlinOptions.jvmTarget` становится compile-script error, хотя код приложения и зависимости могут быть корректны. | При миграции на Kotlin 2.3+ перевести JVM target на `kotlin.compilerOptions.jvmTarget.set(JvmTarget.JVM_17)`; запускать CI и читать фактический Gradle log до объявления сборки успешной. | CI #232 остановился на deprecated `kotlinOptions.jvmTarget`; миграция на compilerOptions включена в корректирующий commit, повторный CI ожидает результата. |

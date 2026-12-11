@@ -184,6 +184,7 @@ class ModelActivity : AppCompatActivity() {
         handler.removeCallbacks(pollRunnable)
         downloadId = -1L
         getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().remove(KEY_DOWNLOAD_ID).apply()
+        modelFile.delete()
         screenMessage = getString(R.string.model_download_failed, reason)
         progressBar.visibility = View.GONE
         renderState()

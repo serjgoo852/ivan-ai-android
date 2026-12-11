@@ -1,22 +1,24 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка `main`.
+- **Текущий исходный HEAD:** `ccb093583fc1e2a65348735962df4a92d19357eee8ec65743bb4e6fe8a3dffd8`; CI #232 выявил устаревший Kotlin DSL.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS; 8 GB RAM.
-- **Текущая задача:** интеграция Gemma 4 E2B IT через LiteRT-LM непосредственно в Ivan AI.
-- **Модель:** официальный `gemma-4-E2B-it.litertlm`; 2 588 147 712 байт; SHA-256 `181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c`.
-- **SDK:** `com.google.ai.edge.litertlm:litertlm-android:0.18.0`; Kotlin 2.3.10; CPU backend.
-- **Настройки:** контекст 2048 токенов; максимум ответа 256 токенов; системная инструкция для естественного грамотного русского и отказа от выдуманных фактов.
-- **Хранение:** модель не включается в APK; загрузка через DownloadManager только по Wi-Fi либо импорт локального `.litertlm`; проверка размера и SHA-256.
-- **Экран модели:** отдельная `ModelActivity`, открывается из главного окна; показывает свободное место, статус и прогресс.
-- **Чат:** `submitUserText()` и `persistChatMessages()` сохранены; демонстрационный генератор заменён вызовом `GemmaProvider`.
-- **Сеть:** добавлено только разрешение `INTERNET` для загрузки файла; GPU/NPU не включены, дополнительные native declarations не нужны.
+- **Модель:** Gemma 4 E2B IT; `gemma-4-E2B-it.litertlm`; 2 588 147 712 байт; SHA-256 `181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c`.
+- **SDK:** LiteRT-LM Android 0.18.0; Kotlin 2.3.10; AGP 8.5.2 / Gradle 8.7; CPU backend.
+- **Настройки:** context 2048; output 256; русский system prompt; generation timeout 120 секунд.
+- **Хранение:** модель вне APK; Wi-Fi-only DownloadManager или импорт локального .litertlm; проверка размера и SHA-256.
+- **Экран модели:** отдельная ModelActivity из главного окна; свободное место, статус и progress bar.
+- **Чат:** demo generator заменён GemmaProvider; submitUserText() и persistChatMessages() сохранены.
+- **Сеть:** INTERNET добавлен для загрузки; GPU/NPU и native library declarations не включены.
 - **Голос/STT/TTS:** Vosk, VoiceController, озвучивание, автоотправка STT и диагностика STT не переписывались.
-- **Аватар:** `CharacterAvatarView.kt`, `AvatarBitmapProvider.kt` и исходный PNG не менялись.
+- **Аватар:** CharacterAvatarView.kt, AvatarBitmapProvider.kt и исходный PNG не менялись.
 - **Qwen:** полностью исключён; не добавлять.
-- **Проверки:** ждать CI на итоговом коммите; ручной запуск Gemma, скорость, RAM, нагрев и стабильность на Huawei ещё не подтверждены.
-- **Последний исходный HEAD:** `15bdb1dcb32bcb3d0398910b99c10d58a1635abb4f463ec0c11fb8a624182489`.
-- **Правило коммитов:** все пять журналов обновлять одним общим коммитом; проверить GitHub read-back.
-- **Защищено:** Vosk/voice/TTS/STT, `submitUserText()`, `persistChatMessages()`, история, отправка текста, STT diagnostics и код/изображение аватара.
+- **CI #232:** FAIL до Kotlin source compile: legacy kotlinOptions.jvmTarget запрещён KGP 2.3.10; исправление на compilerOptions готовится.
+- **Huawei runtime:** ещё не проверены установка, загрузка, inference, качество русского, скорость, RAM, нагрев и стабильность.
+- **Журналы:** все пять обновляются одним общим коммитом; после записи обязателен GitHub read-back.
+- **Защищено:** Vosk/voice/TTS/STT, чат-контракт/история, STT diagnostics и код/изображение аватара.
+
+## Назначение и архитектура
 
 ## Назначение и архитектура
 
