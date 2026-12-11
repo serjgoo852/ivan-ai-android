@@ -76,11 +76,11 @@ dependencies {
     implementation(libs.androidx.recyclerview)
 }
 
-private const val VOSK_MODEL_URL =
+val VOSK_MODEL_URL =
     "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip"
-private const val VOSK_MODEL_SHA256 =
+val VOSK_MODEL_SHA256 =
     "961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4"
-private const val VOSK_MODEL_SIZE = 46_236_750L
+val VOSK_MODEL_SIZE = 46_236_750L
 
 fun sha256(file: File): String {
     val digest = MessageDigest.getInstance("SHA-256")
