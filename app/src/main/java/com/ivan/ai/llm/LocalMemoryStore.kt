@@ -40,7 +40,7 @@ object LocalMemoryStore {
     fun handleExplicitCommand(context: Context, prompt: String): String? {
         val trimmed = prompt.trim()
         val remember = Regex(
-            """(?iu)^(?:иван[, ]*)?(?:запомни|сохрани в память|запиши в память|занеси в память)\s*[,!:—-]*\s*(.+)$"""
+            """(?iu)^(?:иван[, ]*)?(?:пожалуйста[, ]*)?(?:запомни|сохрани в память|запиши в память|занеси в память|обнови память|измени запись)\s*[,!:—-]*\s*(?:пожалуйста[, ]*)?(.+)$"""
         ).find(trimmed)?.groupValues?.get(1)?.trim()
         if (!remember.isNullOrBlank()) {
             val normalized = remember.removeSuffix(".").trim()
@@ -156,7 +156,27 @@ object LocalMemoryStore {
             "the", "what", "who", "is", "my", "me", "do", "you", "about"
         )
         return Regex("""[\p{L}\p{N}]{2,}""").findAll(value.lowercase().replace("ё", "е"))
-            .map { it.value }.filterNot(stop::contains).toSet()
+            .map { normalizeToken(it.value) }.filterNot(stop::contains).toSet()
+    }
+
+    private fun normalizeToken(value: String): String {
+        if (value.length < 5) return value
+        val endings = listOf("иями", "ями", "ами", "ого", "ему", "ыми", "ими", "ую", "юю",
+            "ая", "яя", "ое", "ее", "ом", "ем", "ам", "ям", "ах", "ях", "ы", "и", "а", "я", "у", "ю", "е")
+        val ending = endings.firstOrNull { value.endsWith(it) && value.length - it.length >= 3 }
+        return if (ending == null) value else value.removeSuffix(ending)
+    }
+
+    private fun categoryOf(value: String): String {
+        val text = value.lowercase().replace("ё", "е")
+        return when {
+            listOf("собак", "пес", "кошк", "кот").any(text::contains) -> "pet"
+            listOf("телефон", "номер", "мобильн").any(text::contains) -> "phone"
+            listOf("меня зовут", "мое имя", "моё имя").any(text::contains) -> "user_name"
+            listOf("адрес", "живу в").any(text::contains) -> "address"
+            listOf("день рождения", "родился", "родилась").any(text::contains) -> "birthday"
+            else -> ""
+        }
     }
 
     private fun readEntries(context: Context): MutableList<Entry> {
