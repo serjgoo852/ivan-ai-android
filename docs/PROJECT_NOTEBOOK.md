@@ -2,18 +2,18 @@
 
 - **Проект:** Ivan AI Android; PR #6 draft; ветка `fix/huawei-test-stability-ui-voice`; main не изменён.
 - **main HEAD:** `a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8`.
-- **Кодовый HEAD:** `ed984e29bc8af8fc073f42b3784acfd0a4a1fa2934f1b4483388b736706fa31c`.
+- **Кодовый HEAD:** `7ba510994624f25cc382a1c9409baaff39422eee9dda894c0ecaf2952ae91c01`.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2 / API 31; без GMS.
 - **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён.
 - **Ручной FAIL APK #273:** мерцание устранено, но чат и нижние контролы снова перекрыты клавиатурой.
-- **Новая правка:** только `OverlayController.kt`; `ADJUST_NOTHING`, IME inset cache, один resize после `WindowInsetsAnimation.onEnd`, возврат исходной высоты при скрытии IME.
-- **Ключевой принцип:** не вызывать WindowManager relayout на каждом кадре IME animation; не полагаться на системный resize overlay на Huawei.
-- **CI #274:** выполняется; [Actions](https://github.com/serjgoo852/ivan-ai-android/actions/runs/48899233328).
-- **Защищённые зоны:** Manifest/permissions, отправка/история, STT/TTS, модель, память, поиск, ссылки, аватар и XML не менять.
+- **Новая правка:** только `OverlayController.kt`; API 30+: `ADJUST_NOTHING`, один resize после IME `onEnd`; ниже API 30: системный `ADJUST_RESIZE`.
+- **CI #275 SUCCESS:** [Actions](https://github.com/serjgoo852/ivan-ai-android/actions/runs/48899582326); artifact `16582385960`.
+- **APK SHA-256:** `869930b0287effd5c4ffa7e15b34f11d9afa12e46f1de0f34b93be0dc671af69`.
+- **Защищённые зоны:** Manifest/permissions, отправка/история, STT/TTS, модель, память, поиск, ссылки, аватар и XML не менялись.
 - **PR:** открыт/draft; main не менять; PR не сливать.
 - **Приёмка:** на Huawei проверить видимость всего чата и нижних кнопок при клавиатуре, отсутствие мерцания и восстановление размера после закрытия.
-- **Статус:** IME дефект открыт до зелёного CI и положительного ручного теста.
-- **Журналы:** все пять синхронизируются; read-back после записи.
+- **Статус:** APK готов; IME дефект открыт до положительного ручного теста.
+- **Журналы:** все пять обновляются; read-back после записи.
 
 ## Назначение и архитектура
 
@@ -489,3 +489,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Новая правка только в `OverlayController.kt`, code commit `ed984e29bc8af8fc073f42b3784acfd0a4a1fa2934f1b4483388b736706fa31c`: `SOFT_INPUT_ADJUST_NOTHING` исключает конкурирующий системный resize; IME insets кэшируются; во время `onProgress` геометрия не меняется; после `onEnd` выполняется одно coalesced изменение `LayoutParams.height`; при закрытии клавиатуры возвращается исходная высота.
 - Insets listener сохраняет system-bar padding и последний IME inset. Другие файлы приложения, Manifest/permissions, защищённые методы, XML и остальные функции не менялись.
 - CI #274 выполняется: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48899233328. Huawei runtime не подтверждён; дефект остаётся открытым до ручной приёмки.
+
+
+## 2026-12-12 — ручной результат APK #273 и коррекция IME, сборка #275
+
+- Пользователь сообщил о FAIL APK #273: мерцание исчезло, но поле ввода, микрофон, отправка и часть чата снова скрывались под Яндекс-клавиатурой.
+- Новая правка только в `OverlayController.kt`, HEAD `7ba510994624f25cc382a1c9409baaff39422eee9dda894c0ecaf2952ae91c01`: API 30+ использует `SOFT_INPUT_ADJUST_NOTHING`, IME insets кэшируются, `onProgress` не меняет геометрию, после `onEnd` выполняется одно coalesced изменение высоты окна; при скрытии IME восстанавливается исходная высота. Для API ниже 30 сохранён `SOFT_INPUT_ADJUST_RESIZE`.
+- Insets listener сохраняет system-bar padding и последний IME inset. Другие файлы приложения, Manifest/permissions, защищённые методы, XML и остальные функции не менялись.
+- CI #275 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48899582326. Artifact `16582385960`, ZIP 89,885,582 bytes, digest `sha256:cbbf548f664c636c52fb681bd62cbab6a7cb07cc294824dc54a720802516d213`.
+- APK извлечён и проверен: `app-debug.apk`, 139 MB, SHA-256 `869930b0287effd5c4ffa7e15b34f11d9afa12e46f1de0f34b93be0dc671af69`.
+- Сборка не подтверждает поведение на Huawei. Ручной тест APK #275 обязателен; IME-дефект остаётся открытым до подтверждения полной видимости чата/контролов и отсутствия мерцания.
