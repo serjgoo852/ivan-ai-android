@@ -137,11 +137,14 @@ object OnlineContextProvider {
         val query = prompt.trim().replace(Regex("""\s+"""), " ").take(280)
         if (query.isBlank()) return "Поиск не выполнен: пустой запрос."
         val encoded = URLEncoder.encode(query, "UTF-8")
-        val endpoints = listOf(
-            "DuckDuckGo" to "https://html.duckduckgo.com/html/?q=$encoded",
-            "Google" to "https://www.google.com/search?q=$encoded&num=5",
-            "Yandex" to "https://yandex.com/search/?text=$encoded"
-        )
+        val endpoints = buildList {
+            add("DuckDuckGo" to "https://html.duckduckgo.com/html/?q=$encoded")
+            add("Google" to "https://www.google.com/search?q=$encoded&num=5")
+            add("Yandex" to "https://yandex.com/search/?text=$encoded")
+            if (prompt.contains("новост", ignoreCase = true)) {
+                add("Google News RSS" to "https://news.google.com/rss/search?q=$encoded&hl=ru&gl=RU&ceid=RU:ru")
+            }
+        }
         val results = mutableListOf<SearchItem>()
         val unavailable = mutableListOf<String>()
         Log.i(TAG, "SEARCH_START: query=$query")
@@ -152,10 +155,10 @@ object OnlineContextProvider {
                 unavailable += provider
                 Log.w(TAG, "SEARCH_PROVIDER_UNAVAILABLE: provider=$provider")
             } else {
-                val parsed = if (provider == "DuckDuckGo") {
-                    parseDuckDuckGo(html)
-                } else {
-                    parseGenericResults(html, provider)
+                val parsed = when (provider) {
+                    "DuckDuckGo" -> parseDuckDuckGo(html)
+                    "Google News RSS" -> parseRssResults(html, provider)
+                    else -> parseGenericResults(html, provider)
                 }
                 results += parsed
                 Log.i(TAG, "SEARCH_PROVIDER_RESULT: provider=$provider; parsed=${parsed.size}")
@@ -234,6 +237,24 @@ object OnlineContextProvider {
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun parseRssResults(xml: String, provider: String): List<SearchItem> {
+        return Regex("""(?is)<item\\b[^>]*>(.*?)</item>""").findAll(xml).mapNotNull { match ->
+            val item = match.groupValues[1]
+            fun tag(name: String): String {
+                val raw = Regex("""(?is)<$name\\b[^>]*>(.*?)</$name>""")
+                    .find(item)?.groupValues?.get(1).orEmpty()
+                return cleanHtml(raw.replace("<![CDATA[", "").replace("]]>", ""))
+            }
+            val title = tag("title").take(150)
+            val url = tag("link")
+            val description = tag("description").take(320)
+            val allowedNewsUrl = url.startsWith("https://news.google.com/") ||
+                url.startsWith("http://news.google.com/")
+            if (title.isBlank() || (!allowedNewsUrl && !isExternalHttpUrl(url))) null
+            else SearchItem(title, description, url.take(240), provider)
+        }.distinctBy { it.url }.take(MAX_RESULTS)
     }
 
     private fun parseDuckDuckGo(html: String): List<SearchItem> {
