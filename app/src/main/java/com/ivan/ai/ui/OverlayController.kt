@@ -620,6 +620,8 @@ class OverlayController(private val context: Context) {
             AvatarState.THINKING -> context.getString(R.string.avatar_state_thinking)
             AvatarState.SPEAKING -> context.getString(R.string.avatar_state_speaking)
         }
+        (panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.adapter as? ChatAdapter)
+            ?.setAvatarState(state)
         setSpeakingLayoutExpanded(state == AvatarState.SPEAKING)
     }
 

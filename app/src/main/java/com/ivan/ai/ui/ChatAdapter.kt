@@ -9,12 +9,15 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.ivan.ai.R
+import com.ivan.ai.model.AvatarState
 import com.ivan.ai.model.ChatMessage
 import com.ivan.ai.model.ChatMessageType
 
 class ChatAdapter(
     private val messages: MutableList<ChatMessage> = mutableListOf()
 ) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
+
+    private var avatarState: AvatarState = AvatarState.IDLE
 
     override fun getItemViewType(position: Int): Int {
         return when (messages[position].type) {
@@ -42,15 +45,12 @@ class ChatAdapter(
         } else {
             View.TEXT_ALIGNMENT_TEXT_START
         }
-        if (holder.messageRow != null && holder.messageAvatar != null) {
-            holder.messageAvatar.visibility = if (message.isFromUser) View.GONE else View.VISIBLE
-            holder.messageRow.gravity = if (message.isFromUser) Gravity.END else Gravity.START
-            if (!message.isFromUser) {
-                holder.messageAvatar.scaleType = ImageView.ScaleType.CENTER_CROP
-                holder.messageAvatar.contentDescription =
-                    holder.itemView.context.getString(R.string.avatar_description)
-                holder.messageAvatar.setImageBitmap(AvatarBitmapProvider.get(holder.itemView.context))
-            }
+        holder.messageAvatar?.let { avatar ->
+            avatar.visibility = if (message.isFromUser) View.GONE else View.VISIBLE
+            avatar.avatarState = avatarState
+            holder.messageRow?.gravity = if (message.isFromUser) Gravity.END else Gravity.START
+            avatar.contentDescription =
+                holder.itemView.context.getString(R.string.avatar_description)
         }
     }
 
@@ -61,10 +61,33 @@ class ChatAdapter(
         notifyItemInserted(messages.lastIndex)
     }
 
+    fun setAvatarState(state: AvatarState) {
+        if (avatarState == state) return
+        avatarState = state
+        if (itemCount > 0) notifyItemRangeChanged(0, itemCount)
+    }
+
     class MessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val messageText: TextView = itemView.findViewById(R.id.messageText)
         val messageRow: LinearLayout? = itemView.findViewById(R.id.messageRow)
-        val messageAvatar: ImageView? = itemView.findViewById(R.id.messageAvatar)
+        val messageAvatar: CharacterAvatarView? = replaceAvatarPlaceholder(itemView)
+
+        companion object {
+            private fun replaceAvatarPlaceholder(itemView: View): CharacterAvatarView? {
+                val placeholder = itemView.findViewById<View>(R.id.messageAvatar) ?: return null
+                if (placeholder is CharacterAvatarView) return placeholder
+                val parent = placeholder.parent as? ViewGroup ?: return null
+                val index = parent.indexOfChild(placeholder)
+                val params = placeholder.layoutParams
+                val avatar = CharacterAvatarView(itemView.context).apply {
+                    id = R.id.messageAvatar
+                    contentDescription = itemView.context.getString(R.string.avatar_description)
+                }
+                parent.removeViewAt(index)
+                parent.addView(avatar, index, params)
+                return avatar
+            }
+        }
     }
 
     companion object {
