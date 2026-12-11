@@ -294,6 +294,21 @@ class OverlayController(private val context: Context) {
         var imeAnimationRunning = false
         var latestImeInsets: WindowInsets? = null
         var originalWindowBottomOnScreen: Int? = null
+        var imeApplyPosted = false
+
+        // Never mutate WindowManager geometry from inside an Insets dispatch callback.
+        // Coalesce repeated IME callbacks into one main-thread layout update.
+        fun scheduleImeInsets(insets: WindowInsets?) {
+            if (insets != null) latestImeInsets = insets
+            if (imeApplyPosted) return
+            imeApplyPosted = true
+            view.post {
+                imeApplyPosted = false
+                if (panelAttached && panelView === view) {
+                    applyImeInsets(latestImeInsets ?: view.rootWindowInsets)
+                }
+            }
+        }
 
         // Keep one stable screen-space reference. view.height/location change after
         // updateViewLayout(), so recalculating the IME top from the resized view
@@ -355,14 +370,17 @@ class OverlayController(private val context: Context) {
                 val systemBars = insets.getInsets(
                     WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars()
                 )
-                rootView.setPadding(
-                    dp(10),
-                    dp(10) + systemBars.top,
-                    dp(10),
-                    dp(10) + systemBars.bottom
-                )
+                val left = dp(10)
+                val top = dp(10) + systemBars.top
+                val right = dp(10)
+                val bottom = dp(10) + systemBars.bottom
+                if (rootView.paddingLeft != left || rootView.paddingTop != top ||
+                    rootView.paddingRight != right || rootView.paddingBottom != bottom
+                ) {
+                    rootView.setPadding(left, top, right, bottom)
+                }
                 latestImeInsets = insets
-                if (!imeAnimationRunning) applyImeInsets(insets)
+                if (!imeAnimationRunning) scheduleImeInsets(insets)
                 insets
             }
 
@@ -391,7 +409,7 @@ class OverlayController(private val context: Context) {
                         imeAnimationRunning = false
                         // Prefer the final insets delivered during animation; rootWindowInsets
                         // can still contain the previous visibility state at onEnd.
-                        applyImeInsets(latestImeInsets ?: view.rootWindowInsets)
+                        scheduleImeInsets(latestImeInsets ?: view.rootWindowInsets)
                     }
                 }
             )
