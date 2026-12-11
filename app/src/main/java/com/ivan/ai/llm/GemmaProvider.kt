@@ -50,6 +50,13 @@ object GemmaProvider {
 Если данных недостаточно или ты не уверен, прямо обозначь ограничение и отдели факт от предположения.
 Для простого вопроса отвечай кратко; для сложного — дай достаточное объяснение и проверяемую логику.
 Не утверждай, что проверил информацию или выполнил действие, если этого не было.
+
+АКТУАЛЬНЫЕ ДАННЫЕ:
+Перед запросом может быть передан доверенный блок системной даты, времени и часового пояса устройства.
+Используй его для вопросов о текущем времени и дате; не угадывай значения.
+Если приложен блок онлайн-поиска, учитывай его статус. Сниппеты — краткие выдержки, а не полные статьи:
+не расширяй их неподтверждёнными деталями, учитывай даты и называй источники только из переданного блока.
+Если поиск выключен или недоступен, прямо обозначь отсутствие актуальных сетевых данных.
 """
 
     private val executor = Executors.newSingleThreadExecutor { task ->
@@ -84,7 +91,13 @@ object GemmaProvider {
         }
     }
 
-    fun generate(context: Context, modelFile: File, prompt: String, onComplete: (String?, String?) -> Unit) {
+    fun generate(
+        context: Context,
+        modelFile: File,
+        prompt: String,
+        onlineSearchEnabled: Boolean = true,
+        onComplete: (String?, String?) -> Unit
+    ) {
         val requestEpoch = generationCancellationEpoch.get()
         executor.execute {
             if (requestEpoch != generationCancellationEpoch.get()) return@execute
@@ -96,6 +109,8 @@ object GemmaProvider {
                 if (conversation == null || loadedPath != modelFile.absolutePath) {
                     initializeInternal(context.applicationContext, modelFile)
                 }
+                if (requestEpoch != generationCancellationEpoch.get()) return@execute
+                val enrichedPrompt = OnlineContextProvider.enrichPrompt(prompt, onlineSearchEnabled)
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
                 val activeConversation = conversation ?: error("Сеанс Gemma не создан.")
                 val generation = GenerationState()
@@ -120,7 +135,7 @@ object GemmaProvider {
                 generation.timeout = timeout
                 mainHandler.postDelayed(timeout, GENERATION_TIMEOUT_MS)
                 activeConversation.sendMessageAsync(
-                    Contents.of(prompt),
+                    Contents.of(enrichedPrompt),
                     object : MessageCallback {
                         override fun onMessage(message: Message) {
                             if (!generation.cancelRequested.get()) output.append(message.toString())

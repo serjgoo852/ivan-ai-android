@@ -46,8 +46,8 @@
     <string name="microphone_permission_denied">Для голосового ввода разрешите доступ к микрофону.</string>
     <string name="sound_enabled">Звук Вкл</string>
     <string name="sound_disabled">Звук Выкл</string>
-    <string name="mode_internet">Интернет</string>
-    <string name="mode_offline">Офлайн</string>
+    <string name="mode_internet">ПОИСК ВКЛ</string>
+    <string name="mode_offline">ПОИСК ВЫКЛ</string>
     <string name="avatar_state_idle">Ожидаю</string>
     <string name="avatar_state_listening">Слушаю</string>
     <string name="avatar_state_thinking">Думаю</string>

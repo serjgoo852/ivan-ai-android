@@ -94,7 +94,7 @@ class OverlayController(private val context: Context) {
     private val chatMessages = loadChatMessages()
     private var avatarState = loadAvatarState()
     private var soundEnabled = true
-    private var internetMode = true
+    private var internetMode = preferences.getBoolean(KEY_ONLINE_SEARCH_ENABLED, true)
     private var pendingReplyAt = preferences.getLong(KEY_PENDING_REPLY_AT, 0L)
     private var stateResetAt = preferences.getLong(KEY_STATE_RESET_AT, 0L)
     private var stateResetRunnable: Runnable? = null
@@ -273,6 +273,7 @@ class OverlayController(private val context: Context) {
 
         soundButton.text = soundButtonLabel()
         modeButton.text = modeButtonLabel()
+        modeButton.contentDescription = modeButtonLabel()
         soundButton.setOnClickListener {
             soundEnabled = !soundEnabled
             soundButton.text = soundButtonLabel()
@@ -280,7 +281,9 @@ class OverlayController(private val context: Context) {
         }
         modeButton.setOnClickListener {
             internetMode = !internetMode
+            preferences.edit().putBoolean(KEY_ONLINE_SEARCH_ENABLED, internetMode).apply()
             modeButton.text = modeButtonLabel()
+            modeButton.contentDescription = modeButtonLabel()
         }
         microphoneButton.setOnClickListener {
             voiceController.toggleListening()
@@ -512,7 +515,12 @@ class OverlayController(private val context: Context) {
             finishAssistantReply(context.getString(R.string.model_generation_failed))
             return
         }
-        GemmaProvider.generate(context.applicationContext, GemmaModelStore.modelFile(context), prompt) { answer, error ->
+        GemmaProvider.generate(
+            context.applicationContext,
+            GemmaModelStore.modelFile(context),
+            prompt,
+            onlineSearchEnabled = internetMode
+        ) { answer, error ->
             isGeneratingReply = false
             if (answer != null || error != null) {
                 finishAssistantReply(answer?.takeIf { it.isNotBlank() } ?: error ?: context.getString(R.string.model_generation_failed))
@@ -743,6 +751,7 @@ class OverlayController(private val context: Context) {
         private const val KEY_AVATAR_STATE = "avatar_state"
         private const val KEY_PENDING_REPLY_AT = "pending_reply_at"
         private const val KEY_STATE_RESET_AT = "state_reset_at"
+        private const val KEY_ONLINE_SEARCH_ENABLED = "online_search_enabled"
         private const val JSON_CONTENT = "content"
         private const val JSON_TYPE = "type"
         private const val JSON_IS_FROM_USER = "isFromUser"
