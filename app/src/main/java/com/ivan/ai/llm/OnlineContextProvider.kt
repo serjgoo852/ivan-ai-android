@@ -193,8 +193,8 @@ object OnlineContextProvider {
     private fun fetchHtml(url: String, connectTimeout: Int, readTimeout: Int, maxBytes: Int): String? {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
-            connectTimeout = connectTimeout
-            readTimeout = readTimeout
+            this.connectTimeout = connectTimeout
+            this.readTimeout = readTimeout
             instanceFollowRedirects = true
             setRequestProperty(
                 "User-Agent",
