@@ -332,7 +332,7 @@ class VoiceController(
             ZipInputStream(BufferedInputStream(asset)).use { zip ->
                 var entry = zip.nextEntry
                 while (entry != null) {
-                    val normalizedName = entry.name.replace('\\\\', '/')
+                    val normalizedName = entry.name.replace('\\', '/')
                     val relativeName = normalizedName.removePrefix("$MODEL_DIRECTORY_NAME/")
                     if (relativeName.isNotBlank()) {
                         val output = File(modelDirectory, relativeName)
