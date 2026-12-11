@@ -1,21 +1,19 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android; рабочая ветка `fix/huawei-test-stability-ui-voice`; PR #6 draft; main не изменён.
+- **Проект:** Ivan AI Android; ветка `fix/huawei-test-stability-ui-voice`; PR #6 открыт/draft; main не изменён.
 - **main HEAD:** `a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8`.
-- **Последний кодовый HEAD:** `67e80e84aa3a6a67e694e9533f0130bf253aa81ea47a693bb79cc926d12a19fa` (IME animation fix).
+- **Текущий PR HEAD:** `fc219c98fc8adaf481d59a09166c425e242e08ffab4760afc995d121d2665db8`; последний кодовый commit: `67e80e84aa3a6a67e694e9533f0130bf253aa81ea47a693bb79cc926d12a19fa`.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2 / API 31; без GMS.
 - **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён; 4B не менять.
-- **Лимиты:** context 2048; output 512 tokens; generation timeout 120 s.
-- **Ссылки:** SafeBrowserUrlSpan запускает только HTTP(S) с FLAG_ACTIVITY_NEW_TASK; ошибки внешнего перехода перехватываются.
-- **Память:** AES-GCM / Android Keystore / noBackupFilesDir / 150 MiB; ручные команды + автофиксация явных фраз «меня зовут…» и «собаку зовут…».
-- **Показ памяти:** команда «покажи память» обрабатывается локально до вызова Gemma; runtime на Huawei ещё не подтверждён.
-- **Поиск:** DDG / Google / Yandex HTML + Google News RSS; best-effort; результат на Huawei пока не подтверждён.
-- **Клавиатура:** IME insets применяются на каждом кадре анимации через coalesced View.post; navigation-bar padding не учитывается повторно при открытой IME. CI #261 выполняется; Huawei runtime pending.
-- **Защищено:** submitUserText(), persistChatMessages(), Vosk/ASR/STT, TTS, Manifest/permissions, avatar renderer/assets не переписывались.
-- **CI #261 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48810739445 — compile, assembleDebug, upload для текущего HEAD.
-- **APK CI #261:** artifact `16536951305`, ivan-ai-android-debug, ZIP 89,886,891 bytes; expires 2026-12-18T15:12:30Z.
-- **Ручная приёмка:** не выполнена; CI не подтверждает запуск браузера, память, поиск или IME на Huawei.
-- **Следующий шаг:** проверить APK CI #261 на Huawei: клавиатура открывается/закрывается без рывков, нижняя строка и все кнопки полностью видны. Не устанавливать промежуточные APK.
+- **Клавиатура — НЕ ИСПРАВЛЕНО:** пользователь проверил APK CI #261 и сообщил, что ничего не изменилось.
+- **Ошибка последней правки:** `targetY = minOf(panelY, ...coerceAtLeast(0))`, при `panelY=0`, всегда даёт 0; панель фактически не поднимается вверх.
+- **Что было изменено:** только 2 участка `OverlayController.kt`: вызов `scheduleImeInsets(insets)` в `onProgress()`; нижний padding не включает systemBars.bottom при видимой IME.
+- **CI #261 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48810739445; compile/assemble/upload — не runtime-проверка.
+- **APK #261:** artifact `16536951305`, ZIP 89,886,891 bytes; expires 2026-12-18T15:12:30Z.
+- **Ручной результат:** пользователь установил/проверил APK #261; видимых изменений нет, нижние кнопки по-прежнему частично перекрываются/панель дёргается.
+- **Следующий шаг:** заново диагностировать реальное получение IME insets/геометрию overlay на Huawei; не повторять тот же подход и не делать новых правок без понимания причины.
+- **Запреты:** main не менять; PR не сливать; погоду/поиск/ссылки не трогать в рамках текущего этапа.
+- **Журналы:** все пять обновить и выполнить GitHub read-back в конце каждой сессии.
 
 ## Назначение и архитектура
 
