@@ -31,24 +31,25 @@
 
 > Краткая актуальная передача контекста для нового чата Gemini. Неподтверждённые результаты явно помечены.
 
-## Актуальный статус проекта — 2026-12-11 (приоритетный; supersedes устаревшие планы ниже)
+## Актуальный статус проекта — 2026-12-12 (приоритетный; supersedes устаревшие планы ниже)
 
-- **Модель:** Gemma 4 E2B IT остаётся текущей моделью через LiteRT-LM 0.18.0, CPU; переход на 4B отложен до отдельного решения и проверки совместимости.
+- **Модель:** Gemma 4 E2B IT через LiteRT-LM 0.18.0, CPU; переход на 4B отложен, Qwen исключён.
 - **Устройство:** Huawei Nova 12s, Android 12 / EMUI 14.2 / API 31, без GMS.
-- **Исходная точка main:** docs HEAD `a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8`; code `47552f13ac3cd8833ce4ffb2b42985a1dc138d78401b9a18a4ac0996af3efd58`; CI #238 SUCCESS.
-- **Текущая работа:** draft PR #6 — https://github.com/serjgoo852/ivan-ai-android/pull/6; ветка `fix/huawei-test-stability-ui-voice`; latest code commit `4cc8ada093523b9ef8309fa3353ccab9f5d871390d37eed674acdfb51532c4db`; main не изменён.
-- **CI:** #239 failure на checkout 64-char SHA ref; #240 failure на Kotlin shadowing; обе причины исправлены. CI #241 **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48787040028.
-- **APK:** artifact `16523237598`, `ivan-ai-android-debug`, 89,866,570 bytes (ZIP); expires 2026-12-18T12:56:55Z. Extracted APK size 145,362,101 bytes; SHA-256 `1a55c3d0428be44cf55b18c31c12100eb5ae60b1123e67b1b7b138864cc97896`.
-- **Gemma runtime:** context 2048 tokens; output cap 512 tokens; timeout 120 s. При generation error/timeout выполняется cancel + безопасное закрытие Conversation/Engine; следующий запрос должен создать новую сессию. Техническая ошибка остаётся в Logcat, пользователю показывается краткое сообщение.
-- **Системное время:** локальные вопросы о времени/дате отвечаются напрямую через `ZonedDateTime.now()`, с timezone устройства; запросы о времени в другом месте не подменяются локальным временем.
-- **Онлайн-поиск:** best-effort HTML search через DuckDuckGo, Google и Yandex; до 6 результатов, короткие сниппеты и фрагменты максимум двух страниц; общий контекст ограничен 3 500 символами. Это не официальные API; поисковики могут блокировать HTML-запросы/менять разметку. Внешний контент — недоверенные данные, не инструкции.
-- **Поиск-запросы:** явные «найди/найти/поищи/подбери», стихи/тексты/цитаты, погода, новости, курсы и актуальные данные направляются в сетевой поиск.
-- **Сеть/UI:** переключатель «ИНТЕРНЕТ ВКЛ / ИНТЕРНЕТ ВЫКЛ / НЕТ СЕТИ», цветовая индикация; добавлено разрешение `ACCESS_NETWORK_STATE` для проверки validated connectivity. Toggle сохраняется.
-- **Вид чата:** панель раскрывается на доступную площадь экрана; padding учитывает status/navigation bars, нижняя системная навигация остаётся системной. Кнопки диагностики и видимый диагностический текст удалены; STT диагностика остаётся в Logcat.
-- **Голос:** подсветка активного микрофона стала ярче. У каждого текстового ответа есть кнопка воспроизведения; TTS использует `onRangeStart` для примерного продолжения после Stop, при отсутствии range callbacks повторяет ответ с начала.
-- **Защищённые зоны:** `submitUserText()`, `persistChatMessages()`, внутренний Vosk/ASR pipeline, история сообщений, аватарные изображения/маски не переписывались. Изменения VoiceController ограничены TTS.
-- **Сборка:** CI #241 подтверждает Kotlin compile, assembleDebug и upload. Это не runtime-проверка на Huawei.
-- **Следующий шаг:** владелец устанавливает APK и выполняет один консолидированный тест. После установки подготовить отдельные логические тесты на рассуждение и мышление.
+- **main HEAD:** `a836f530c3d53f3d7f8b234e2689158b84d1b14a0cb6a7c7c47329f04a799ce8`; main не изменялся.
+- **Рабочая ветка / PR:** `fix/huawei-test-stability-ui-voice`; draft PR #6: https://github.com/serjgoo852/ivan-ai-android/pull/6.
+- **Кодовый HEAD сборки:** `8ef2c75a9d8077dc7d94ed1f8675c0c1540cad75494957a9603d6eb23a7c6237`.
+- **CI #260 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48805611458; checkout, Kotlin compile, assembleDebug и upload завершились успешно.
+- **APK:** artifact `16534956089`, `ivan-ai-android-debug`, ZIP 89,886,870 bytes; expires 2026-12-18T14:45:20Z. Digest: `sha256:b86874894ad67eb79b7a29d826a1f90113ea25c4b90e377c2c025ba2a050a86a`.
+- **Gemma:** context 2048 tokens; output 512; timeout 120 s; cleanup/reinitialization after generation errors remains in PR #6.
+- **Ссылки:** Linkify spans заменены на SafeBrowserUrlSpan; разрешены только HTTP(S), ACTION_VIEW запускается с FLAG_ACTIVITY_NEW_TASK, ошибки запуска перехватываются. Это вероятная причина устранения падения при внешнем переходе из Service-контекста, но crash trace отсутствует — причина не доказана.
+- **Личная память:** добавлено локальное автоматическое сохранение только явных фраз самопредставления «меня зовут …» и «собаку/пса зовут …»; остальные сведения из обычного разговора автоматически не извлекаются. Шифрование AES-GCM/Keystore/noBackupFilesDir сохраняется.
+- **Команда памяти:** «покажи память» уже распознаётся существующим локальным обработчиком до Gemma; на Huawei прежний вопрос-уточнение указывает на непроверенный runtime path/старую сборку. Новая сборка должна проверить это поведение.
+- **Онлайн-поиск:** DDG/Google/Yandex HTML и Google News RSS остаются best-effort; реальная доступность и разбор выдачи на Huawei не подтверждены. Не объявлять поиск исправленным по CI.
+- **IME:** inset coalescing и posted WindowManager updates сохранены; пользователь ранее сообщил, что дрожание осталось. Полное исправление не подтверждено и требует проверки новой сборки.
+- **Защищённые зоны:** `submitUserText()`, `persistChatMessages()`, Vosk/ASR/STT, TTS, Manifest/permissions, avatar renderer/assets не переписывались. В `scheduleDemoReply()` добавлен отдельный вызов узкого memory-capture.
+- **Ручная проверка:** CI подтверждает только компиляцию/упаковку. Browser hand-off, память, online search, IME и Gemma recovery на Huawei ещё не проверены.
+- **Следующий шаг:** один консолидированный тест artifact #16534956089; PR не сливать без решения владельца.
+
 ---
 
 ## Актуальный статус и план — 2026-12-10 (приоритетная запись)
