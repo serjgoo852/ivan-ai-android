@@ -1,15 +1,16 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android
-- **main HEAD (после журнала):** будет указан после read-back.
-- **Последний code commit:** 0f6cb77; только VoiceController.kt; прямой Electroscope + ограниченный однократный system fallback.
-- **Actions #154:** SUCCESS на кодовом commit 0f6cb77; artifact 16471498006.
+- **main HEAD на начало сессии:** b8974ea8a33a0a5b719a85a317f3d535ec2d107369d986405b9f7c2b4abf23cb.
+- **Последний code commit:** 0f6cb77; только VoiceController.kt; Electroscope direct provider + ограниченный однократный system fallback.
+- **Actions #154:** SUCCESS; artifact 16471498006 (ivan-ai-android-debug), expires 2026-12-18.
+- **Actions #159:** SUCCESS на документационном HEAD b8974ea8a33a0a5b719a85a317f3d535ec2d107369d986405b9f7c2b4abf23cb; Huawei результат в этой сессии не предоставлен.
 - **Huawei inventory:** Google GoogleRecognitionService; Huawei FakeRecognitionService; Mail.ru ElectroscopeRecognitionService.
-- **Ручная диагностика до изменения:** system mode, onDeviceAvailable=false, EXTRA_PREFER_OFFLINE=false, timeout; список трёх служб подтверждён.
-- **Новый Electroscope provider:** CI SUCCESS; runtime на Huawei, ru-RU и fallback ещё не проверены.
-- **Предыдущие CI:** #143 SUCCESS; #148 SUCCESS.
+- **Ручная диагностика до изменения:** system timeout, onDeviceAvailable=false, EXTRA_PREFER_OFFLINE=false; inventory трёх служб подтверждён.
+- **Ручной тест artifact 16471498006:** ожидает результата владельца; Electroscope bind/start, ru-RU и fallback не подтверждены.
 - **Защищено:** submitUserText(), persistChatMessages(), TTS/озвучка, автоотправка STT, Manifest/permissions и другие контроллеры.
-- **Пять журналов:** обновлять все; быстрый старт менее 25 строк, нижнюю историю сохранять.
+- **Разрешённая зона:** VoiceController.kt; OverlayController.kt — только визуальное состояние микрофона/аватара.
+- **Пять журналов:** обновлены одной документационной транзакцией; блок быстрого старта — 13 строк, лимит <25.
 
 ## Назначение и архитектура
 
