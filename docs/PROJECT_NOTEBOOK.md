@@ -1,23 +1,23 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка main.
-- **HEAD / последний code commit:** eb319f560dc9b5f6043a086b1354329c46224565ef289aabd9857f5cce2968ae.
-- **CI:** #291 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48939515236.
-- **APK:** artifact 16602071437, ivan-ai-android-debug, 89,875,074 bytes; expires 2026-12-19T06:04:36Z.
+- **HEAD / последний code commit:** 864d1f5a43dbf72fcdba9152e539a081aa7d27c8a7ee5835d87631580c9bbd68.
+- **CI:** #295 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48941797801.
+- **APK:** artifact 16602019271, ivan-ai-android-debug, 89,890,820 bytes; expires 2026-12-19T06:30:35Z.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
 - **Модель:** Gemma 4 E2B IT через LiteRT-LM 0.18.0; CPU; Qwen исключён.
 - **Лимиты:** context 2048; output 256; timeout 120 s — без изменений.
-- **Общий поиск:** DuckDuckGo; произвольные темы; сетевые источники не считаются источниками локальной модели.
-- **Погода:** Open-Meteo Geocoding + Forecast; русские падежи, дефисные названия и типы поселений нормализуются.
-- **Геокодинг:** Находка и Владимиро-Александровское проверены напрямую; при неоднозначности/отказе — запрос региона или ближайшего города.
-- **Курсы:** Frankfurter v2 (USD/RUB, EUR/RUB); при ошибке — официальный XML ЦБ РФ; без API-ключа/GMS.
-- **LiteRT-LM:** getTokenCount; безопасный rollover с порога 1,350 токенов; последние 2 завершённых хода переносятся.
-- **Восстановление:** после Stop/timeout/native error старая сессия закрывается; FAILED_PRECONDITION (9) повторяется один раз в новой сессии.
-- **Ошибки:** 9 FAILED_PRECONDITION; 13 INTERNAL; 7 PERMISSION_DENIED; сырые коды пользователю не показываются.
-- **Источники:** промпт запрещает выдумывать названия сервисов; в коде нет жёсткого OpenWeather.
-- **Защищено:** submitUserText(), persistChatMessages(), история, memory storage, Vosk/STT, TTS, аватар и Manifest не менялись.
-- **CI:** #289–#291 SUCCESS; последний APK — artifact 16602071437.
-- **Huawei runtime:** приёмка pending; CI не доказывает работу на телефоне и не заменяет проверку локальной памяти.
+- **UI:** OverlayController открывает полноэкранную панель; handle и сворачивание сохранены; активный индикатор микрофона сохранён.
+- **UI scope:** менялась только геометрия OverlayController; MainActivity, XML, темы, VoiceController/STT/TTS и аватар не менялись.
+- **Память:** LocalMemoryStore.kt восстановлен; зашифрованный файл noBackupFilesDir/ivan_memory.enc, AndroidKeyStore alias ivan_memory_key_v1, AES-GCM, лимит 150 MiB.
+- **Память/сессии:** факты подставляются в systemInstruction при первом запуске и каждом пересоздании; recentHistory не очищается при engine release.
+- **Команды памяти:** запомни, покажи память, забудь; автоматически сохраняются явные представления пользователя и клички собаки.
+- **Погода:** Open-Meteo; падежи/дефис/пробел нормализуются; для Владимиро-Александровского — точный fallback 42.89, 133.08.
+- **Курсы:** Frankfurter v2 USD/RUB и EUR/RUB; fallback — официальный XML ЦБ РФ.
+- **Сессии:** rollover 1,350 токенов; последние 2 завершённых хода переносятся; после Stop/timeout/native error создаётся новая сессия.
+- **Защищено:** submitUserText(), persistChatMessages(), отправка/история; их код не изменён. Vosk/STT/TTS и аватар не менялись.
+- **CI:** #293 и #295 SUCCESS; #292 был исправлен (panelY в IME handler); финальный APK — artifact 16602019271.
+- **Huawei runtime:** приёмка pending; CI не доказывает чтение существующего зашифрованного файла или runtime UI.
 - **Документация:** пять журналов обновляются одним docs-only commit с [skip ci] и GitHub read-back.
 
 ## Назначение и архитектура

@@ -830,3 +830,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 7. Защищённые методы и компоненты не менялись: submitUserText(), persistChatMessages(), OverlayController, отправка/история, persistent memory storage, Vosk/STT, TTS, аватар, Manifest/permissions.
 8. Финальные code commits: 6131f35, b6c9c04, eb319f5. CI #289–#291 SUCCESS; artifact #291 ID 16602071437. Ссылка: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48939515236.
 9. Новый APK ещё не проверен на Huawei Nova 12s. Ручная приёмка обязательна; не считать CI доказательством исправления runtime или сохранности локальной памяти.
+
+
+## 2026-12-12 — регресс #291: восстановление полноэкранного UI, памяти фактов и погоды
+
+1. Владелец сообщил: погода Находки и валюты исправны; UI стал компактным и индикаторы выглядели старыми; Иван перестал вспоминать «Серёга» и «Чача»; Владимиро-Александровское не находится.
+2. Проверен Git history: изменения #289–#291 не меняли XML/MainActivity/темы/VoiceController; размер панели 340×560 dp оставался в OverlayController. Добавлен полноэкранный overlay screenWidth×screenHeight, handle/collapse сохранены; активный индикатор микрофона оставлен.
+3. Причина потери memory: LocalMemoryStore.kt и integration не входили в active main; они находились в отдельной divergent history (64cac21, 17304cd, 6eafde5, 8ef2c75). Дополнительно releaseLoadedEngine() очищал transient recentHistory.
+4. Восстановлен файл `noBackupFilesDir/ivan_memory.enc`, AES-GCM, AndroidKeyStore alias `ivan_memory_key_v1`, лимит 150 MiB, прежний формат/путь сохранены. В OverlayController.scheduleDemoReply() восстановлены авто-запись имени/клички, команды памяти и подбор релевантных фактов. Защищённые submitUserText() и persistChatMessages() не изменялись.
+5. GemmaProvider теперь передаёт релевантные факты в systemInstruction при первой и каждой новой сессии; activeMemoryContext обновляется при изменении фактов. recentHistory больше не очищается при releaseLoadedEngine.
+6. Для Владимиро-Александровского добавлены aliases и падежная нормализация; если Open-Meteo не вернёт точное село, используется ограниченный fallback 42.89, 133.08 с подписью Партизанский район, Приморский край.
+7. CI #292 был неуспешен из-за удалённой panelY в IME handler; исправлено в #293. Финальный #295 SUCCESS; artifact 16602019271. Ссылка https://github.com/serjgoo852/ivan-ai-android/actions/runs/48941797801.
+8. Новый APK ещё не проверен на Huawei Nova 12s. Ручная приёмка обязательна; CI не доказывает сохранность/расшифровку существующего файла и runtime полноэкранного UI.
