@@ -18,6 +18,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.CancellationException
+import java.util.concurrent.atomic.AtomicLong
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLHandshakeException
 
@@ -39,6 +40,7 @@ object OnlineContextProvider {
     private class HttpStatusException(val status: Int) : IOException("HTTP $status")
 
     @Volatile private var activeConnection: HttpURLConnection? = null
+    private val networkCancellationEpoch = AtomicLong(0)
 
     private val timeOnlyPatterns = listOf(
         Regex("""(?iu)(?<![\p{L}])который\s+час(?![\p{L}])"""),
@@ -76,23 +78,28 @@ object OnlineContextProvider {
         onlineSearchEnabled: Boolean,
         shouldCancel: () -> Boolean = { false }
     ): String {
+        val requestNetworkEpoch = networkCancellationEpoch.get()
+        val isCancelled = { shouldCancel() || networkCancellationEpoch.get() != requestNetworkEpoch }
         val timeContext = buildDeviceTimeContext()
         val onlineContext = when {
             !onlineSearchEnabled ->
                 "Онлайн-поиск выключен пользователем. Не утверждай, что проверял свежие данные; " +
                     "обозначь, если для ответа нужны актуальные сведения из сети."
-            shouldCancel() -> "Сетевой запрос отменён пользователем."
+            isCancelled() -> "Сетевой запрос отменён пользователем."
             !requiresFreshData(userPrompt) ->
                 "Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных."
-            else -> fetchRelevantContext(userPrompt, shouldCancel)
+            else -> fetchRelevantContext(userPrompt, isCancelled)
         }
+        val finalOnlineContext = if (isCancelled() && onlineSearchEnabled && requiresFreshData(userPrompt)) {
+            "Сетевой запрос отменён пользователем или выключен переключателем. Свежие данные не получены."
+        } else onlineContext
 
         return buildString {
             appendLine("[ДОВЕРЕННЫЙ КОНТЕКСТ УСТРОЙСТВА]")
             appendLine(timeContext)
             appendLine()
             appendLine("[ОНЛАЙН-КОНТЕКСТ]")
-            appendLine(onlineContext.take(MAX_CONTEXT_CHARS))
+            appendLine(finalOnlineContext.take(MAX_CONTEXT_CHARS))
             appendLine()
             appendLine("[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]")
             append(userPrompt)
@@ -101,6 +108,7 @@ object OnlineContextProvider {
 
     /** Disconnect the active HTTP request when the owner presses Stop. */
     fun cancelActiveRequest() {
+        networkCancellationEpoch.incrementAndGet()
         activeConnection?.disconnect()
     }
 

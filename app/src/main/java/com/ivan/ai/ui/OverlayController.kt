@@ -29,6 +29,7 @@ import com.ivan.ai.model.AvatarState
 import com.ivan.ai.model.ChatMessage
 import com.ivan.ai.model.ChatMessageType
 import com.ivan.ai.llm.GemmaModelStore
+import com.ivan.ai.llm.OnlineContextProvider
 import com.ivan.ai.llm.GemmaProvider
 import org.json.JSONArray
 import org.json.JSONObject
@@ -284,6 +285,7 @@ class OverlayController(private val context: Context) {
             preferences.edit().putBoolean(KEY_ONLINE_SEARCH_ENABLED, internetMode).apply()
             modeButton.text = modeButtonLabel()
             modeButton.contentDescription = modeButtonLabel()
+            if (!internetMode) OnlineContextProvider.cancelActiveRequest()
         }
         microphoneButton.setOnClickListener {
             voiceController.toggleListening()
