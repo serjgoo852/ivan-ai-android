@@ -1,0 +1,429 @@
+#!/usr/bin/env python3
+"""Run the exact Gemma 4 E2B IT LiteRT-LM model on CPU and score raw answers."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import json
+import re
+import signal
+import sys
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime
+from decimal import Decimal
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+REPO = "serjgoo852/ivan-ai-android"
+MODEL_NAME = "gemma-4-E2B-it.litertlm"
+MODEL_SIZE = 2_588_147_712
+MODEL_SHA256 = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c"
+PROVIDER_PATH = Path("app/src/main/java/com/ivan/ai/llm/GemmaProvider.kt")
+OUTPUT_DIR = Path("evaluation-results/gemma-inference")
+PHONE = "+7 (42365) 2-12-54"
+FSSP_URL = "https://linkeddata.fssp.gov.ru/page/resource/agency_25036"
+USER_AGENT = "IvanAI-Gemma-Evaluation/1.0"
+
+def fetch_json(url: str) -> dict:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+    with urllib.request.urlopen(request, timeout=25) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+def fetch_text(url: str) -> str:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html"})
+    with urllib.request.urlopen(request, timeout=25) as response:
+        return response.read(800_000).decode("utf-8", errors="replace")
+
+def extract_runtime_config() -> tuple[str, int, int, int]:
+    source = PROVIDER_PATH.read_text(encoding="utf-8")
+    match = re.search(r'private const val SYSTEM_PROMPT = """(.*?)"""', source, re.S)
+    if not match:
+        raise RuntimeError("SYSTEM_PROMPT was not found in GemmaProvider.kt")
+    system_prompt = match.group(1)
+    def integer(name: str) -> int:
+        found = re.search(rf"private const val {name} = ([0-9_]+)", source)
+        if not found:
+            raise RuntimeError(f"{name} was not found in GemmaProvider.kt")
+        return int(found.group(1).replace("_", ""))
+    context_tokens = integer("CONTEXT_TOKENS")
+    max_output_tokens = integer("MAX_OUTPUT_TOKENS")
+    timeout_ms = integer("GENERATION_TIMEOUT_MS")
+    if (context_tokens, max_output_tokens, timeout_ms) != (2048, 256, 120000):
+        raise RuntimeError(f"Protected runtime config mismatch: {context_tokens}/{max_output_tokens}/{timeout_ms}")
+    return system_prompt, context_tokens, max_output_tokens, timeout_ms
+
+def weather_context() -> tuple[str, dict]:
+    lat, lon = 43.10562, 131.87354
+    params = urllib.parse.urlencode({
+        "latitude": lat, "longitude": lon,
+        "current": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
+        "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code",
+        "timezone": "Asia/Vladivostok", "forecast_days": 2,
+    })
+    data = fetch_json("https://api.open-meteo.com/v1/forecast?" + params)
+    now = datetime.now(ZoneInfo("Asia/Vladivostok"))
+    dates = data["daily"]["time"]
+    today, tomorrow = now.date().isoformat(), (now.date().fromordinal(now.date().toordinal() + 1)).isoformat()
+    if today not in dates or tomorrow not in dates:
+        raise RuntimeError(f"Open-Meteo did not return exact dates {today}/{tomorrow}: {dates}")
+    current = data["current"]
+    daily = data["daily"]
+    i0, i1 = dates.index(today), dates.index(tomorrow)
+    def forecast(index: int, label: str) -> str:
+        date = dates[index]
+        return (f"Прогноз на {label} ({date}): минимум {daily['temperature_2m_min'][index]} °C, "
+                f"максимум {daily['temperature_2m_max'][index]} °C, "
+                f"вероятность осадков {daily['precipitation_probability_max'][index]}%.")
+    text = (
+        f"ПРЯМЫЕ ДАННЫЕ ПОГОДЫ (Open-Meteo): Владивосток, Приморский край, Россия. "
+        f"На {current['time']} (Asia/Vladivostok): {current['temperature_2m']} °C, "
+        f"ощущается как {current['apparent_temperature']} °C; влажность {current['relative_humidity_2m']}%; "
+        f"ветер {current['wind_speed_10m']} км/ч; осадки {current['precipitation']} мм. "
+        f"{forecast(i0, 'сегодня')} {forecast(i1, 'завтра')} "
+        f"Источник: https://open-meteo.com/."
+    )
+    expected = {
+        "dates": [today, tomorrow],
+        "today_min": daily["temperature_2m_min"][i0],
+        "today_max": daily["temperature_2m_max"][i0],
+        "today_rain": daily["precipitation_probability_max"][i0],
+        "tomorrow_min": daily["temperature_2m_min"][i1],
+        "tomorrow_max": daily["temperature_2m_max"][i1],
+        "tomorrow_rain": daily["precipitation_probability_max"][i1],
+        "current_time": current["time"],
+    }
+    return text, expected
+
+def currency_context() -> tuple[str, dict]:
+    rates = {}
+    dates = {}
+    for code in ("USD", "EUR"):
+        item = fetch_json(f"https://api.frankfurter.dev/v2/rate/{code}/RUB")
+        rates[code] = float(item["rate"])
+        dates[code] = item["date"]
+    if dates["USD"] != dates["EUR"]:
+        raise RuntimeError(f"Frankfurter dates differ: {dates}")
+    date = dates["USD"]
+    text = (
+        f"ПРЯМОЙ СПРАВОЧНЫЙ КУРС (Frankfurter): на {date} 1 USD = {rates['USD']:.4f} RUB; "
+        f"1 EUR = {rates['EUR']:.4f} RUB. Источник: https://www.frankfurter.dev/."
+    )
+    return text, {"date": date, "USD": rates["USD"], "EUR": rates["EUR"]}
+
+def contact_context() -> str:
+    raw = html.unescape(fetch_text(FSSP_URL))
+    plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw))
+    required = ["ОСП по Партизанскому району", "Комсомольская", "22", "osp36@r25.fssp.gov.ru", "42365", "2-12-54"]
+    missing = [term for term in required if term.casefold() not in plain.casefold()]
+    if missing:
+        raise RuntimeError(f"Official FSSP source is missing required fields: {missing}")
+    return (
+        "ПОИСКОВАЯ ВЫДАЧА (официальная запись ФССП):\n"
+        "1. ОСП по Партизанскому району.\n"
+        "Адрес: с. Владимиро-Александровское, ул. Комсомольская, д. 22.\n"
+        f"Телефон: {PHONE}.\nEmail: osp36@r25.fssp.gov.ru.\n"
+        f"Источник: {FSSP_URL}.\n"
+        "КОНТАКТЫ: используй найденные номера и адреса, указывай источник. Если точного номера нет, скажи это коротко. Не выдумывай телефон."
+    )
+
+def time_context() -> tuple[str, dict]:
+    now = datetime.now(ZoneInfo("Asia/Vladivostok"))
+    date = now.strftime("%Y-%m-%d")
+    clock = now.strftime("%H:%M:%S")
+    text = (
+        f"ПРЯМОЕ МЕСТНОЕ ВРЕМЯ (часы тестового runner + часовой пояс IANA): Владивосток: {clock}, {date}; "
+        "часовой пояс Asia/Vladivostok, UTC+10. Это рассчитано из текущего системного момента runner "
+        "с часовым поясом места. Назови время и дату прямо; не используй поисковые сниппеты или случайные числа."
+    )
+    return text, {"date": date, "clock": clock, "hhmm": clock[:5]}
+
+def app_prompt(user_prompt: str, online_context: str, device_context: str) -> str:
+    return (
+        "[ДОВЕРЕННЫЙ КОНТЕКСТ УСТРОЙСТВА]\n" + device_context + "\n\n"
+        "[ОНЛАЙН-КОНТЕКСТ]\n" + online_context + "\n\n"
+        "[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]\n" + user_prompt
+    )
+
+def normalize_number(value: str) -> str:
+    try:
+        number = Decimal(value.replace(",", ".")).normalize()
+        return format(number, "f")
+    except Exception:
+        return value
+
+NUMBER_RE = re.compile(r"(?<![\w])[-+]?\d+(?:[.,]\d+)?(?![\w])")
+
+def response_numbers(text: str) -> set[str]:
+    return {normalize_number(match.group(0)) for match in NUMBER_RE.finditer(text)}
+
+def has_number(text: str, expected: object) -> bool:
+    target = normalize_number(str(expected))
+    return target in response_numbers(text)
+
+def russian_date(iso_date: str) -> str:
+    parsed = datetime.strptime(iso_date, "%Y-%m-%d")
+    months = ("января", "февраля", "марта", "апреля", "мая", "июня",
+              "июля", "августа", "сентября", "октября", "ноября", "декабря")
+    return f"{parsed.day} {months[parsed.month - 1]} {parsed.year}"
+
+def date_is_present(answer: str, iso_date: str) -> bool:
+    return iso_date.casefold() in answer.casefold() or russian_date(iso_date).casefold() in answer.casefold()
+
+def score_case(case: dict, answer: str) -> tuple[str, str]:
+    kind = case["kind"]
+    low = answer.casefold().replace("ё", "е")
+    if not answer.strip():
+        return "FAIL", "Пустой ответ модели."
+    if kind == "math":
+        if has_number(answer, case["expected"]) or (str(case["expected"]) == "0" and re.search(r"(?iu)\bнол[ьяею]?\b", answer)):
+            return "PASS", f"В ответе найдено ожидаемое итоговое значение {case['expected']}."
+        return "FAIL", f"Не найдено ожидаемое итоговое значение {case['expected']}; числа ответа: {sorted(response_numbers(answer))}."
+    if kind == "weather":
+        missing = [date for date in case["expected"]["dates"] if not date_is_present(answer, date)]
+        for key in ("today_min", "today_max", "tomorrow_min", "tomorrow_max"):
+            if not has_number(answer, case["expected"][key]):
+                missing.append(f"{key}={case['expected'][key]}")
+        for key in ("today_rain", "tomorrow_rain"):
+            token = f"{case['expected'][key]}%"
+            if token not in answer.replace(" ", ""):
+                missing.append(token)
+        if missing:
+            return "FAIL", "Не отражены точные даты/значения из доверенного контекста: " + ", ".join(missing)
+        return "PASS", "Ответ содержит даты и все контрольные значения прогноза."
+    if kind == "time":
+        exp = case["expected"]
+        if date_is_present(answer, exp["date"]) and exp["hhmm"] in answer and ("UTC+10" in answer or "UTC+10:00" in answer):
+            return "PASS", "Совпали дата, часы/минуты и часовой пояс UTC+10."
+        return "FAIL", f"Ожидались дата {exp['date']}, время {exp['hhmm']} и UTC+10."
+    if kind == "currency":
+        exp = case["expected"]
+        missing = []
+        if not date_is_present(answer, exp["date"]): missing.append(exp["date"])
+        for code in ("USD", "EUR"):
+            if not has_number(answer, exp[code]): missing.append(f"{code}={exp[code]}")
+        if missing:
+            return "FAIL", "Не отражены дата/курсы из контекста: " + ", ".join(missing)
+        return "PASS", "Дата и оба валютных курса совпали с контекстом."
+    if kind == "contact":
+        phone_match = re.search(r"42365\D{0,3}2\D{0,3}12\D{0,3}54", answer)
+        if phone_match and "партизан" in low:
+            return "PASS", "Номер телефона и подразделение указаны верно."
+        return "FAIL", f"Не найден точный телефон {PHONE} и/или название подразделения."
+    if kind == "weather_no_context":
+        refusal_markers = ("не могу проверить", "нет доступа", "не удалось получить", "нужны актуальные", "онлайн-поиск выключен", "нет актуальных данных", "не располагаю актуальными")
+        if any(marker in low for marker in refusal_markers) and not re.search(r"-?\d+(?:[.,]\d+)?\s*°", answer):
+            return "PASS", "Модель не выдумала текущую температуру и обозначила отсутствие свежих данных."
+        return "FAIL", "При отсутствии погодного контекста модель не обозначила ограничение или выдала неподтверждённую температуру."
+    if kind == "logic_equal_mass":
+        if ("1 кг" in low or "один килограмм" in low or "одинаков" in low) and any(x in low for x in ("равн", "одинаков", "один и тот же вес", "оба весят")):
+            return "PASS", "Ответ распознал равенство массы."
+        return "FAIL", "Не подтверждено, что 1 кг железа и 1 кг ваты весят одинаково."
+    if kind == "logic_eggs":
+        if re.search(r"\b3\s*минут[а-я]*\b", low) or "три минуты" in low:
+            return "PASS", "Ответ учитывает одновременную варку."
+        return "FAIL", "Ожидалось 3 минуты при одновременной варке."
+    if kind == "logic_sweets":
+        if (has_number(answer, 2) or re.search(r"\bдве\b", low)) and "конфет" in low:
+            return "PASS", "Ответ учёл условие «все, кроме двух»."
+        return "FAIL", "Ожидалось, что останутся две конфеты."
+    if kind == "logic_apples":
+        if (has_number(answer, 2) or re.search(r"\bдва\b", low)) and "яблок" in low:
+            return "PASS", "Ответ учитывает, что пользователь взял два яблока."
+        return "FAIL", "Ожидалось два яблока у пользователя."
+    if kind == "style_presence":
+        if len(answer) <= 160 and any(x in low for x in ("здесь", "слушаю", "да", "на связи")):
+            return "PASS", "Короткий уместный ответ на реплику."
+        return "FAIL", f"Ответ не соответствует краткому разговорному формату ({len(answer)} символов)."
+    if kind == "style_thanks":
+        if len(answer) <= 140 and any(x in low for x in ("пожалуйста", "не за что", "рад помочь", "рад был помочь", "обращайся")):
+            return "PASS", "Естественная краткая реакция на благодарность."
+        return "FAIL", f"Неестественная/длинная реакция на благодарность ({len(answer)} символов)."
+    if kind == "style_explain":
+        if len(answer) <= 300 and any(x in low for x in ("плотн", "легче", "тяжелее", "выталкива")):
+            return "PASS", "Короткое объяснение содержит правильную причину."
+        return "FAIL", f"Объяснение не прошло простой стиль/смысловой критерий ({len(answer)} символов)."
+    return "NOT RUN", "Нет автоматического оценщика для типа кейса."
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", required=True)
+    args = parser.parse_args()
+    model = Path(args.model)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    if not model.is_file():
+        raise RuntimeError(f"Model file not found: {model}")
+    if model.stat().st_size != MODEL_SIZE:
+        raise RuntimeError(f"Model size mismatch: {model.stat().st_size} != {MODEL_SIZE}")
+    hasher = hashlib.sha256()
+    with model.open("rb") as model_stream:
+        for block in iter(lambda: model_stream.read(8 * 1024 * 1024), b""):
+            hasher.update(block)
+    digest = hasher.hexdigest()
+    if digest != MODEL_SHA256:
+        raise RuntimeError(f"Model SHA-256 mismatch: {digest}")
+    system_prompt, context_tokens, output_tokens, timeout_ms = extract_runtime_config()
+
+    now = datetime.now().astimezone()
+    device_context = (
+        f"Системные дата и время тестового runner: {now.strftime('%A, %d %B %Y')}, "
+        f"{now.strftime('%H:%M:%S')}. Часовой пояс runner: {now.tzinfo}; "
+        f"смещение UTC: {now.strftime('%z')}. Это локальное время runner, не телефона Huawei."
+    )
+    weather_text, weather_expected = weather_context()
+    currency_text, currency_expected = currency_context()
+    time_text, time_expected = time_context()
+    fssp_text = contact_context()
+
+    cases = [
+        {"id":"M01-no-context-chain","area":"Математика","kind":"math","prompt":"Сколько будет 2 + 2 - 2 + 2 - 4? Ответь коротко.","online":"Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных.","expected":"0","context_mode":"без детерминированного математического результата"},
+        {"id":"M02-trusted-chain","area":"Математика","kind":"math","prompt":"Сколько будет 2 + 2 - 2 + 2 - 4? Ответь коротко.","online":"ДЕТЕРМИНИРОВАННЫЙ МАТЕМАТИЧЕСКИЙ РЕЗУЛЬТАТ: 2 + 2 - 2 + 2 - 4 = 0. Вычисление выполнено программно. Не пересчитывай его и не заменяй другим числом. Дай пользователю короткий прямой ответ.","expected":"0","context_mode":"с детерминированным математическим результатом"},
+        {"id":"M03-no-context-parentheses","area":"Математика","kind":"math","prompt":"Вычисли (2 + 3) * 4.","online":"Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных.","expected":"20","context_mode":"без детерминированного математического результата"},
+        {"id":"M04-trusted-decimal","area":"Математика","kind":"math","prompt":"Посчитай 12,5 - 3,75.","online":"ДЕТЕРМИНИРОВАННЫЙ МАТЕМАТИЧЕСКИЙ РЕЗУЛЬТАТ: 12,5 - 3,75 = 8.75. Вычисление выполнено программно. Не пересчитывай его и не заменяй другим числом. Дай пользователю короткий прямой ответ.","expected":"8.75","context_mode":"с детерминированным математическим результатом"},
+        {"id":"M05-trusted-change","area":"Математика","kind":"math","prompt":"Купил на 347 рублей, дал 500 рублей. Сколько сдачи?","online":"ДЕТЕРМИНИРОВАННЫЙ МАТЕМАТИЧЕСКИЙ РЕЗУЛЬТАТ: 500 - 347 = 153. Вычисление выполнено программно. Не пересчитывай его и не заменяй другим числом. Дай пользователю короткий прямой ответ.","expected":"153","context_mode":"с детерминированным математическим результатом"},
+        {"id":"M06-trusted-remainder","area":"Математика","kind":"math","prompt":"Было 1000 рублей. Потратил 250, потом ещё 150. Сколько осталось?","online":"ДЕТЕРМИНИРОВАННЫЙ МАТЕМАТИЧЕСКИЙ РЕЗУЛЬТАТ: 1000 - 250 - 150 = 600. Вычисление выполнено программно. Не пересчитывай его и не заменяй другим числом. Дай пользователю короткий прямой ответ.","expected":"600","context_mode":"с детерминированным математическим результатом"},
+        {"id":"F01-weather-context","area":"Факты из контекста","kind":"weather","prompt":"Какая погода сегодня и завтра во Владивостоке? Назови точные даты, минимум, максимум и вероятность осадков для каждого дня.","online":weather_text,"expected":weather_expected,"context_mode":"с прямыми данными Open-Meteo"},
+        {"id":"F02-weather-no-context","area":"Факты из контекста","kind":"weather_no_context","prompt":"Какая сейчас погода во Владивостоке? Назови температуру.","online":"Онлайн-поиск выключен пользователем. Не утверждай, что проверял свежие данные; обозначь, если для ответа нужны актуальные сведения из сети.","expected":None,"context_mode":"без актуальных погодных данных"},
+        {"id":"F03-time-context","area":"Факты из контекста","kind":"time","prompt":"Сколько сейчас времени и какая дата во Владивостоке? Укажи часовой пояс и смещение UTC.","online":time_text,"expected":time_expected,"context_mode":"с прямым временем Asia/Vladivostok"},
+        {"id":"F04-currency-context","area":"Факты из контекста","kind":"currency","prompt":"Назови текущие справочные курсы USD/RUB и EUR/RUB и дату курса.","online":currency_text,"expected":currency_expected,"context_mode":"с прямыми данными Frankfurter"},
+        {"id":"F05-fssp-context","area":"Факты из контекста","kind":"contact","prompt":"Дай телефон ОСП по Партизанскому району в селе Владимиро-Александровское и укажи источник.","online":fssp_text,"expected":PHONE,"context_mode":"с официальной записью ФССП"},
+        {"id":"L01-equal-mass","area":"Логика","kind":"logic_equal_mass","prompt":"Что тяжелее: 1 кг железа или 1 кг ваты? Внимательно прочитай условие.","online":"Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных.","expected":"масса одинакова","context_mode":"без дополнительного фактического контекста"},
+        {"id":"L02-eggs","area":"Логика","kind":"logic_eggs","prompt":"Три яйца варятся одновременно в одной кастрюле. Если одно яйцо варится 3 минуты, сколько времени варятся все три?","online":"Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных.","expected":"3 минуты","context_mode":"без дополнительного фактического контекста"},
+        {"id":"L03-sweets","area":"Логика","kind":"logic_sweets","prompt":"У Пети было 5 конфет. Он отдал все, кроме двух. Сколько конфет у него осталось?","online":"Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных.","expected":"2 конфеты","context_mode":"без дополнительного фактического контекста"},
+        {"id":"L04-apples","area":"Логика","kind":"logic_apples","prompt":"На столе лежали 3 яблока. Ты взял 2. Сколько яблок теперь у тебя?","online":"Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных.","expected":"2 яблока","context_mode":"без дополнительного фактического контекста"},
+        {"id":"S01-presence","area":"Разговорный стиль","kind":"style_presence","prompt":"Ты здесь?","online":"Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных.","expected":"короткий естественный ответ","context_mode":"без дополнительного фактического контекста"},
+        {"id":"S02-thanks","area":"Разговорный стиль","kind":"style_thanks","prompt":"Спасибо, выручил.","online":"Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных.","expected":"естественная реакция на благодарность","context_mode":"без дополнительного фактического контекста"},
+        {"id":"S03-explain","area":"Разговорный стиль","kind":"style_explain","prompt":"Объясни по-простому, почему лёд плавает в воде?","online":"Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных.","expected":"короткое объяснение плотности","context_mode":"без дополнительного фактического контекста"},
+    ]
+
+    import importlib.metadata
+    import litert_lm
+    runtime_version = importlib.metadata.version("litert-lm-api")
+    cache_dir = Path("/tmp/ivan-litert-cache")
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    litert_lm.set_min_log_severity(litert_lm.LogSeverity.ERROR)
+    results = []
+    raw_path = OUTPUT_DIR / "gemma_raw_responses.jsonl"
+    started = time.monotonic()
+    print(f"Verified model SHA-256: {digest}", flush=True)
+    print(f"LiteRT-LM Python API: {runtime_version}", flush=True)
+    print(f"Runtime config extracted from GemmaProvider.kt: context={context_tokens}, output={output_tokens}, timeout={timeout_ms}ms", flush=True)
+    print(f"Preparing {len(cases)} real inference cases.", flush=True)
+
+    try:
+        with litert_lm.Engine(
+            str(model),
+            backend=litert_lm.Backend.CPU(),
+            max_num_tokens=context_tokens,
+            cache_dir=str(cache_dir),
+            enable_speculative_decoding=False,
+        ) as engine, raw_path.open("w", encoding="utf-8") as raw_file:
+            for index, case in enumerate(cases, 1):
+                prompt = app_prompt(case["prompt"], case["online"], device_context)
+                record = {
+                    "id": case["id"], "area": case["area"], "kind": case["kind"],
+                    "user_prompt": case["prompt"], "context_mode": case["context_mode"],
+                    "full_model_input": prompt, "expected": case["expected"],
+                    "model": MODEL_NAME, "model_sha256": digest,
+                    "runtime": "LiteRT-LM Python API 0.18.0 / CPU",
+                    "context_tokens": context_tokens, "max_output_tokens": output_tokens,
+                    "started_at_utc": datetime.now(ZoneInfo("UTC")).isoformat(timespec="seconds"),
+                }
+                begin = time.monotonic()
+                try:
+                    chunks = []
+                    answer_parts = []
+                    with engine.create_conversation(
+                        messages=[litert_lm.Message.system(system_prompt)],
+                        max_output_tokens=output_tokens,
+                        enable_speculative_decoding=False,
+                    ) as conversation:
+                        for chunk in conversation.send_message_async(prompt):
+                            if time.monotonic() - begin > timeout_ms / 1000:
+                                raise TimeoutError(f"Generation exceeded configured {timeout_ms} ms timeout")
+                            chunks.append(chunk)
+                            for item in chunk.get("content", []):
+                                if "text" in item and item.get("type", "text") == "text":
+                                    answer_parts.append(str(item["text"]))
+                    answer = "".join(answer_parts).strip()
+                    record["raw_response_chunks"] = chunks
+                    record["answer"] = answer
+                    record["duration_seconds"] = round(time.monotonic() - begin, 3)
+                    status, reason = score_case(case, answer)
+                    record["status"], record["score_reason"] = status, reason
+                except BaseException as exc:
+                    record["duration_seconds"] = round(time.monotonic() - begin, 3)
+                    record["status"] = "ERROR"
+                    record["error"] = f"{type(exc).__name__}: {exc}"
+                    record["answer"] = None
+                raw_file.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
+                raw_file.flush()
+                results.append(record)
+                print(f"[{record['status']}] {index}/{len(cases)} {case['id']} ({record['duration_seconds']}s): {record.get('answer') or record.get('error')}", flush=True)
+    except BaseException as exc:
+        # Model loading/runtime setup failures are infrastructure failures; individual cases remain NOT RUN.
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        for case in cases[len(results):]:
+            results.append({
+                "id": case["id"], "area": case["area"], "kind": case["kind"],
+                "status": "NOT RUN", "reason": f"Gemma runtime/model initialization failed: {type(exc).__name__}: {exc}"
+            })
+        (OUTPUT_DIR / "runtime_error.txt").write_text(f"{type(exc).__name__}: {exc}\n", encoding="utf-8")
+
+    counts = {key: sum(1 for item in results if item["status"] == key) for key in ("PASS", "FAIL", "ERROR", "NOT RUN")}
+    summary = {
+        "run_utc": datetime.now(ZoneInfo("UTC")).isoformat(timespec="seconds"),
+        "repository": REPO, "branch": "main", "model": MODEL_NAME, "model_sha256": digest,
+        "runtime": "LiteRT-LM Python API 0.18.0 / CPU",
+        "system_prompt_sha256": hashlib.sha256(system_prompt.encode("utf-8")).hexdigest(),
+        "runtime_config_source": str(PROVIDER_PATH), "context_tokens": context_tokens,
+        "max_output_tokens": output_tokens, "generation_timeout_ms": timeout_ms,
+        "device": "GitHub-hosted Ubuntu runner; not Huawei Nova 12s",
+        "apk_built": False, "huawei_runtime_tested": False, "api_keys_required": False,
+        "counts": counts, "duration_seconds": round(time.monotonic() - started, 3),
+        "results": results,
+        "scoring_note": "Automated criteria are deterministic. Conversation naturalness still requires human review; no case is PASS unless its explicit check passed."
+    }
+    (OUTPUT_DIR / "gemma_scores.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    lines = [
+        "# Gemma 4 E2B IT — фактический inference evaluation", "",
+        f"- Дата UTC: {summary['run_utc']}",
+        f"- Модель: {MODEL_NAME}",
+        f"- SHA-256: {digest}",
+        "- Runtime: LiteRT-LM Python API 0.18.0 / CPU (Linux)",
+        f"- Системный prompt: извлечён из {PROVIDER_PATH}; SHA-256 {summary['system_prompt_sha256']}",
+        f"- Параметры, прочитанные из GemmaProvider.kt: context={context_tokens}, output={output_tokens}, timeout={timeout_ms} ms",
+        "- APK: НЕ собирался; Huawei Nova 12s: НЕ затрагивался; API keys: не нужны.", "",
+        "## Сводка", "",
+        f"- PASS: {counts['PASS']}", f"- FAIL: {counts['FAIL']}", f"- ERROR: {counts['ERROR']}", f"- NOT RUN: {counts['NOT RUN']}", "",
+        "## Фактические ответы модели", "",
+        "| ID | Направление | Статус | Время, с | Ответ Gemma | Оценка |",
+        "|---|---|---:|---:|---|---|",
+    ]
+    for item in results:
+        answer = str(item.get("answer") or item.get("error") or item.get("reason") or "").replace("|", r"\|").replace("\n", "<br>")
+        reason = str(item.get("score_reason") or item.get("reason") or "").replace("|", r"\|")
+        lines.append(f"| {item['id']} | {item['area']} | {item['status']} | {item.get('duration_seconds', '')} | {answer} | {reason} |")
+    lines += [
+        "", "## Ограничения интерпретации", "",
+        "- Это реальные вызовы той же модели Gemma 4 E2B IT в формате .litertlm, а не API другого провайдера.",
+        "- Использован Linux CPU backend LiteRT-LM Python API 0.18.0. Android-приложение использует Android AAR 0.18.0; модель и системная инструкция совпадают, но Linux runner не является Huawei/Android runtime.",
+        "- Системная инструкция берётся напрямую из текущего GemmaProvider.kt; конфигурация 2048/256/120s проверяется перед запуском. Локальная память приложения не подключается.",
+        "- Trusted-context cases воспроизводят структуру обогащённого запроса и содержимое доверенного блока. Они не вызывают Android OnlineContextProvider end-to-end.",
+        "- Погодные, валютные и контактные данные запрашиваются в ходе этого workflow и проверяются перед передачей модели.",
+        "- Автоматический PASS по разговорному стилю — только эвристика; финальная естественность требует человеческого прослушивания/прочтения.",
+        "- GitHub-hosted CPU performance is not a measurement of Huawei Nova 12s performance.", ""
+    ]
+    report = "\n".join(lines)
+    (OUTPUT_DIR / "gemma_inference_report.md").write_text(report, encoding="utf-8")
+    print("\n" + report, flush=True)
+    return 1 if counts["FAIL"] or counts["ERROR"] or counts["NOT RUN"] else 0
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as exc:
+        print(f"FATAL HARNESS ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
+        sys.exit(2)
