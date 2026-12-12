@@ -7,6 +7,10 @@ on:
     paths:
       - "scripts/evaluation/run_gemma_inference.py"
       - "scripts/evaluation/gemma_extended_cases.json"
+      - "scripts/evaluation/gemma_prompt_rules.txt"
+      - "scripts/evaluation/gemma_regression_cases.json"
+      - "scripts/evaluation/tts_pronunciation_spec.json"
+      - "scripts/evaluation/test_gemma_evaluation_rules.py"
       - ".github/workflows/gemma-inference-evaluation.yml"
       - "app/src/main/java/com/ivan/ai/llm/GemmaProvider.kt"
   workflow_dispatch:
@@ -52,6 +56,11 @@ jobs:
           test -f "$MODEL"
           test "$(stat -c%s "$MODEL")" = "2588147712"
           echo "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c  $MODEL" | sha256sum --check
+
+      - name: Run deterministic evaluation-rubric unit tests
+        run: |
+          python -m py_compile scripts/evaluation/run_gemma_inference.py
+          python -m unittest discover -s scripts/evaluation -p "test_*.py" -v
 
       - name: Run real Gemma inference and score answers
         run: |
