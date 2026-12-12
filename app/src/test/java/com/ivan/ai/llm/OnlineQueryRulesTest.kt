@@ -1,0 +1,47 @@
+package com.ivan.ai.llm
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OnlineQueryRulesTest {
+    @Test fun recognizesTomorrowInRussianRequests() {
+        assertTrue(OnlineQueryRules.isTomorrowRequest("Погода на завтра во Владивостоке"))
+        assertFalse(OnlineQueryRules.isTomorrowRequest("Погода сейчас во Владивостоке"))
+    }
+
+    @Test fun selectsOnlyTheExactForecastDate() {
+        val dates = listOf("2026-12-12", "2026-12-13")
+        assertEquals(1, OnlineQueryRules.findForecastIndex(dates, "2026-12-13"))
+        assertNull(OnlineQueryRules.findForecastIndex(dates, "2026-12-14"))
+    }
+
+    @Test fun calculatesTomorrowDateWithoutUsingArrayPositionAsDate() {
+        assertEquals("2026-12-13", OnlineQueryRules.nextForecastDate("2026-12-12", true))
+        assertEquals("2026-12-12", OnlineQueryRules.nextForecastDate("2026-12-12", false))
+        assertNull(OnlineQueryRules.nextForecastDate("not-a-date", true))
+    }
+
+    @Test fun recognizesLinkRequestsForVkAndOdnoklassniki() {
+        assertTrue(OnlineQueryRules.isLinkRequest("Дай ссылку на ВКонтакте"))
+        assertTrue(OnlineQueryRules.isLinkRequest("Дай ссылку на Одноклассники"))
+        assertTrue(OnlineQueryRules.isLinkRequest("Ссылку на официальный сайт"))
+        assertFalse(OnlineQueryRules.isLinkRequest("Расскажи о ВКонтакте"))
+    }
+
+    @Test fun createsSearchQueryForOfficialSite() {
+        assertEquals("ВКонтакте официальный сайт", OnlineQueryRules.linkSearchQuery("Дай ссылку на ВКонтакте"))
+        assertEquals("Одноклассники официальный сайт", OnlineQueryRules.linkSearchQuery("Дай ссылку на Одноклассники"))
+    }
+
+    @Test fun formatsMarkdownLinksAndEscapesTitleDelimiters() {
+        assertEquals(
+            "[VK \\[официальный\\]](https://vk.com/)",
+            OnlineQueryRules.formatMarkdownLink("VK [официальный]", "https://vk.com/")
+        )
+        assertNull(OnlineQueryRules.formatMarkdownLink("bad", "javascript:alert(1)"))
+        assertNull(OnlineQueryRules.formatMarkdownLink("bad", "https:///missing-host"))
+    }
+}
