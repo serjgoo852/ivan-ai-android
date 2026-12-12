@@ -67,7 +67,7 @@ object OnlineContextProvider {
         """(?iu)(?<![\p{L}])(?:найди(?:те)?|поищи(?:те)?|загугли(?:те)?|проверь(?:те)?|посмотри(?:те)?|узнай(?:те)?|ищи|найти|поискать|search|google)(?![\p{L}])"""
     )
     private val cityTimeQuestionPattern = Regex(
-        """(?iu)(?<![\p{L}])(?:который\s+час|сколько\s+времени|текущее\s+время|местное\s+время|время|what\s+time\s+is\s+it)(?![\p{L}])"""
+        """(?iu)(?<![\p{L}])(?:который\s+час|сколько(?:\s+сейчас)?\s+времени|(?:текущее|местное|точное)\s+время|время\s+(?:сейчас|в|во|для)|what\s+time\s+is\s+it|current\s+time|time\s+in)(?![\p{L}])"""
     )
     private val timeZoneEntries = listOf(
         TimeZoneEntry("Asia/Vladivostok", "Владивосток / Приморский край", listOf(
@@ -175,9 +175,12 @@ object OnlineContextProvider {
     ): String {
         val requestNetworkEpoch = networkCancellationEpoch.get()
         val isCancelled = { shouldCancel() || networkCancellationEpoch.get() != requestNetworkEpoch }
-        val timeContext = buildDeviceTimeContext()
+        val cityTimeRequest = isCityTimeRequest(userPrompt)
+        val timeContext = if (cityTimeRequest) cityTimeContext(userPrompt) else buildDeviceTimeContext()
         val onlineContext = when {
-            isCityTimeRequest(userPrompt) -> cityTimeContext(userPrompt)
+            cityTimeRequest ->
+                "Запрос о местном времени: точное значение уже находится в доверенном контексте устройства. " +
+                    "Не запускай поиск и не подменяй его временем часового пояса телефона."
             !onlineSearchEnabled ->
                 "Онлайн-поиск выключен пользователем. Не утверждай, что проверял свежие данные; " +
                     "обозначь, если для ответа нужны актуальные сведения из сети."
