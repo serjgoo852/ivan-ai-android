@@ -848,3 +848,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Code commit: 16c1788dc85885e5a122039c6a4b1754c5530a3c438106c869cddd8ec3bc0cd9. GitHub Actions #296 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48943742647.
 - APK artifact 16604405491, ivan-ai-android-debug, 89,887,945 bytes; SHA-256 45b670fb228f8224a8b01f6e1fbb17d6b57c1ed6a63673ee0964bbcea90eb22d; expires 2026-12-19T06:51:54Z.
 - Huawei runtime-приёмка pending: зелёный CI подтверждает сборку/загрузку APK, но не поведение IME на EMUI. Проверить открытие/закрытие клавиатуры, полное отображение input row, scroll чата, отсутствие мерцания и отсутствие диагностического блока. Не считать исправление подтверждённым до теста владельца.
+
+## 2026-12-12 — подтверждение клавиатуры и две точечные правки UI (CI #298)
+
+- Владелец подтвердил на Huawei Nova 12s, что после IME commit #297 клавиатура открывается без перекрытия нижней панели: видно поле ввода, микрофон и отправку.
+- По отдельному запросу изменены только две кнопки: индикатор активного микрофона теперь имеет яркую зелёную обводку (LISTENING RGB 57,255,20; STARTING янтарный; STOPPING серый); переключатель отображает «ИНТЕРНЕТ ВКЛ» / «ИНТЕРНЕТ ВЫКЛ» вместо «ПОИСК ВКЛ/ВЫКЛ».
+- Добавлены поясняющие contentDescription. Функции микрофона/STT, online search, SharedPreferences, cancellation, отправка и история чата не менялись.
+- Code commit d11f7ecc421ecbe4f07158adab38350c8c461daf9fc2566abdafc2395d4148b3; CI #298 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48946458892. APK artifact 16605750192, 89,888,725 bytes; SHA-256 c7f053b6fc1e059956c68650e8eccfb32cf93144a811a0f42077feac43a47a7d; expires 2026-12-19T07:22:10Z.
+- Изменены ровно два файла: OverlayController.kt и app/src/main/res/values/strings.xml. Защищённые submitUserText() и persistChatMessages() не менялись; остальные файлы и поведение не тронуты.
+- Визуальная проверка новых цветов и подписей на Huawei ожидается. Не считать их runtime-приёмку завершённой до отчёта владельца.

@@ -1035,3 +1035,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Code commit: aebfecf41adbd2ba1f70b22fe076b1dc4bf076e5f2065a9ff583c4d20a147e05. GitHub Actions #297 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48945569229. Build debug APK и Upload debug APK завершились успешно.
 - APK artifact 16603454639, 89,888,312 bytes; SHA-256 38741578f0f810d641df37bc6c1b020d80ec860445f916dd63b295ea5d069acb; expires 2026-12-19T07:12:23Z.
 - Huawei runtime-проверка APK #297 остаётся pending. Важно подтвердить доставку IME insets в overlay на EMUI/Яндекс-клавиатуре; зелёный CI подтверждает только компиляцию и загрузку APK.
+
+## 2026-12-12 — уточнение двух кнопок интерфейса (CI #298)
+
+- Владелец подтвердил на Huawei Nova 12s, что после APK #297 клавиатура открывается корректно: поле «Напишите сообщение», микрофон и отправка полностью видны над клавиатурой.
+- Новый запрос ограничен строго двумя визуальными элементами: сделать активный индикатор микрофона заметнее и переименовать переключатель «ПОИСК ВКЛ/ВЫКЛ» в понятный «ИНТЕРНЕТ ВКЛ/ВЫКЛ». Остальные элементы и поведение не менять.
+- В `OverlayController.updateMicrophoneButtonVisual()` белая обводка заменена на цвет, соответствующий состоянию: STARTING — янтарный, LISTENING — яркий зелёный RGB(57,255,20), STOPPING — серый. Заливка и исходный фон кнопки сохранены.
+- Видимые подписи сетевого переключателя в `strings.xml` изменены на «ИНТЕРНЕТ ВКЛ» и «ИНТЕРНЕТ ВЫКЛ». Добавлены отдельные описания contentDescription для включённого/выключенного режима. Существующая логика internetMode, SharedPreferences, отмена активного поиска и OnlineContextProvider не менялись.
+- Изменены ровно два файла: `app/src/main/java/com/ivan/ai/ui/OverlayController.kt` и `app/src/main/res/values/strings.xml`. Diff проверен; других файлов в code commit нет. `submitUserText()` и `persistChatMessages()` сверены до/после и не менялись.
+- Code commit: d11f7ecc421ecbe4f07158adab38350c8c461daf9fc2566abdafc2395d4148b3. GitHub Actions #298 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48946458892. Build debug APK и Upload debug APK завершились успешно.
+- APK artifact 16605750192, 89,888,725 bytes; SHA-256 c7f053b6fc1e059956c68650e8eccfb32cf93144a811a0f42077feac43a47a7d; expires 2026-12-19T07:22:10Z.
+- Визуальная приёмка именно новых цветов и надписей на Huawei ещё pending. Не считать UI appearance подтверждённым до ручного просмотра владельцем.

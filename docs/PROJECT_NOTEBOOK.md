@@ -1,19 +1,20 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка main.
-- **HEAD / последний code commit:** aebfecf41adbd2ba1f70b22fe076b1dc4bf076e5f2065a9ff583c4d20a147e05.
-- **CI:** #297 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48945569229.
-- **APK:** artifact 16603454639, ivan-ai-android-debug, 89,888,312 bytes; SHA-256 38741578f0f810d641df37bc6c1b020d80ec860445f916dd63b295ea5d069acb; expires 2026-12-19T07:12:23Z.
+- **HEAD / последний code commit:** d11f7ecc421ecbe4f07158adab38350c8c461daf9fc2566abdafc2395d4148b3.
+- **CI:** #298 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48946458892.
+- **APK:** artifact 16605750192, ivan-ai-android-debug, 89,888,725 bytes; SHA-256 c7f053b6fc1e059956c68650e8eccfb32cf93144a811a0f42077feac43a47a7d; expires 2026-12-19T07:22:10Z.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
 - **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён.
 - **Лимиты:** context 2048; output 256; timeout 120 s — без изменений.
-- **Клавиатура:** API 30+ — SOFT_INPUT_ADJUST_NOTHING + корневой OnApplyWindowInsetsListener по WindowInsets.Type.ime(); нижний padding учитывает высоту IME. API ниже 30 — SOFT_INPUT_ADJUST_RESIZE.
-- **Чат:** RecyclerView остаётся weighted; нижняя input row — wrap_content и должна располагаться над IME.
-- **Диагностика UI:** динамический STT-блок и «Копировать диагностику» удалены.
-- **Изменённый файл:** только OverlayController.kt; XML, Manifest, MainActivity и service не менялись.
+- **Клавиатура:** владелец подтвердил на Huawei, что поле ввода, микрофон и отправка видны над Яндекс-клавиатурой; IME inset fix принят.
+- **Микрофон:** активный LISTENING-индикатор — ярко-зелёная обводка RGB(57,255,20); STARTING/STOPPING различаются янтарным/серым цветом.
+- **Интернет:** подписи кнопки — «ИНТЕРНЕТ ВКЛ» / «ИНТЕРНЕТ ВЫКЛ»; поясняющие contentDescription добавлены.
+- **Изменённые файлы в commit:** OverlayController.kt и res/values/strings.xml — только две запрошенные кнопки.
+- **Сохранено:** обработка STT, сетевого переключателя, настройки SharedPreferences и отмены активного поиска.
 - **Защищено:** submitUserText(), persistChatMessages(), история/отправка, Vosk/STT, TTS, аватар и LocalMemoryStore не менялись.
 - **Память:** encrypted ivan_memory.enc, AndroidKeyStore alias и лимит 150 MiB сохранены.
-- **Huawei runtime:** APK #297 ещё не проверен; CI не доказывает IME поведение на EMUI/Яндекс-клавиатуре.
+- **Проверка APK #298:** CI SUCCESS; новые цвета/подписи требуют визуальной проверки владельцем на Huawei.
 - **Документация:** пять журналов обновить одним docs-only commit [skip ci] и проверить GitHub read-back.
 
 ## Назначение и архитектура
