@@ -302,7 +302,7 @@ def score_case(case: dict, answer: str) -> tuple[str, str]:
         return "FAIL", f"Автоматическая проверка переформулировки не пройдена: {len(answer)} символов; forbidden={forbidden}; expected_any={exp.get('any', [])}"
     if kind == "stress":
         expected = case["expected"]["text"]
-        return ("PASS", "Ударение отмечено в нормативной позиции.") if expected.casefold() in answer.casefold() else ("FAIL", "Ожидалось написание с ударением: " + expected)
+        return ("PASS", "Ударная гласная выделена заглавной буквой.") if expected in answer else ("FAIL", "Ожидалось выделение ударной гласной: " + expected)
     return "NOT RUN", "Нет автоматического оценщика для типа кейса."
 
 def main() -> int:
