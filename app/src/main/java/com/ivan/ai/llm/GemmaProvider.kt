@@ -278,7 +278,7 @@ object GemmaProvider {
         val memory = activeMemoryContext
         return Contents.of(
             if (memory.isBlank()) SYSTEM_PROMPT
-            else "$SYSTEM_PROMPT\\n\\n$memory"
+            else "$SYSTEM_PROMPT\n\n$memory"
         )
     }
 
