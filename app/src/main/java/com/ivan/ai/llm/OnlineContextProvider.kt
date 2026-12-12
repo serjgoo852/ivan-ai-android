@@ -381,9 +381,13 @@ object OnlineContextProvider {
         val lat = geo.optDouble("lat", Double.NaN)
         val lon = geo.optDouble("lon", Double.NaN)
         if (!lat.isFinite() || !lon.isFinite()) return "Nominatim: координаты не получены."
-        val overpassQuery = "[out:json][timeout:8];(nwr(around:8000," + lat + "," + lon + ")[\"name\"][\"phone\"];"
-            + "nwr(around:8000," + lat + "," + lon + ")[\"name\"][\"contact:phone\"];"
-            + "nwr(around:8000," + lat + "," + lon + ")[\"name\"][\"addr:street\"];);out center tags 30;"
+        val overpassQuery = buildString {
+            append("[out:json][timeout:8];(")
+            append("nwr(around:8000,").append(lat).append(",").append(lon).append(")[\"name\"][\"phone\"];")
+            append("nwr(around:8000,").append(lat).append(",").append(lon).append(")[\"name\"][\"contact:phone\"];")
+            append("nwr(around:8000,").append(lat).append(",").append(lon).append(")[\"name\"][\"addr:street\"];")
+            append(");out center tags 30;")
+        }
         val body = requestText(
             "https://overpass-api.de/api/interpreter?data=" + URLEncoder.encode(overpassQuery, "UTF-8"),
             "application/json",
