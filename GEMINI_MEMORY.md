@@ -33,6 +33,11 @@
 
 ## Актуальный статус проекта — 2026-12-12 (приоритетный; отражает фактический main после самостоятельной работы GPT)
 
+- **Последний UI-тест владельца APK #296:** полноэкранная панель восстановлена, мерцания нет, но клавиатура Яндекс по-прежнему полностью перекрывает нижнюю часть чата и строку ввода. Исправление #296 признано неудачным по IME.
+- **Новое исправление IME в main:** commit `aebfecf41adbd2ba1f70b22fe076b1dc4bf076e5f2065a9ff583c4d20a147e05`. Для API 30+ окно overlay работает с `SOFT_INPUT_ADJUST_NOTHING`; корневой View обрабатывает `WindowInsets.Type.ime()` и добавляет высоту клавиатуры к нижнему padding. Взвешенный RecyclerView сжимается, input row поднимается выше клавиатуры. Для API ниже 30 оставлен `SOFT_INPUT_ADJUST_RESIZE`; ручные изменения WindowManager y/height не используются.
+- **CI #297 SUCCESS:** https://github.com/serjgoo852/ivan-ai-android/actions/runs/48945569229. APK artifact `16603454639`, 89,888,312 bytes, SHA-256 `38741578f0f810d641df37bc6c1b020d80ec860445f916dd63b295ea5d069acb`; expires 2026-12-19T07:12:23Z.
+- **Huawei runtime #297:** ещё не проверен владельцем. CI подтверждает сборку/загрузку, но не подтверждает, что EMUI/Яндекс доставляет IME insets overlay-окну.
+- **Защищённые зоны:** в IME commit изменён только `OverlayController.kt`; `submitUserText()`, `persistChatMessages()`, история, STT/Vosk, TTS, аватар, постоянная память, Manifest, permissions и XML layout не менялись.
 - **Модель:** Gemma 4 E2B IT через LiteRT-LM 0.18.0, CPU backend; модельный файл отдельно от APK. Qwen полностью исключён и не возвращается.
 - **Модельные лимиты сохранены:** context 2048 tokens; output `MAX_OUTPUT_TOKENS = 256`; generation timeout 120 s. В рамках исправления интернет-поиска эти настройки не уменьшались и не менялись.
 - **Устройство:** Huawei Nova 12s, Android 12 / EMUI 14.2 / API 31, без GMS.
@@ -49,7 +54,7 @@
 - **CI:** Actions #288 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48936848379. APK artifact `16601215726`, `ivan-ai-android-debug`, 89 872 529 bytes; expires 2026-12-19T05:34:43Z.
 - **Защищённые зоны:** `submitUserText()`, `persistChatMessages()`, отправка/история, Vosk/STT и диагностика STT, TTS pipeline, portrait/mask avatar assets, Manifest и permissions не менялись. В OverlayController изменён только обработчик выключения online-search.
 - **Ручная проверка:** APK ещё не проверен владельцем на Huawei Nova 12s. CI подтверждает Kotlin compile/assembleDebug/upload, но не реальную доступность API, геокодирование и работу сети на телефоне.
-- **Следующий шаг:** один консолидированный тест на Huawei: «погода во Владивостоке», «курс доллара к рублю», «найди …», «кто сейчас …», time-only запрос, search OFF/ON, airplane mode/timeout, Stop во время сетевого ожидания и повторный запрос.
+- **Следующий шаг:** сначала проверить APK #297 на Huawei Nova 12s — открытие/закрытие Яндекс-клавиатуры, видимость последнего сообщения и всей нижней строки ввода, отсутствие мерцания, восстановление исходной высоты. Затем продолжить консолидированный тест онлайн-поиска.
 ---
 
 ## Актуальный статус и план — 2026-12-10 (приоритетная запись)

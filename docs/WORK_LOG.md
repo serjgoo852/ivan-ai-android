@@ -1024,3 +1024,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Code commit: 16c1788dc85885e5a122039c6a4b1754c5530a3c438106c869cddd8ec3bc0cd9. GitHub Actions #296 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48943742647.
 - APK artifact 16604405491, ivan-ai-android-debug, 89,887,945 bytes; SHA-256 45b670fb228f8224a8b01f6e1fbb17d6b57c1ed6a63673ee0964bbcea90eb22d; expires 2026-12-19T06:51:54Z.
 - Huawei runtime-приёмка pending: зелёный CI подтверждает сборку/загрузку APK, но не поведение IME на EMUI. Проверить открытие/закрытие клавиатуры, полное отображение input row, scroll чата, отсутствие мерцания и отсутствие диагностического блока. Не считать исправление подтверждённым до теста владельца.
+
+## 2026-12-12 — повторное исправление клавиатуры через IME insets (CI #297)
+
+- Владелец проверил APK #296 на Huawei Nova 12s: полноэкранная панель вернулась, мерцание отсутствует, но при открытии Яндекс-клавиатуры нижняя часть последнего сообщения и вся строка ввода (поле, микрофон, отправка) остаются под клавиатурой. Следовательно, `SOFT_INPUT_ADJUST_RESIZE` не сработал для полноэкранного `TYPE_APPLICATION_OVERLAY` на устройстве.
+- Повторная проверка кода: окно панели имеет `FLAG_LAYOUT_IN_SCREEN`, не имеет `FLAG_FULLSCREEN` и остаётся фокусируемым; XML root — вертикальный LinearLayout с исходным padding 10dp, RecyclerView имеет height=0dp/weight=1, нижняя input row — wrap_content.
+- Исправлен механизм для API 30+: `SOFT_INPUT_ADJUST_NOTHING` исключает конкурирующий системный resize; `OnApplyWindowInsetsListener` на корневом View читает видимость и нижнюю границу `WindowInsets.Type.ime()`, добавляет её к исходному bottom padding и тем самым перемеряет содержимое. После attach вызывается `requestApplyInsets()`. При скрытии IME padding возвращается к исходному значению.
+- Для API ниже 30 сохранён `SOFT_INPUT_ADJUST_RESIZE`. Ручное изменение `WindowManager.LayoutParams.y/height`, screen-coordinate baseline и IME animation callbacks не используются.
+- Изменён только `app/src/main/java/com/ivan/ai/ui/OverlayController.kt`. Проверено, что `submitUserText()` и `persistChatMessages()` идентичны до/после; история/отправка не менялись. XML, Manifest, MainActivity, service, VoiceController/Vosk, TTS, avatar, LocalMemoryStore, encrypted memory file/key, GemmaProvider и модельные лимиты не менялись.
+- Code commit: aebfecf41adbd2ba1f70b22fe076b1dc4bf076e5f2065a9ff583c4d20a147e05. GitHub Actions #297 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48945569229. Build debug APK и Upload debug APK завершились успешно.
+- APK artifact 16603454639, 89,888,312 bytes; SHA-256 38741578f0f810d641df37bc6c1b020d80ec860445f916dd63b295ea5d069acb; expires 2026-12-19T07:12:23Z.
+- Huawei runtime-проверка APK #297 остаётся pending. Важно подтвердить доставку IME insets в overlay на EMUI/Яндекс-клавиатуре; зелёный CI подтверждает только компиляцию и загрузку APK.

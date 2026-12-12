@@ -1,21 +1,21 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка main.
-- **HEAD / последний code commit:** 16c1788dc85885e5a122039c6a4b1754c5530a3c438106c869cddd8ec3bc0cd9.
-- **CI:** #296 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48943742647.
-- **APK:** artifact 16604405491, ivan-ai-android-debug, 89,887,945 bytes; SHA-256 45b670fb228f8224a8b01f6e1fbb17d6b57c1ed6a63673ee0964bbcea90eb22d; expires 2026-12-19T06:51:54Z.
+- **HEAD / последний code commit:** aebfecf41adbd2ba1f70b22fe076b1dc4bf076e5f2065a9ff583c4d20a147e05.
+- **CI:** #297 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48945569229.
+- **APK:** artifact 16603454639, ivan-ai-android-debug, 89,888,312 bytes; SHA-256 38741578f0f810d641df37bc6c1b020d80ec860445f916dd63b295ea5d069acb; expires 2026-12-19T07:12:23Z.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
 - **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён.
 - **Лимиты:** context 2048; output 256; timeout 120 s — без изменений.
-- **Клавиатура:** Overlay SOFT_INPUT_ADJUST_RESIZE; системное сжатие окна вместо ручного изменения y/height во время IME-анимации.
-- **Чат:** RecyclerView сохраняет layout_weight=1; нижняя строка ввода остаётся отдельной wrap_content-панелью.
-- **Диагностика UI:** динамический STT TextView и кнопка «Копировать диагностику» удалены из OverlayController; STT pipeline/VoiceController не менялись.
-- **Изменённый файл:** только OverlayController.kt; XML layout, Manifest, MainActivity, service не менялись.
-- **Защищено:** submitUserText(), persistChatMessages(), отправка/история; diff не затрагивает методы.
-- **Память:** LocalMemoryStore.kt, encrypted ivan_memory.enc, AndroidKeyStore alias и лимит 150 MiB не менялись.
-- **Голос/аватар:** Vosk/STT, TTS, portrait/masks и avatar renderer не менялись.
-- **Huawei runtime:** приёмка клавиатуры pending; CI SUCCESS не доказывает IME поведение на EMUI.
-- **Документация:** пять журналов обновлены одним docs-only commit с [skip ci]; после записи выполнить GitHub read-back.
+- **Клавиатура:** API 30+ — SOFT_INPUT_ADJUST_NOTHING + корневой OnApplyWindowInsetsListener по WindowInsets.Type.ime(); нижний padding учитывает высоту IME. API ниже 30 — SOFT_INPUT_ADJUST_RESIZE.
+- **Чат:** RecyclerView остаётся weighted; нижняя input row — wrap_content и должна располагаться над IME.
+- **Диагностика UI:** динамический STT-блок и «Копировать диагностику» удалены.
+- **Изменённый файл:** только OverlayController.kt; XML, Manifest, MainActivity и service не менялись.
+- **Защищено:** submitUserText(), persistChatMessages(), история/отправка, Vosk/STT, TTS, аватар и LocalMemoryStore не менялись.
+- **Память:** encrypted ivan_memory.enc, AndroidKeyStore alias и лимит 150 MiB сохранены.
+- **Huawei runtime:** APK #297 ещё не проверен; CI не доказывает IME поведение на EMUI/Яндекс-клавиатуре.
+- **Документация:** пять журналов обновить одним docs-only commit [skip ci] и проверить GitHub read-back.
+
 ## Назначение и архитектура
 
 ## Назначение и архитектура
