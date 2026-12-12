@@ -319,7 +319,7 @@ object OnlineContextProvider {
     private fun extractContactFacts(items: List<SearchItem>, shouldCancel: () -> Boolean): String {
         val found = linkedSetOf<String>()
         val phonePattern = Regex(
-            """(?<!\d)(?:\+7|8)[\s(.-]*\d{3}[\s).-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}(?!\d)"""
+            """(?<!\d)(?:\+7|8)[\s(.-]*\d{3,5}[\s).-]*\d{1,3}[\s.-]*\d{2}[\s.-]*\d{2}(?!\d)"""
         )
         val addressPattern = Regex(
             """(?iu)(?:адрес|находится|расположен[аоы]?|ул\.|улица|проспект|переулок|дом)[:\s,№-]{0,20}[А-ЯЁ0-9][А-ЯЁа-яё0-9 .,-]{5,90}"""
