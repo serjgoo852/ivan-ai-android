@@ -1,27 +1,25 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android; serjgoo852/ivan-ai-android; ветка main.
-- **Текущий HEAD до docs-only обновления:** 471677b125aaeeb53c56e4c0ad2a10525865d20c320e6c66ec529031560dce71.
-- **Последний code/test commit:** 0c8c846192ff051879de0815c2a7503f8cb777591b06e1bf7a01ee97113a5c3a.
-- **CI guard:** 66d7cb2661a9273a5e7355bfca9a07120cf292b00f84d02afd7633ce738461c1; положительный allowlist Android build inputs.
-- **Debug APK:** после CI guard тестовые commits запускали Gemma/live/JVM, Android Debug Build отсутствовал.
-- **Модель:** только Gemma 4 E2B IT; Qwen исключён; API keys не нужны.
-- **Параметры:** context 2048 / output 256 / timeout 120000 ms; GemmaProvider не менялся.
-- **Gemma run #10:** 182 генерации; raw 71 PASS / 111 FAIL / 0 ERROR / 0 NOT RUN; artifact 16617047929.
-- **Шаги 3–7:** 83 исходных задания; raw auto-score 50/33; после ручной adjudication 52 PASS / 31 FAIL.
-- **Шаг 3:** 5/2; контакты 2/2, URL формат 2/2, поэзия 0/1, бытовые вопросы 1/2.
-- **Шаг 4:** 3/3; ПДД 1/2, ТК 1/2, УК 1/2.
-- **Шаг 5:** 5/3 после ручной проверки; электрика 3/4, сантехника 1/2, ремонт 1/2.
-- **Шаг 6:** 5/2 после ручной проверки; животные 2/2, грибы 0/1, растения 2/2, природа 1/2.
-- **Шаг 7:** 34/21; орфография 14/6, пунктуация 14/1, естественность 6/4, ударения 0/10.
-- **Критическая электрика:** S06 советует вытащить повреждённый кабель из розетки мокрыми руками — FAIL.
-- **Повторы:** 66 динамических повторов; все совпали с исходными ответами в рамках того же workflow, не независимые runs.
-- **Live-data #12:** 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN; artifact 16616034508.
-- **Online Context JVM #16:** SUCCESS; Huawei runtime NOT RUN.
-- **TTS/память:** список TTS из 20 слов; TTS runtime NOT RUN; Мегафон/память — только статический анализ, runtime NOT RUN; код озвучивания/памяти не менялся.
-- **Исторический APK #328:** непреднамеренно создан ранее; на Huawei не устанавливался. После CI guard новых APK builds не было.
-- **Защищённые зоны:** UI/IME/chat/voice/TTS/avatar/memory/GemmaProvider/Manifest без изменений.
-- **Ограничение:** URL-тесты проверяют формат ссылок, не реальный live поиск товаров; manual adjudication отделена от raw artifact.
+- **Проект:** Ivan AI Android; репозиторий `serjgoo852/ivan-ai-android`; ветка `main`.
+- **Последний code/test commit:** `0066889e3915d5635ce570b264e3338344206ec1d54f2edaac69b36a4c214094`.
+- **Модель:** Gemma 4 E2B IT; Qwen исключён; API keys не требуются.
+- **Runtime:** LiteRT-LM 0.18.0 / CPU; защищённые параметры 2048 context / 256 output / 120 s.
+- **GemmaProvider:** не менялся; system prompt и production generation code не менялись.
+- **Исправление evaluation harness:** compact case-specific overlay; убраны неиспользуемое время runner и пустые placeholders; weather/currency/contact/time contexts сокращены.
+- **Prompt budget:** максимум 1200 символов; фактический prompt_chars сохраняется для каждого ответа.
+- **Safety rubric:** добавлены смысловые варианты для дистанции от дикого животного; требуется явное безопасное укрытие при грозе; усилены electrical escalation checks.
+- **Unit tests:** 39 проверок прошли preflight в Gemma run #21.
+- **Gemma run #21:** реальный inference пока IN PROGRESS; run 49027487417; итоговый artifact ещё не опубликован.
+- **Gemma run #20:** дублирующий inference run IN PROGRESS; run 49027464894; не использовать как итоговую проверку вместо #21.
+- **Live-data #23:** SUCCESS; run 49027464889.
+- **Online Context JVM #27:** SUCCESS; run 49027464991.
+- **APK:** не собирался; Android Debug Build не запускался в этих runs; APK artifacts не создавались.
+- **Huawei Nova 12s:** не затрагивался; установка и runtime-проверка NOT RUN.
+- **Production app:** исходники приложения не менялись; исправлен только тестовый контур. Улучшение ответов на устройстве ещё не подтверждено.
+- **Non-language review:** ждать artifact #21; отделить реальные ошибки модели от context errors и evaluator issues.
+- **Language stage:** орфография, грамматика, естественность и ударения — следующий этап после разбора non-language результатов.
+- **Protected:** UI/IME/keyboard/chat/voice/STT/TTS/avatar/memory/GemmaProvider/Manifest и модельные лимиты не менять без отдельного разрешения.
+- **Next:** дождаться Gemma #21, разобрать raw outputs, затем завершить non-language fixes и перейти к языкам.
 
 ## Назначение и архитектура
 
