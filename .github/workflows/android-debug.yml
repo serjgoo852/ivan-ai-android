@@ -4,23 +4,33 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - "scripts/**"
-      - "evaluation-results/**"
-      - "app/src/test/**"
-      - "docs/**"
-      - "GEMINI_MEMORY.md"
-      - ".github/workflows/**"
+    paths:
+      - "app/src/main/**"
+      - "app/build.gradle.kts"
+      - "app/proguard-rules.pro"
+      - "app/consumer-rules.pro"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - "gradlew"
+      - "gradlew.bat"
+      - "buildSrc/**"
   pull_request:
     branches:
       - main
-    paths-ignore:
-      - "scripts/**"
-      - "evaluation-results/**"
-      - "app/src/test/**"
-      - "docs/**"
-      - "GEMINI_MEMORY.md"
-      - ".github/workflows/**"
+    paths:
+      - "app/src/main/**"
+      - "app/build.gradle.kts"
+      - "app/proguard-rules.pro"
+      - "app/consumer-rules.pro"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - "gradlew"
+      - "gradlew.bat"
+      - "buildSrc/**"
   workflow_dispatch:
 
 permissions:
