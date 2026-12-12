@@ -1,21 +1,21 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка main.
-- **HEAD / последний code commit:** f415981ceab3627579872b0a606807892f804f26d162f7035024a18d202f5e66.
-- **CI:** #299 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48947320105.
-- **APK:** artifact 16605667292, ivan-ai-android-debug, 89,889,099 bytes; SHA-256 3fc69a1c93e8caa2f0ecb0f0639b44ed60eec77c8d19624a0bb55f58b3114ec7; expires 2026-12-19T07:31:51Z.
+- **HEAD / последний code commit:** 24b71b7327dbe538b2f5e9f9692bf2322c77554caedb8dde95fa53be448bf57f.
+- **CI:** #304 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48951581482.
+- **APK:** artifact 16607048864, ivan-ai-android-debug, 89,899,552 bytes; SHA-256 c6f04abc49cc19c52ec2fee3da5632e7d99c21d6134ba8f50f24049ff1eb5da2; expires 2026-12-19T08:20:26Z.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
 - **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён.
 - **Лимиты:** context 2048; output 256; timeout 120 s — без изменений.
-- **Клавиатура:** владелец подтвердил, что поле ввода, микрофон и отправка видны над Яндекс-клавиатурой.
-- **Микрофон:** LISTENING-индикатор — ярко-зелёная обводка RGB(57,255,20); STARTING/STOPPING — янтарный/серый.
-- **Интернет-переключатель:** короткие подписи «ИНЕТ ВКЛ» / «ИНЕТ ВЫКЛ»; активный режим — зелёный фон #16A34A, выключенный — серо-синий #64748B, текст белый.
-- **Последний UI code commit:** изменены только OverlayController.kt и res/values/strings.xml; интернет-режим/SharedPreferences/cancel logic не менялись.
-- **Защищено:** submitUserText(), persistChatMessages(), история/отправка, Vosk/STT, TTS, аватар и LocalMemoryStore.
-- **Память:** encrypted ivan_memory.enc, AndroidKeyStore alias и лимит 150 MiB сохранены.
-- **Runtime:** новый вид кнопки ожидает проверки владельцем на Huawei после получения APK.
-- **Документация:** пять журналов обновлены одним docs-only commit [skip ci] после code commit; read-back проверить.
-
+- **Онлайн-поиск:** пять публичных SearXNG-зеркал, строгий HTTP 200 + JSON; переключение при сбое; DuckDuckGo HTML fallback.
+- **Специализированные источники:** Nominatim + Overpass (User-Agent указан), Wikipedia API; ключи/API-аккаунты не нужны.
+- **Контакты:** уточнение населённого пункта/района/региона; до 8 результатов; извлечение телефонов +7/8 с региональными кодами 3–5 цифр, адресов и лёгкая загрузка страницы до 100 KB.
+- **Контекст Gemma:** очистка сетевого текста; лимит 2 200 символов; сетевые таймауты ограничены.
+- **Погода/валюты:** Open-Meteo + геокодирование села Владимиро-Александровское; Frankfurter + резерв ЦБ РФ сохранены.
+- **Память:** ivan_memory.enc, AES/GCM, AndroidKeyStore, лимит 150 MiB; LocalMemoryStore не изменялся, контекст передаётся при создании/пересоздании сессии.
+- **Защищено:** UI/клавиатура/индикаторы, submitUserText(), persistChatMessages(), история, Vosk/STT, TTS, аватар — не изменялись.
+- **Runtime:** сборка CI подтверждена; проверка сетевых источников и APK на Huawei ожидает владельца.
+- **Документация:** пять журналов обновлены одним docs-only commit [skip ci]; GitHub read-back обязателен.
 ## Назначение и архитектура
 
 ## Назначение и архитектура

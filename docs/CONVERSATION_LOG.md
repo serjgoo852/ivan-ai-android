@@ -879,3 +879,8 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Кнопка теперь зелёная (#16A34A) с белым текстом при включённом интернет-режиме; при выключенном — серо-синяя (#64748B) с белым текстом. Подпись и цвет синхронно обновляются при открытии панели и нажатии.
 - Изменены только OverlayController.kt и strings.xml; логика сетевого переключателя, настройки и отмены активного запроса не тронуты.
 - Code commit f415981ceab3627579872b0a606807892f804f26d162f7035024a18d202f5e66; CI #299 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48947320105. APK artifact 16605667292, 89,889,099 bytes; SHA-256 3fc69a1c93e8caa2f0ecb0f0639b44ed60eec77c8d19624a0bb55f58b3114ec7; expires 2026-12-19T07:31:51Z. Визуальная приёмка APK на Huawei ожидается.
+
+
+## 2026-12-12 — согласованная реализация интернет-поиска и контактов
+
+Пользователь утвердил план подключения SearXNG, OSM, Wikipedia и извлечения телефонов/адресов организаций без API-ключей и платных серверов. Реализация завершена в main, code HEAD `24b71b7327dbe538b2f5e9f9692bf2322c77554caedb8dde95fa53be448bf57f`. Изменены только OnlineContextProvider.kt и GemmaProvider.kt; защищённые UI/IME/chat persistence/voice/avatar/memory файлы не затронуты. CI #304 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48951581482. APK artifact `16607048864`, 89,899,552 bytes, SHA-256 `c6f04abc49cc19c52ec2fee3da5632e7d99c21d6134ba8f50f24049ff1eb5da2`. Документационные изменения внесены отдельным единым commit с [skip ci]. Ручная проверка владельцем на Huawei Nova 12s остаётся pending; сетевые зеркала и полнота OSM-данных не считаются гарантированными до runtime-проверки.
