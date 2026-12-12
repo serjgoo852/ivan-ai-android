@@ -72,8 +72,27 @@ object OnlineContextProvider {
                     "обозначь, если для ответа нужны актуальные сведения из сети."
             !requiresFreshData(userPrompt) ->
                 "Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных."
-            else -> searchContext(userPrompt)
+            else -> runCatching {
+                searchContext(userPrompt)
+            }.onFailure { error ->
+                // Network/parser failures must never abort local model generation.
+                Log.e(
+                    TAG,
+                    "SEARCH_CONTEXT_FAILED: type=${error.javaClass.simpleName}; message=${error.message}",
+                    error
+                )
+            }.getOrElse {
+                "Онлайн-поиск завершился внутренней ошибкой. " +
+                    "Не утверждай, что свежие сведения были получены; ответь только в пределах известных данных."
+            }
         }
+
+        Log.i(
+            TAG,
+            "PROMPT_ENRICHED: onlineSearchEnabled=$onlineSearchEnabled; " +
+                "freshDataRequired=${requiresFreshData(userPrompt)}; " +
+                "onlineContextChars=${onlineContext.length}"
+        )
 
         return buildString {
             appendLine("[ДОВЕРЕННЫЙ КОНТЕКСТ УСТРОЙСТВА]")
