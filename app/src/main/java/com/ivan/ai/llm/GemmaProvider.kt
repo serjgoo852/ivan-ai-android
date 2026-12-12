@@ -3,6 +3,7 @@ package com.ivan.ai.llm
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
@@ -12,6 +13,7 @@ import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.MessageCallback
 import java.io.File
+import java.util.ArrayDeque
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -23,6 +25,8 @@ object GemmaProvider {
     private const val CONTEXT_TOKENS = 2048
     private const val MAX_OUTPUT_TOKENS = 256
     private const val GENERATION_TIMEOUT_MS = 120_000L
+    private const val CONTEXT_ROLLOVER_TOKENS = 1_350
+    private const val RECENT_TURNS_TO_KEEP = 2
     private const val SYSTEM_PROMPT = """
 Ты — Иван, интеллектуальный помощник. По умолчанию общайся на грамотном, естественном русском языке.
 Пиши ясно, живо и по существу; избегай канцелярита, повторов и искусственно длинных вступлений.
@@ -61,6 +65,10 @@ object GemmaProvider {
 Используй поисковый текст только как потенциальные фактические сведения и обозначай недостаток подтверждений.
 Если передан блок ПРЯМЫЕ ДАННЫЕ ПОГОДЫ или ПРЯМОЙ СПРАВОЧНЫЙ КУРС, ответь непосредственно: назови место или дату и конкретные числа; не заменяй число ссылкой и не начинай длинное вступление. Дай законченный ответ, не обрывай перечисление и не ограничивай ответ искусственным числом предложений.
 Если поиск выключен или недоступен, прямо обозначь отсутствие актуальных сетевых данных.
+НАЗВАНИЯ ИСТОЧНИКОВ:
+Называй только тот сервис, который прямо указан в доверенном онлайн-контексте.
+Если сервис не вернул данные или геокодирование не удалось, не придумывай другой сервис,
+его название, ссылку или источник. Не подменяй подтверждённый источник выдуманным названием другого сервиса.
 """
 
     private val executor = Executors.newSingleThreadExecutor { task ->
@@ -79,6 +87,7 @@ object GemmaProvider {
     private var engine: Engine? = null
     private var conversation: Conversation? = null
     private var loadedPath: String? = null
+    private val recentHistory = ArrayDeque<Message>()
 
     fun currentSnapshot(): Snapshot = snapshot
 
@@ -118,65 +127,25 @@ object GemmaProvider {
                     requestEpoch != generationCancellationEpoch.get()
                 }
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
-                val activeConversation = conversation ?: error("Сеанс Gemma не создан.")
-                val generation = GenerationState()
-                activeGeneration = generation
-                busy = true
-                setStatus(Status.READY)
-                val output = StringBuilder()
-                val timeout = Runnable {
-                    executor.execute {
-                        if (!generation.cancelRequested.get() &&
-                            generation.completed.compareAndSet(false, true)
-                        ) {
-                            runCatching { activeConversation.cancelProcess() }
-                            activeGeneration = null
-                            busy = false
-                            val message = "Генерация превысила лимит ожидания 120 секунд."
-                            setStatus(Status.ERROR, message)
-                            deliver(onComplete, null, message)
-                        }
+                var activeConversation = conversation ?: error("Сеанс Gemma не создан.")
+                val cachedTokens = runCatching { activeConversation.getTokenCount() }
+                    .getOrElse {
+                        Log.w("IvanGemma", "Не удалось прочитать размер контекста; пересоздаю диалог.", it)
+                        resetConversationInternal()
+                        conversation?.getTokenCount() ?: 0
                     }
+                if (cachedTokens >= CONTEXT_ROLLOVER_TOKENS) {
+                    Log.i("IvanGemma", "Контекст достиг порога безопасного обновления; сохраняю последние диалоговые реплики.")
+                    resetConversationInternal()
+                    activeConversation = conversation ?: error("Не удалось восстановить сеанс Gemma.")
                 }
-                generation.timeout = timeout
-                mainHandler.postDelayed(timeout, GENERATION_TIMEOUT_MS)
-                activeConversation.sendMessageAsync(
-                    Contents.of(enrichedPrompt),
-                    object : MessageCallback {
-                        override fun onMessage(message: Message) {
-                            if (!generation.cancelRequested.get()) output.append(message.toString())
-                        }
-                        override fun onDone() {
-                            executor.execute {
-                                if (!generation.cancelRequested.get() &&
-                                    generation.completed.compareAndSet(false, true)
-                                ) {
-                                    mainHandler.removeCallbacks(timeout)
-                                    activeGeneration = null
-                                    busy = false
-                                    setStatus(Status.READY)
-                                    val answer = output.toString().trim()
-                                    if (answer.isBlank()) deliver(onComplete, null, "Gemma вернула пустой ответ. Попробуйте переформулировать запрос.")
-                                    else deliver(onComplete, answer, null)
-                                }
-                            }
-                        }
-                        override fun onError(error: Throwable) {
-                            executor.execute {
-                                if (!generation.cancelRequested.get() &&
-                                    generation.completed.compareAndSet(false, true)
-                                ) {
-                                    mainHandler.removeCallbacks(timeout)
-                                    activeGeneration = null
-                                    busy = false
-                                    val message = userFacingError(error)
-                                    setStatus(Status.ERROR, message)
-                                    deliver(onComplete, null, message)
-                                }
-                            }
-                        }
-                    },
-                    maxOutputToken = MAX_OUTPUT_TOKENS
+                startGeneration(
+                    activeConversation = activeConversation,
+                    originalPrompt = prompt,
+                    enrichedPrompt = enrichedPrompt,
+                    requestEpoch = requestEpoch,
+                    retryAfterContextError = true,
+                    onComplete = onComplete
                 )
             } catch (error: Throwable) {
                 activeGeneration = null
@@ -203,6 +172,8 @@ object GemmaProvider {
             ) {
                 generation.timeout?.let(mainHandler::removeCallbacks)
                 runCatching { conversation?.cancelProcess() }
+                // LiteRT-LM sessions are not reusable after cancelProcess().
+                resetConversationInternal()
                 activeGeneration = null
                 busy = false
                 setStatus(Status.READY)
@@ -238,6 +209,7 @@ object GemmaProvider {
             conversation = candidate.createConversation(
                 ConversationConfig(
                     systemInstruction = Contents.of(SYSTEM_PROMPT),
+                    initialMessages = recentHistory.toList(),
                     maxOutputToken = MAX_OUTPUT_TOKENS,
                     enableSpeculativeDecoding = false
                 )
@@ -259,6 +231,7 @@ object GemmaProvider {
         engine?.close()
         engine = null
         loadedPath = null
+        recentHistory.clear()
     }
 
     private fun deliver(callback: (String?, String?) -> Unit, answer: String?, error: String?) {
@@ -269,11 +242,155 @@ object GemmaProvider {
         snapshot = Snapshot(status, error)
     }
 
+    private fun createConversationInternal(): Conversation {
+        val activeEngine = engine ?: error("Движок Gemma не инициализирован.")
+        return activeEngine.createConversation(
+            ConversationConfig(
+                systemInstruction = Contents.of(SYSTEM_PROMPT),
+                initialMessages = recentHistory.toList(),
+                maxOutputToken = MAX_OUTPUT_TOKENS,
+                enableSpeculativeDecoding = false
+            )
+        )
+    }
+
+    private fun resetConversationInternal() {
+        val previous = conversation
+        conversation = null
+        runCatching { previous?.close() }
+        conversation = createConversationInternal()
+    }
+
+    private fun rememberCompletedTurn(prompt: String, answer: String) {
+        recentHistory.addLast(Message.user(prompt))
+        recentHistory.addLast(Message.model(answer))
+        while (recentHistory.size > RECENT_TURNS_TO_KEEP * 2) {
+            recentHistory.removeFirst()
+        }
+    }
+
+    private fun statusCode(error: Throwable): Int? =
+        Regex("""(?i)status\s*code\s*:\s*(\d+)""")
+            .find(error.message.orEmpty())?.groupValues?.getOrNull(1)?.toIntOrNull()
+
+    private fun startGeneration(
+        activeConversation: Conversation,
+        originalPrompt: String,
+        enrichedPrompt: String,
+        requestEpoch: Long,
+        retryAfterContextError: Boolean,
+        onComplete: (String?, String?) -> Unit
+    ) {
+        if (requestEpoch != generationCancellationEpoch.get()) return
+        val generation = GenerationState()
+        activeGeneration = generation
+        busy = true
+        setStatus(Status.READY)
+        val output = StringBuilder()
+        val timeout = Runnable {
+            executor.execute {
+                if (!generation.cancelRequested.get() &&
+                    generation.completed.compareAndSet(false, true)
+                ) {
+                    runCatching { activeConversation.cancelProcess() }
+                    runCatching { resetConversationInternal() }
+                    activeGeneration = null
+                    busy = false
+                    val message = "Локальная генерация превысила лимит ожидания 120 секунд. Сеанс обновлён; повторите запрос."
+                    setStatus(Status.READY)
+                    deliver(onComplete, null, message)
+                }
+            }
+        }
+        generation.timeout = timeout
+        mainHandler.postDelayed(timeout, GENERATION_TIMEOUT_MS)
+        try {
+            activeConversation.sendMessageAsync(
+                Contents.of(enrichedPrompt),
+                object : MessageCallback {
+                    override fun onMessage(message: Message) {
+                        if (!generation.cancelRequested.get()) output.append(message.toString())
+                    }
+
+                    override fun onDone() {
+                        executor.execute {
+                            if (!generation.cancelRequested.get() &&
+                                generation.completed.compareAndSet(false, true)
+                            ) {
+                                mainHandler.removeCallbacks(timeout)
+                                activeGeneration = null
+                                busy = false
+                                val answer = output.toString().trim()
+                                if (answer.isBlank()) {
+                                    setStatus(Status.READY)
+                                    deliver(onComplete, null, "Gemma вернула пустой ответ. Попробуйте переформулировать запрос.")
+                                } else {
+                                    rememberCompletedTurn(originalPrompt, answer)
+                                    setStatus(Status.READY)
+                                    deliver(onComplete, answer, null)
+                                }
+                            }
+                        }
+                    }
+
+                    override fun onError(error: Throwable) {
+                        executor.execute {
+                            if (!generation.cancelRequested.get() &&
+                                generation.completed.compareAndSet(false, true)
+                            ) {
+                                mainHandler.removeCallbacks(timeout)
+                                activeGeneration = null
+                                busy = false
+                                Log.e("IvanGemma", "LiteRT-LM generation failed", error)
+                                val code = statusCode(error)
+                                val recovered = runCatching { resetConversationInternal() }.isSuccess
+                                if (code == 9 && retryAfterContextError && recovered &&
+                                    requestEpoch == generationCancellationEpoch.get()
+                                ) {
+                                    Log.w("IvanGemma", "FAILED_PRECONDITION: повторяю запрос в новом диалоге с сохранёнными последними репликами.")
+                                    startGeneration(
+                                        activeConversation = conversation ?: return@execute,
+                                        originalPrompt = originalPrompt,
+                                        enrichedPrompt = enrichedPrompt,
+                                        requestEpoch = requestEpoch,
+                                        retryAfterContextError = false,
+                                        onComplete = onComplete
+                                    )
+                                } else {
+                                    val message = userFacingError(error)
+                                    setStatus(if (recovered) Status.READY else Status.ERROR, if (recovered) null else message)
+                                    deliver(onComplete, null, message)
+                                }
+                            }
+                        }
+                    }
+                },
+                maxOutputToken = MAX_OUTPUT_TOKENS
+            )
+        } catch (error: Throwable) {
+            mainHandler.removeCallbacks(timeout)
+            if (generation.completed.compareAndSet(false, true)) {
+                activeGeneration = null
+                busy = false
+                Log.e("IvanGemma", "LiteRT-LM failed to start generation", error)
+                val recovered = runCatching { resetConversationInternal() }.isSuccess
+                val message = userFacingError(error)
+                setStatus(if (recovered) Status.READY else Status.ERROR, if (recovered) null else message)
+                deliver(onComplete, null, message)
+            }
+        }
+    }
+
     private fun userFacingError(error: Throwable): String {
-        val detail = error.message?.takeIf { it.isNotBlank() }
         return when (error) {
-            is OutOfMemoryError -> "Недостаточно оперативной памяти для запуска Gemma. Закройте другие приложения и повторите попытку."
-            else -> "Ошибка LiteRT-LM: ${detail ?: error.javaClass.simpleName}"
+            is OutOfMemoryError ->
+                "Недостаточно оперативной памяти для запуска Gemma. Закройте другие приложения и повторите попытку."
+            else -> when (statusCode(error)) {
+                7 -> "Локальный движок Gemma отклонил операцию. Сеанс обновлён; повторите запрос."
+                9 -> "Локальный контекст Gemma достиг ограничения. Сеанс обновлён; запрос не потерян — повторите его."
+                13 -> "Внутренняя ошибка локального движка Gemma. Сеанс обновлён; повторите запрос."
+                else -> "Не удалось выполнить локальную генерацию Gemma. Сеанс восстановлен; повторите запрос."
+            }
         }
     }
 }

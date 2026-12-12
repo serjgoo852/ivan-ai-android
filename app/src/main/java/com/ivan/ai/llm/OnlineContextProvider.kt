@@ -2,10 +2,13 @@ package com.ivan.ai.llm
 
 import android.net.Uri
 import android.text.Html
+import android.util.Xml
 import org.json.JSONException
 import org.json.JSONObject
+import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.StringReader
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.net.ConnectException
@@ -242,56 +245,180 @@ object OnlineContextProvider {
     }
 
     private fun geocode(place: String, shouldCancel: () -> Boolean): JSONObject? {
-        for (candidate in locationCandidates(place).distinct()) {
+        for (candidate in locationCandidates(place)) {
             if (shouldCancel()) throw CancellationException("Запрос отменён.")
             val encoded = URLEncoder.encode(candidate, "UTF-8")
-            val url = "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=1&language=ru&format=json"
+            val url = "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=10&language=ru&format=json"
             val json = JSONObject(requestText(url, "application/json", shouldCancel))
-            val results = json.optJSONArray("results")
-            if (results != null && results.length() > 0) return results.getJSONObject(0)
+            val results = json.optJSONArray("results") ?: continue
+            if (results.length() == 0) continue
+
+            val matches = (0 until results.length()).map { results.getJSONObject(it) }
+            // Prefer a Russian result when names are duplicated; among Russian matches,
+            // prefer the largest settlement instead of blindly taking result[0].
+            val russianMatches = matches.filter {
+                it.optString("country_code").equals("RU", ignoreCase = true)
+            }
+            return (russianMatches.ifEmpty { matches })
+                .maxByOrNull { it.optInt("population", 0) }
         }
         return null
     }
 
     private fun extractWeatherLocation(prompt: String): String? {
         val patterns = listOf(
-            Regex("""(?iu)(?:погод\p{L}*|температур\p{L}*|прогноз\p{L}*).*?\b(?:в|во|для)\s+([^,?.!;]+)"""),
-            Regex("""(?iu)(?:погод\p{L}*|температур\p{L}*|прогноз\p{L}*)\s+([А-ЯЁA-Z][А-ЯЁа-яёA-Za-z -]{1,40})""")
+            // "Какая погода в Находке", "погоду во Владивостоке".
+            Regex("""(?iu)(?:погод\p{L}*|температур\p{L}*|прогноз\p{L}*).*?\b(?:в|во|для)\s+([А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*(?:\s+[А-ЯЁа-яёA-Za-z-]+){0,3})"""),
+            // "Владимиро-Александровское, найди мне погоду".
+            Regex("""(?iu)^\s*([А-ЯЁ][А-ЯЁа-яёA-Za-z-]*(?:\s+[А-ЯЁа-яёA-Za-z-]+){0,3})\s*[,—]\s*(?:(?:найди|поищи|узнай|посмотри)\s+)?(?:мне\s+)?(?:какую\s+)?погод\p{L}*"""),
+            // "Владимиро-Александровское — найди погоду".
+            Regex("""(?iu)^\s*([А-ЯЁ][А-ЯЁа-яёA-Za-z-]*(?:\s+[А-ЯЁа-яёA-Za-z-]+){0,3})\s+(?:найди|поищи|узнай|посмотри)\b.*?погод\p{L}*""")
         )
         val raw = patterns.firstNotNullOfOrNull { it.find(prompt)?.groupValues?.get(1) } ?: return null
-        val cleaned = raw.trim().replace(
-            Regex("""(?iu)\s+(?:сегодня|завтра|сейчас|на\s+выходных|на\s+неделе|почасовой)\b.*$"""),
-            ""
-        ).trim().trimEnd('.', ',', '!', '?', ';')
-        return cleaned.takeIf { it.length in 2..50 }
+        val cleaned = raw.trim()
+            .replace(Regex("""(?iu)\s+(?:на\s+сегодня|сегодня|завтра|сейчас|на\s+выходных|на\s+неделе|почасовой)\b.*$"""), "")
+            .trim().trim(',', '.', '!', '?', ';', '—')
+        return cleaned.takeIf { it.length in 2..60 }
     }
 
+    /**
+     * Open-Meteo expects the place name, not its Russian locative/instrumental form.
+     * Try the original text first, then common inflection reversals. These are search
+     * candidates only; the geocoder's returned canonical name remains authoritative.
+     */
     private fun locationCandidates(place: String): List<String> {
-        val normalized = place.trim()
-        val candidates = mutableListOf(normalized)
+        val normalized = place.trim().replace('ё', 'е').replace('Ё', 'Е')
+        val candidates = linkedSetOf(normalized)
         when {
-            normalized.endsWith("оке", ignoreCase = true) -> candidates += normalized.dropLast(1)
-            normalized.endsWith("ве", ignoreCase = true) -> candidates += normalized.dropLast(2) + "ва"
-            normalized.endsWith("ре", ignoreCase = true) -> candidates += normalized.dropLast(2) + "ра"
-            normalized.endsWith("де", ignoreCase = true) -> candidates += normalized.dropLast(1)
-            normalized.endsWith("и", ignoreCase = true) -> candidates += normalized.dropLast(1) + "ь"
+            normalized.endsWith("ском", ignoreCase = true) ->
+                candidates += normalized.dropLast(4) + "ское"
+            normalized.endsWith("цком", ignoreCase = true) ->
+                candidates += normalized.dropLast(4) + "цкое"
+            normalized.endsWith("оке", ignoreCase = true) ->
+                candidates += normalized.dropLast(1)
+            normalized.endsWith("ске", ignoreCase = true) ->
+                candidates += normalized.dropLast(1)
+            normalized.endsWith("ке", ignoreCase = true) ->
+                candidates += normalized.dropLast(2) + "ка"
+            normalized.endsWith("ге", ignoreCase = true) ->
+                candidates += normalized.dropLast(2) + "га"
+            normalized.endsWith("де", ignoreCase = true) ->
+                candidates += normalized.dropLast(2) + "да"
+            normalized.endsWith("те", ignoreCase = true) ->
+                candidates += normalized.dropLast(2) + "та"
+            normalized.endsWith("не", ignoreCase = true) ->
+                candidates += normalized.dropLast(2) + "на"
+            normalized.endsWith("ле", ignoreCase = true) ->
+                candidates += normalized.dropLast(2) + "ла"
+            normalized.endsWith("ве", ignoreCase = true) ->
+                candidates += normalized.dropLast(2) + "ва"
+            normalized.endsWith("ре", ignoreCase = true) ->
+                candidates += normalized.dropLast(2) + "ра"
+            normalized.endsWith("це", ignoreCase = true) ->
+                candidates += normalized.dropLast(2) + "ца"
+            normalized.endsWith("и", ignoreCase = true) ->
+                candidates += normalized.dropLast(1) + "ь"
         }
-        return candidates
+        return candidates.filter { it.isNotBlank() }
     }
 
     private fun currencyContext(prompt: String, shouldCancel: () -> Boolean): String {
         val pair = currencyPair(prompt)
             ?: return "Не удалось определить валютную пару. Уточни, например: «курс доллара к рублю»."
         val url = "https://api.frankfurter.dev/v2/rate/${pair.base}/${pair.quote}"
-        val json = JSONObject(requestText(url, "application/json", shouldCancel))
-        val date = json.optString("date", "дата не указана")
-        val rate = json.optDouble("rate", Double.NaN)
-        if (!rate.isFinite() || rate <= 0.0) throw JSONException("В ответе Frankfurter отсутствует корректный курс.")
+        try {
+            val json = JSONObject(requestText(url, "application/json", shouldCancel))
+            val date = json.optString("date", "дата не указана")
+            val rate = json.optDouble("rate", Double.NaN)
+            if (!rate.isFinite() || rate <= 0.0) {
+                throw JSONException("В ответе Frankfurter отсутствует корректный курс.")
+            }
+            return formatCurrencyContext(pair, rate, date, "Frankfurter",
+                "Это справочный среднерыночный курс, не курс покупки/продажи банка или обменника.",
+                "https://frankfurter.dev/")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (primaryError: Exception) {
+            val cbrCurrency = when {
+                pair.quote == "RUB" && pair.base in setOf("USD", "EUR") -> pair.base
+                pair.base == "RUB" && pair.quote in setOf("USD", "EUR") -> pair.quote
+                else -> null
+            } ?: throw primaryError
+
+            try {
+                val xml = requestText(
+                    "https://www.cbr.ru/scripts/XML_daily.asp",
+                    "application/xml,text/xml",
+                    shouldCancel
+                )
+                val cbrPerUnit = parseCbrRatePerUnit(xml, cbrCurrency)
+                    ?: throw JSONException("ЦБ РФ не вернул курс $cbrCurrency.")
+                val fallbackRate = if (pair.quote == "RUB") cbrPerUnit else 1.0 / cbrPerUnit
+                val date = Regex("""(?is)<ValCurs\b[^>]*\bDate=["']([^"']+)["']""")
+                    .find(xml)?.groupValues?.get(1) ?: "дата не указана"
+                return formatCurrencyContext(
+                    pair, fallbackRate, date, "ЦБ РФ",
+                    "Официальный курс Банка России; это не курс покупки/продажи банка или обменника.",
+                    "https://www.cbr.ru/"
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (fallbackError: Exception) {
+                throw IllegalStateException(
+                    "Не удалось получить курс из Frankfurter (${describeNetworkError(primaryError)}) " +
+                        "и резервного источника ЦБ РФ (${describeNetworkError(fallbackError)})."
+                )
+            }
+        }
+    }
+
+    private fun formatCurrencyContext(
+        pair: CurrencyPair,
+        rate: Double,
+        date: String,
+        provider: String,
+        note: String,
+        source: String
+    ): String {
+        if (!rate.isFinite() || rate <= 0.0) throw JSONException("Источник вернул некорректный курс.")
         val formatted = BigDecimal(rate.toString()).setScale(4, RoundingMode.HALF_UP)
             .stripTrailingZeros().toPlainString()
-        return "ПРЯМОЙ СПРАВОЧНЫЙ КУРС (Frankfurter): на $date 1 ${pair.base} = $formatted ${pair.quote}. " +
-            "Это справочный среднерыночный курс, не курс покупки/продажи банка или обменника. " +
-            "Источник: https://frankfurter.dev/."
+        return "ПРЯМОЙ СПРАВОЧНЫЙ КУРС ($provider): на $date 1 ${pair.base} = $formatted ${pair.quote}. " +
+            "$note Источник: $source."
+    }
+
+    private fun parseCbrRatePerUnit(xml: String, currencyCode: String): Double? {
+        val parser = Xml.newPullParser()
+        parser.setInput(StringReader(xml))
+        var event = parser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            if (event == XmlPullParser.START_TAG && parser.name == "Valute") {
+                var code = ""
+                var nominal = 1.0
+                var value = Double.NaN
+                var inner = parser.next()
+                while (!(inner == XmlPullParser.END_TAG && parser.name == "Valute") &&
+                    inner != XmlPullParser.END_DOCUMENT
+                ) {
+                    if (inner == XmlPullParser.START_TAG) {
+                        when (parser.name) {
+                            "CharCode" -> code = parser.nextText().trim()
+                            "Nominal" -> nominal = parser.nextText().trim().toDoubleOrNull() ?: 1.0
+                            "Value" -> value = parser.nextText().trim()
+                                .replace(" ", "").replace(',', '.').toDoubleOrNull() ?: Double.NaN
+                        }
+                    }
+                    inner = parser.next()
+                }
+                if (code.equals(currencyCode, ignoreCase = true) &&
+                    nominal.isFinite() && nominal > 0.0 && value.isFinite() && value > 0.0
+                ) {
+                    return value / nominal
+                }
+            }
+            event = parser.next()
+        }
+        return null
     }
 
     private fun currencyPair(prompt: String): CurrencyPair? {
