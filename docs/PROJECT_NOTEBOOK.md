@@ -2,7 +2,8 @@
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка main.
 - **HEAD / последний code commit:** f415981ceab3627579872b0a606807892f804f26d162f7035024a18d202f5e66.
-- **CI:** #299 IN PROGRESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48947320105; APK ожидается.
+- **CI:** #299 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48947320105.
+- **APK:** artifact 16605667292, ivan-ai-android-debug, 89,889,099 bytes; SHA-256 3fc69a1c93e8caa2f0ecb0f0639b44ed60eec77c8d19624a0bb55f58b3114ec7; expires 2026-12-19T07:31:51Z.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
 - **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён.
 - **Лимиты:** context 2048; output 256; timeout 120 s — без изменений.
