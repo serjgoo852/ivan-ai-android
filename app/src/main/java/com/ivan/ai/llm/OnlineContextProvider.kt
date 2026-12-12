@@ -469,6 +469,7 @@ object OnlineContextProvider {
         val url = "https://api.open-meteo.com/v1/forecast?" +
             "latitude=${location.optDouble("latitude")}&longitude=${location.optDouble("longitude")}" +
             "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m" +
+            "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code" +
             "&timezone=auto&forecast_days=1"
         val json = JSONObject(requestText(url, "application/json", shouldCancel))
         val current = json.optJSONObject("current")
@@ -480,6 +481,16 @@ object OnlineContextProvider {
         val wind = current.requiredNumber("wind_speed_10m")
         val weatherCode = current.optInt("weather_code", -1)
         val time = current.optString("time", "не указано")
+        val daily = json.optJSONObject("daily")
+        val dailyDate = daily?.optJSONArray("time")?.optString(0).orEmpty()
+        val dailyMax = daily?.optJSONArray("temperature_2m_max")?.optDouble(0, Double.NaN) ?: Double.NaN
+        val dailyMin = daily?.optJSONArray("temperature_2m_min")?.optDouble(0, Double.NaN) ?: Double.NaN
+        val rainChance = daily?.optJSONArray("precipitation_probability_max")?.optDouble(0, Double.NaN) ?: Double.NaN
+        val dailyCode = daily?.optJSONArray("weather_code")?.optInt(0, -1) ?: -1
+        val dailyForecast = if (dailyMax.isFinite() && dailyMin.isFinite()) {
+            "Прогноз на $dailyDate: ${weatherDescription(dailyCode)}, днём до ${formatNumber(dailyMax)} °C, ночью до ${formatNumber(dailyMin)} °C" +
+                if (rainChance.isFinite()) ", вероятность осадков до ${formatNumber(rainChance)}%" else ""
+        } else "Дневной прогноз недоступен в ответе сервиса."
         val city = location.optString("name", requestedPlace)
         val district = location.optString("admin2", "")
         val region = location.optString("admin1", "")
@@ -490,7 +501,7 @@ object OnlineContextProvider {
         return "ПРЯМЫЕ ДАННЫЕ ПОГОДЫ (Open-Meteo): $placeLabel. " +
             "На $time${if (timezone.isNotBlank()) " ($timezone)" else ""}: " +
             "${formatNumber(temperature)} °C, ощущается как ${formatNumber(feelsLike)} °C; " +
-            "${weatherDescription(weatherCode)}; влажность ${formatNumber(humidity)}%; " +
+            "${weatherDescription(weatherCode)}; $dailyForecast; влажность ${formatNumber(humidity)}%; " +
             "ветер ${formatNumber(wind)} км/ч; осадки ${formatNumber(precipitation)} мм. " +
             "Источник: https://open-meteo.com/."
     }
