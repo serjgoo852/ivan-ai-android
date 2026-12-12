@@ -1,23 +1,25 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка `main`.
-- **Последний code commit:** `26b6df22162a0e2dac0e584832f464975d0d6f0d52ffe90cb81d0a94ca7a8575`.
-- **CI:** #288 **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48936848379.
-- **APK:** artifact `16601215726`, `ivan-ai-android-debug`, 89 872 529 bytes; expires 2026-12-19T05:34:43Z.
+- **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка main.
+- **HEAD / последний code commit:** eb319f560dc9b5f6043a086b1354329c46224565ef289aabd9857f5cce2968ae.
+- **CI:** #291 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48939515236.
+- **APK:** artifact 16602071437, ivan-ai-android-debug, 89,875,074 bytes; expires 2026-12-19T06:04:36Z.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
 - **Модель:** Gemma 4 E2B IT через LiteRT-LM 0.18.0; CPU; Qwen исключён.
-- **Лимиты сохранены:** context 2048; output 256 tokens; generation timeout 120 s — не снижались.
-- **Общий поиск:** DuckDuckGo HTML; до 3 результатов и 1 700 символов; карточки разбираются целиком.
-- **Определение запросов:** явные команды поиска, цены/стоимость, текущие факты, расписание и результаты матчей; time-only не запускает веб-поиск.
-- **Погода:** прямые текущие данные Open-Meteo + Geocoding; без API-ключа/GMS.
-- **Курсы:** Frankfurter API v2, включая USD/RUB; справочный курс, без API-ключа/GMS.
-- **Сетевые ошибки:** DNS, timeout, SSL/TLS, HTTP и parsing различаются; connect 8 s/read 10 s.
-- **Сеть:** выполняется в фоне на executor GemmaProvider; Stop и toggle OFF отменяют активный запрос.
-- **Переключатель:** SharedPreferences, default ON; OFF сохраняет локальную генерацию.
-- **Защищено:** отправка/история чата, `submitUserText()`, `persistChatMessages()`, Vosk/STT, TTS pipeline, аватарные assets, Manifest/permissions.
-- **Изменены:** `OnlineContextProvider.kt`, `GemmaProvider.kt`, только toggle handler в `OverlayController.kt`.
-- **Ручная проверка Huawei:** pending; CI не подтверждает runtime-доступ к API.
-- **Документация:** все пять журналов синхронизированы отдельным docs-only commit с `[skip ci]` и GitHub read-back.
+- **Лимиты:** context 2048; output 256; timeout 120 s — без изменений.
+- **Общий поиск:** DuckDuckGo; произвольные темы; сетевые источники не считаются источниками локальной модели.
+- **Погода:** Open-Meteo Geocoding + Forecast; русские падежи, дефисные названия и типы поселений нормализуются.
+- **Геокодинг:** Находка и Владимиро-Александровское проверены напрямую; при неоднозначности/отказе — запрос региона или ближайшего города.
+- **Курсы:** Frankfurter v2 (USD/RUB, EUR/RUB); при ошибке — официальный XML ЦБ РФ; без API-ключа/GMS.
+- **LiteRT-LM:** getTokenCount; безопасный rollover с порога 1,350 токенов; последние 2 завершённых хода переносятся.
+- **Восстановление:** после Stop/timeout/native error старая сессия закрывается; FAILED_PRECONDITION (9) повторяется один раз в новой сессии.
+- **Ошибки:** 9 FAILED_PRECONDITION; 13 INTERNAL; 7 PERMISSION_DENIED; сырые коды пользователю не показываются.
+- **Источники:** промпт запрещает выдумывать названия сервисов; в коде нет жёсткого OpenWeather.
+- **Защищено:** submitUserText(), persistChatMessages(), история, memory storage, Vosk/STT, TTS, аватар и Manifest не менялись.
+- **CI:** #289–#291 SUCCESS; последний APK — artifact 16602071437.
+- **Huawei runtime:** приёмка pending; CI не доказывает работу на телефоне и не заменяет проверку локальной памяти.
+- **Документация:** пять журналов обновляются одним docs-only commit с [skip ci] и GitHub read-back.
+
 ## Назначение и архитектура
 
 ## Назначение и архитектура
