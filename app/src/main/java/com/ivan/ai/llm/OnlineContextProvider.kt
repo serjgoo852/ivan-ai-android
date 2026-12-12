@@ -276,7 +276,8 @@ object OnlineContextProvider {
                     "application/json",
                     shouldCancel,
                     connectTimeoutMs = 3_500,
-                    readTimeoutMs = 4_500
+                    readTimeoutMs = 4_500,
+                    requireHttp200 = true
                 )
                 if (body.isBlank() || body.trimStart().startsWith("<") ||
                     body.contains("captcha", ignoreCase = true) ||
@@ -730,7 +731,8 @@ object OnlineContextProvider {
         shouldCancel: () -> Boolean,
         maxBytes: Int = MAX_RESPONSE_BYTES,
         connectTimeoutMs: Int = CONNECT_TIMEOUT_MS,
-        readTimeoutMs: Int = READ_TIMEOUT_MS
+        readTimeoutMs: Int = READ_TIMEOUT_MS,
+        requireHttp200: Boolean = false
     ): String {
         if (shouldCancel()) throw CancellationException("Запрос отменён.")
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -746,7 +748,9 @@ object OnlineContextProvider {
         try {
             if (shouldCancel()) throw CancellationException("Запрос отменён.")
             val status = connection.responseCode
-            if (status !in 200..299) throw HttpStatusException(status)
+            if (if (requireHttp200) status != 200 else status !in 200..299) {
+                throw HttpStatusException(status)
+            }
             val bytes = connection.inputStream.use { input ->
                 val output = ByteArrayOutputStream()
                 val buffer = ByteArray(8 * 1024)
