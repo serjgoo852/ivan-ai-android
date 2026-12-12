@@ -313,6 +313,7 @@ class OverlayController(private val context: Context) {
         // remains available after the user collapses the panel.
         val panelWidth = screenWidth
         val panelHeight = screenHeight
+        val panelY = 0
 
         val params = WindowManager.LayoutParams(
             panelWidth,
