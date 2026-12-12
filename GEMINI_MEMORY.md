@@ -829,3 +829,17 @@ CI подтверждает компиляцию и упаковку. Отобр
 - CI #292 FAILED only because the first full-screen geometry edit removed panelY still referenced by IME handling. This was corrected in #293; CI #293 SUCCESS. Final memory-integrated CI #295 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48941797801.
 - Final APK artifact: 16602019271, ivan-ai-android-debug, 89,890,820 bytes, expires 2026-12-19T06:30:35Z.
 - Huawei Nova 12s runtime acceptance is still pending. The build does not prove that the existing encrypted file decrypts on the device, that «Серёга»/«Чача» are recalled, or that the full-screen layout behaves correctly with the keyboard. Do not claim device verification before the owner tests APK #295.
+
+ 
+## 2026-12-12 — исправление IME/клавиатуры и удаление диагностического UI (CI #296)
+
+- Владелец сообщил о регрессии на Huawei Nova 12s / Android 12 / EMUI 14.2: клавиатура не сжимала полноэкранный overlay; чат и нижняя строка ввода перекрывались/обрезались и мерцали. Сверху вернулись блок диагностики и кнопка «Копировать диагностику».
+- Git audit установил, что оба диагностических элемента создавались программно в OverlayController.showPanel() (TextView + Button + addView), а не в view_overlay_panel.xml. Их создание, добавление, хранение UI-ссылки, clipboard action и пользовательский текст удалены. Диагностический callback VoiceController теперь не отображает текст; VoiceController.kt и сам STT pipeline не менялись.
+- Удалён конфликтующий ручной IME-алгоритм: WindowInsetsAnimation/OnApplyWindowInsetsListener одновременно с изменениями WindowManager.LayoutParams.height/y и нестабильным screen/window coordinate baseline. Он мог конкурировать с системным layout и вызывать клиппинг/дребезг.
+- Установлен WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE для overlay на всех версиях, включая Android 12/API 31. Системное изменение доступной высоты оставляет root LinearLayout в match_parent; взвешенный RecyclerView сжимается, нижняя строка ввода остаётся wrap_content у нижней границы доступного окна. Ручные updateViewLayout при анимации IME больше не выполняются.
+- XML view_overlay_panel.xml не менялся: RecyclerView уже имеет layout_height=0dp и layout_weight=1; строка ввода — отдельный нижний LinearLayout с wrap_content. AndroidManifest, permissions, MainActivity и OverlayForegroundService не менялись.
+- Изменён только app/src/main/java/com/ivan/ai/ui/OverlayController.kt. Git commit diff подтверждает, что submitUserText() и persistChatMessages() не затронуты; история/отправка чата не менялись. LocalMemoryStore.kt, файл/ключ памяти 150 MiB, GemmaProvider и модельные настройки не менялись.
+- Модель сохранена: Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; context 2048, output 256, timeout 120 s; Qwen исключён. Vosk/STT, TTS, портрет/маски аватара сохранены.
+- Code commit: 16c1788dc85885e5a122039c6a4b1754c5530a3c438106c869cddd8ec3bc0cd9. GitHub Actions #296 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48943742647.
+- APK artifact 16604405491, ivan-ai-android-debug, 89,887,945 bytes; SHA-256 45b670fb228f8224a8b01f6e1fbb17d6b57c1ed6a63673ee0964bbcea90eb22d; expires 2026-12-19T06:51:54Z.
+- Huawei runtime-приёмка pending: зелёный CI подтверждает сборку/загрузку APK, но не поведение IME на EMUI. Проверить открытие/закрытие клавиатуры, полное отображение input row, scroll чата, отсутствие мерцания и отсутствие диагностического блока. Не считать исправление подтверждённым до теста владельца.

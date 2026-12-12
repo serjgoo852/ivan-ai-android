@@ -842,3 +842,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 6. Для Владимиро-Александровского добавлены aliases и падежная нормализация; если Open-Meteo не вернёт точное село, используется ограниченный fallback 42.89, 133.08 с подписью Партизанский район, Приморский край.
 7. CI #292 был неуспешен из-за удалённой panelY в IME handler; исправлено в #293. Финальный #295 SUCCESS; artifact 16602019271. Ссылка https://github.com/serjgoo852/ivan-ai-android/actions/runs/48941797801.
 8. Новый APK ещё не проверен на Huawei Nova 12s. Ручная приёмка обязательна; CI не доказывает сохранность/расшифровку существующего файла и runtime полноэкранного UI.
+
+ 
+## 2026-12-12 — клавиатура/IME и удаление диагностического блока
+
+1. Владелец сообщил: при открытии клавиатуры overlay не сжимался, сообщения и input row перекрывались/мерцали; сверху снова отображались STT diagnostic block и «Копировать диагностику».
+2. В OverlayController.showPanel() обнаружено динамическое создание диагностического TextView и clipboard Button, добавляемых в root LinearLayout через addView; XML не содержал этих элементов.
+3. Удалено создание/добавление diagnostic TextView, clipboard Button, clipboard action, UI-ссылки и строки состояния. Callback onDiagnosticChanged не выводит данные в UI. VoiceController.kt не менялся.
+4. Старый ручной IME-код удалён: смешение screen/window координат, WindowInsetsAnimation + OnApplyWindowInsetsListener, изменение params.y/height через updateViewLayout и восстановление baseline.
+5. Установлен SOFT_INPUT_ADJUST_RESIZE на всех API. Root layout использует weighted RecyclerView и отдельную нижнюю input row, поэтому при системном resize список сообщений должен сжиматься, а поле/микрофон/отправка оставаться над клавиатурой.
+6. Изменён только OverlayController.kt. view_overlay_panel.xml, Manifest, MainActivity, OverlayForegroundService, VoiceController, GemmaProvider, LocalMemoryStore, avatar assets не менялись. Методы submitUserText() и persistChatMessages() не затронуты diff.
+7. Модель/лимиты неизменны: Gemma 4 E2B IT, LiteRT-LM 0.18.0, CPU, context 2048, output 256, timeout 120 s; Qwen запрещён.
+8. Code commit 16c1788dc85885e5a122039c6a4b1754c5530a3c438106c869cddd8ec3bc0cd9; CI #296 SUCCESS; APK artifact 16604405491, 89,887,945 bytes, SHA-256 45b670fb228f8224a8b01f6e1fbb17d6b57c1ed6a63673ee0964bbcea90eb22d. Run: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48943742647.
+9. Huawei Nova 12s runtime-проверка IME ещё не выполнена. Проверить: открытие и закрытие клавиатуры, видимость нижней панели, scroll сообщений, отсутствие дребезга/мерцания, отсутствие диагностического блока. Не считать CI ручной приёмкой.
