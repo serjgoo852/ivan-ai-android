@@ -857,3 +857,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Code commit d11f7ecc421ecbe4f07158adab38350c8c461daf9fc2566abdafc2395d4148b3; CI #298 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48946458892. APK artifact 16605750192, 89,888,725 bytes; SHA-256 c7f053b6fc1e059956c68650e8eccfb32cf93144a811a0f42077feac43a47a7d; expires 2026-12-19T07:22:10Z.
 - Изменены ровно два файла: OverlayController.kt и app/src/main/res/values/strings.xml. Защищённые submitUserText() и persistChatMessages() не менялись; остальные файлы и поведение не тронуты.
 - Визуальная проверка новых цветов и подписей на Huawei ожидается. Не считать их runtime-приёмку завершённой до отчёта владельца.
+
+## 2026-12-12 — сокращение подписи интернет-переключателя (CI #299)
+
+- По уточнению владельца длинные надписи «ИНТЕРНЕТ ВКЛ/ВЫКЛ» заменены на «ИНЕТ ВКЛ» / «ИНЕТ ВЫКЛ».
+- Цветовая индикация modeButton: включено — зелёный фон #16A34A и белый текст; выключено — серо-синий фон #64748B и белый текст. Обновляется при создании панели и каждом переключении.
+- Изменены только OverlayController.kt и strings.xml. Online search, SharedPreferences, cancellation, STT, отправка и история чата не изменялись.
+- Code commit f415981ceab3627579872b0a606807892f804f26d162f7035024a18d202f5e66; GitHub Actions #299 https://github.com/serjgoo852/ivan-ai-android/actions/runs/48947320105; статус IN PROGRESS, artifact ещё не доступен. Huawei runtime test pending.

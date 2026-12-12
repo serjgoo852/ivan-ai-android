@@ -1,21 +1,19 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка main.
-- **HEAD / последний code commit:** d11f7ecc421ecbe4f07158adab38350c8c461daf9fc2566abdafc2395d4148b3.
-- **CI:** #298 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48946458892.
-- **APK:** artifact 16605750192, ivan-ai-android-debug, 89,888,725 bytes; SHA-256 c7f053b6fc1e059956c68650e8eccfb32cf93144a811a0f42077feac43a47a7d; expires 2026-12-19T07:22:10Z.
+- **HEAD / последний code commit:** f415981ceab3627579872b0a606807892f804f26d162f7035024a18d202f5e66.
+- **CI:** #299 IN PROGRESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48947320105; APK ожидается.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
 - **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён.
 - **Лимиты:** context 2048; output 256; timeout 120 s — без изменений.
-- **Клавиатура:** владелец подтвердил на Huawei, что поле ввода, микрофон и отправка видны над Яндекс-клавиатурой; IME inset fix принят.
-- **Микрофон:** активный LISTENING-индикатор — ярко-зелёная обводка RGB(57,255,20); STARTING/STOPPING различаются янтарным/серым цветом.
-- **Интернет:** подписи кнопки — «ИНТЕРНЕТ ВКЛ» / «ИНТЕРНЕТ ВЫКЛ»; поясняющие contentDescription добавлены.
-- **Изменённые файлы в commit:** OverlayController.kt и res/values/strings.xml — только две запрошенные кнопки.
-- **Сохранено:** обработка STT, сетевого переключателя, настройки SharedPreferences и отмены активного поиска.
-- **Защищено:** submitUserText(), persistChatMessages(), история/отправка, Vosk/STT, TTS, аватар и LocalMemoryStore не менялись.
+- **Клавиатура:** владелец подтвердил, что поле ввода, микрофон и отправка видны над Яндекс-клавиатурой.
+- **Микрофон:** LISTENING-индикатор — ярко-зелёная обводка RGB(57,255,20); STARTING/STOPPING — янтарный/серый.
+- **Интернет-переключатель:** короткие подписи «ИНЕТ ВКЛ» / «ИНЕТ ВЫКЛ»; активный режим — зелёный фон #16A34A, выключенный — серо-синий #64748B, текст белый.
+- **Последний UI code commit:** изменены только OverlayController.kt и res/values/strings.xml; интернет-режим/SharedPreferences/cancel logic не менялись.
+- **Защищено:** submitUserText(), persistChatMessages(), история/отправка, Vosk/STT, TTS, аватар и LocalMemoryStore.
 - **Память:** encrypted ivan_memory.enc, AndroidKeyStore alias и лимит 150 MiB сохранены.
-- **Проверка APK #298:** CI SUCCESS; новые цвета/подписи требуют визуальной проверки владельцем на Huawei.
-- **Документация:** пять журналов обновить одним docs-only commit [skip ci] и проверить GitHub read-back.
+- **Runtime:** новый вид кнопки ожидает проверки владельцем на Huawei после получения APK.
+- **Документация:** пять журналов обновлены одним docs-only commit [skip ci] после code commit; read-back проверить.
 
 ## Назначение и архитектура
 
