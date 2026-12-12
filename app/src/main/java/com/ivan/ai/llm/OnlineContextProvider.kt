@@ -405,9 +405,10 @@ object OnlineContextProvider {
         if (!lat.isFinite() || !lon.isFinite()) return "Nominatim: координаты не получены."
         val overpassQuery = buildString {
             append("[out:json][timeout:8];(")
-            append("nwr(around:8000,").append(lat).append(",").append(lon).append(")[\"name\"][\"phone\"];")
-            append("nwr(around:8000,").append(lat).append(",").append(lon).append(")[\"name\"][\"contact:phone\"];")
-            append("nwr(around:8000,").append(lat).append(",").append(lon).append(")[\"name\"][\"addr:street\"];")
+            append("nwr(around:40000,").append(lat).append(",").append(lon).append(")[\"name\"][\"phone\"];")
+            append("nwr(around:40000,").append(lat).append(",").append(lon).append(")[\"name\"][\"contact:phone\"];")
+            append("nwr(around:40000,").append(lat).append(",").append(lon).append(")[\"name\"][\"addr:street\"];")
+            append("nwr(around:40000,").append(lat).append(",").append(lon).append(")[\"name\"~\"пристав|ФССП|ОСП\",i];")
             append(");out center tags 30;")
         }
         val body = requestText(
