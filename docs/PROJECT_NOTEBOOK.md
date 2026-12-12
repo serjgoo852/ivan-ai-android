@@ -1,20 +1,21 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка main.
-- **Code HEAD:** 9f02f21e15496c4a9581aa9a07ba9961a9f23d49cf8ab2fc05b80bc39b650781.
-- **Online Context JVM Tests:** run #2 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48960862698.
-- **Первый тестовый run #1:** FAILED (3/6); ошибка двойного экранирования regex исправлена; повтор #2 прошёл.
-- **Android Debug Build #318:** SKIPPED намеренно; APK не собирался и не загружался.
-- **Погода:** Open-Meteo запрашивает 2 дня; «завтра» выбирается по локальной дате зоны из ответа; дата сверяется точно, чужой день не подставляется.
-- **Ссылки:** распознаются «Дай ссылку на…»; запрос уточняется до официального сайта; только валидные HTTP/HTTPS, Markdown формат.
-- **JVM tests:** 6 тестов — завтра, точная дата, вычисление даты, распознавание VK/OK, поисковый запрос, Markdown/URL validation.
-- **Test workflow:** .github/workflows/online-context-tests.yml; запускает :app:testDebugUnitTest, не assembleDebug.
-- **APK workflow:** тестовые коммиты [tests-only] пропускают job сборки; ручная сборка не запускалась.
-- **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён; context 2048 / output 256 / timeout 120 s.
-- **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
-- **Защищено:** UI/IME/клавиатура, микрофон/STT/Vosk, TTS, аватар, чат/история, submit/persist, GemmaProvider, Manifest/permissions, LocalMemoryStore.kt, ivan_memory.enc.
-- **Runtime:** сеть, ответы Gemma и работа на Huawei не проверялись в этой задаче.
-- **Документация:** пять журналов обновлять одним docs-only commit [skip ci] и читать обратно с GitHub.
+- **Текущий code base:** 9f02f21e15496c4a9581aa9a07ba9961a9f23d49cf8ab2fc05b80bc39b650781; текущая запись включает code + docs.
+- **Новая задача:** детерминированная арифметика + offline logic/conversation reference cases.
+- **Математика:** OnlineMathRules.kt; BigDecimal; + - * /, скобки, унарные знаки, десятичная запятая; безопасный отказ на нераспознанном вводе.
+- **Контрольный сбой:** 2 + 2 - 2 + 2 - 4 должно дать 0; добавлен отдельный regression test.
+- **Бытовые расчёты:** форматы «Сдача: 500 - 347» и «Остаток: 1000 - 250 - 150».
+- **Логика:** 4 эталонных вопроса; тесты проверяют набор, не запуск Gemma.
+- **Разговор:** 4 коротких бытовых сценария; тесты проверяют reference-набор, не генерацию Gemma.
+- **GitHub:** .github/workflows/online-context-tests.yml запускает :app:testDebugUnitTest без assembleDebug.
+- **APK:** commit [tests-only] должен пропустить Android Debug Build; APK/Huawei пока не трогать.
+- **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen запрещён; API keys не требуются.
+- **Лимиты:** context 2048 / output 256 / timeout 120 s; не менялись.
+- **Защищено:** UI/IME/клавиатура, история, submit/persist, микрофон/STT/Vosk, TTS, аватар, GemmaProvider, Manifest/permissions, LocalMemoryStore.kt, ivan_memory.enc.
+- **Ограничение:** вычисленный результат добавляется в trusted context; Gemma всё ещё генерирует ответ, поэтому runtime-ответ не гарантирован.
+- **Runtime:** GitHub JVM tests не запускают Gemma, не проверяют сеть и Huawei.
+- **Журналы:** все пять обновить одним docs-only [skip ci] commit после фактического CI результата.
 
 ## Назначение и архитектура
 

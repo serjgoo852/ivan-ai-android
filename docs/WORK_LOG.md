@@ -1120,3 +1120,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Android Debug Build #318: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48960862730 — SKIPPED intentionally.
 - Изменялись только OnlineContextProvider.kt, новый OnlineQueryRules.kt, новый JVM test, app/build.gradle.kts, два workflow-файла и затем документация. GemmaProvider, модель и лимиты, UI/IME, клавиатура, микрофон/STT/Vosk, TTS, аватар, история, submit/persist, Manifest/permissions и LocalMemoryStore.kt / ivan_memory.enc не менялись.
 - Ограничение проверки: JVM tests проверяют чистые правила обработчиков; живые Open-Meteo/search API, фактическое поведение Gemma и Huawei runtime в этой задаче не запускались. APK не собирался и не устанавливался.
+
+
+## 2026-12-12 — расширение JVM-проверок: арифметика, логика и разговорные сценарии
+
+1. Перед изменениями прочитаны актуальные main, OnlineContextProvider.kt, OnlineQueryRules.kt, текущие JVM tests, Gradle config, оба workflow и пять проектных журналов. Текущая ветка main была на docs commit 1b3248f16c65ad4907b60c6d20d8fdb2d32820ce9b757dca12b808a03e7de749; code parent — 9f02f21e15496c4a9581aa9a07ba9961a9f23d49cf8ab2fc05b80bc39b650781.
+2. В OnlineContextProvider отсутствовал отдельный math route. Добавлен OnlineMathRules.kt: детерминированный разбор ограниченного арифметического выражения с BigDecimal, приоритетом операций, скобками, унарным знаком и десятичной запятой.
+3. Поддержаны явные префиксы «Сколько будет», «Посчитай», «Вычисли», «Реши», «Рассчитай», а также метки «Сдача:» и «Остаток:». Неарифметический/невалидный текст и деление на ноль отвергаются.
+4. OnlineContextProvider добавляет вычисленный ответ в доверенный контекст до генерации. Важно: GemmaProvider не менялся, генерация не short-circuit; JVM проверяет вычислитель и передачу контекста, но не гарантирует, что Gemma вернёт число без ошибки.
+5. Добавлены отдельные math JVM tests, включая ошибочный кейс 2 + 2 - 2 + 2 - 4 = 0, отрицательный и нулевой результаты, приоритет операций, скобки, десятичную запятую, сдачу/остаток, invalid input и divide-by-zero.
+6. Добавлен offline reference corpus из 4 логических и 4 разговорных сценариев. Его JVM tests проверяют наличие и структуру эталонных кейсов; они не запускают Gemma и не измеряют живой разговорный стиль.
+7. Изменения кода ограничены OnlineContextProvider.kt, новым OnlineMathRules.kt и двумя новыми test-классами. UI/IME/клавиатура, история, submit/persist, микрофон/STT/Vosk, TTS, аватар, GemmaProvider, Manifest/permissions, LocalMemoryStore.kt и ivan_memory.enc не менялись.
+8. APK не запрашивался и не должен собираться: code commit помечается [tests-only], используется существующий JVM-only workflow. Итоговый CI result и commit SHA будут внесены после GitHub read-back.
+9. Ограничения: не проверены Gemma inference, сетевые API и Huawei runtime; API keys не требуются.

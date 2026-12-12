@@ -177,11 +177,13 @@ object OnlineContextProvider {
         val requestNetworkEpoch = networkCancellationEpoch.get()
         val isCancelled = { shouldCancel() || networkCancellationEpoch.get() != requestNetworkEpoch }
         val cityTimeRequest = isCityTimeRequest(userPrompt)
+        val deterministicMathContext = OnlineMathRules.trustedContext(userPrompt)
         val timeContext = if (cityTimeRequest) cityTimeContext(userPrompt) else buildDeviceTimeContext()
         val onlineContext = when {
             cityTimeRequest ->
                 "Запрос о местном времени: точное значение уже находится в доверенном контексте устройства. " +
                     "Не запускай поиск и не подменяй его временем часового пояса телефона."
+            deterministicMathContext != null -> deterministicMathContext
             !onlineSearchEnabled ->
                 "Онлайн-поиск выключен пользователем. Не утверждай, что проверял свежие данные; " +
                     "обозначь, если для ответа нужны актуальные сведения из сети."
