@@ -1,22 +1,22 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка main.
-- **HEAD / code commit:** 5e96e4bb0be218fcd7cd849f15cf06cacec34150d10a69e5088e0bb981784d62.
-- **CI:** #316 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48955430795.
-- **APK:** artifact 16608936759; ZIP 89,910,068 bytes; APK 145,411,609 bytes; SHA-256 7a5294441f135338bc8cce3d4063913a974156aac12dd1847e8daa4c430b5ece; expires 2026-12-19T09:02:59Z.
+- **Code HEAD:** 9f02f21e15496c4a9581aa9a07ba9961a9f23d49cf8ab2fc05b80bc39b650781.
+- **Online Context JVM Tests:** run #2 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48960862698.
+- **Первый тестовый run #1:** FAILED (3/6); ошибка двойного экранирования regex исправлена; повтор #2 прошёл.
+- **Android Debug Build #318:** SKIPPED намеренно; APK не собирался и не загружался.
+- **Погода:** Open-Meteo запрашивает 2 дня; «завтра» выбирается по локальной дате зоны из ответа; дата сверяется точно, чужой день не подставляется.
+- **Ссылки:** распознаются «Дай ссылку на…»; запрос уточняется до официального сайта; только валидные HTTP/HTTPS, Markdown формат.
+- **JVM tests:** 6 тестов — завтра, точная дата, вычисление даты, распознавание VK/OK, поисковый запрос, Markdown/URL validation.
+- **Test workflow:** .github/workflows/online-context-tests.yml; запускает :app:testDebugUnitTest, не assembleDebug.
+- **APK workflow:** тестовые коммиты [tests-only] пропускают job сборки; ручная сборка не запускалась.
+- **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён; context 2048 / output 256 / timeout 120 s.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
-- **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён.
-- **Лимиты:** context 2048; output 256; timeout 120 s — без изменений.
-- **Погода:** Open-Meteo → Nominatim; exact aliases; fallback Находка 42.8240,132.8928; fallback Владимиро-Александровское 42.89,133.08.
-- **ФССП:** ОСП по Партизанскому району, код 25036; официальный Linked Data ФССП; +7 (42365) 2-12-54; Комсомольская, 22; osp36@r25.fssp.gov.ru.
-- **Местное время:** IANA ZoneId; Владивосток/Приморье → Asia/Vladivostok (UTC+10); местное время в доверенном контексте, без поисковых сниппетов.
-- **Поиск:** SearXNG + DuckDuckGo fallback; OSM Nominatim/Overpass; API-ключи не нужны.
-- **Контекст Gemma:** очистка сетевого текста; лимит 2 200 символов.
-- **Валюты:** Frankfurter + fallback ЦБ РФ; код не менялся.
-- **Память:** ivan_memory.enc, AES/GCM, AndroidKeyStore, лимит 150 MiB; код не изменялся.
-- **Защищено:** UI/IME/клавиатура/микрофон, история, submit/persist, Vosk/STT, TTS, аватар, GemmaProvider, Manifest/permissions.
-- **Runtime:** APK #316 ещё не проверен владельцем на Huawei; CI подтверждает только build/upload.
-- **Документация:** пять журналов обновлять одним docs-only commit [skip ci] и обязательно читать обратно с GitHub.
+- **Защищено:** UI/IME/клавиатура, микрофон/STT/Vosk, TTS, аватар, чат/история, submit/persist, GemmaProvider, Manifest/permissions, LocalMemoryStore.kt, ivan_memory.enc.
+- **Runtime:** сеть, ответы Gemma и работа на Huawei не проверялись в этой задаче.
+- **Документация:** пять журналов обновлять одним docs-only commit [skip ci] и читать обратно с GitHub.
+
+## Назначение и архитектура
 
 ## Назначение и архитектура
 

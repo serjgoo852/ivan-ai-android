@@ -1102,3 +1102,21 @@ CI подтверждает компиляцию и упаковку. Отобр
 - APK artifact 16608936759; ZIP 89,910,068 bytes; APK 145,411,609 bytes; APK SHA-256 7a5294441f135338bc8cce3d4063913a974156aac12dd1847e8daa4c430b5ece; artifact SHA-256 4fd05a9e0f1fc7e47bf81835837afa1dbc1e514c27d074aa709294aa95af5d83; expires 2026-12-19T09:02:59Z. Download: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48955430795/artifacts/16608936759
 - Два промежуточных code commits автоматически запустили CI #314 и #315; оба завершились SUCCESS. Финальный APK и итоговая проверка — только #316. Для следующих задач готовить полный diff до одной записи в main.
 - Runtime-проверка APK #316 на Huawei ещё pending. CI не подтверждает доступность сетевых API или точность ответа на устройстве.
+
+
+## 2026-12-12 — прогноз на завтра, ссылки и JVM regression tests
+
+- Перед работой прочитаны актуальные main, OnlineContextProvider.kt, workflow, Gradle config и пять журналов. Исходный code HEAD перед правками: 5e96e4bb0be218fcd7cd849f15cf06cacec34150d10a69e5088e0bb981784d62; docs HEAD: 2ac397d2bbc09b9b4d9c5b8053074e5459e8a76fb1af0c6747a055e9fb5f3b8e.
+- В weatherContext запрос Open-Meteo переведён на forecast_days=2. Для запроса «завтра» вычисляется календарная дата в timezone, возвращённой Open-Meteo; daily-массивы выбираются только по точному совпадению даты. При отсутствии ожидаемой даты прогноз не подменяется другой записью.
+- Добавлен чистый Kotlin helper OnlineQueryRules.kt без Android API: распознавание «завтра» и «дай ссылку на», построение поискового запроса официального сайта, поиск daily index по точной дате и безопасное Markdown-форматирование ссылок с проверкой HTTP/HTTPS и host.
+- OnlineContextProvider направляет «Дай ссылку на ВКонтакте/Одноклассники» в web search, выводит найденные валидные URL как Markdown-ссылки и не сериализует их как сырые source URL в link-specific context.
+- В app/build.gradle.kts добавлен JUnit 4.13.2; создано OnlineQueryRulesTest.kt с 6 JVM tests.
+- Добавлен .github/workflows/online-context-tests.yml: Java 17 / Gradle 8.7 / :app:testDebugUnitTest; workflow не вызывает assembleDebug.
+- В android-debug.yml добавлено условие [tests-only], чтобы тестовые code pushes не запускали APK build. Android Debug Build #318 завершился skipped; APK artifact не создавался.
+- Первоначальный test run #1 FAILED: 3 из 6 тестов выявили двойное экранирование regex и Markdown title escaping в helper. Ошибка исправлена в следующем code commit; повторный run #2 SUCCESS, Gradle сообщил BUILD SUCCESSFUL, test task завершился без ошибок.
+- Code commits: ea3678542689c7c04402f4d15181291a34450a16c14881a5a9b511df3bc223af (первый прогон тестов, затем исправлен) и финальный 9f02f21e15496c4a9581aa9a07ba9961a9f23d49cf8ab2fc05b80bc39b650781.
+- Test run #1: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48960793044 — FAILURE (3/6).
+- Test run #2: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48960862698 — SUCCESS.
+- Android Debug Build #318: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48960862730 — SKIPPED intentionally.
+- Изменялись только OnlineContextProvider.kt, новый OnlineQueryRules.kt, новый JVM test, app/build.gradle.kts, два workflow-файла и затем документация. GemmaProvider, модель и лимиты, UI/IME, клавиатура, микрофон/STT/Vosk, TTS, аватар, история, submit/persist, Manifest/permissions и LocalMemoryStore.kt / ivan_memory.enc не менялись.
+- Ограничение проверки: JVM tests проверяют чистые правила обработчиков; живые Open-Meteo/search API, фактическое поведение Gemma и Huawei runtime в этой задаче не запускались. APK не собирался и не устанавливался.

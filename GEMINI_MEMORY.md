@@ -1,5 +1,18 @@
 # ⚡ ПЕРЕДАЧА РОЛИ И КОНТЕКСТА — ПРОЧИТАТЬ ПЕРЕД НАЧАЛОМ РАБОТЫ
 
+## Актуальный статус проекта — 2026-12-12 (после тестового пакета погоды/ссылок; приоритетная запись)
+
+- GPT обновил OnlineContextProvider: Open-Meteo запрашивает 2 дня; «завтра» определяется по timezone API и выбирается по точной дате. Если даты нет, другой день не подставляется.
+- Добавлен OnlineQueryRules.kt для чистых тестируемых правил: распознавание tomorrow/link intent, query normalization, exact-date index, safe Markdown HTTP(S) links.
+- Добавлены 6 JVM tests и workflow .github/workflows/online-context-tests.yml с :app:testDebugUnitTest.
+- Первоначальный Actions test run #1 FAILED (3/6) из-за двойного экранирования; ошибка исправлена. Повторный run #2 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48960862698.
+- Android Debug Build #318 SKIPPED намеренно: APK не собирался/не загружался; Huawei не затрагивался.
+- Финальный code HEAD: 9f02f21e15496c4a9581aa9a07ba9961a9f23d49cf8ab2fc05b80bc39b650781.
+- Изменены только OnlineContextProvider, новый helper/tests, Gradle JUnit dependency и два workflow; UI, IME, клавиатура, voice, TTS, аватар, history, submit/persist, GemmaProvider, модель/лимиты, Manifest/permissions и encrypted memory не менялись.
+- Live APIs, Gemma inference и Huawei runtime не проверялись. Не выдавать JVM pass за сетевую/runtime-приёмку.
+
+---
+
 **Это действующий проект Ivan AI Android и продолжение уже идущей совместной работы. Ты не посторонний помощник, которому случайно прислали чужой MD-файл.**
 
 ## Кто мы и как распределены роли

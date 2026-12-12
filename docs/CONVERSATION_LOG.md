@@ -909,3 +909,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 6. Изменён только OnlineContextProvider.kt. GemmaProvider и лимиты 2048/256/120s, UI, клавиатура, микрофон, история, submit/persist, Vosk/STT, TTS, аватар, Manifest, permissions и память ivan_memory.enc не менялись.
 7. Code HEAD 5e96e4bb0be218fcd7cd849f15cf06cacec34150d10a69e5088e0bb981784d62; CI #316 SUCCESS; artifact 16608936759; APK SHA-256 7a5294441f135338bc8cce3d4063913a974156aac12dd1847e8daa4c430b5ece; artifact SHA-256 4fd05a9e0f1fc7e47bf81835837afa1dbc1e514c27d074aa709294aa95af5d83.
 8. CI #314/#315 — промежуточные runs, оба SUCCESS; финальный артефакт брать из #316. Runtime-тест APK #316 на Huawei ещё ожидается; CI подтверждает сборку, не сетевое поведение на устройстве.
+
+
+## 2026-12-12 — согласованный пакет погоды/ссылок и проверка GitHub
+
+1. Пользователь согласовал: исправить прогноз на завтра, добавить обработку «Дай ссылку на…» для ВКонтакте/Одноклассников, добавить автоматические GitHub tests и не собирать APK до прохождения тестов.
+2. GPT изменил только OnlineContextProvider.kt, добавил OnlineQueryRules.kt и 6 JVM tests; добавил отдельный workflow online-context-tests.yml и условие пропуска APK job для коммитов [tests-only].
+3. Первоначальный run #1 выявил ошибку regex/экранирования в helper: 3/6 тестов failed. Ошибка исправлена, повторный run #2 SUCCESS.
+4. Android Debug Build #318 намеренно SKIPPED. APK не собирался и не устанавливался.
+5. Защищённые UI/IME/клавиатура, микрофон/STT/Vosk, TTS, аватар, история, submit/persist, GemmaProvider, модель/лимиты, Manifest/permissions, LocalMemoryStore.kt и ivan_memory.enc не менялись.
+6. GitHub подтвердил JVM compile + :app:testDebugUnitTest; живые сетевые API, Gemma inference и Huawei runtime не проверялись. Следующий этап — контрольные наборы Google/Gemini по GitHub tests и отдельная runtime-приёмка только после разрешения владельца.
