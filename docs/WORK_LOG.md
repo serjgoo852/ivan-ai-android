@@ -1,3 +1,19 @@
+## 2026-12-12 — GitHub live-data evaluation harness (без APK)
+
+1. Перед работой проверены main HEAD, пять журналов, OnlineContextProvider.kt, OnlineMathRules.kt, OnlineQueryRules.kt, три JVM test-класса и оба действующих workflow.
+2. Создан scripts/evaluation/run_live_data_evaluation.py (Python standard library, без API keys) и .github/workflows/live-data-evaluation.yml. Проверки обращаются к Open-Meteo, Frankfurter с fallback ЦБ РФ и официальной записи Linked Data ФССП; отдельно проверяют Asia/Vladivostok, арифметические примеры и безопасный формат ссылок.
+3. Первый live run #1 FAILED до запуска тестового скрипта: Checkout не смог найти SHA-256 commit ref, потому что новый workflow не настроил git init.defaultObjectFormat sha256. Это ошибка workflow, не API и не приложения. Исправление — отдельный шаг настройки Git перед actions/checkout@v4.
+4. Финальный live run #2 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48964425153. Итог скрипта: 30 PASS, 0 WARN, 0 FAIL, 2 NOT RUN. Artifact 16612317945 (ivan-live-data-evaluation), expires 2026-12-26.
+5. Погода: точное геокодирование прошло для Москвы (55.75204,37.61781), Находки (42.8436,132.9183), с. Владимиро-Александровское (42.89199,133.07768) и Владивостока (43.10562,131.87354). Для всех получены current + прогноз на 2026-12-12 и 2026-12-13; точные timezone/dates проверены. API источник — Open-Meteo.
+6. Время: Asia/Vladivostok дал UTC+10 и локальное 2026-12-12T20:40:46+10:00.
+7. Валюта: Frankfurter вернул на 2026-12-12 USD/RUB 82.5500 и EUR/RUB 89.3400.
+8. Контакты: live fetch официальной записи https://linkeddata.fssp.gov.ru/page/resource/agency_25036 подтвердил ОСП по Партизанскому району, Комсомольская, 22, с. Владимиро-Александровское, osp36@r25.fssp.gov.ru, +7 (42365) 2-12-54.
+9. Математический независимый harness: 6/6 PASS, включая 2 + 2 - 2 + 2 - 4 = 0, скобки, унарный минус, десятичные значения, сдачу и остаток. Android JVM tests проверяют OnlineMathRules и trusted-context path.
+10. Online Context JVM Tests #5 SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48964425102; BUILD SUCCESSFUL in 41s; :app:testDebugUnitTest. Компиляция app и тестов успешна.
+11. Android Debug Build #321 SKIPPED; APK не собирался и не загружался; Huawei не затрагивали. В коде приложения изменены только новые scripts/evaluation и workflow; защищённые зоны не менялись.
+12. Ограничения: live harness проверяет доступность/формат внешних данных с GitHub runner, но не вызывает OnlineContextProvider end-to-end в Android и не проверяет, как Gemma сформулирует ответ. Логика и разговор проверены по reference corpus, ссылки — по форматированию; реальный web search не запускался. Gemma inference и Huawei runtime = NOT RUN.
+13. Нельзя считать 30 PASS общим процентом готовности приложения. Вести раздельный evidence ledger: pure/JVM tests, live API checks, Gemma inference, Huawei runtime; общий % считать только по заранее определённой шкале и с исключением NOT RUN.
+
 ## 2026-12-10 — Huawei STT timeout: диагностика Toast (кодовый commit 33e4cfd)
 
 1. Получен ручной результат Huawei Nova 12s: Toast о timeout «служба не подтвердила запуск», sessionId=5; статус вернулся к «Ожидаю», подсветка снята. Это подтверждает срабатывание watchdog и UI reset, но не причину отказа службы.

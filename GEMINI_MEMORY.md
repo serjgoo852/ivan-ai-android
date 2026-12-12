@@ -1,5 +1,26 @@
 # ⚡ ПЕРЕДАЧА РОЛИ И КОНТЕКСТА — ПРОЧИТАТЬ ПЕРЕД НАЧАЛОМ РАБОТЫ
 
+## Актуальный статус — 2026-12-12 (GitHub live-data evaluation; приоритетная запись)
+
+- Последний code/test commit перед docs-only обновлением журналов: 01d233635b9c17c37355dc9d3f19e6c930724bf9e2f7f12f22888bbc4c9021b9.
+- Добавлен безключевой GitHub evaluation harness: scripts/evaluation/run_live_data_evaluation.py; отдельный workflow .github/workflows/live-data-evaluation.yml.
+- Workflow SHA-256 checkout: первый live run #1 FAILED на Checkout из-за отсутствующей настройки git init.defaultObjectFormat; добавлена настройка до checkout. Повторный live run #2 SUCCESS.
+- Live run #2: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48964425153; 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN. Artifact 16612317945, ivan-live-data-evaluation.
+- Погода Open-Meteo: Москва, Находка, с. Владимиро-Александровское и Владивосток — текущие данные, точные даты 2026-12-12 и 2026-12-13; геокодер нашёл все четыре места, включая село.
+- Время: Asia/Vladivostok подтверждён как UTC+10; runner зафиксировал 2026-12-12T20:40:46+10:00.
+- Валюта: Frankfurter на 2026-12-12 — USD/RUB 82.5500; EUR/RUB 89.3400.
+- Контакты: live page Linked Data ФССП подтвердила ОСП по Партизанскому району, адрес Комсомольская, 22, с. Владимиро-Александровское, osp36@r25.fssp.gov.ru, +7 (42365) 2-12-54.
+- Математика: независимый harness 6/6 PASS; Android OnlineMathRules/OnlineQuery/AssistantBehavior JVM suite: Actions #5 SUCCESS, BUILD SUCCESSFUL in 41s.
+- Логика и разговор: проверено наличие/форма 4 logic + 4 conversation reference cases; реальные ответы Gemma НЕ проверялись.
+- Ссылки: 2 безопасных HTTP(S)/Markdown format checks PASS; фактический web search и ответ Gemma не проверялись.
+- Android Debug Build #321 SKIPPED; APK не собирался/не загружался, Huawei не трогали.
+- Gemma 4 E2B IT inference: NOT RUN. GitHub runner проверяет API/правила, не запускает локальную модель. Qwen не используется; API keys не требовались; параметры 2048/256/120s не менялись.
+- Оценка готовности: не присваивать общий % по 30 PASS — часть результатов относится к API availability/reference corpus, а не end-to-end app/Gemma. Вести счёт PASS/FAIL/NOT RUN по уровням: pure/JVM, live API, Gemma inference, Huawei runtime.
+- Защищённые зоны не менялись. Следующий этап: расширять тесты фактических ответов только там, где доступен Gemma runtime; не выдавать сетевой harness за model evaluation.
+
+---
+
+
 ## Актуальный статус проекта — 2026-12-12 (арифметика и расширение offline evaluation; приоритетная запись)
 
 - Добавлен OnlineMathRules.kt: безопасный разбор коротких арифметических выражений (+, -, *, /, скобки, унарный знак, десятичная запятая) с BigDecimal.

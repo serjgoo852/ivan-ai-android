@@ -17,6 +17,8 @@
 | A-013 | Слишком частые push-коммиты порождают множество промежуточных Actions runs | Сначала собрать связанные правки в один проверенный commit; не делать отдельный push на каждый ресурс/файл, если можно атомарно зафиксировать набор. | Правило на будущее |
 | A-014 | Kotlin callback WindowInsetsAnimation.Callback не компилируется без onProgress | При реализации Callback проверять обязательные abstract methods SDK: onProgress(insets, runningAnimations) должен вернуть переданные insets без изменений, если анимация не модифицируется. | Исправлено в da9f477; Actions #54 SUCCESS |
 
+| A-098 | Новый GitHub Actions workflow в SHA-256 репозитории забывает настроить Git object format до checkout; checkout пытается получить commit SHA как обычный ref и падает до запуска теста. | Каждый workflow, использующий actions/checkout, должен выполнять git config --global init.defaultObjectFormat sha256 перед checkout. Проверять checkout step отдельно от test step; не путать runner/git failure с ошибкой приложения или внешнего API. | Выявлено в live-data run #1; исправлено в live-data workflow; run #2 SUCCESS. |
+
 ## Перед каждым изменением
 
 1. Получить актуальный HEAD ветки main и перечитать целевые файлы.

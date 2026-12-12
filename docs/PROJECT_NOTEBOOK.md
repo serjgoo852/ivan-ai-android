@@ -1,22 +1,25 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка main.
-- **Текущий code base:** 9f02f21e15496c4a9581aa9a07ba9961a9f23d49cf8ab2fc05b80bc39b650781; текущая запись включает code + docs.
-- **Новая задача:** детерминированная арифметика + offline logic/conversation reference cases.
-- **Математика:** OnlineMathRules.kt; BigDecimal; + - * /, скобки, унарные знаки, десятичная запятая; безопасный отказ на нераспознанном вводе.
-- **Контрольный сбой:** 2 + 2 - 2 + 2 - 4 должно дать 0; добавлен отдельный regression test.
-- **Бытовые расчёты:** форматы «Сдача: 500 - 347» и «Остаток: 1000 - 250 - 150».
-- **Логика:** 4 эталонных вопроса; тесты проверяют набор, не запуск Gemma.
-- **Разговор:** 4 коротких бытовых сценария; тесты проверяют reference-набор, не генерацию Gemma.
-- **GitHub:** .github/workflows/online-context-tests.yml запускает :app:testDebugUnitTest без assembleDebug.
-- **APK:** commit [tests-only] должен пропустить Android Debug Build; APK/Huawei пока не трогать.
-- **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen запрещён; API keys не требуются.
-- **Лимиты:** context 2048 / output 256 / timeout 120 s; не менялись.
-- **Защищено:** UI/IME/клавиатура, история, submit/persist, микрофон/STT/Vosk, TTS, аватар, GemmaProvider, Manifest/permissions, LocalMemoryStore.kt, ivan_memory.enc.
-- **Ограничение:** вычисленный результат добавляется в trusted context; Gemma всё ещё генерирует ответ, поэтому runtime-ответ не гарантирован.
-- **Runtime:** GitHub JVM tests не запускают Gemma, не проверяют сеть и Huawei.
-- **Журналы:** все пять обновить одним docs-only [skip ci] commit после фактического CI результата.
-
+- **Проект:** Ivan AI Android; репозиторий serjgoo852/ivan-ai-android; ветка main.
+- **Последний code/test commit:** 01d233635b9c17c37355dc9d3f19e6c930724bf9e2f7f12f22888bbc4c9021b9.
+- **Новая задача:** GitHub evaluation harness; фиксировать PASS/FAIL/NOT RUN без APK.
+- **Live harness:** scripts/evaluation/run_live_data_evaluation.py; workflow live-data-evaluation.yml.
+- **Live Actions #2:** SUCCESS; 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN.
+- **Погода:** Москва, Находка, Владимиро-Александровское, Владивосток; today/tomorrow 2026-12-12/13; точное геокодирование и даты PASS.
+- **Время:** Asia/Vladivostok = UTC+10; PASS.
+- **Курс:** Frankfurter 12.12.2026 — USD/RUB 82.5500; EUR/RUB 89.3400; PASS.
+- **Контакты:** официальный Linked Data ФССП: ОСП по Партизанскому району, Комсомольская 22, +7 (42365) 2-12-54, osp36@r25.fssp.gov.ru; PASS.
+- **Математика:** 6 независимых harness cases PASS; Android JVM tests PASS.
+- **Логика/разговор:** reference corpus checked; реальные ответы Gemma не проверялись.
+- **Ссылки:** 2 форматных HTTP(S)/Markdown checks PASS; live web search не проверялся.
+- **JVM CI #5:** SUCCESS; BUILD SUCCESSFUL in 41s; :app:testDebugUnitTest.
+- **APK:** Android Debug Build #321 SKIPPED; APK не собирался, Huawei не затрагивали.
+- **Модель:** Gemma 4 E2B IT; Qwen запрещён; API keys не нужны; параметры 2048/256/120s без изменений.
+- **Inference:** Gemma фактические ответы NOT RUN; GitHub runner не загружает локальную модель.
+- **Защищено:** UI/IME, клавиатура, чат/history/submit/persist, voice/STT/TTS, аватар, GemmaProvider, Manifest/permissions, LocalMemoryStore/ivan_memory.enc.
+- **Оценка:** 30 PASS не равно 30 проверенным ответам приложения; считать отдельно pure/JVM, live API, Gemma inference, Huawei runtime.
+- **Журналы:** пять файлов обновляются одним docs-only [skip ci] commit после фактического прогона.
+ 
 ## Назначение и архитектура
 
 ## Назначение и архитектура
