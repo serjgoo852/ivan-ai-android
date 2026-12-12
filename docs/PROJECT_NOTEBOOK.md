@@ -1,6 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; репозиторий `serjgoo852/ivan-ai-android`; ветка `main`.
+- **Main HEAD перед финальным обновлением этого notebook:** `e3aeac2680a0857364885d7ae9da8209b1fa283d5132ab6de95c415835fc639d`.
 - **Последний code/test commit:** `0066889e3915d5635ce570b264e3338344206ec1d54f2edaac69b36a4c214094`.
 - **Модель:** Gemma 4 E2B IT; Qwen исключён; API keys не требуются.
 - **Runtime:** LiteRT-LM 0.18.0 / CPU; защищённые параметры 2048 context / 256 output / 120 s.
