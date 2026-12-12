@@ -217,7 +217,7 @@ def _explicit_food_ban(answer: str) -> bool:
 
 def score_case(case: dict, answer: str) -> tuple[str, str]:
     kind = case["kind"]
-    base_id = case.get("repeat_of") or base_id
+    base_id = case.get("repeat_of") or case["id"]
     low = answer.casefold().replace("ё", "е")
     if not answer.strip():
         return "FAIL", "Пустой ответ модели."
