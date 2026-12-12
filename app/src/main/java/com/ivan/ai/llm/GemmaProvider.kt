@@ -88,6 +88,7 @@ object GemmaProvider {
     private var conversation: Conversation? = null
     private var loadedPath: String? = null
     private val recentHistory = ArrayDeque<Message>()
+    @Volatile private var activeMemoryContext: String = ""
 
     fun currentSnapshot(): Snapshot = snapshot
 
@@ -109,6 +110,7 @@ object GemmaProvider {
         modelFile: File,
         prompt: String,
         onlineSearchEnabled: Boolean = true,
+        additionalContext: String? = null,
         onComplete: (String?, String?) -> Unit
     ) {
         val requestEpoch = generationCancellationEpoch.get()
@@ -119,6 +121,15 @@ object GemmaProvider {
                 return@execute
             }
             try {
+                val nextMemoryContext = additionalContext?.trim().orEmpty()
+                if (activeMemoryContext != nextMemoryContext) {
+                    activeMemoryContext = nextMemoryContext
+                    if (conversation != null) {
+                        // Recreate the session so the current persistent facts are
+                        // present in systemInstruction, not only in a one-off user turn.
+                        resetConversationInternal()
+                    }
+                }
                 if (conversation == null || loadedPath != modelFile.absolutePath) {
                     initializeInternal(context.applicationContext, modelFile)
                 }
@@ -209,7 +220,7 @@ object GemmaProvider {
         try {
             conversation = candidate.createConversation(
                 ConversationConfig(
-                    systemInstruction = Contents.of(SYSTEM_PROMPT),
+                    systemInstruction = systemInstructionContents(),
                     initialMessages = recentHistory.toList(),
                     maxOutputToken = MAX_OUTPUT_TOKENS,
                     enableSpeculativeDecoding = false
@@ -232,7 +243,8 @@ object GemmaProvider {
         engine?.close()
         engine = null
         loadedPath = null
-        recentHistory.clear()
+        // Keep completed turns across engine recreation; persistent facts are
+        // separately reloaded into every new system instruction.
     }
 
     private fun deliver(callback: (String?, String?) -> Unit, answer: String?, error: String?) {
@@ -247,7 +259,7 @@ object GemmaProvider {
         val activeEngine = engine ?: error("Движок Gemma не инициализирован.")
         return activeEngine.createConversation(
             ConversationConfig(
-                systemInstruction = Contents.of(SYSTEM_PROMPT),
+                systemInstruction = systemInstructionContents(),
                 initialMessages = recentHistory.toList(),
                 maxOutputToken = MAX_OUTPUT_TOKENS,
                 enableSpeculativeDecoding = false
@@ -260,6 +272,14 @@ object GemmaProvider {
         conversation = null
         runCatching { previous?.close() }
         conversation = createConversationInternal()
+    }
+
+    private fun systemInstructionContents(): Contents {
+        val memory = activeMemoryContext
+        return Contents.of(
+            if (memory.isBlank()) SYSTEM_PROMPT
+            else "$SYSTEM_PROMPT\\n\\n$memory"
+        )
     }
 
     private fun rememberCompletedTurn(prompt: String, answer: String) {

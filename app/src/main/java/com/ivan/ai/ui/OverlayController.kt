@@ -29,6 +29,7 @@ import com.ivan.ai.model.AvatarState
 import com.ivan.ai.model.ChatMessage
 import com.ivan.ai.model.ChatMessageType
 import com.ivan.ai.llm.GemmaModelStore
+import com.ivan.ai.llm.LocalMemoryStore
 import com.ivan.ai.llm.OnlineContextProvider
 import com.ivan.ai.llm.GemmaProvider
 import org.json.JSONArray
@@ -512,11 +513,20 @@ class OverlayController(private val context: Context) {
             finishAssistantReply(context.getString(R.string.model_generation_failed))
             return
         }
+        LocalMemoryStore.captureConversationalFacts(context, prompt)
+        LocalMemoryStore.handleExplicitCommand(context, prompt)?.let { memoryReply ->
+            isGeneratingReply = false
+            finishAssistantReply(memoryReply)
+            updateStopButtonVisibility()
+            return
+        }
+        val savedMemoryContext = LocalMemoryStore.contextFor(context, prompt)
         GemmaProvider.generate(
             context.applicationContext,
             GemmaModelStore.modelFile(context),
             prompt,
-            onlineSearchEnabled = internetMode
+            onlineSearchEnabled = internetMode,
+            additionalContext = savedMemoryContext
         ) { answer, error ->
             isGeneratingReply = false
             if (answer != null || error != null) {
