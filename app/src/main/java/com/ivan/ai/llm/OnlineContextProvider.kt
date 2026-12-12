@@ -180,14 +180,15 @@ object OnlineContextProvider {
         val searchQueries = if (contactRequest &&
             prompt.contains("Владимиро-Александров", ignoreCase = true)
         ) listOf(
-            query,
             "ОСП по Партизанскому городскому округу ФССП телефон Партизанск Приморский край",
-            "судебные приставы Партизанск телефон ОСП 10 r25.fssp.gov.ru"
+            "судебные приставы Партизанск телефон ОСП 10 r25.fssp.gov.ru",
+            query
         ) else listOf(query)
         val webItems = searchQueries.flatMap { searchQuery ->
             if (shouldCancel()) throw CancellationException("Запрос отменён.")
             val primary = searchSearxng(searchQuery, shouldCancel)
-            if (primary.isEmpty()) searchDuckDuckGo(searchQuery, shouldCancel) else primary
+            val results = if (primary.isEmpty()) searchDuckDuckGo(searchQuery, shouldCancel) else primary
+            results.take(if (contactRequest) 4 else MAX_RESULTS)
         }.distinctBy { it.url }.take(MAX_RESULTS)
         val osm = if (contactRequest) runOptionalSource(shouldCancel) {
             openStreetMapContactContext(prompt, shouldCancel)
@@ -345,27 +346,32 @@ object OnlineContextProvider {
             }
             addressPattern.findAll(combined).forEach { found += "Адрес (сниппет): " + it.value.trim() }
         }
-        if (found.none { it.startsWith("Телефон:") } && !shouldCancel()) {
-            items.filter { isHttpUrl(it.url) }.take(3).forEach { candidate ->
-                if (shouldCancel() || found.any { it.startsWith("Телефон:") }) return@forEach
-                runOptionalSource(shouldCancel) {
-                    val html = requestText(
-                        candidate.url, "text/html,application/xhtml+xml", shouldCancel,
-                        maxBytes = MAX_CONTACT_PAGE_BYTES,
-                        connectTimeoutMs = 3_500, readTimeoutMs = 4_500
-                    )
-                    val pageText = cleanHtml(html).take(12_000)
-                    phonePatterns.forEach { pattern ->
-                        pattern.findAll(pageText).take(6).forEach {
-                            found += "Телефон (страница " + candidate.url + "): " + it.value.trim()
-                        }
-                    }
-                    addressPattern.findAll(pageText).take(4).forEach {
-                        found += "Адрес (страница " + candidate.url + "): " + it.value.trim()
-                    }
-                    ""
+        if (!shouldCancel()) {
+            items.filter { isHttpUrl(it.url) }
+                .sortedByDescending { item ->
+                    val host = Uri.parse(item.url).host.orEmpty().lowercase(Locale.ROOT)
+                    if (host.contains("fssp") || host.contains("pristav")) 0 else 1
                 }
-            }
+                .take(3).forEach { candidate ->
+                    if (shouldCancel()) return@forEach
+                    runOptionalSource(shouldCancel) {
+                        val html = requestText(
+                            candidate.url, "text/html,application/xhtml+xml", shouldCancel,
+                            maxBytes = MAX_CONTACT_PAGE_BYTES,
+                            connectTimeoutMs = 3_500, readTimeoutMs = 4_500
+                        )
+                        val pageText = cleanHtml(html).take(12_000)
+                        phonePatterns.forEach { pattern ->
+                            pattern.findAll(pageText).take(6).forEach {
+                                found += "Телефон (страница " + candidate.url + "): " + it.value.trim()
+                            }
+                        }
+                        addressPattern.findAll(pageText).take(4).forEach {
+                            found += "Адрес (страница " + candidate.url + "): " + it.value.trim()
+                        }
+                        ""
+                    }
+                }
         }
         return found.take(10).joinToString("\n")
     }
