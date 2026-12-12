@@ -180,8 +180,8 @@ object OnlineContextProvider {
         val searchQueries = if (contactRequest &&
             prompt.contains("Владимиро-Александров", ignoreCase = true)
         ) listOf(
-            "ОСП по Партизанскому городскому округу ФССП телефон Партизанск Приморский край",
-            "судебные приставы Партизанск телефон ОСП 10 r25.fssp.gov.ru",
+            "ОСП по Партизанскому району ФССП телефон село Владимиро-Александровское Приморский край",
+            "ФССП Владимиро-Александровское Комсомольская 22 телефон osp36@r25.fssp.gov.ru",
             query
         ) else listOf(query)
         val webItems = searchQueries.flatMap { searchQuery ->
