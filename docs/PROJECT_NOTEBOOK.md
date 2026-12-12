@@ -1,21 +1,23 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка main.
-- **HEAD / последний code commit:** 24b71b7327dbe538b2f5e9f9692bf2322c77554caedb8dde95fa53be448bf57f.
-- **CI:** #304 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48951581482.
-- **APK:** artifact 16607048864, ivan-ai-android-debug, 89,899,552 bytes; SHA-256 c6f04abc49cc19c52ec2fee3da5632e7d99c21d6134ba8f50f24049ff1eb5da2; expires 2026-12-19T08:20:26Z.
+- **HEAD / последний code commit:** 4627ab9c891a3771f22e814ffcd286b5b578568987b91304cbbd134680806be1.
+- **CI:** #313 SUCCESS — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48953110816.
+- **APK:** artifact 16607269178, ivan-ai-android-debug, 89,905,350 bytes; SHA-256 1bbe2afe0391ac2322a60bb497243fb95562279dc2b488031c46d5290495d795; expires 2026-12-19T08:37:17Z.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
 - **Модель:** Gemma 4 E2B IT / LiteRT-LM 0.18.0 / CPU; Qwen исключён.
 - **Лимиты:** context 2048; output 256; timeout 120 s — без изменений.
-- **Онлайн-поиск:** пять публичных SearXNG-зеркал, строгий HTTP 200 + JSON; переключение при сбое; DuckDuckGo HTML fallback.
-- **Специализированные источники:** Nominatim + Overpass (User-Agent указан), Wikipedia API; ключи/API-аккаунты не нужны.
-- **Контакты:** уточнение населённого пункта/района/региона; до 8 результатов; извлечение телефонов +7/8 с региональными кодами 3–5 цифр, адресов и лёгкая загрузка страницы до 100 KB.
-- **Контекст Gemma:** очистка сетевого текста; лимит 2 200 символов; сетевые таймауты ограничены.
-- **Погода/валюты:** Open-Meteo + геокодирование села Владимиро-Александровское; Frankfurter + резерв ЦБ РФ сохранены.
-- **Память:** ivan_memory.enc, AES/GCM, AndroidKeyStore, лимит 150 MiB; LocalMemoryStore не изменялся, контекст передаётся при создании/пересоздании сессии.
-- **Защищено:** UI/клавиатура/индикаторы, submitUserText(), persistChatMessages(), история, Vosk/STT, TTS, аватар — не изменялись.
-- **Runtime:** сборка CI подтверждена; проверка сетевых источников и APK на Huawei ожидает владельца.
+- **Погода:** Open-Meteo current + daily forecast; геокодирование Open-Meteo с fallback Nominatim; точный координатный fallback только для Владимиро-Александровского.
+- **Контакты:** поиск правильного ОСП по Партизанскому району (с. Владимиро-Александровское); адресные поисковые варианты; до 3 страниц; извлечение телефонов с кодами 3–5 цифр.
+- **OSM:** Nominatim + Overpass; радиус контактов до 40 км; User-Agent проекта.
+- **Поиск:** пять SearXNG зеркал с HTTP 200 + JSON и DuckDuckGo HTML fallback; API-ключи не нужны.
+- **Контекст Gemma:** очистка сетевого текста; лимит 2 200 символов; найденные контакты помещаются первыми.
+- **Валюты:** Frankfurter + fallback ЦБ РФ сохранены.
+- **Память:** ivan_memory.enc, AES/GCM, AndroidKeyStore, лимит 150 MiB; код памяти не изменялся.
+- **Защищено:** UI/клавиатура/индикаторы, submitUserText(), persistChatMessages(), история, Vosk/STT, TTS, аватар и GemmaProvider — не изменялись в этой корректирующей задаче.
+- **Runtime:** CI/build/upload подтверждены; повторная проверка погоды и ФССП на Huawei ещё ожидает владельца.
 - **Документация:** пять журналов обновлены одним docs-only commit [skip ci]; GitHub read-back обязателен.
+
 ## Назначение и архитектура
 
 ## Назначение и архитектура
