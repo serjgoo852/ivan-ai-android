@@ -36,6 +36,9 @@ class VoiceController(
     private var speechEnabled = true
     private var ttsReady = false
     @Volatile private var activeUtteranceId: String? = null
+    @Volatile private var lastSpokenText: String = ""
+    @Volatile private var lastSpokenPosition: Int = 0
+    @Volatile private var activeUtteranceStart: Int = 0
 
     private val handler = Handler(Looper.getMainLooper())
     private val asrExecutor = Executors.newSingleThreadExecutor { task ->
@@ -76,9 +79,15 @@ class VoiceController(
                     override fun onStart(utteranceId: String) {
                         if (activeUtteranceId == utteranceId) publishSpeechState(true)
                     }
-                    override fun onDone(utteranceId: String) = finishUtterance(utteranceId)
-                    override fun onError(utteranceId: String) = finishUtterance(utteranceId)
-                    override fun onStop(utteranceId: String, interrupted: Boolean) = finishUtterance(utteranceId)
+                    override fun onRangeStart(utteranceId: String, start: Int, end: Int, frame: Int) {
+                        if (activeUtteranceId == utteranceId) {
+                            lastSpokenPosition = (activeUtteranceStart + start)
+                                .coerceIn(0, lastSpokenText.length)
+                        }
+                    }
+                    override fun onDone(utteranceId: String) = finishUtterance(utteranceId, completed = true)
+                    override fun onError(utteranceId: String) = finishUtterance(utteranceId, completed = false)
+                    override fun onStop(utteranceId: String, interrupted: Boolean) = finishUtterance(utteranceId, completed = false)
                 })
                 if (!ttsReady) showMessage("Русский голос TTS не найден. Проверьте движок озвучивания.")
             } else {
@@ -94,14 +103,34 @@ class VoiceController(
     }
 
     fun speak(text: String) {
+        startSpeaking(TtsTextSanitizer.clean(text), 0)
+    }
+
+    /** Resume an interrupted utterance near the last word, or replay a completed message. */
+    fun replayOrResume(text: String) {
         val cleanText = TtsTextSanitizer.clean(text)
-        if (!speechEnabled || !ttsReady || cleanText.isBlank()) {
+        val start = if (cleanText == lastSpokenText &&
+            lastSpokenPosition in 1 until cleanText.length
+        ) lastSpokenPosition else 0
+        startSpeaking(cleanText, start)
+    }
+
+    private fun startSpeaking(cleanText: String, start: Int) {
+        if (!speechEnabled || !ttsReady || cleanText.isBlank() || start >= cleanText.length) {
             publishSpeechState(false)
             return
         }
+        lastSpokenText = cleanText
+        lastSpokenPosition = start
+        activeUtteranceStart = start
         val utteranceId = "ivan_reply_${System.nanoTime()}"
         activeUtteranceId = utteranceId
-        val result = textToSpeech?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        val result = textToSpeech?.speak(
+            cleanText.substring(start),
+            TextToSpeech.QUEUE_FLUSH,
+            null,
+            utteranceId
+        )
         if (result == TextToSpeech.ERROR) {
             activeUtteranceId = null
             publishSpeechState(false)
@@ -114,9 +143,10 @@ class VoiceController(
         publishSpeechState(false)
     }
 
-    private fun finishUtterance(utteranceId: String) {
+    private fun finishUtterance(utteranceId: String, completed: Boolean) {
         if (activeUtteranceId != utteranceId) return
         activeUtteranceId = null
+        if (completed) lastSpokenPosition = 0
         publishSpeechState(false)
     }
 

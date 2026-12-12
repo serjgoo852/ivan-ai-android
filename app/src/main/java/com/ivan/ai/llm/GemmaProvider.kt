@@ -3,6 +3,7 @@ package com.ivan.ai.llm
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
@@ -21,7 +22,7 @@ object GemmaProvider {
     data class Snapshot(val status: Status, val error: String? = null)
 
     private const val CONTEXT_TOKENS = 2048
-    private const val MAX_OUTPUT_TOKENS = 256
+    private const val MAX_OUTPUT_TOKENS = 512
     private const val GENERATION_TIMEOUT_MS = 120_000L
     private const val SYSTEM_PROMPT = """
 Ты — Иван, интеллектуальный помощник. По умолчанию общайся на грамотном, естественном русском языке.
@@ -99,6 +100,7 @@ object GemmaProvider {
         modelFile: File,
         prompt: String,
         onlineSearchEnabled: Boolean = true,
+        additionalContext: String? = null,
         onComplete: (String?, String?) -> Unit
     ) {
         val requestEpoch = generationCancellationEpoch.get()
@@ -113,7 +115,14 @@ object GemmaProvider {
                     initializeInternal(context.applicationContext, modelFile)
                 }
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
-                val enrichedPrompt = OnlineContextProvider.enrichPrompt(prompt, onlineSearchEnabled)
+                val enrichedPrompt = buildString {
+                    append(OnlineContextProvider.enrichPrompt(prompt, onlineSearchEnabled))
+                    if (!additionalContext.isNullOrBlank()) {
+                        appendLine()
+                        appendLine()
+                        appendLine(additionalContext)
+                    }
+                }
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
                 val activeConversation = conversation ?: error("Сеанс Gemma не создан.")
                 val generation = GenerationState()
@@ -127,9 +136,10 @@ object GemmaProvider {
                             generation.completed.compareAndSet(false, true)
                         ) {
                             runCatching { activeConversation.cancelProcess() }
+                            releaseLoadedEngine()
                             activeGeneration = null
                             busy = false
-                            val message = "Генерация превысила лимит ожидания 120 секунд."
+                            val message = "Генерация превысила лимит ожидания 120 секунд. Сеанс модели сброшен; повторите запрос."
                             setStatus(Status.ERROR, message)
                             deliver(onComplete, null, message)
                         }
@@ -164,6 +174,8 @@ object GemmaProvider {
                                     generation.completed.compareAndSet(false, true)
                                 ) {
                                     mainHandler.removeCallbacks(timeout)
+                                    runCatching { activeConversation.cancelProcess() }
+                                    releaseLoadedEngine()
                                     activeGeneration = null
                                     busy = false
                                     val message = userFacingError(error)
@@ -176,6 +188,9 @@ object GemmaProvider {
                     maxOutputToken = MAX_OUTPUT_TOKENS
                 )
             } catch (error: Throwable) {
+                activeGeneration?.timeout?.let { mainHandler.removeCallbacks(it) }
+                runCatching { conversation?.cancelProcess() }
+                releaseLoadedEngine()
                 activeGeneration = null
                 busy = false
                 val message = userFacingError(error)
@@ -228,9 +243,11 @@ object GemmaProvider {
                 cacheDir = context.cacheDir.absolutePath
             )
         )
-        candidate.initialize()
-        engine = candidate
         try {
+            // Initialization itself can fail before the candidate is assigned to
+            // the shared engine field. Always close that partially initialized engine.
+            candidate.initialize()
+            engine = candidate
             conversation = candidate.createConversation(
                 ConversationConfig(
                     systemInstruction = Contents.of(SYSTEM_PROMPT),
@@ -241,8 +258,8 @@ object GemmaProvider {
             loadedPath = file.absolutePath
             setStatus(Status.READY)
         } catch (error: Throwable) {
-            candidate.close()
-            engine = null
+            runCatching { candidate.close() }
+            if (engine === candidate) engine = null
             conversation = null
             loadedPath = null
             throw error
@@ -250,10 +267,12 @@ object GemmaProvider {
     }
 
     private fun releaseLoadedEngine() {
-        conversation?.close()
+        val oldConversation = conversation
         conversation = null
-        engine?.close()
+        runCatching { oldConversation?.close() }
+        val oldEngine = engine
         engine = null
+        runCatching { oldEngine?.close() }
         loadedPath = null
     }
 
@@ -266,10 +285,10 @@ object GemmaProvider {
     }
 
     private fun userFacingError(error: Throwable): String {
-        val detail = error.message?.takeIf { it.isNotBlank() }
+        Log.e("IvanAI.Gemma", "LiteRT-LM generation failed; engine session will be recreated", error)
         return when (error) {
-            is OutOfMemoryError -> "Недостаточно оперативной памяти для запуска Gemma. Закройте другие приложения и повторите попытку."
-            else -> "Ошибка LiteRT-LM: ${detail ?: error.javaClass.simpleName}"
+            is OutOfMemoryError -> "Недостаточно оперативной памяти для ответа. Закройте другие приложения и повторите попытку."
+            else -> "Не удалось завершить ответ локальной модели. Сеанс модели сброшен; повторите запрос."
         }
     }
 }

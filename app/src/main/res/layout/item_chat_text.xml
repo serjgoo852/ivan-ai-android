@@ -25,4 +25,18 @@
         android:padding="12dp"
         android:textColor="@color/text_primary"
         android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/replayButton"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
+        android:layout_marginStart="4dp"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
+        android:padding="0dp"
+        android:background="@drawable/bg_button_light"
+        android:text="▶"
+        android:textColor="@color/blue_700"
+        android:textSize="16sp"
+        android:contentDescription="Повторить или продолжить озвучку" />
 </LinearLayout>

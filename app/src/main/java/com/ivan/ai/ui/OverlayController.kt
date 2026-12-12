@@ -1,12 +1,12 @@
 package com.ivan.ai.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -29,7 +29,9 @@ import com.ivan.ai.model.AvatarState
 import com.ivan.ai.model.ChatMessage
 import com.ivan.ai.model.ChatMessageType
 import com.ivan.ai.llm.GemmaModelStore
+import com.ivan.ai.llm.LocalMemoryStore
 import com.ivan.ai.llm.GemmaProvider
+import com.ivan.ai.llm.OnlineContextProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.hypot
@@ -47,8 +49,6 @@ class OverlayController(private val context: Context) {
     private var isSpeechPlaying = false
     private var microphoneButtonDefaultBackground: android.graphics.drawable.Drawable? = null
     private var microphoneUiState = VoiceUiState.IDLE
-    private var sttDiagnosticView: TextView? = null
-    private var latestSttDiagnostic = "Диагностика STT пока не запускалась."
     private val voiceController = VoiceController(
         context = context,
         onRecognized = { recognizedText -> submitUserText(recognizedText) },
@@ -65,9 +65,8 @@ class OverlayController(private val context: Context) {
                 }
             }
         },
-        onDiagnosticChanged = { diagnostic ->
-            latestSttDiagnostic = diagnostic
-            sttDiagnosticView?.text = diagnostic
+        onDiagnosticChanged = {
+            // Diagnostics remain in Logcat and are intentionally hidden from chat UI.
         },
         onSpeechStateChanged = { speaking ->
             isSpeechPlaying = speaking
@@ -217,42 +216,6 @@ class OverlayController(private val context: Context) {
 
         val view = inflater.inflate(R.layout.view_overlay_panel, null)
         val recyclerView = view.findViewById<RecyclerView>(R.id.chatRecyclerView)
-        val diagnosticView = TextView(context).apply {
-            text = latestSttDiagnostic
-            setTextColor(Color.DKGRAY)
-            textSize = 10f
-            maxLines = 4
-            setTextIsSelectable(true)
-            setPadding(dp(6), dp(4), dp(6), dp(4))
-        }
-        val copyDiagnosticButton = Button(context).apply {
-            text = "Копировать диагностику"
-            textSize = 10f
-            setOnClickListener {
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Ivan AI STT diagnostic", latestSttDiagnostic))
-                android.widget.Toast.makeText(context, "Диагностика STT скопирована", android.widget.Toast.LENGTH_SHORT).show()
-            }
-        }
-        (view as? android.widget.LinearLayout)?.apply {
-            addView(
-                diagnosticView,
-                1,
-                android.widget.LinearLayout.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-            )
-            addView(
-                copyDiagnosticButton,
-                2,
-                android.widget.LinearLayout.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-            )
-        }
-        sttDiagnosticView = diagnosticView
         val input = view.findViewById<EditText>(R.id.chatInput)
         val sendButton = view.findViewById<Button>(R.id.sendButton)
         val collapseButton = view.findViewById<Button>(R.id.collapseButton)
@@ -266,14 +229,13 @@ class OverlayController(private val context: Context) {
         this.stopButton = stopButton
         stopButton.setOnClickListener { stopCurrentResponse() }
         val modeButton = view.findViewById<Button>(R.id.modeButton)
-        val adapter = ChatAdapter(chatMessages)
+        val adapter = ChatAdapter(chatMessages) { text -> voiceController.replayOrResume(text) }
 
         recyclerView.layoutManager = LinearLayoutManager(context)
         recyclerView.adapter = adapter
 
         soundButton.text = soundButtonLabel()
-        modeButton.text = modeButtonLabel()
-        modeButton.contentDescription = modeButtonLabel()
+        updateInternetButtonVisual(modeButton)
         soundButton.setOnClickListener {
             soundEnabled = !soundEnabled
             soundButton.text = soundButtonLabel()
@@ -282,8 +244,7 @@ class OverlayController(private val context: Context) {
         modeButton.setOnClickListener {
             internetMode = !internetMode
             preferences.edit().putBoolean(KEY_ONLINE_SEARCH_ENABLED, internetMode).apply()
-            modeButton.text = modeButtonLabel()
-            modeButton.contentDescription = modeButtonLabel()
+            updateInternetButtonVisual(modeButton)
         }
         microphoneButton.setOnClickListener {
             voiceController.toggleListening()
@@ -307,16 +268,11 @@ class OverlayController(private val context: Context) {
 
         val screenWidth = context.resources.displayMetrics.widthPixels
         val screenHeight = context.resources.displayMetrics.heightPixels
-        val panelWidth = dp(PANEL_WIDTH_DP).coerceAtMost(screenWidth)
-        val panelHeight = dp(PANEL_HEIGHT_DP).coerceAtMost(screenHeight)
-        val handleWidth = dp(HANDLE_WIDTH_DP)
-        val margin = dp(PANEL_MARGIN_DP)
-        val panelX = if (handleIsOnLeft) {
-            (handleWidth + margin).coerceAtMost((screenWidth - panelWidth).coerceAtLeast(0))
-        } else {
-            (screenWidth - panelWidth - handleWidth - margin).coerceAtLeast(0)
-        }
-        val panelY = ((screenHeight - panelHeight) / 2).coerceAtLeast(0)
+        // Fill the display area; Android status/navigation bars remain system-owned.
+        val panelWidth = screenWidth
+        val panelHeight = screenHeight
+        val panelX = 0
+        val panelY = 0
 
         val params = WindowManager.LayoutParams(
             panelWidth,
@@ -328,6 +284,7 @@ class OverlayController(private val context: Context) {
             gravity = Gravity.TOP or Gravity.LEFT
             x = panelX
             y = panelY
+            // The overlay owns IME geometry below; prevent a second system resize.
             softInputMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
             } else {
@@ -335,70 +292,92 @@ class OverlayController(private val context: Context) {
             }
         }
 
-        var imeAdjustmentApplied = false
-        var imeAnimationRunning = false
+        // Keep geometry stable during the IME animation. Resize once after the
+        // transition completes instead of issuing WindowManager updates per frame.
         var latestImeInsets: WindowInsets? = null
-        var originalWindowBottomOnScreen: Int? = null
+        var imeResizePosted = false
 
-        // Keep one stable screen-space reference. view.height/location change after
-        // updateViewLayout(), so recalculating the IME top from the resized view
-        // would progressively drift on repeated inset dispatches.
         fun applyImeInsets(insets: WindowInsets?) {
             if (insets == null || !panelAttached || panelView !== view) return
-            latestImeInsets = insets
-
-            if (insets.isVisible(WindowInsets.Type.ime())) {
+            val targetHeight = if (insets.isVisible(WindowInsets.Type.ime())) {
                 val imeBottom = maxOf(
                     insets.getInsets(WindowInsets.Type.ime()).bottom,
                     insets.getInsets(WindowInsets.Type.navigationBars()).bottom
                 )
-                if (imeBottom <= 0 || view.height <= 0) return
+                (panelHeight - imeBottom - dp(PANEL_MARGIN_DP)).coerceAtLeast(0)
+            } else {
+                panelHeight
+            }
 
-                if (originalWindowBottomOnScreen == null) {
-                    val location = IntArray(2)
-                    view.getLocationOnScreen(location)
-                    originalWindowBottomOnScreen = location[1] + view.height
-                }
-                val imeTopOnScreen = (
-                    (originalWindowBottomOnScreen ?: return) - imeBottom
-                ).coerceAtLeast(0)
+            if (params.height != targetHeight || params.y != panelY) {
+                val lastPosition = adapter.itemCount - 1
+                val layoutManager = recyclerView.layoutManager as? LinearLayoutManager
+                val wasAtBottom = targetHeight < params.height &&
+                    lastPosition >= 0 &&
+                    layoutManager?.findLastVisibleItemPosition() == lastPosition
 
-                // Preserve the header and input controls; use the 8dp margin only
-                // between the panel bottom and the IME top.
-                val minimumPanelHeight = dp(MIN_PANEL_HEIGHT_DP)
-                val margin = dp(PANEL_MARGIN_DP)
-                val targetY = minOf(
-                    panelY,
-                    (imeTopOnScreen - minimumPanelHeight - margin).coerceAtLeast(0)
-                )
-                val availableHeight = (imeTopOnScreen - targetY - margin).coerceAtLeast(0)
-                val targetHeight = panelHeight.coerceAtMost(availableHeight)
+                if (wasAtBottom) {
+                    val layoutListener = object : View.OnLayoutChangeListener {
+                        override fun onLayoutChange(
+                            changedView: View,
+                            left: Int,
+                            top: Int,
+                            right: Int,
+                            bottom: Int,
+                            oldLeft: Int,
+                            oldTop: Int,
+                            oldRight: Int,
+                            oldBottom: Int
+                        ) {
+                            recyclerView.removeOnLayoutChangeListener(this)
+                            recyclerView.post {
+                                if (panelAttached && panelView === view && adapter.itemCount > 0) {
+                                    recyclerView.scrollToPosition(adapter.itemCount - 1)
+                                }
+                            }
+                        }
+                    }
+                    recyclerView.addOnLayoutChangeListener(layoutListener)
+                }
 
-                if (params.y != targetY || params.height != targetHeight) {
-                    params.y = targetY
-                    params.height = targetHeight
-                    windowManager.updateViewLayout(view, params)
+                params.height = targetHeight
+                params.y = panelY
+                windowManager.updateViewLayout(view, params)
+            }
+        }
+
+        fun scheduleImeResize(insets: WindowInsets?) {
+            if (insets != null) latestImeInsets = insets
+            if (imeResizePosted) return
+            imeResizePosted = true
+            view.post {
+                imeResizePosted = false
+                if (panelAttached && panelView === view) {
+                    applyImeInsets(latestImeInsets ?: view.rootWindowInsets)
                 }
-                imeAdjustmentApplied = true
-            } else if (imeAdjustmentApplied) {
-                // Restore once when IME becomes hidden; reset the baseline so the
-                // next keyboard session starts from the original, unmodified window.
-                if (params.y != panelY || params.height != panelHeight) {
-                    params.y = panelY
-                    params.height = panelHeight
-                    windowManager.updateViewLayout(view, params)
-                }
-                imeAdjustmentApplied = false
-                originalWindowBottomOnScreen = null
             }
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // Fallback path: apply insets even if the IME animation callback is not
-            // dispatched by a particular overlay/keyboard combination.
-            view.setOnApplyWindowInsetsListener { _, insets ->
+            view.setOnApplyWindowInsetsListener { rootView, insets ->
+                val systemBars = insets.getInsets(
+                    WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars()
+                )
+                val left = dp(10)
+                val top = dp(10) + systemBars.top
+                val right = dp(10)
+                val bottom = dp(10) + if (insets.isVisible(WindowInsets.Type.ime())) {
+                    0
+                } else {
+                    systemBars.bottom
+                }
+                if (rootView.paddingLeft != left || rootView.paddingTop != top ||
+                    rootView.paddingRight != right || rootView.paddingBottom != bottom
+                ) {
+                    rootView.setPadding(left, top, right, bottom)
+                }
+                // Apply final geometry once from onEnd; never resize during Insets dispatch.
                 latestImeInsets = insets
-                if (!imeAnimationRunning) applyImeInsets(insets)
                 insets
             }
 
@@ -408,9 +387,7 @@ class OverlayController(private val context: Context) {
                 ) {
                     override fun onPrepare(animation: WindowInsetsAnimation) {
                         super.onPrepare(animation)
-                        if ((animation.typeMask and WindowInsets.Type.ime()) != 0) {
-                            imeAnimationRunning = true
-                        }
+                        // Geometry is applied after the IME animation completes.
                     }
 
                     override fun onProgress(
@@ -424,10 +401,7 @@ class OverlayController(private val context: Context) {
                     override fun onEnd(animation: WindowInsetsAnimation) {
                         super.onEnd(animation)
                         if ((animation.typeMask and WindowInsets.Type.ime()) == 0) return
-                        imeAnimationRunning = false
-                        // Prefer the final insets delivered during animation; rootWindowInsets
-                        // can still contain the previous visibility state at onEnd.
-                        applyImeInsets(latestImeInsets ?: view.rootWindowInsets)
+                        scheduleImeResize(latestImeInsets ?: view.rootWindowInsets)
                     }
                 }
             )
@@ -464,8 +438,8 @@ class OverlayController(private val context: Context) {
         val activeOutline = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(16).toFloat()
-            setColor(fillColor)
-            setStroke(dp(3), Color.WHITE)
+            setColor(if (microphoneUiState == VoiceUiState.LISTENING) 0x883BFFF1.toInt() else fillColor)
+            setStroke(dp(4), 0xFF00E5FF.toInt())
         }
         button.background = LayerDrawable(arrayOf(base, activeOutline))
         button.contentDescription = description
@@ -512,14 +486,29 @@ class OverlayController(private val context: Context) {
         preferences.edit().remove(KEY_PENDING_REPLY_AT).apply()
         val prompt = chatMessages.lastOrNull { it.isFromUser }?.content
         if (prompt.isNullOrBlank()) {
+            isGeneratingReply = false
             finishAssistantReply(context.getString(R.string.model_generation_failed))
             return
         }
+        LocalMemoryStore.captureConversationalFacts(context, prompt)
+        LocalMemoryStore.handleExplicitCommand(context, prompt)?.let { memoryReply ->
+            isGeneratingReply = false
+            finishAssistantReply(memoryReply)
+            updateStopButtonVisibility()
+            return
+        }
+        OnlineContextProvider.directDeviceTimeAnswer(prompt)?.let { timeAnswer ->
+            isGeneratingReply = false
+            finishAssistantReply(timeAnswer)
+            return
+        }
+        val savedMemoryContext = LocalMemoryStore.contextFor(context, prompt)
         GemmaProvider.generate(
             context.applicationContext,
             GemmaModelStore.modelFile(context),
             prompt,
-            onlineSearchEnabled = internetMode
+            onlineSearchEnabled = internetMode,
+            additionalContext = savedMemoryContext
         ) { answer, error ->
             isGeneratingReply = false
             if (answer != null || error != null) {
@@ -652,9 +641,35 @@ class OverlayController(private val context: Context) {
         if (soundEnabled) context.getString(R.string.sound_enabled)
         else context.getString(R.string.sound_disabled)
 
-    private fun modeButtonLabel(): String =
-        if (internetMode) context.getString(R.string.mode_internet)
-        else context.getString(R.string.mode_offline)
+    private fun modeButtonLabel(): String = when {
+        !internetMode -> context.getString(R.string.mode_offline)
+        hasValidatedInternet() -> context.getString(R.string.mode_internet)
+        else -> context.getString(R.string.mode_no_connection)
+    }
+
+    private fun updateInternetButtonVisual(button: Button) {
+        val connected = internetMode && hasValidatedInternet()
+        button.text = modeButtonLabel()
+        button.contentDescription = modeButtonLabel()
+        button.setBackgroundResource(
+            if (connected) R.drawable.bg_button_teal else R.drawable.bg_button_light
+        )
+        button.setTextColor(
+            context.resources.getColor(
+                if (connected) R.color.white else R.color.blue_700,
+                context.theme
+            )
+        )
+    }
+
+    private fun hasValidatedInternet(): Boolean {
+        val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        val network = connectivity.activeNetwork ?: return false
+        val capabilities = connectivity.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
 
     private fun updateAvatarState(state: AvatarState) {
         avatarState = state
@@ -717,7 +732,6 @@ class OverlayController(private val context: Context) {
         panelAttached = false
         microphoneButton = null
         microphoneButtonDefaultBackground = null
-        sttDiagnosticView = null
         stopButton = null
     }
 
@@ -758,10 +772,7 @@ class OverlayController(private val context: Context) {
         private const val HANDLE_WIDTH_DP = 64
         private const val HANDLE_HEIGHT_DP = 76
         private const val DRAG_THRESHOLD_DP = 10
-        private const val PANEL_WIDTH_DP = 340
-        private const val PANEL_HEIGHT_DP = 560
         private const val PANEL_MARGIN_DP = 8
-        private const val MIN_PANEL_HEIGHT_DP = 160
         private const val SPEAKING_CHAT_HEIGHT_DP = 76
     }
 }
