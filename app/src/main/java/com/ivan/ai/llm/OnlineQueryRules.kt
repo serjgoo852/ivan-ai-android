@@ -9,10 +9,10 @@ import java.time.LocalDate
  */
 internal object OnlineQueryRules {
     private val linkRequestPattern = Regex(
-        """(?iu)(?<![\\p{L}])(?:дай(?:те)?(?:\\s+мне)?\\s+)?(?:официальную\\s+)?ссылк[ауи]?\\s+на(?![\\p{L}])"""
+        """(?iu)(?<![\p{L}])(?:дай(?:те)?(?:\s+мне)?\s+)?(?:официальную\s+)?ссылк[ауи]?\s+на(?![\p{L}])"""
     )
     private val tomorrowPattern = Regex(
-        """(?iu)(?<![\\p{L}])завтра(?![\\p{L}])"""
+        """(?iu)(?<![\p{L}])завтра(?![\p{L}])"""
     )
 
     fun isLinkRequest(prompt: String): Boolean =
@@ -24,13 +24,13 @@ internal object OnlineQueryRules {
     fun linkSearchQuery(prompt: String): String {
         val query = prompt.trim()
             .replace(
-                Regex("""(?iu)^\\s*(?:пожалуйста\\s*)?(?:дай(?:те)?(?:\\s+мне)?\\s+)?(?:официальную\\s+)?ссылк[ауи]?\\s+на\\s*"""),
+                Regex("""(?iu)^\s*(?:пожалуйста\s*)?(?:дай(?:те)?(?:\s+мне)?\s+)?(?:официальную\s+)?ссылк[ауи]?\s+на\s*"""),
                 ""
             )
             .trim()
             .trimEnd('.', ',', '!', '?', ';', ':')
         val target = query.ifBlank { prompt.trim() }
-        return if (Regex("""(?iu)официальн\\w*\\s+(?:сайт|ссылк)""").containsMatchIn(target)) {
+        return if (Regex("""(?iu)официальн\w*\s+(?:сайт|ссылк)""").containsMatchIn(target)) {
             target
         } else {
             "$target официальный сайт"
@@ -50,10 +50,10 @@ internal object OnlineQueryRules {
         val parsed = runCatching { URI(url) }.getOrNull() ?: return null
         val scheme = parsed.scheme?.lowercase()
         if (scheme !in setOf("http", "https") || parsed.host.isNullOrBlank()) return null
-        val safeTitle = title.replace(Regex("""[\\r\\n]+"""), " ")
-            .replace("\\\\", "\\\\\\\\")
-            .replace("[", "\\\\[").replace("]", "\\\\]")
-            .replace("(", "\\\\(").replace(")", "\\\\)")
+        val safeTitle = title.replace(Regex("""[\r\n]+"""), " ")
+            .replace("\\", "\\\\")
+            .replace("[", "\\[").replace("]", "\\]")
+            .replace("(", "\\(").replace(")", "\\)")
             .trim()
             .ifBlank { "Открыть ссылку" }
         val safeUrl = url.replace("(", "%28").replace(")", "%29")

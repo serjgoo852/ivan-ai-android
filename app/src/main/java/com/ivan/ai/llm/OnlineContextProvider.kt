@@ -645,8 +645,7 @@ object OnlineContextProvider {
         val daily = json.optJSONObject("daily")
         val timezone = json.optString("timezone", "")
         val expectedDate = runCatching {
-            val localDate = java.time.LocalDate.now(ZoneId.of(timezone))
-            localDate.plusDays(if (isTomorrow) 1 else 0).toString()
+            OnlineQueryRules.nextForecastDate(LocalDate.now(ZoneId.of(timezone)).toString(), isTomorrow)
         }.getOrNull()
         val dailyDates = daily?.optJSONArray("time")
         val returnedDates = if (dailyDates == null) emptyList() else
