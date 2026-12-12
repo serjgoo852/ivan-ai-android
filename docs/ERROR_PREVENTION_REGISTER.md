@@ -671,3 +671,8 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Code HEAD: `7ba510994624f25cc382a1c9409baaff39422eee9dda894c0ecaf2952ae91c01`; only application source file changed: `OverlayController.kt`.
 - CI #275 SUCCESS; artifact `16582385960`; APK SHA-256 `869930b0287effd5c4ffa7e15b34f11d9afa12e46f1de0f34b93be0dc671af69`.
 - Huawei manual validation remains pending; do not close A-088 until the user confirms all chat controls remain visible and flicker is absent.
+
+
+## 2026-12-12 — A-089: IME resize dispatch and chat bottom clipping
+
+| A-089 | При IME-переходе OnApplyWindowInsetsListener и WindowInsetsAnimation.onEnd могли инициировать два отдельных изменения геометрии; после изменения высоты RecyclerView последнее сообщение оставалось частично вне видимой области. | Для API 30+ использовать Insets listener только для кэширования и system-bar padding; применять геометрию один раз после завершения IME-анимации по последним insets. При уменьшении окна сохранять нижнюю позицию RecyclerView только если пользователь уже находился у последнего сообщения; не принуждать прокрутку при чтении старой истории. Проверять физически на Huawei; CI не доказывает IME runtime. | Реализовано как кандидат только в OverlayController.kt; CI и ручная проверка Huawei ожидаются. |
