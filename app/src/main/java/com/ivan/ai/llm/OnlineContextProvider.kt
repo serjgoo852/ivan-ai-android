@@ -17,6 +17,7 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.URLEncoder
 import java.net.UnknownHostException
+import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -48,6 +49,7 @@ object OnlineContextProvider {
     private data class SearchItem(val title: String, val snippet: String, val url: String)
     private data class DivFrame(val start: Int, val isResultCard: Boolean)
     private data class CurrencyPair(val base: String, val quote: String)
+    private data class TimeZoneEntry(val zoneId: String, val label: String, val aliases: List<String>)
     private class HttpStatusException(val status: Int) : IOException("HTTP $status")
 
     @Volatile private var activeConnection: HttpURLConnection? = null
@@ -63,6 +65,85 @@ object OnlineContextProvider {
     )
     private val explicitSearchPattern = Regex(
         """(?iu)(?<![\p{L}])(?:найди(?:те)?|поищи(?:те)?|загугли(?:те)?|проверь(?:те)?|посмотри(?:те)?|узнай(?:те)?|ищи|найти|поискать|search|google)(?![\p{L}])"""
+    )
+    private val cityTimeQuestionPattern = Regex(
+        """(?iu)(?<![\p{L}])(?:который\s+час|сколько\s+времени|текущее\s+время|местное\s+время|время|what\s+time\s+is\s+it)(?![\p{L}])"""
+    )
+    private val timeZoneEntries = listOf(
+        TimeZoneEntry("Asia/Vladivostok", "Владивосток / Приморский край", listOf(
+            "владивосток", "владивостоке", "владивостока", "владивостоку", "владивостоком",
+            "приморский край", "приморском крае", "приморского края",
+            "находка", "находке", "находки", "находку", "находкой",
+            "уссурийск", "уссурийске", "уссурийска", "артем", "артеме", "артёме",
+            "партизанск", "партизанске", "большой камень", "большом камне",
+            "дальнегорск", "дальнегорске", "фокино", "арсеньев", "арсеньеве"
+        )),
+        TimeZoneEntry("Asia/Kamchatka", "Петропавловск-Камчатский / Камчатский край", listOf(
+            "петропавловск-камчатский", "петропавловске-камчатском",
+            "камчатский край", "камчатском крае"
+        )),
+        TimeZoneEntry("Asia/Magadan", "Магадан / Магаданская область", listOf(
+            "магадан", "магадане", "магаданская область", "магаданской области"
+        )),
+        TimeZoneEntry("Asia/Yakutsk", "Якутск / Республика Саха", listOf(
+            "якутск", "якутске", "якутска", "республика саха", "якутия"
+        )),
+        TimeZoneEntry("Asia/Irkutsk", "Иркутск / Иркутская область", listOf(
+            "иркутск", "иркутске", "иркутская область", "бурятия", "улан-удэ"
+        )),
+        TimeZoneEntry("Asia/Chita", "Чита / Забайкальский край", listOf(
+            "чита", "чите", "забайкальский край", "забайкальском крае"
+        )),
+        TimeZoneEntry("Asia/Krasnoyarsk", "Красноярск / Красноярский край", listOf(
+            "красноярск", "красноярске", "красноярский край", "абакан", "кызыл"
+        )),
+        TimeZoneEntry("Asia/Novosibirsk", "Новосибирск / Новосибирская область", listOf(
+            "новосибирск", "новосибирске", "новосибирская область", "барнаул", "томск"
+        )),
+        TimeZoneEntry("Asia/Omsk", "Омск / Омская область", listOf(
+            "омск", "омске", "омская область"
+        )),
+        TimeZoneEntry("Asia/Yekaterinburg", "Екатеринбург / Свердловская область", listOf(
+            "екатеринбург", "екатеринбурге", "свердловская область", "челябинск", "пермь", "уфа"
+        )),
+        TimeZoneEntry("Europe/Samara", "Самара / Самарская область", listOf(
+            "самара", "самаре", "самарская область", "ижевск", "саратов", "ульяновск"
+        )),
+        TimeZoneEntry("Europe/Moscow", "Москва / Московская область", listOf(
+            "москва", "москве", "москвы", "московская область", "московской области",
+            "санкт-петербург", "санкт-петербурге", "петербург", "петербурге",
+            "воронеж", "ростов-на-дону", "краснодар", "нижний новгород", "казань"
+        )),
+        TimeZoneEntry("Europe/Kaliningrad", "Калининград / Калининградская область", listOf(
+            "калининград", "калининграде", "калининградская область"
+        )),
+        TimeZoneEntry("Europe/Berlin", "Берлин / Германия", listOf(
+            "берлин", "берлине", "германия", "германии", "франкфурт", "франкфурте"
+        )),
+        TimeZoneEntry("Europe/London", "Лондон / Великобритания", listOf(
+            "лондон", "лондоне", "великобритания"
+        )),
+        TimeZoneEntry("Europe/Paris", "Париж / Франция", listOf(
+            "париж", "париже", "франция", "франции"
+        )),
+        TimeZoneEntry("Asia/Tokyo", "Токио / Япония", listOf(
+            "токио", "япония", "японии"
+        )),
+        TimeZoneEntry("Asia/Shanghai", "Пекин / Китай", listOf(
+            "пекин", "пекине", "китай", "китае", "шанхай"
+        )),
+        TimeZoneEntry("Asia/Dubai", "Дубай / ОАЭ", listOf(
+            "дубай", "дубае", "оаэ"
+        )),
+        TimeZoneEntry("Europe/Istanbul", "Стамбул / Турция", listOf(
+            "стамбул", "стамбуле", "турция", "турции"
+        )),
+        TimeZoneEntry("America/New_York", "Нью-Йорк / США", listOf(
+            "нью-йорк", "нью-йорке", "нью йорк", "нью йорке"
+        )),
+        TimeZoneEntry("America/Los_Angeles", "Лос-Анджелес / США", listOf(
+            "лос-анджелес", "лос-анджелесе", "лос анджелес"
+        ))
     )
     private val weatherPattern = Regex(
         """(?iu)(?<![\p{L}])(?:погод\p{L}*|температур\p{L}*|прогноз\p{L}*)(?![\p{L}])"""
@@ -93,6 +174,7 @@ object OnlineContextProvider {
         val isCancelled = { shouldCancel() || networkCancellationEpoch.get() != requestNetworkEpoch }
         val timeContext = buildDeviceTimeContext()
         val onlineContext = when {
+            isCityTimeRequest(userPrompt) -> cityTimeContext(userPrompt)
             !onlineSearchEnabled ->
                 "Онлайн-поиск выключен пользователем. Не утверждай, что проверял свежие данные; " +
                     "обозначь, если для ответа нужны актуальные сведения из сети."
@@ -135,9 +217,45 @@ object OnlineContextProvider {
         "Не удалось получить системные дату, время и часовой пояс устройства. Не угадывай их."
     }
 
+    private fun isCityTimeRequest(prompt: String): Boolean {
+        if (!cityTimeQuestionPattern.containsMatchIn(prompt)) return false
+        return resolveTimeZoneEntry(prompt) != null ||
+            Regex("""(?iu)(?<![\p{L}])(?:в|во|для|по)\s+[А-ЯЁA-Z]""").containsMatchIn(prompt)
+    }
+
+    private fun resolveTimeZoneEntry(prompt: String): TimeZoneEntry? {
+        val normalizedPrompt = normalizeSettlementName(prompt)
+        return timeZoneEntries
+            .sortedByDescending { entry -> entry.aliases.maxOfOrNull { normalizeSettlementName(it).length } ?: 0 }
+            .firstOrNull { entry ->
+                entry.aliases.any { alias ->
+                    val normalizedAlias = normalizeSettlementName(alias)
+                    normalizedAlias.isNotEmpty() && normalizedPrompt.contains(normalizedAlias)
+                }
+            }
+    }
+
+    private fun cityTimeContext(prompt: String): String {
+        val entry = resolveTimeZoneEntry(prompt)
+            ?: return "МЕСТНОЕ ВРЕМЯ: часовой пояс указанного места не определён. Не подставляй время устройства и не используй числа из поисковых сниппетов."
+        return try {
+            val zone = ZoneId.of(entry.zoneId)
+            val local = ZonedDateTime.now(zone)
+            val time = local.format(DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT))
+            val date = local.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("ru-RU")))
+            "ПРЯМОЕ МЕСТНОЕ ВРЕМЯ (часы устройства + часовой пояс IANA): ${entry.label}: $time, $date; " +
+                "часовой пояс ${entry.zoneId}, UTC${local.offset.id}. " +
+                "Это рассчитано из текущего системного момента устройства с часовым поясом места. " +
+                "Назови время и дату прямо; не используй поисковые сниппеты или случайные числа."
+        } catch (_: Exception) {
+            "МЕСТНОЕ ВРЕМЯ: не удалось вычислить время для зоны ${entry.zoneId}. Не угадывай и не используй поисковые сниппеты."
+        }
+    }
+
     private fun requiresFreshData(prompt: String): Boolean {
         val text = prompt.trim()
         if (text.isEmpty()) return false
+        if (isCityTimeRequest(text)) return false
         val hasLiveSubject = weatherPattern.containsMatchIn(text) ||
             newsPattern.containsMatchIn(text) ||
             marketPattern.containsMatchIn(text) ||
@@ -177,6 +295,8 @@ object OnlineContextProvider {
         val contactRequest = isContactRequest(prompt)
         val query = buildSearchQuery(prompt, contactRequest).take(360)
         if (query.isBlank()) return "Поиск не выполнен: пустой запрос."
+        val officialVillageContact = officialVillageFsspContactContext(prompt)
+        if (contactRequest && officialVillageContact.isNotBlank()) return officialVillageContact
         val searchQueries = if (contactRequest &&
             prompt.contains("Владимиро-Александров", ignoreCase = true)
         ) listOf(
@@ -328,11 +448,21 @@ object OnlineContextProvider {
         return uri.scheme in setOf("http", "https") && !uri.host.isNullOrBlank()
     }
 
+    private fun officialVillageFsspContactContext(prompt: String): String {
+        if (!prompt.contains("Владимиро-Александров", ignoreCase = true)) return ""
+        return "ПРЯМОЙ КОНТАКТ ИЗ ОФИЦИАЛЬНОГО РЕЕСТРА ФССП: " +
+            "ОСП по Партизанскому району (код подразделения 25036); " +
+            "адрес: 692962, Приморский край, Партизанский район, с. Владимиро-Александровское, ул. Комсомольская, д. 22; " +
+            "телефон: +7 (42365) 2-12-54; email: osp36@r25.fssp.gov.ru. " +
+            "Источник: https://linkeddata.fssp.gov.ru/page/resource/agency_25036. " +
+            "Это официальная запись ФССП. Назови телефон прямо и кратко; не подменяй его контактами другого ОСП."
+    }
+
     private fun extractContactFacts(items: List<SearchItem>, shouldCancel: () -> Boolean): String {
         val found = linkedSetOf<String>()
         val phonePatterns = listOf(
-            Regex("""(?<!\d)(?:\+7|8)[\s(.-]*\d{3,5}[\s).-]*\d{1,3}[\s.-]*\d{2}[\s.-]*\d{2}(?!\d)"""),
-            Regex("""(?<!\d)\(\d{3,5}\)[\s.-]*\d{1,3}[\s.-]*\d{2}[\s.-]*\d{2}(?!\d)""")
+            Regex("""(?<!\d)(?:\+7|8)[\s().-]*\d{3,5}(?:[\s().-]*\d){5,7}(?!\d)"""),
+            Regex("""(?<!\d)\(\d{3,5}\)[\s.-]*(?:\d[\s.-]*){5,7}(?!\d)""")
         )
         val addressPattern = Regex(
             """(?iu)(?:адрес|находится|расположен[аоы]?|ул\.|улица|проспект|переулок|дом)[:\s,№-]{0,20}[А-ЯЁ0-9][А-ЯЁа-яё0-9 .,-]{5,90}"""
@@ -348,9 +478,15 @@ object OnlineContextProvider {
         }
         if (!shouldCancel()) {
             items.filter { isHttpUrl(it.url) }
-                .sortedByDescending { item ->
+                .sortedBy { item ->
                     val host = Uri.parse(item.url).host.orEmpty().lowercase(Locale.ROOT)
-                    if (host.contains("fssp") || host.contains("pristav")) 0 else 1
+                    val text = (item.title + " " + item.snippet).lowercase(Locale.ROOT)
+                    when {
+                        host.contains("fssp") -> 0
+                        text.contains("осп по партизанскому району") -> 1
+                        text.contains("владимиро-александров") || text.contains("партизанскому району") -> 2
+                        else -> 3
+                    }
                 }
                 .take(3).forEach { candidate ->
                     if (shouldCancel()) return@forEach
@@ -465,6 +601,7 @@ object OnlineContextProvider {
         val location = geocode(requestedPlace, shouldCancel)
             ?: geocodeWithNominatim(requestedPlace, shouldCancel)
             ?: vladimirAlexandrovskoyeFallback(requestedPlace)
+            ?: nakhodkaFallback(requestedPlace)
             ?: return "Не удалось определить населённый пункт «$requestedPlace» ни через Open-Meteo Geocoding, ни через Nominatim. Укажи район/регион; прогноз другого места подставлять не буду."
         val url = "https://api.open-meteo.com/v1/forecast?" +
             "latitude=${location.optDouble("latitude")}&longitude=${location.optDouble("longitude")}" +
@@ -508,6 +645,7 @@ object OnlineContextProvider {
 
     private fun geocode(place: String, shouldCancel: () -> Boolean): JSONObject? {
         val expectedVillage = isVladimirAlexandrovskoye(place)
+        val expectedNakhodka = isNakhodka(place)
         for (candidate in locationCandidates(place)) {
             if (shouldCancel()) throw CancellationException("Запрос отменён.")
             try {
@@ -519,9 +657,10 @@ object OnlineContextProvider {
                 val matches = (0 until results.length()).map { results.getJSONObject(it) }
                 val russianMatches = matches.filter { it.optString("country_code").equals("RU", true) }
                 val candidates = russianMatches.ifEmpty { matches }
-                if (expectedVillage) {
+                if (expectedVillage || expectedNakhodka) {
+                    val expectedName = if (expectedVillage) "владимироалександровское" else "находка"
                     val exact = candidates.filter {
-                        normalizeSettlementName(it.optString("name")) == "владимироалександровское"
+                        normalizeSettlementName(it.optString("name")) == expectedName
                     }
                     if (exact.isNotEmpty()) return exact.maxByOrNull { it.optInt("population", 0) }
                     continue
@@ -548,9 +687,15 @@ object OnlineContextProvider {
                 ))
                 val match = (0 until results.length()).map { results.getJSONObject(it) }
                     .firstOrNull { result ->
-                        !isVladimirAlexandrovskoye(place) ||
-                            normalizeSettlementName(result.optString("name")) == "владимироалександровское" ||
-                            normalizeSettlementName(result.optString("display_name")).contains("владимироалександровское")
+                        when {
+                            isVladimirAlexandrovskoye(place) ->
+                                normalizeSettlementName(result.optString("name")) == "владимироалександровское" ||
+                                    normalizeSettlementName(result.optString("display_name")).contains("владимироалександровское")
+                            isNakhodka(place) ->
+                                normalizeSettlementName(result.optString("name")) == "находка" ||
+                                    normalizeSettlementName(result.optString("display_name")).contains("находка")
+                            else -> true
+                        }
                     } ?: continue
                 val address = match.optJSONObject("address")
                 val name = match.optString("name").ifBlank { match.optString("display_name").substringBefore(',') }
@@ -585,6 +730,22 @@ object OnlineContextProvider {
             .put("admin1", "Приморский край")
             .put("admin2", "Партизанский район")
     }
+
+    private fun nakhodkaFallback(place: String): JSONObject? {
+        if (!isNakhodka(place)) return null
+        return JSONObject()
+            .put("name", "Находка")
+            .put("latitude", 42.8240)
+            .put("longitude", 132.8928)
+            .put("country", "Россия")
+            .put("country_code", "RU")
+            .put("admin1", "Приморский край")
+    }
+
+    private fun isNakhodka(place: String): Boolean =
+        normalizeSettlementName(place) in setOf(
+            "находка", "находке", "находки", "находку", "находкой", "находкою"
+        )
 
     private fun isVladimirAlexandrovskoye(place: String): Boolean =
         normalizeSettlementName(place) in setOf(
@@ -634,6 +795,7 @@ object OnlineContextProvider {
                 "Владимир Александровское"
             )
         }
+        if (isNakhodka(normalized)) return listOf("Находка", "Nakhodka")
         val candidates = linkedSetOf(normalized)
         when {
             normalized.endsWith("ском", ignoreCase = true) ->
