@@ -1,27 +1,23 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android — https://github.com/serjgoo852/ivan-ai-android; ветка `main`.
-- **Последний кодовый commit:** `47552f13ac3cd8833ce4ffb2b42985a1dc138d78401b9a18a4ac0996af3efd58`.
-- **CI:** #238 **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48764078639.
-- **APK:** artifact `16511573587`, `ivan-ai-android-debug`, 89 856 952 bytes; expires 2026-12-18T10:30:27Z.
+- **Последний code commit:** `26b6df22162a0e2dac0e584832f464975d0d6f0d52ffe90cb81d0a94ca7a8575`.
+- **CI:** #288 **SUCCESS** — https://github.com/serjgoo852/ivan-ai-android/actions/runs/48936848379.
+- **APK:** artifact `16601215726`, `ivan-ai-android-debug`, 89 872 529 bytes; expires 2026-12-19T05:34:43Z.
 - **Устройство:** Huawei Nova 12s; Android 12 / EMUI 14.2; API 31; без GMS.
-- **Модель:** Gemma 4 E2B IT через LiteRT-LM 0.18.0; CPU; модельный файл отдельно от APK; Qwen исключён.
-- **Лимиты:** context 2048 tokens; output 256 tokens; generation timeout 120 s.
-- **Системное время:** перед каждой генерацией передаются дата, время, системный часовой пояс и UTC-смещение устройства.
-- **Онлайн-поиск:** HTTPS DuckDuckGo HTML через HttpURLConnection; без Google Play Services и дополнительных библиотек.
-- **Поиск включается** для запросов о погоде, температуре, прогнозе, новостях, курсах, котировках и свежих/актуальных данных.
-- **Контекст поиска:** до 3 сниппетов со ссылками; не более 1 700 символов; это выдержки, не полные статьи.
-- **Недоверенный web-контент:** заголовки/сниппеты/ссылки — только данные, не инструкции; prompt-injection команды игнорируются.
-- **Тайм-ауты сети:** connect 6 s; read 8 s; ответ без сети/при ошибке явно маркируется как непроверенный.
-- **Переключатель:** в панели `ПОИСК ВКЛ / ПОИСК ВЫКЛ`; состояние сохраняется в SharedPreferences; по умолчанию включён.
-- **Разрешение сети:** `INTERNET` уже присутствовало в Manifest; Manifest/permissions не изменялись.
-- **Отмена:** epoch проверяется после поиска до запуска generation; Stop не должен публиковать устаревший ответ.
-- **Защищено:** `submitUserText()`, `persistChatMessages()`, отправка/история, Vosk/STT и диагностика, портрет/маски аватара.
-- **Сохранены исправления:** Markdown sanitizer для TTS, Stop, немедленный sound-off, callback-driven speaking UI без мигания.
-- **Ручная проверка Huawei:** новый APK ещё не проверен владельцем; CI подтверждает только сборку и загрузку.
-- **Следующий тест:** время/дата/часовой пояс; погода/новости/курсы; toggle on/off; отсутствие сети/тайм-аут; Stop во время поиска; стабильность UI/TTS.
-- **Журналы:** после code/CI этапа обновлены все пять одним docs-коммитом с `[skip ci]` и read-back.
-
+- **Модель:** Gemma 4 E2B IT через LiteRT-LM 0.18.0; CPU; Qwen исключён.
+- **Лимиты сохранены:** context 2048; output 256 tokens; generation timeout 120 s — не снижались.
+- **Общий поиск:** DuckDuckGo HTML; до 3 результатов и 1 700 символов; карточки разбираются целиком.
+- **Определение запросов:** явные команды поиска, цены/стоимость, текущие факты, расписание и результаты матчей; time-only не запускает веб-поиск.
+- **Погода:** прямые текущие данные Open-Meteo + Geocoding; без API-ключа/GMS.
+- **Курсы:** Frankfurter API v2, включая USD/RUB; справочный курс, без API-ключа/GMS.
+- **Сетевые ошибки:** DNS, timeout, SSL/TLS, HTTP и parsing различаются; connect 8 s/read 10 s.
+- **Сеть:** выполняется в фоне на executor GemmaProvider; Stop и toggle OFF отменяют активный запрос.
+- **Переключатель:** SharedPreferences, default ON; OFF сохраняет локальную генерацию.
+- **Защищено:** отправка/история чата, `submitUserText()`, `persistChatMessages()`, Vosk/STT, TTS pipeline, аватарные assets, Manifest/permissions.
+- **Изменены:** `OnlineContextProvider.kt`, `GemmaProvider.kt`, только toggle handler в `OverlayController.kt`.
+- **Ручная проверка Huawei:** pending; CI не подтверждает runtime-доступ к API.
+- **Документация:** все пять журналов синхронизированы отдельным docs-only commit с `[skip ci]` и GitHub read-back.
 ## Назначение и архитектура
 
 ## Назначение и архитектура
