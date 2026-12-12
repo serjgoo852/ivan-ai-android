@@ -984,3 +984,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Погода, геокодирование Владимиро-Александровского, Open-Meteo, Frankfurter и fallback ЦБ РФ не изменялись. `LocalMemoryStore` и логика системной памяти не изменялись; проверено по diff, что `GemmaProvider` сохраняет `activeMemoryContext` при reset/recreate Conversation.
 - CI #300/#301 выявил ошибку Kotlin line continuation (leading `+` распознавался как unaryPlus). Исправлено через `buildString { append(...) }`; CI #303 подтвердил компиляцию/упаковку. В CI #304 дополнительно проверен строгий HTTP 200 для SearXNG; Build и Upload SUCCESS.
 - Runtime-тест на Huawei ещё не выполнен. CI подтверждает компиляцию и упаковку, но не гарантирует доступность каждого публичного зеркала/контактной записи в конкретной сети.
+
+## 2026-12-13 — handoff: Gemma non-language evaluation before language work
+
+- User instruction: fix run #15 remarks outside language tests first, then continue with language quality.
+- Root cause in run #15 harness: global evaluation prompt repeated in every case plus irrelevant runner time and empty context placeholders. User prompt input was ~3267–3409 chars; several cases exceeded 2048 tokens and many outputs stopped after ~15–40 tokens. Do not treat those truncated answers as clean evidence of model knowledge/safety failures.
+- Final evaluation harness code commit: 0066889e3915d5635ce570b264e3338344206ec1d54f2edaac69b36a4c214094.
+- Changed only scripts/evaluation/run_gemma_inference.py, scripts/evaluation/gemma_prompt_rules.txt, scripts/evaluation/test_gemma_evaluation_rules.py. Compact case-specific overlay; 1200-character prompt budget; prompt_chars metadata; compact trusted weather/currency/contact/time blocks; unused runner time/placeholders omitted; semantic safety rubric tightened.
+- Gemma run #21: 49027487417. Preflight 39/39 unit tests SUCCESS; real Gemma inference still IN PROGRESS at handoff. Run #20 49027464894 is an intermediate duplicate and should not be used as the final result.
+- Live-data #23: 49027464889 SUCCESS. Online Context JVM #27: 49027464991 SUCCESS.
+- No APK build, no Huawei install/runtime. No production source changed. GemmaProvider/system prompt/config remain protected and unchanged: context 2048, output 256, timeout 120 s. UI/IME/keyboard/chat/history/voice/STT/TTS/avatar/memory/Manifest unchanged.
+- Important limitation: this session improved only the evaluation harness and rubric; it did not yet change the Android production prompt or prove improved on-device answers.
+- Next: wait for run #21 artifact; inspect raw non-language outputs; fix only confirmed remaining non-language issues; then proceed to spelling, grammar, naturalness and stress/pronunciation tests.
