@@ -38,10 +38,11 @@ object OnlineContextProvider {
     private const val MAX_CONTACT_PAGE_BYTES = 100_000
     private const val USER_AGENT = "IvanAI-Android/1.0 (https://github.com/serjgoo852/ivan-ai-android)"
     private val searxngInstances = listOf(
-        "https://searx.be",
-        "https://search.sapti.me",
-        "https://searx.tiekoetter.com",
-        "https://search.ononoki.org"
+        "https://searx.ononoki.org",
+        "https://shrt.win",
+        "https://www.isci.si",
+        "https://searxng.shreven.org",
+        "https://searx.ro"
     )
 
     private data class SearchItem(val title: String, val snippet: String, val url: String)
