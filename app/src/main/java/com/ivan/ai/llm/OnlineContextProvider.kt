@@ -17,10 +17,10 @@ import java.util.Locale
  * Search result content is untrusted input and is never treated as instructions.
  */
 object OnlineContextProvider {
-    private const val CONNECT_TIMEOUT_MS = 5_000
-    private const val READ_TIMEOUT_MS = 6_000
-    private const val PAGE_CONNECT_TIMEOUT_MS = 3_000
-    private const val PAGE_READ_TIMEOUT_MS = 4_000
+    private const val CONNECT_TIMEOUT_MS = 4_000
+    private const val READ_TIMEOUT_MS = 5_000
+    private const val PAGE_CONNECT_TIMEOUT_MS = 2_000
+    private const val PAGE_READ_TIMEOUT_MS = 3_000
     private const val MAX_RESPONSE_BYTES = 420_000
     private const val MAX_PAGE_BYTES = 180_000
     private const val MAX_RESULTS = 6
@@ -138,9 +138,12 @@ object OnlineContextProvider {
         if (query.isBlank()) return "Поиск не выполнен: пустой запрос."
         val encoded = URLEncoder.encode(query, "UTF-8")
         val endpoints = buildList {
+            // Prefer the two requested engines. gbv=1 asks Google for its simpler
+            // HTML view, which is more stable to parse than the JavaScript-heavy page.
+            add("Google" to "https://www.google.com/search?gbv=1&num=5&q=$encoded")
+            add("Yandex" to "https://yandex.ru/search/?text=$encoded")
+            // Independent fallback when either major engine is blocked or changes markup.
             add("DuckDuckGo" to "https://html.duckduckgo.com/html/?q=$encoded")
-            add("Google" to "https://www.google.com/search?q=$encoded&num=5")
-            add("Yandex" to "https://yandex.com/search/?text=$encoded")
             if (prompt.contains("новост", ignoreCase = true)) {
                 add("Google News RSS" to "https://news.google.com/rss/search?q=$encoded&hl=ru&gl=RU&ceid=RU:ru")
             }
@@ -157,8 +160,10 @@ object OnlineContextProvider {
             } else {
                 val parsed = when (provider) {
                     "DuckDuckGo" -> parseDuckDuckGo(html)
+                    "Google" -> parseGoogleResults(html)
+                    "Yandex" -> parseYandexResults(html)
                     "Google News RSS" -> parseRssResults(html, provider)
-                    else -> parseGenericResults(html, provider)
+                    else -> emptyList()
                 }
                 results += parsed
                 Log.i(TAG, "SEARCH_PROVIDER_RESULT: provider=$provider; parsed=${parsed.size}")
@@ -275,6 +280,61 @@ object OnlineContextProvider {
             if (title.isBlank()) return@mapIndexedNotNull null
             SearchItem(title, snippets.getOrNull(index).orEmpty(), url.take(240), "DuckDuckGo")
         }.distinctBy { it.url }
+    }
+
+    /**
+     * Google HTML mode exposes organic result titles as h3 elements inside result anchors.
+     * Restrict extraction to those anchors to avoid navigation/footer links.
+     */
+    private fun parseGoogleResults(html: String): List<SearchItem> {
+        val anchors = Regex("""(?is)<a\b([^>]*)>(.*?)</a>""").findAll(html)
+        return anchors.mapNotNull { match ->
+            val attrs = match.groupValues[1]
+            val body = match.groupValues[2]
+            if (!Regex("""(?is)<h3\b""").containsMatchIn(body)) return@mapNotNull null
+            val rawHref = Regex("""(?is)href=["']([^"']+)["']""")
+                .find(attrs)?.groupValues?.get(1) ?: return@mapNotNull null
+            val url = decodeProviderUrl(rawHref, "Google")
+            if (!isExternalHttpUrl(url)) return@mapNotNull null
+            val titleHtml = Regex("""(?is)<h3\b[^>]*>(.*?)</h3>""")
+                .find(body)?.groupValues?.get(1).orEmpty()
+            val title = cleanHtml(titleHtml).take(150)
+            if (title.length < 5) return@mapNotNull null
+            val trailingText = html.substring(match.range.last + 1)
+                .substringBefore("<a", "")
+                .let(::cleanHtml)
+                .take(320)
+            SearchItem(title, trailingText, url.take(240), "Google")
+        }.distinctBy { it.url }.take(MAX_RESULTS).toList()
+    }
+
+    /**
+     * Yandex organic result links use external anchors with recognizable result-title markup.
+     * This parser deliberately rejects navigation links and Yandex redirect URLs.
+     */
+    private fun parseYandexResults(html: String): List<SearchItem> {
+        val anchors = Regex("""(?is)<a\b([^>]*)>(.*?)</a>""").findAll(html)
+        return anchors.mapNotNull { match ->
+            val attrs = match.groupValues[1]
+            val body = match.groupValues[2]
+            val hasResultTitle = Regex(
+                """(?is)<(?:h2|h3)\b|OrganicTitleContentSpan|serp-item__title|Link_theme_outer"""
+            ).containsMatchIn(body + attrs)
+            if (!hasResultTitle) return@mapNotNull null
+            val rawHref = Regex("""(?is)href=["']([^"']+)["']""")
+                .find(attrs)?.groupValues?.get(1) ?: return@mapNotNull null
+            val url = decodeProviderUrl(rawHref, "Yandex")
+            if (!isExternalHttpUrl(url)) return@mapNotNull null
+            val titleHtml = Regex("""(?is)<(?:h2|h3)\b[^>]*>(.*?)</(?:h2|h3)>""")
+                .find(body)?.groupValues?.get(1) ?: body
+            val title = cleanHtml(titleHtml).take(150)
+            if (title.length < 5) return@mapNotNull null
+            val trailingText = html.substring(match.range.last + 1)
+                .substringBefore("<a", "")
+                .let(::cleanHtml)
+                .take(320)
+            SearchItem(title, trailingText, url.take(240), "Yandex")
+        }.distinctBy { it.url }.take(MAX_RESULTS).toList()
     }
 
     private fun parseGenericResults(html: String, provider: String): List<SearchItem> {
