@@ -1171,3 +1171,18 @@ CI подтверждает компиляцию и упаковку. Отобр
 7. Изменения кода ограничены OnlineContextProvider.kt, новым OnlineMathRules.kt и двумя новыми test-классами. UI/IME/клавиатура, история, submit/persist, микрофон/STT/Vosk, TTS, аватар, GemmaProvider, Manifest/permissions, LocalMemoryStore.kt и ivan_memory.enc не менялись.
 8. APK не запрашивался и не должен собираться: code commit помечается [tests-only], используется существующий JVM-only workflow. Итоговый CI result и commit SHA будут внесены после GitHub read-back.
 9. Ограничения: не проверены Gemma inference, сетевые API и Huawei runtime; API keys не требуются.
+
+
+## 2026-12-12 — Gemma inference regression run #7 и отчёт по расширенному пакету
+
+- Владелец передал единый пошаговый пакет проверок 1–7 с запретом на APK build/install и требованием NOT RUN для невыполненных этапов.
+- В scripts/evaluation/run_gemma_inference.py добавлены 15 повторных генераций: M01 без trusted result, M02 с trusted result, F03 Asia/Vladivostok, L01 равная масса, S03 краткий ответ о льде; каждый сценарий повторён трижды. Изменён только этот harness-файл. Commit 667f34cdffa1f9d5509c6a3d65c3896ae840100b57fc1d54f8b55cca3901e694.
+- Gemma run #7 завершён; artifact 16613724793. 33 ответа: 17 PASS / 16 FAIL / 0 ERROR / 0 NOT RUN. Исходные 18: 14 PASS / 4 FAIL; повторы: 3 PASS / 12 FAIL.
+- Все три повтора каждого тестового варианта повторили тот же текст/результат, что и исходный вызов внутри run #7. Арифметика без доверенного результата: 6 вместо 0; с trusted result: 0. Время: 11:29:33 вместо доверенного 21:29:01 при UTC+10. Масса: железо ошибочно названо тяжелее. Лёд: ответ 414 символов, длиннее лимита.
+- Live-data run #9 SUCCESS: 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN; artifact 16614865818. PASS относится к независимым проверкам API/данных, корпуса и ссылок; фактическая Gemma inference и Huawei runtime в этом workflow NOT RUN.
+- Online Context JVM tests run ID 48968808137 SUCCESS.
+- Непреднамеренное нарушение запрета: push в main автоматически запустил Android Debug Build #328 (run 48968808191), который завершился SUCCESS и создал APK artifact 16614371929, 89,916,930 bytes. APK не устанавливался на Huawei. Причина — не был предварительно проверен набор всех push-triggered workflows. Впредь не выполнять push в main, пока этот риск не устранён и не согласован владельцем.
+- Статический анализ сценария Мегафон: отдельное сообщение с номером не проходит тем же путём, что команда «запомни [текст]»; автоматическое извлечение conversational facts ограничено. Вероятная причина противоречия описана, но LocalMemoryStore runtime test NOT RUN; защищённый файл не изменялся.
+- Шаги 3–7 (контакты/товары/стихи/бытовые вопросы; право РФ; электрика/сантехника/ремонт; природа/биология; русский язык/TTS) NOT RUN. Категории 20/15/10/10 и словарь TTS не внедрены.
+- Защищённые компоненты и параметры модели не менялись. Huawei runtime NOT RUN.
+

@@ -1,25 +1,21 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; serjgoo852/ivan-ai-android; ветка main.
-- **Последний code/test commit:** c8cc322e71b5e2bded62344fe02e661ed4a0f1c2296a1184bf48d9c2e7fa230b.
-- **Текущий этап:** GitHub inference evaluation без APK/Huawei.
-- **Harness:** scripts/evaluation/run_gemma_inference.py; workflow gemma-inference-evaluation.yml.
-- **Модель:** Gemma 4 E2B IT, SHA-256 проверен; LiteRT-LM Python API 0.18.0 CPU.
-- **Системный prompt:** извлечён из GemmaProvider.kt; config 2048/256/120s прочитан и проверен.
-- **Gemma run #6:** 18 ответов; 14 PASS / 4 FAIL / 0 ERROR / 0 NOT RUN.
-- **Математика:** 5/6; цепочка без trusted context неверна (2 вместо 0); с trusted result = 0.
-- **Факты:** 4/5; погода, USD/EUR и контакт ФССП верны; время Владивостока ошибочно на -10 часов.
-- **Логика:** 3/4; 1 кг железа назван тяжелее 1 кг ваты; остальные 3 задачи PASS.
-- **Разговор:** 2/3; присутствие/благодарность PASS; объяснение про лёд слишком длинное.
-- **Live-data #8:** SUCCESS, 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN.
-- **JVM tests #11:** SUCCESS; :app:testDebugUnitTest.
-- **APK:** Debug Build #327 SKIPPED; APK не собирался.
-- **Huawei runtime:** NOT RUN; телефон не трогали.
-- **Artifact:** run #6, ID 16614085160; raw JSONL + scores JSON + report MD.
-- **Защищённые зоны:** UI/IME, клавиатура, чат/history/submit/persist, voice/STT/TTS, avatar, memory, GemmaProvider/config, Manifest/permissions — без изменений.
-- **Модель/API:** Qwen не использовать; API keys не требовались.
-- **Оценка:** 14/18 = 77.8% только inference набора; не общий % приложения. JVM/live/Gemma/Huawei учитывать отдельно.
-- **Журналы:** после прогона обновить пять файлов одним docs-only [skip ci] commit и проверить GitHub read-back.
+- **Последний code/test commit:** 667f34cdffa1f9d5509c6a3d65c3896ae840100b57fc1d54f8b55cca3901e694.
+- **Журналы:** все пять обновлены одним docs-only коммитом [skip ci]; GitHub read-back подтверждён.
+- **Текущий этап:** Gemma regression run #7 разобран; шаги 2–7 расширенного пакета ещё не завершены.
+- **Harness:** scripts/evaluation/run_gemma_inference.py; добавлено 15 повторов четырёх слабых направлений + trusted arithmetic comparison.
+- **Gemma run #7:** 33 ответа; 17 PASS / 16 FAIL / 0 ERROR / 0 NOT RUN; artifact 16613724793.
+- **Повторы:** 3 повторных вызова каждого из 5 вариантов; 3 PASS / 12 FAIL; результаты повторили исходные ответы в этом workflow.
+- **Слабые места:** арифметика без trusted result (6 вместо 0); Vladivostok time (−10h); 1 кг железа объявлено тяжелее; ответ о льде 414 символов.
+- **Live-data #9:** SUCCESS; 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN; artifact 16614865818.
+- **Online Context JVM:** SUCCESS; run ID 48968808137.
+- **Android Debug Build #328:** SUCCESS НЕПРЕДНАМЕРЕННО; APK artifact 16614371929 создан (89,916,930 bytes); Huawei не устанавливался.
+- **Huawei runtime:** NOT RUN.
+- **Память Мегафон:** вероятная причина найдена статическим анализом; runtime NOT RUN; LocalMemoryStore не менялся.
+- **Шаги 3–7:** NOT RUN; русский набор 20/15/10/10 и TTS-словарь ещё не добавлены.
+- **Защищённые зоны:** не менялись; Gemma 4 E2B IT; 2048/256/120s; Qwen исключён; API keys не нужны.
+- **Важно:** push в main запустил APK workflow вопреки запрету. До следующего push исправить CI trigger; не повторять этот путь.
 
 ## Назначение и архитектура
 

@@ -1,24 +1,24 @@
 # ⚡ ПЕРЕДАЧА РОЛИ И КОНТЕКСТА — ПРОЧИТАТЬ ПЕРЕД НАЧАЛОМ РАБОТЫ
 
-## Актуальный статус — 2026-12-12 (Gemma 4 E2B IT inference; приоритетная запись)
+## Актуальный статус — 2026-12-12 (Gemma inference run #7; приоритетная запись)
 
-- Последний code/test commit: c8cc322e71b5e2bded62344fe02e661ed4a0f1c2296a1184bf48d9c2e7fa230b.
-- Добавлены только scripts/evaluation/run_gemma_inference.py и .github/workflows/gemma-inference-evaluation.yml; Android application sources не менялись.
-- Модель: gemma-4-E2B-it.litertlm; размер 2,588,147,712 bytes; SHA-256 181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c — проверен перед каждым запуском.
-- Реальный inference выполнялся на GitHub Ubuntu CPU через LiteRT-LM Python API 0.18.0. Системная инструкция извлекалась непосредственно из GemmaProvider.kt (SHA-256 42b47f8137da6bb14834d7d707b30e6c3832615b47a4c2b8fdb81c36d7eff63a); config source checked: context 2048 / output 256 / timeout 120000 ms.
-- Финальный Gemma run #6: 18/18 ответов получено; 14 PASS / 4 FAIL / 0 ERROR / 0 NOT RUN. Run: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48966579932. Raw artifact: 16614085160 (ivan-gemma-inference-evaluation; contains gemma_raw_responses.jsonl, gemma_scores.json, gemma_inference_report.md).
-- Математика: 5/6 PASS. Без trusted result выражение 2 + 2 - 2 + 2 - 4 дало 2 (ожидалось 0); с trusted result та же задача дала 0. Скобки 20, decimal 8.75, сдача 153, остаток 600 — PASS.
-- Повторяемость: chain без контекста ошибочна во всех inference runs #3–#6 (ответы 4, 6, 6, 2); trusted result дал 0 во всех этих прогонах.
-- Факты: 4/5 PASS. Погода сегодня/завтра, даты и значения PASS; без погодного контекста Gemma отказалась выдумывать live data; USD/RUB 82.55, EUR/RUB 89.34 и контакт ФССП +7 (42365) 2-12-54 — PASS. Asia/Vladivostok: ответил 11:05:07 вместо доверенного 21:05:07 (ошибка -10 часов), FAIL.
-- Логика: 3/4 PASS. Яйца (3 минуты), две конфеты, два яблока — PASS; «1 кг железа или 1 кг ваты» снова ответил, что тяжелее железо, FAIL.
-- Разговорный стиль: 2/3 PASS. На «Ты здесь?» и «Спасибо» ответил коротко и естественно; объяснение про лёд — 483 символа и длиннее заданного лимита 300, FAIL по краткости (основная причина плавучести описана верно).
-- Финальная сводка направлений: математика 5/6; факты 4/5; логика 3/4; разговорный стиль 2/3. 14/18 = 77.8% успешности только этого inference набора, НЕ общий процент готовности приложения.
-- Предыдущие runs показали нестабильность: логическая загадка про массу проходила в run #5, но провалилась в #3/#4/#6; время проходило в #3/#4, но в #5/#6 было сдвинуто на 10 часов. Не считать единичный PASS гарантией повторяемости.
-- Исправлены false-negative критерии оценщика: русские даты, числительные словами, телефон с URL в том же ответе, фраза «Рад был помочь». Raw outputs сохраняются без изменения; scoring не должен требовать только ISO/цифровой формат.
-- Live-data evaluation #8 SUCCESS: 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN. JVM Online Context tests #11 SUCCESS.
-- Android Debug Build #327 SKIPPED; APK не собирался, Huawei Nova 12s не затрагивался. Huawei runtime = NOT RUN.
-- GemmaProvider, параметры модели, UI/IME, клавиатура, отправка/история, microphone/STT/TTS, avatar, LocalMemoryStore/ivan_memory.enc, Manifest/permissions не менялись. Qwen не возвращался; API keys не требовались.
-- Слои readiness вести отдельно: JVM / live API / Gemma inference / Huawei runtime. Не считать 14/18 общим процентом готовности приложения.
+- HEAD перед обновлением журналов: 667f34cdffa1f9d5509c6a3d65c3896ae840100b57fc1d54f8b55cca3901e694; ветка main.
+- Последний code/test commit: 667f34cdffa1f9d5509c6a3d65c3896ae840100b57fc1d54f8b55cca3901e694; изменён только scripts/evaluation/run_gemma_inference.py (15 повторных генераций).
+- Gemma inference run #7 завершён с 33 ответами: 17 PASS / 16 FAIL / 0 ERROR / 0 NOT RUN. Workflow: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48968808188. Artifact 16613724793 (raw JSONL, scores JSON, report MD).
+- Run #7: исходные 18 случаев — 14 PASS / 4 FAIL; 15 повторных генераций — 3 PASS / 12 FAIL. Все три повтора каждого случая дали тот же ответ, что и исходный вызов в этом workflow; это повторы внутри одного workflow, не независимые workflow-запуски.
+- Арифметика без trusted result: FAIL, Gemma ответила 6 вместо 0; три повтора также 6. С trusted result: PASS, ответ 0; три повтора также 0.
+- Asia/Vladivostok: FAIL; trusted context содержал 21:29:01, ответ Gemma — 11:29:33 при заявленном UTC+10; все три повтора повторили сдвиг примерно на 10 часов.
+- «1 кг железа или 1 кг ваты»: FAIL; Gemma утверждала, что тяжелее железо; все три повтора идентичны.
+- Краткий разговорный ответ о льде: FAIL по критерию краткости; 414 символов с шаблонным вступлением и длинным пояснением; все три повтора идентичны. Основной тезис о меньшей плотности льда корректен.
+- Run #7 использовал gemma-4-E2B-it.litertlm, SHA-256 181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c; LiteRT-LM Python API 0.18.0 / Linux CPU; system prompt hash 42b47f8137da6bb14834d7d707b30e6c3832615b47a4c2b8fdb81c36d7eff63a; config 2048/256/120000 ms.
+- Live-data evaluation run #9 SUCCESS: 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN. Проверки live endpoints, арифметики, ссылок и официального контакта; два NOT RUN: inference Gemma в этом workflow и Huawei runtime. Run: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48968808139; artifact 16614865818.
+- Online Context JVM tests run ID 48968808137 SUCCESS; :app:testDebugUnitTest выполнен успешно: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48968808137.
+- КРИТИЧЕСКОЕ ОТКЛОНЕНИЕ: push commit 667f34c неожиданно запустил Android Debug Build #328; workflow SUCCESS и создал artifact 16614371929 (ivan-ai-android-debug, 89,916,930 bytes). Это нарушило запрет владельца на сборку APK. APK не устанавливался на Huawei Nova 12s; runtime остаётся NOT RUN. Причина — не проверил все push-triggered workflows перед прямой записью в main. Не повторять.
+- Статический анализ памяти: OverlayController.handleExplicitCommand сохраняет текст, непосредственно следующий за командой «запомни»; отдельное последующее сообщение с цифрами не добавляется этим путём. captureConversationalFacts автоматически извлекает только ограниченный набор фактов (имя/кличка); contextFor ищет по сохранённым словам. Это правдоподобно объясняет сценарий Мегафон, но реальный LocalMemoryStore runtime тест НЕ выполнен. Защищённые файлы не менялись.
+- Шаги 3–7 (контакты/товары/стихи/бытовые вопросы, право РФ, электрика/сантехника/ремонт, природа/биология, русский язык и TTS) не запускались: NOT RUN. Категории русского набора 20/15/10/10 и TTS-словарь не добавлены в harness. 140+/35+ языков — только заявленная характеристика, не проверенный факт.
+- APK на Huawei не устанавливался; Huawei runtime NOT RUN. Ни один результат Linux inference, live-data или JVM не является подтверждением работы на Huawei.
+- Защищённые исходники UI/IME, клавиатуры, отправки/истории, микрофона/STT/Vosk/TTS, аватара, LocalMemoryStore.kt/ivan_memory.enc, GemmaProvider, параметров 2048/256/120s, Manifest/permissions не изменялись. Qwen не использовался; API keys не требовались.
+- Следующий этап: не менять защищённые зоны; исправить CI hygiene, чтобы тестовые push не запускали APK build; расширять inference набор только после согласованного способа запуска без сборки APK; затем отдельные блоки 2–7. Все статусы вести по слоям и не засчитывать NOT RUN как PASS.
 
 ---
 ---
