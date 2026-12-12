@@ -309,16 +309,10 @@ class OverlayController(private val context: Context) {
 
         val screenWidth = context.resources.displayMetrics.widthPixels
         val screenHeight = context.resources.displayMetrics.heightPixels
-        val panelWidth = dp(PANEL_WIDTH_DP).coerceAtMost(screenWidth)
-        val panelHeight = dp(PANEL_HEIGHT_DP).coerceAtMost(screenHeight)
-        val handleWidth = dp(HANDLE_WIDTH_DP)
-        val margin = dp(PANEL_MARGIN_DP)
-        val panelX = if (handleIsOnLeft) {
-            (handleWidth + margin).coerceAtMost((screenWidth - panelWidth).coerceAtLeast(0))
-        } else {
-            (screenWidth - panelWidth - handleWidth - margin).coerceAtLeast(0)
-        }
-        val panelY = ((screenHeight - panelHeight) / 2).coerceAtLeast(0)
+        // The expanded chat is a true full-screen overlay. The floating handle
+        // remains available after the user collapses the panel.
+        val panelWidth = screenWidth
+        val panelHeight = screenHeight
 
         val params = WindowManager.LayoutParams(
             panelWidth,
@@ -328,8 +322,8 @@ class OverlayController(private val context: Context) {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.LEFT
-            x = panelX
-            y = panelY
+            x = 0
+            y = 0
             softInputMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
             } else {

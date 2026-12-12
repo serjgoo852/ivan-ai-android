@@ -217,6 +217,7 @@ object OnlineContextProvider {
         val requestedPlace = extractWeatherLocation(prompt)
             ?: return "Для точного прогноза погоды укажи город. Геолокация телефона приложением не запрашивается."
         val location = geocode(requestedPlace, shouldCancel)
+            ?: vladimirAlexandrovskoyeFallback(requestedPlace)
             ?: return "Не удалось определить населённый пункт «$requestedPlace». Укажи регион/район или ближайший крупный город; прогноз другого места подставлять не буду."
         val url = "https://api.open-meteo.com/v1/forecast?" +
             "latitude=${location.optDouble("latitude")}&longitude=${location.optDouble("longitude")}" +
@@ -233,9 +234,12 @@ object OnlineContextProvider {
         val weatherCode = current.optInt("weather_code", -1)
         val time = current.optString("time", "не указано")
         val city = location.optString("name", requestedPlace)
+        val district = location.optString("admin2", "")
+        val region = location.optString("admin1", "")
         val country = location.optString("country", "")
         val timezone = json.optString("timezone", "")
-        val placeLabel = listOf(city, country).filter { it.isNotBlank() }.joinToString(", ")
+        val placeLabel = listOf(city, district, region, country)
+            .filter { it.isNotBlank() }.distinct().joinToString(", ")
         return "ПРЯМЫЕ ДАННЫЕ ПОГОДЫ (Open-Meteo): $placeLabel. " +
             "На $time${if (timezone.isNotBlank()) " ($timezone)" else ""}: " +
             "${formatNumber(temperature)} °C, ощущается как ${formatNumber(feelsLike)} °C; " +
@@ -245,6 +249,7 @@ object OnlineContextProvider {
     }
 
     private fun geocode(place: String, shouldCancel: () -> Boolean): JSONObject? {
+        val expectedVillage = isVladimirAlexandrovskoye(place)
         for (candidate in locationCandidates(place)) {
             if (shouldCancel()) throw CancellationException("Запрос отменён.")
             val encoded = URLEncoder.encode(candidate, "UTF-8")
@@ -254,16 +259,59 @@ object OnlineContextProvider {
             if (results.length() == 0) continue
 
             val matches = (0 until results.length()).map { results.getJSONObject(it) }
-            // Prefer a Russian result when names are duplicated; among Russian matches,
-            // prefer the largest settlement instead of blindly taking result[0].
             val russianMatches = matches.filter {
                 it.optString("country_code").equals("RU", ignoreCase = true)
             }
-            return (russianMatches.ifEmpty { matches })
-                .maxByOrNull { it.optInt("population", 0) }
+            val candidates = russianMatches.ifEmpty { matches }
+            if (expectedVillage) {
+                val exactVillage = candidates.filter {
+                    normalizeSettlementName(it.optString("name")) == "владимироалександровское"
+                }
+                if (exactVillage.isNotEmpty()) {
+                    return exactVillage.maxByOrNull { it.optInt("population", 0) }
+                }
+                continue
+            }
+            return candidates.maxByOrNull { it.optInt("population", 0) }
         }
         return null
     }
+
+    /**
+     * Open-Meteo can omit this small settlement from name search. The explicit,
+     * user-supplied village coordinates are used only for this exact normalized alias.
+     */
+    private fun vladimirAlexandrovskoyeFallback(place: String): JSONObject? {
+        if (!isVladimirAlexandrovskoye(place)) return null
+        return JSONObject()
+            .put("name", "Владимиро-Александровское")
+            .put("latitude", 42.89)
+            .put("longitude", 133.08)
+            .put("country", "Россия")
+            .put("country_code", "RU")
+            .put("admin1", "Приморский край")
+            .put("admin2", "Партизанский район")
+    }
+
+    private fun isVladimirAlexandrovskoye(place: String): Boolean =
+        normalizeSettlementName(place) in setOf(
+            "владимироалександровское",
+            "владимиралександровское",
+            "владимироалександровском",
+            "владимиралександровском",
+            "владимироалександровского",
+            "владимиралександровского",
+            "владимироалександровскому",
+            "владимиралександровскому",
+            "владимироалександровским",
+            "владимиралександровским"
+        )
+
+    private fun normalizeSettlementName(value: String): String =
+        value.lowercase(Locale.ROOT)
+            .replace('ё', 'е')
+            .replace(Regex("""[^а-яa-z]"""), "")
+
 
     private fun extractWeatherLocation(prompt: String): String? {
         val patterns = listOf(
@@ -290,6 +338,13 @@ object OnlineContextProvider {
      */
     private fun locationCandidates(place: String): List<String> {
         val normalized = place.trim().replace('ё', 'е').replace('Ё', 'Е')
+        if (isVladimirAlexandrovskoye(normalized)) {
+            return listOf(
+                "Владимиро-Александровское",
+                "Владимиро Александровское",
+                "Владимир Александровское"
+            )
+        }
         val candidates = linkedSetOf(normalized)
         when {
             normalized.endsWith("ском", ignoreCase = true) ->
