@@ -1,13 +1,10 @@
 package com.ivan.ai.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -15,8 +12,6 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsAnimation
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -49,8 +44,6 @@ class OverlayController(private val context: Context) {
     private var isSpeechPlaying = false
     private var microphoneButtonDefaultBackground: android.graphics.drawable.Drawable? = null
     private var microphoneUiState = VoiceUiState.IDLE
-    private var sttDiagnosticView: TextView? = null
-    private var latestSttDiagnostic = "Диагностика STT пока не запускалась."
     private val voiceController = VoiceController(
         context = context,
         onRecognized = { recognizedText -> submitUserText(recognizedText) },
@@ -67,10 +60,7 @@ class OverlayController(private val context: Context) {
                 }
             }
         },
-        onDiagnosticChanged = { diagnostic ->
-            latestSttDiagnostic = diagnostic
-            sttDiagnosticView?.text = diagnostic
-        },
+        onDiagnosticChanged = { _ -> },
         onSpeechStateChanged = { speaking ->
             isSpeechPlaying = speaking
             if (speaking) {
@@ -219,42 +209,6 @@ class OverlayController(private val context: Context) {
 
         val view = inflater.inflate(R.layout.view_overlay_panel, null)
         val recyclerView = view.findViewById<RecyclerView>(R.id.chatRecyclerView)
-        val diagnosticView = TextView(context).apply {
-            text = latestSttDiagnostic
-            setTextColor(Color.DKGRAY)
-            textSize = 10f
-            maxLines = 4
-            setTextIsSelectable(true)
-            setPadding(dp(6), dp(4), dp(6), dp(4))
-        }
-        val copyDiagnosticButton = Button(context).apply {
-            text = "Копировать диагностику"
-            textSize = 10f
-            setOnClickListener {
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Ivan AI STT diagnostic", latestSttDiagnostic))
-                android.widget.Toast.makeText(context, "Диагностика STT скопирована", android.widget.Toast.LENGTH_SHORT).show()
-            }
-        }
-        (view as? android.widget.LinearLayout)?.apply {
-            addView(
-                diagnosticView,
-                1,
-                android.widget.LinearLayout.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-            )
-            addView(
-                copyDiagnosticButton,
-                2,
-                android.widget.LinearLayout.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-            )
-        }
-        sttDiagnosticView = diagnosticView
         val input = view.findViewById<EditText>(R.id.chatInput)
         val sendButton = view.findViewById<Button>(R.id.sendButton)
         val collapseButton = view.findViewById<Button>(R.id.collapseButton)
@@ -326,115 +280,16 @@ class OverlayController(private val context: Context) {
             gravity = Gravity.TOP or Gravity.LEFT
             x = 0
             y = 0
-            softInputMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-            } else {
-                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-            }
-        }
-
-        var imeAdjustmentApplied = false
-        var imeAnimationRunning = false
-        var latestImeInsets: WindowInsets? = null
-        var originalWindowBottomOnScreen: Int? = null
-
-        // Keep one stable screen-space reference. view.height/location change after
-        // updateViewLayout(), so recalculating the IME top from the resized view
-        // would progressively drift on repeated inset dispatches.
-        fun applyImeInsets(insets: WindowInsets?) {
-            if (insets == null || !panelAttached || panelView !== view) return
-            latestImeInsets = insets
-
-            if (insets.isVisible(WindowInsets.Type.ime())) {
-                val imeBottom = maxOf(
-                    insets.getInsets(WindowInsets.Type.ime()).bottom,
-                    insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-                )
-                if (imeBottom <= 0 || view.height <= 0) return
-
-                if (originalWindowBottomOnScreen == null) {
-                    val location = IntArray(2)
-                    view.getLocationOnScreen(location)
-                    originalWindowBottomOnScreen = location[1] + view.height
-                }
-                val imeTopOnScreen = (
-                    (originalWindowBottomOnScreen ?: return) - imeBottom
-                ).coerceAtLeast(0)
-
-                // Preserve the header and input controls; use the 8dp margin only
-                // between the panel bottom and the IME top.
-                val minimumPanelHeight = dp(MIN_PANEL_HEIGHT_DP)
-                val margin = dp(PANEL_MARGIN_DP)
-                val targetY = minOf(
-                    panelY,
-                    (imeTopOnScreen - minimumPanelHeight - margin).coerceAtLeast(0)
-                )
-                val availableHeight = (imeTopOnScreen - targetY - margin).coerceAtLeast(0)
-                val targetHeight = panelHeight.coerceAtMost(availableHeight)
-
-                if (params.y != targetY || params.height != targetHeight) {
-                    params.y = targetY
-                    params.height = targetHeight
-                    windowManager.updateViewLayout(view, params)
-                }
-                imeAdjustmentApplied = true
-            } else if (imeAdjustmentApplied) {
-                // Restore once when IME becomes hidden; reset the baseline so the
-                // next keyboard session starts from the original, unmodified window.
-                if (params.y != panelY || params.height != panelHeight) {
-                    params.y = panelY
-                    params.height = panelHeight
-                    windowManager.updateViewLayout(view, params)
-                }
-                imeAdjustmentApplied = false
-                originalWindowBottomOnScreen = null
-            }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // Fallback path: apply insets even if the IME animation callback is not
-            // dispatched by a particular overlay/keyboard combination.
-            view.setOnApplyWindowInsetsListener { _, insets ->
-                latestImeInsets = insets
-                if (!imeAnimationRunning) applyImeInsets(insets)
-                insets
-            }
-
-            view.setWindowInsetsAnimationCallback(
-                object : WindowInsetsAnimation.Callback(
-                    WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE
-                ) {
-                    override fun onPrepare(animation: WindowInsetsAnimation) {
-                        super.onPrepare(animation)
-                        if ((animation.typeMask and WindowInsets.Type.ime()) != 0) {
-                            imeAnimationRunning = true
-                        }
-                    }
-
-                    override fun onProgress(
-                        insets: WindowInsets,
-                        runningAnimations: MutableList<WindowInsetsAnimation>
-                    ): WindowInsets {
-                        latestImeInsets = insets
-                        return insets
-                    }
-
-                    override fun onEnd(animation: WindowInsetsAnimation) {
-                        super.onEnd(animation)
-                        if ((animation.typeMask and WindowInsets.Type.ime()) == 0) return
-                        imeAnimationRunning = false
-                        // Prefer the final insets delivered during animation; rootWindowInsets
-                        // can still contain the previous visibility state at onEnd.
-                        applyImeInsets(latestImeInsets ?: view.rootWindowInsets)
-                    }
-                }
-            )
+            // The overlay must participate in normal IME resizing on Android 12+.
+            // Its weighted RecyclerView then shrinks while the input row remains
+            // measured at the bottom of the visible window. Do not combine OS resize
+            // with manual WindowManager height changes: that caused clipping/jitter.
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
 
         windowManager.addView(view, params)
         panelView = view
         panelAttached = true
-        view.requestApplyInsets()
         updateAvatarState(avatarState)
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
@@ -724,7 +579,6 @@ class OverlayController(private val context: Context) {
         panelAttached = false
         microphoneButton = null
         microphoneButtonDefaultBackground = null
-        sttDiagnosticView = null
         stopButton = null
     }
 
