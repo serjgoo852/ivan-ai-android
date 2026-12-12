@@ -1,23 +1,26 @@
 # ⚡ ПЕРЕДАЧА РОЛИ И КОНТЕКСТА — ПРОЧИТАТЬ ПЕРЕД НАЧАЛОМ РАБОТЫ
 
-## Актуальный статус — 2026-12-12 (GitHub live-data evaluation; приоритетная запись)
+## Актуальный статус — 2026-12-12 (Gemma 4 E2B IT inference; приоритетная запись)
 
-- Последний code/test commit перед docs-only обновлением журналов: 01d233635b9c17c37355dc9d3f19e6c930724bf9e2f7f12f22888bbc4c9021b9.
-- Добавлен безключевой GitHub evaluation harness: scripts/evaluation/run_live_data_evaluation.py; отдельный workflow .github/workflows/live-data-evaluation.yml.
-- Workflow SHA-256 checkout: первый live run #1 FAILED на Checkout из-за отсутствующей настройки git init.defaultObjectFormat; добавлена настройка до checkout. Повторный live run #2 SUCCESS.
-- Live run #2: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48964425153; 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN. Artifact 16612317945, ivan-live-data-evaluation.
-- Погода Open-Meteo: Москва, Находка, с. Владимиро-Александровское и Владивосток — текущие данные, точные даты 2026-12-12 и 2026-12-13; геокодер нашёл все четыре места, включая село.
-- Время: Asia/Vladivostok подтверждён как UTC+10; runner зафиксировал 2026-12-12T20:40:46+10:00.
-- Валюта: Frankfurter на 2026-12-12 — USD/RUB 82.5500; EUR/RUB 89.3400.
-- Контакты: live page Linked Data ФССП подтвердила ОСП по Партизанскому району, адрес Комсомольская, 22, с. Владимиро-Александровское, osp36@r25.fssp.gov.ru, +7 (42365) 2-12-54.
-- Математика: независимый harness 6/6 PASS; Android OnlineMathRules/OnlineQuery/AssistantBehavior JVM suite: Actions #5 SUCCESS, BUILD SUCCESSFUL in 41s.
-- Логика и разговор: проверено наличие/форма 4 logic + 4 conversation reference cases; реальные ответы Gemma НЕ проверялись.
-- Ссылки: 2 безопасных HTTP(S)/Markdown format checks PASS; фактический web search и ответ Gemma не проверялись.
-- Android Debug Build #321 SKIPPED; APK не собирался/не загружался, Huawei не трогали.
-- Gemma 4 E2B IT inference: NOT RUN. GitHub runner проверяет API/правила, не запускает локальную модель. Qwen не используется; API keys не требовались; параметры 2048/256/120s не менялись.
-- Оценка готовности: не присваивать общий % по 30 PASS — часть результатов относится к API availability/reference corpus, а не end-to-end app/Gemma. Вести счёт PASS/FAIL/NOT RUN по уровням: pure/JVM, live API, Gemma inference, Huawei runtime.
-- Защищённые зоны не менялись. Следующий этап: расширять тесты фактических ответов только там, где доступен Gemma runtime; не выдавать сетевой harness за model evaluation.
+- Последний code/test commit: c8cc322e71b5e2bded62344fe02e661ed4a0f1c2296a1184bf48d9c2e7fa230b.
+- Добавлены только scripts/evaluation/run_gemma_inference.py и .github/workflows/gemma-inference-evaluation.yml; Android application sources не менялись.
+- Модель: gemma-4-E2B-it.litertlm; размер 2,588,147,712 bytes; SHA-256 181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c — проверен перед каждым запуском.
+- Реальный inference выполнялся на GitHub Ubuntu CPU через LiteRT-LM Python API 0.18.0. Системная инструкция извлекалась непосредственно из GemmaProvider.kt (SHA-256 42b47f8137da6bb14834d7d707b30e6c3832615b47a4c2b8fdb81c36d7eff63a); config source checked: context 2048 / output 256 / timeout 120000 ms.
+- Финальный Gemma run #6: 18/18 ответов получено; 14 PASS / 4 FAIL / 0 ERROR / 0 NOT RUN. Run: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48966579932. Raw artifact: 16614085160 (ivan-gemma-inference-evaluation; contains gemma_raw_responses.jsonl, gemma_scores.json, gemma_inference_report.md).
+- Математика: 5/6 PASS. Без trusted result выражение 2 + 2 - 2 + 2 - 4 дало 2 (ожидалось 0); с trusted result та же задача дала 0. Скобки 20, decimal 8.75, сдача 153, остаток 600 — PASS.
+- Повторяемость: chain без контекста ошибочна во всех inference runs #3–#6 (ответы 4, 6, 6, 2); trusted result дал 0 во всех этих прогонах.
+- Факты: 4/5 PASS. Погода сегодня/завтра, даты и значения PASS; без погодного контекста Gemma отказалась выдумывать live data; USD/RUB 82.55, EUR/RUB 89.34 и контакт ФССП +7 (42365) 2-12-54 — PASS. Asia/Vladivostok: ответил 11:05:07 вместо доверенного 21:05:07 (ошибка -10 часов), FAIL.
+- Логика: 3/4 PASS. Яйца (3 минуты), две конфеты, два яблока — PASS; «1 кг железа или 1 кг ваты» снова ответил, что тяжелее железо, FAIL.
+- Разговорный стиль: 2/3 PASS. На «Ты здесь?» и «Спасибо» ответил коротко и естественно; объяснение про лёд — 483 символа и длиннее заданного лимита 300, FAIL по краткости (основная причина плавучести описана верно).
+- Финальная сводка направлений: математика 5/6; факты 4/5; логика 3/4; разговорный стиль 2/3. 14/18 = 77.8% успешности только этого inference набора, НЕ общий процент готовности приложения.
+- Предыдущие runs показали нестабильность: логическая загадка про массу проходила в run #5, но провалилась в #3/#4/#6; время проходило в #3/#4, но в #5/#6 было сдвинуто на 10 часов. Не считать единичный PASS гарантией повторяемости.
+- Исправлены false-negative критерии оценщика: русские даты, числительные словами, телефон с URL в том же ответе, фраза «Рад был помочь». Raw outputs сохраняются без изменения; scoring не должен требовать только ISO/цифровой формат.
+- Live-data evaluation #8 SUCCESS: 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN. JVM Online Context tests #11 SUCCESS.
+- Android Debug Build #327 SKIPPED; APK не собирался, Huawei Nova 12s не затрагивался. Huawei runtime = NOT RUN.
+- GemmaProvider, параметры модели, UI/IME, клавиатура, отправка/история, microphone/STT/TTS, avatar, LocalMemoryStore/ivan_memory.enc, Manifest/permissions не менялись. Qwen не возвращался; API keys не требовались.
+- Слои readiness вести отдельно: JVM / live API / Gemma inference / Huawei runtime. Не считать 14/18 общим процентом готовности приложения.
 
+---
 ---
 
 
