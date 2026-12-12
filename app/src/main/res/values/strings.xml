@@ -46,8 +46,8 @@
     <string name="microphone_permission_denied">Для голосового ввода разрешите доступ к микрофону.</string>
     <string name="sound_enabled">Звук Вкл</string>
     <string name="sound_disabled">Звук Выкл</string>
-    <string name="mode_internet">ИНТЕРНЕТ ВКЛ</string>
-    <string name="mode_offline">ИНТЕРНЕТ ВЫКЛ</string>
+    <string name="mode_internet">ИНЕТ ВКЛ</string>
+    <string name="mode_offline">ИНЕТ ВЫКЛ</string>
     <string name="mode_internet_description">Интернет включён. Актуальные запросы могут использовать онлайн-поиск.</string>
     <string name="mode_offline_description">Интернет выключен. Ответы формируются без онлайн-поиска.</string>
     <string name="avatar_state_idle">Ожидаю</string>

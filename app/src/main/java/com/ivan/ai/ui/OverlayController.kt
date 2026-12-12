@@ -229,8 +229,7 @@ class OverlayController(private val context: Context) {
         recyclerView.adapter = adapter
 
         soundButton.text = soundButtonLabel()
-        modeButton.text = modeButtonLabel()
-        modeButton.contentDescription = modeButtonDescription()
+        updateInternetButtonVisual(modeButton)
         soundButton.setOnClickListener {
             soundEnabled = !soundEnabled
             soundButton.text = soundButtonLabel()
@@ -239,8 +238,7 @@ class OverlayController(private val context: Context) {
         modeButton.setOnClickListener {
             internetMode = !internetMode
             preferences.edit().putBoolean(KEY_ONLINE_SEARCH_ENABLED, internetMode).apply()
-            modeButton.text = modeButtonLabel()
-            modeButton.contentDescription = modeButtonDescription()
+            updateInternetButtonVisual(modeButton)
             if (!internetMode) OnlineContextProvider.cancelActiveRequest()
         }
         microphoneButton.setOnClickListener {
@@ -550,6 +548,22 @@ class OverlayController(private val context: Context) {
     private fun modeButtonDescription(): String =
         if (internetMode) context.getString(R.string.mode_internet_description)
         else context.getString(R.string.mode_offline_description)
+
+    private fun updateInternetButtonVisual(button: Button) {
+        button.text = modeButtonLabel()
+        button.contentDescription = modeButtonDescription()
+        val backgroundColor = if (internetMode) {
+            android.graphics.Color.rgb(22, 163, 74)
+        } else {
+            android.graphics.Color.rgb(100, 116, 139)
+        }
+        button.setTextColor(android.graphics.Color.WHITE)
+        button.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(8).toFloat()
+            setColor(backgroundColor)
+        }
+    }
 
     private fun updateAvatarState(state: AvatarState) {
         avatarState = state
