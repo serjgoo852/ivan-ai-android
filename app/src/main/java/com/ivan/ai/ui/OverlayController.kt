@@ -1,7 +1,6 @@
 package com.ivan.ai.ui
 
 import android.content.Context
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
@@ -231,7 +230,7 @@ class OverlayController(private val context: Context) {
 
         soundButton.text = soundButtonLabel()
         modeButton.text = modeButtonLabel()
-        modeButton.contentDescription = modeButtonLabel()
+        modeButton.contentDescription = modeButtonDescription()
         soundButton.setOnClickListener {
             soundEnabled = !soundEnabled
             soundButton.text = soundButtonLabel()
@@ -241,7 +240,7 @@ class OverlayController(private val context: Context) {
             internetMode = !internetMode
             preferences.edit().putBoolean(KEY_ONLINE_SEARCH_ENABLED, internetMode).apply()
             modeButton.text = modeButtonLabel()
-            modeButton.contentDescription = modeButtonLabel()
+            modeButton.contentDescription = modeButtonDescription()
             if (!internetMode) OnlineContextProvider.cancelActiveRequest()
         }
         microphoneButton.setOnClickListener {
@@ -338,17 +337,17 @@ class OverlayController(private val context: Context) {
         // Preserve the original teal button and make each STT phase immediately distinguishable.
         val base = defaultBackground.constantState
             ?.newDrawable(context.resources)?.mutate() ?: defaultBackground
-        val (fillColor, description) = when (microphoneUiState) {
-            VoiceUiState.STARTING -> 0x66FFC247 to "Микрофон: запуск распознавания"
-            VoiceUiState.STOPPING -> 0x6699A3AD to "Микрофон: остановка распознавания"
-            VoiceUiState.LISTENING -> 0x553BFFF1 to "Микрофон активен, идёт прослушивание"
-            VoiceUiState.IDLE -> 0x00000000 to context.getString(R.string.microphone)
+        val (fillColor, strokeColor, description) = when (microphoneUiState) {
+            VoiceUiState.STARTING -> Triple(0x66FFC247, android.graphics.Color.rgb(255, 194, 71), "Микрофон: запуск распознавания")
+            VoiceUiState.STOPPING -> Triple(0x6699A3AD, android.graphics.Color.rgb(153, 163, 173), "Микрофон: остановка распознавания")
+            VoiceUiState.LISTENING -> Triple(0x553BFFF1, android.graphics.Color.rgb(57, 255, 20), "Микрофон активен, идёт прослушивание")
+            VoiceUiState.IDLE -> Triple(0x00000000, android.graphics.Color.TRANSPARENT, context.getString(R.string.microphone))
         }
         val activeOutline = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(16).toFloat()
             setColor(fillColor)
-            setStroke(dp(3), Color.WHITE)
+            setStroke(dp(3), strokeColor)
         }
         button.background = LayerDrawable(arrayOf(base, activeOutline))
         button.contentDescription = description
@@ -547,6 +546,10 @@ class OverlayController(private val context: Context) {
     private fun modeButtonLabel(): String =
         if (internetMode) context.getString(R.string.mode_internet)
         else context.getString(R.string.mode_offline)
+
+    private fun modeButtonDescription(): String =
+        if (internetMode) context.getString(R.string.mode_internet_description)
+        else context.getString(R.string.mode_offline_description)
 
     private fun updateAvatarState(state: AvatarState) {
         avatarState = state
