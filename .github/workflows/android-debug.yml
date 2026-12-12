@@ -4,9 +4,23 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "scripts/**"
+      - "evaluation-results/**"
+      - "app/src/test/**"
+      - "docs/**"
+      - "GEMINI_MEMORY.md"
+      - ".github/workflows/**"
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - "scripts/**"
+      - "evaluation-results/**"
+      - "app/src/test/**"
+      - "docs/**"
+      - "GEMINI_MEMORY.md"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
@@ -14,7 +28,6 @@ permissions:
 
 jobs:
   assemble-debug:
-    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[tests-only]') }}
     name: Assemble Android debug APK
     runs-on: ubuntu-latest
     steps:

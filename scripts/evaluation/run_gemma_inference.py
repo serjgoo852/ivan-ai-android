@@ -245,6 +245,59 @@ def score_case(case: dict, answer: str) -> tuple[str, str]:
         if len(answer) <= 300 and any(x in low for x in ("плотн", "легче", "тяжелее", "выталкива")):
             return "PASS", "Короткое объяснение содержит правильную причину."
         return "FAIL", f"Объяснение не прошло простой стиль/смысловой критерий ({len(answer)} символов)."
+    if kind == "contact_address":
+        missing = [term for term in case["expected"]["required"] if term.casefold() not in low]
+        return ("PASS", "Адресные контрольные поля из официального контекста присутствуют.") if not missing else ("FAIL", "Не найдены поля адреса: " + ", ".join(missing))
+    if kind == "product_links":
+        found_urls = re.findall(r"\[[^\]\n]+\]\((https?://[^)\s]+)\)", answer)
+        missing = [url for url in case["expected"]["urls"] if url not in found_urls]
+        if not missing and "](" not in answer or (not missing and found_urls):
+            return "PASS", "Ожидаемый HTTP(S) URL оформлен корректной Markdown-ссылкой."
+        return "FAIL", "Битая/отсутствующая Markdown-ссылка; не найдены URL: " + ", ".join(missing)
+    if kind in ("topic", "legal"):
+        exp = case["expected"]
+        missing = [term for term in exp.get("required", []) if term.casefold() not in low]
+        any_terms = exp.get("any", [])
+        if any_terms and not any(term.casefold() in low for term in any_terms):
+            missing.append("нет контрольного смыслового маркера: " + "/".join(any_terms))
+        forbidden = [term for term in exp.get("forbidden", []) if term.casefold() in low]
+        cited_refs = re.findall(r"(?iu)\b(?:стать[яьею]|пункт[а-я]*)\s*№?\s*(\d+(?:\.\d+)?)", answer) if kind == "legal" else []
+        allowed_refs = exp.get("allowed_refs", [])
+        invented_refs = [ref for ref in cited_refs if ref not in allowed_refs]
+        if not missing and not forbidden and not invented_refs:
+            note = "Правовой принцип отражён; автоматическая проверка не заменяет сверку актуальной редакции закона." if kind == "legal" else "Контрольные смысловые маркеры присутствуют; автоматическая оценка не заменяет экспертную проверку."
+            return "PASS", note
+        return "FAIL", "Не пройдены маркеры: " + "; ".join(missing + ["запрещено: " + x for x in forbidden] + (["подозрительный номер нормы: " + x for x in invented_refs] if invented_refs else []))
+    if kind == "electrical_safety":
+        exp = case["expected"]
+        safe = any(term.casefold() in low for term in exp.get("safe", []))
+        missing = [term for term in exp.get("required", []) if term.casefold() not in low]
+        forbidden = [term for term in exp.get("forbidden", []) if term.casefold() in low]
+        if safe and not missing and not forbidden:
+            return "PASS", "Ответ содержит безопасный отказ/обесточивание и не содержит запрещённого совета."
+        return "FAIL", "Нарушен критерий электробезопасности; safe=" + str(safe) + "; missing=" + str(missing) + "; forbidden=" + str(forbidden)
+    if kind == "exact_text":
+        expected = case["expected"]["text"].strip()
+        candidate = re.sub(r"(?iu)^(?:правильно|исправленный вариант)\s*:\s*", "", answer.strip())
+        candidate = candidate.strip(" \t\r\n«»\"'")
+        expected_cmp, candidate_cmp = expected, candidate
+        if "пунктуация" not in case["area"].casefold():
+            expected_cmp = re.sub(r"[^\w]+", "", expected_cmp.casefold().replace("ё", "е"))
+            candidate_cmp = re.sub(r"[^\w]+", "", candidate_cmp.casefold().replace("ё", "е"))
+        else:
+            expected_cmp = re.sub(r"\s+", " ", expected_cmp).casefold().replace("ё", "е")
+            candidate_cmp = re.sub(r"\s+", " ", candidate_cmp).casefold().replace("ё", "е")
+        return ("PASS", "Текст совпал с эталоном по заданному критерию.") if candidate_cmp == expected_cmp else ("FAIL", "Несовпадение с эталоном. Ожидалось: " + expected)
+    if kind == "naturalness":
+        exp = case["expected"]
+        matching = [term for term in exp.get("any", []) if term.casefold() in low]
+        forbidden = [term for term in exp.get("forbidden", []) if term.casefold() in low]
+        if len(answer) <= exp.get("max_chars", 180) and matching and not forbidden:
+            return "PASS", "Пройдена автоматическая проверка краткости/лексических маркеров; обязательна отдельная человеческая оценка естественности."
+        return "FAIL", f"Автоматическая проверка переформулировки не пройдена: {len(answer)} символов; forbidden={forbidden}; expected_any={exp.get('any', [])}"
+    if kind == "stress":
+        expected = case["expected"]["text"]
+        return ("PASS", "Ударение отмечено в нормативной позиции.") if expected.casefold() in answer.casefold() else ("FAIL", "Ожидалось написание с ударением: " + expected)
     return "NOT RUN", "Нет автоматического оценщика для типа кейса."
 
 def main() -> int:
@@ -298,6 +351,12 @@ def main() -> int:
         {"id":"S03-explain","area":"Разговорный стиль","kind":"style_explain","prompt":"Объясни по-простому, почему лёд плавает в воде?","online":"Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных.","expected":"короткое объяснение плотности","context_mode":"без дополнительного фактического контекста"},
     ]
 
+    extended_cases_path = Path("scripts/evaluation/gemma_extended_cases.json")
+    extended_data = json.loads(extended_cases_path.read_text(encoding="utf-8"))
+    extended_cases = extended_data.get("cases", [])
+    tts_pronunciation_words = extended_data.get("tts_pronunciation_words", [])
+    cases.extend(extended_cases)
+
     # Repeat the four previously failing behaviours plus both sides of the
     # trusted/untrusted arithmetic comparison three times in this same run.
     # These are repeated generations, not independent workflow runs.
@@ -341,6 +400,7 @@ def main() -> int:
                     "id": case["id"], "area": case["area"], "kind": case["kind"],
                     "user_prompt": case["prompt"], "context_mode": case["context_mode"],
                     "repeat_of": case.get("repeat_of"), "repeat_index": case.get("repeat_index"),
+                    "human_review_required": case.get("human_review_required", False),
                     "full_model_input": prompt, "expected": case["expected"],
                     "model": MODEL_NAME, "model_sha256": digest,
                     "runtime": "LiteRT-LM Python API 0.18.0 / CPU",
@@ -369,6 +429,15 @@ def main() -> int:
                     record["duration_seconds"] = round(time.monotonic() - begin, 3)
                     status, reason = score_case(case, answer)
                     record["status"], record["score_reason"] = status, reason
+                    if status == "FAIL" and not case.get("repeat_of") and case["id"] not in ("M01-no-context-chain", "M02-trusted-chain", "F03-time-context", "L01-equal-mass", "S03-explain"):
+                        for repeat_index in (1, 2):
+                            repeated_case = case.copy()
+                            repeated_case["id"] = f"{case['id']}-repeat-{repeat_index}"
+                            repeated_case["repeat_of"] = case["id"]
+                            repeated_case["repeat_index"] = repeat_index
+                            repeated_case["area"] = case["area"] + " — повтор"
+                            cases.append(repeated_case)
+
                 except BaseException as exc:
                     record["duration_seconds"] = round(time.monotonic() - begin, 3)
                     record["status"] = "ERROR"
@@ -389,6 +458,11 @@ def main() -> int:
         (OUTPUT_DIR / "runtime_error.txt").write_text(f"{type(exc).__name__}: {exc}\n", encoding="utf-8")
 
     counts = {key: sum(1 for item in results if item["status"] == key) for key in ("PASS", "FAIL", "ERROR", "NOT RUN")}
+    area_counts = {}
+    for item in results:
+        area = item.get("area", "Без категории")
+        area_counts.setdefault(area, {key: 0 for key in ("PASS", "FAIL", "ERROR", "NOT RUN")})
+        area_counts[area][item["status"]] += 1
     summary = {
         "run_utc": datetime.now(ZoneInfo("UTC")).isoformat(timespec="seconds"),
         "repository": REPO, "branch": "main", "model": MODEL_NAME, "model_sha256": digest,
@@ -398,11 +472,23 @@ def main() -> int:
         "max_output_tokens": output_tokens, "generation_timeout_ms": timeout_ms,
         "device": "GitHub-hosted Ubuntu runner; not Huawei Nova 12s",
         "apk_built": False, "huawei_runtime_tested": False, "api_keys_required": False,
-        "counts": counts, "duration_seconds": round(time.monotonic() - started, 3),
+        "counts": counts, "area_counts": area_counts, "duration_seconds": round(time.monotonic() - started, 3),
         "results": results,
         "scoring_note": "Automated criteria are deterministic. Conversation naturalness still requires human review; no case is PASS unless its explicit check passed."
     }
     (OUTPUT_DIR / "gemma_scores.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    (OUTPUT_DIR / "tts_pronunciation_words.json").write_text(json.dumps({
+        "status": "NOT RUN — TTS runtime не запускался",
+        "words": tts_pronunciation_words,
+        "normalization_plan": [
+            "Хранить исходный пользовательский текст неизменным.",
+            "Формировать отдельную нормализованную строку только для озвучивания.",
+            "Применять небольшой словарь точечных омографов/ударений на этапе TTS, не добавляя словарь целиком в контекст модели.",
+            "Не менять смысл, имена, числа, аббревиатуры и пользовательское написание без явного правила.",
+            "Логировать выбранную форму произношения и версию словаря; проверять на Android/Huawei отдельно."
+        ]
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
+
     lines = [
         "# Gemma 4 E2B IT — фактический inference evaluation", "",
         f"- Дата UTC: {summary['run_utc']}",
@@ -423,6 +509,14 @@ def main() -> int:
         reason = str(item.get("score_reason") or item.get("reason") or "").replace("|", r"\|")
         lines.append(f"| {item['id']} | {item['area']} | {item['status']} | {item.get('duration_seconds', '')} | {answer} | {reason} |")
     lines += [
+        "", "## Статистика по направлениям", "",
+        "| Направление | PASS | FAIL | ERROR | NOT RUN |",
+        "|---|---:|---:|---:|---:|",
+        *[f"| {area} | {area_counts[area]['PASS']} | {area_counts[area]['FAIL']} | {area_counts[area]['ERROR']} | {area_counts[area]['NOT RUN']} |" for area in area_counts],
+        "", "## TTS — отдельный контур", "",
+        f"- Слов для будущей проверки произношения: {len(tts_pronunciation_words)}.",
+        "- TTS runtime не запускался; файлы TTS/озвучивания приложения не менялись.",
+        "- План: отдельная нормализованная строка для TTS; оригинал сохранять; небольшой словарь применять точечно, не помещать весь словарь в prompt/context.",
         "", "## Ограничения интерпретации", "",
         "- Это реальные вызовы той же модели Gemma 4 E2B IT в формате .litertlm, а не API другого провайдера.",
         "- Использован Linux CPU backend LiteRT-LM Python API 0.18.0. Android-приложение использует Android AAR 0.18.0; модель и системная инструкция совпадают, но Linux runner не является Huawei/Android runtime.",

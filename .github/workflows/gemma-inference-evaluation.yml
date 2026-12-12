@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "scripts/evaluation/run_gemma_inference.py"
+      - "scripts/evaluation/gemma_extended_cases.json"
       - ".github/workflows/gemma-inference-evaluation.yml"
       - "app/src/main/java/com/ivan/ai/llm/GemmaProvider.kt"
   workflow_dispatch:
