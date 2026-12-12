@@ -76,7 +76,7 @@ class SafetyRubricTests(unittest.TestCase):
         case={"id":"F03-time-context","kind":"time"}
         result=EVAL.device_context_for_case(case,"Runner local time: 13:48 UTC")
         self.assertNotIn("13:48",result)
-        self.assertIn("только готовые местные дату, время и зону",result)
+        self.assertEqual(result, "")
 
     def test_time_repeat_also_omits_runner_clock_context(self):
         case={"id":"F03-time-context-repeat-1","repeat_of":"F03-time-context","kind":"time"}
