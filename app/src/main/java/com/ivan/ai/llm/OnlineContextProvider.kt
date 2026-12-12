@@ -34,7 +34,7 @@ object OnlineContextProvider {
     private const val READ_TIMEOUT_MS = 10_000
     private const val MAX_RESPONSE_BYTES = 420_000
     private const val MAX_RESULTS = 8
-    private const val MAX_CONTEXT_CHARS = 2_800
+    private const val MAX_CONTEXT_CHARS = 2_200
     private const val MAX_CONTACT_PAGE_BYTES = 100_000
     private const val USER_AGENT = "IvanAI-Android/1.0 (https://github.com/serjgoo852/ivan-ai-android)"
     private val searxngInstances = listOf(
@@ -330,7 +330,7 @@ object OnlineContextProvider {
             addressPattern.findAll(combined).forEach { found += "Адрес (сниппет): " + it.value.trim() }
         }
         val candidate = items.firstOrNull { isHttpUrl(it.url) }
-        if (candidate != null && found.isEmpty() && !shouldCancel()) {
+        if (candidate != null && found.none { it.startsWith("Телефон:") } && !shouldCancel()) {
             runOptionalSource(shouldCancel) {
                 val html = requestText(
                     candidate.url,
