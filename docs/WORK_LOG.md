@@ -1054,3 +1054,9 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Изменены ровно два файла: `app/src/main/java/com/ivan/ai/ui/OverlayController.kt` и `app/src/main/res/values/strings.xml`. Функция переключения, SharedPreferences, отмена активного запроса при OFF и OnlineContextProvider не менялись. Другие кнопки и интерфейс не менялись.
 - Code commit: f415981ceab3627579872b0a606807892f804f26d162f7035024a18d202f5e66. GitHub Actions #299: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48947320105; статус на момент записи — IN PROGRESS, APK ещё не опубликован.
 - Ручная проверка новых цветов/подписей на Huawei ожидает сборку и установку APK.
+
+## CI #299 — итог сборки
+
+- GitHub Actions завершился SUCCESS: https://github.com/serjgoo852/ivan-ai-android/actions/runs/48947320105. Шаги Build debug APK и Upload debug APK успешны.
+- APK artifact 16605667292, 89,889,099 bytes; SHA-256 3fc69a1c93e8caa2f0ecb0f0639b44ed60eec77c8d19624a0bb55f58b3114ec7; expires 2026-12-19T07:31:51Z.
+- Новые подписи и цвета ожидают визуальной проверки владельцем на Huawei.

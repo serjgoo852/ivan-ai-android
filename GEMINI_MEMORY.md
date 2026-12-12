@@ -864,3 +864,5 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Цветовая индикация modeButton: включено — зелёный фон #16A34A и белый текст; выключено — серо-синий фон #64748B и белый текст. Обновляется при создании панели и каждом переключении.
 - Изменены только OverlayController.kt и strings.xml. Online search, SharedPreferences, cancellation, STT, отправка и история чата не изменялись.
 - Code commit f415981ceab3627579872b0a606807892f804f26d162f7035024a18d202f5e66; GitHub Actions #299 https://github.com/serjgoo852/ivan-ai-android/actions/runs/48947320105; статус IN PROGRESS, artifact ещё не доступен. Huawei runtime test pending.
+
+**CI #299 completion update:** SUCCESS. Build debug APK and Upload debug APK both passed. Artifact 16605667292, 89,889,099 bytes; SHA-256 3fc69a1c93e8caa2f0ecb0f0639b44ed60eec77c8d19624a0bb55f58b3114ec7; expires 2026-12-19T07:31:51Z. Huawei visual runtime check for the new label/colors is still pending.
