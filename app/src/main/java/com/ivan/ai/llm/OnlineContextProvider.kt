@@ -217,7 +217,7 @@ object OnlineContextProvider {
         val requestedPlace = extractWeatherLocation(prompt)
             ?: return "Для точного прогноза погоды укажи город. Геолокация телефона приложением не запрашивается."
         val location = geocode(requestedPlace, shouldCancel)
-            ?: return "Не удалось определить город «$requestedPlace» в Open-Meteo. Уточни название города."
+            ?: return "Не удалось определить населённый пункт «$requestedPlace». Укажи регион/район или ближайший крупный город; прогноз другого места подставлять не буду."
         val url = "https://api.open-meteo.com/v1/forecast?" +
             "latitude=${location.optDouble("latitude")}&longitude=${location.optDouble("longitude")}" +
             "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m" +
@@ -268,11 +268,11 @@ object OnlineContextProvider {
     private fun extractWeatherLocation(prompt: String): String? {
         val patterns = listOf(
             // "Какая погода в Находке", "погоду во Владивостоке".
-            Regex("""(?iu)(?:погод\p{L}*|температур\p{L}*|прогноз\p{L}*).*?\b(?:в|во|для)\s+([А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*(?:\s+[А-ЯЁа-яёA-Za-z-]+){0,3})"""),
-            // "Владимиро-Александровское, найди мне погоду".
-            Regex("""(?iu)^\s*([А-ЯЁ][А-ЯЁа-яёA-Za-z-]*(?:\s+[А-ЯЁа-яёA-Za-z-]+){0,3})\s*[,—]\s*(?:(?:найди|поищи|узнай|посмотри)\s+)?(?:мне\s+)?(?:какую\s+)?погод\p{L}*"""),
+            Regex("""(?iu)(?:погод\p{L}*|температур\p{L}*|прогноз\p{L}*).*?\b(?:в|во|для)\s+(?:(?:городе|селе|посёлке|поселке|деревне)\s+)?([А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*(?:\s+[А-ЯЁа-яёA-Za-z-]+){0,3})"""),
+            // "Владимиро-Александровское, найди мне погоду" / "село Владимиро-Александровское, найди погоду".
+            Regex("""(?iu)^\s*(?:(?:город|село|посёлок|поселок|деревня)\s+)?([А-ЯЁ][А-ЯЁа-яёA-Za-z-]*(?:\s+[А-ЯЁа-яёA-Za-z-]+){0,3})\s*[,—]\s*(?:(?:найди|поищи|узнай|посмотри)\s+)?(?:мне\s+)?(?:какую\s+)?погод\p{L}*"""),
             // "Владимиро-Александровское — найди погоду".
-            Regex("""(?iu)^\s*([А-ЯЁ][А-ЯЁа-яёA-Za-z-]*(?:\s+[А-ЯЁа-яёA-Za-z-]+){0,3})\s+(?:найди|поищи|узнай|посмотри)\b.*?погод\p{L}*""")
+            Regex("""(?iu)^\s*(?:(?:город|село|посёлок|поселок|деревня)\s+)?([А-ЯЁ][А-ЯЁа-яёA-Za-z-]*(?:\s+[А-ЯЁа-яёA-Za-z-]+){0,3})\s+(?:найди|поищи|узнай|посмотри)\b.*?погод\p{L}*""")
         )
         val raw = patterns.firstNotNullOfOrNull { it.find(prompt)?.groupValues?.get(1) } ?: return null
         val cleaned = raw.trim()

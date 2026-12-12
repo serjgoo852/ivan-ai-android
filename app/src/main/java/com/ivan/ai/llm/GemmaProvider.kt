@@ -150,6 +150,7 @@ object GemmaProvider {
             } catch (error: Throwable) {
                 activeGeneration = null
                 busy = false
+                if (requestEpoch != generationCancellationEpoch.get()) return@execute
                 val message = userFacingError(error)
                 setStatus(Status.ERROR, message)
                 deliver(onComplete, null, message)
