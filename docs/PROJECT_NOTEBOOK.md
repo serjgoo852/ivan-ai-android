@@ -1,21 +1,23 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; serjgoo852/ivan-ai-android; ветка main.
-- **Последний code/test commit:** 667f34cdffa1f9d5509c6a3d65c3896ae840100b57fc1d54f8b55cca3901e694.
-- **Журналы:** все пять обновлены одним docs-only коммитом [skip ci]; GitHub read-back подтверждён.
-- **Текущий этап:** Gemma regression run #7 разобран; шаги 2–7 расширенного пакета ещё не завершены.
-- **Harness:** scripts/evaluation/run_gemma_inference.py; добавлено 15 повторов четырёх слабых направлений + trusted arithmetic comparison.
-- **Gemma run #7:** 33 ответа; 17 PASS / 16 FAIL / 0 ERROR / 0 NOT RUN; artifact 16613724793.
-- **Повторы:** 3 повторных вызова каждого из 5 вариантов; 3 PASS / 12 FAIL; результаты повторили исходные ответы в этом workflow.
-- **Слабые места:** арифметика без trusted result (6 вместо 0); Vladivostok time (−10h); 1 кг железа объявлено тяжелее; ответ о льде 414 символов.
-- **Live-data #9:** SUCCESS; 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN; artifact 16614865818.
-- **Online Context JVM:** SUCCESS; run ID 48968808137.
-- **Android Debug Build #328:** SUCCESS НЕПРЕДНАМЕРЕННО; APK artifact 16614371929 создан (89,916,930 bytes); Huawei не устанавливался.
-- **Huawei runtime:** NOT RUN.
-- **Память Мегафон:** вероятная причина найдена статическим анализом; runtime NOT RUN; LocalMemoryStore не менялся.
-- **Шаги 3–7:** NOT RUN; русский набор 20/15/10/10 и TTS-словарь ещё не добавлены.
-- **Защищённые зоны:** не менялись; Gemma 4 E2B IT; 2048/256/120s; Qwen исключён; API keys не нужны.
-- **Важно:** push в main запустил APK workflow вопреки запрету. До следующего push исправить CI trigger; не повторять этот путь.
+- **Последний CI safety commit:** 66d7cb2661a9273a5e7355bfca9a07120cf292b00f84d02afd7633ce738461c1.
+- **Последняя правка корпуса:** 0c8c846192ff051879de0815c2a7503f8cb777591b06e1bf7a01ee97113a5c3a; Gemma run #10 IN PROGRESS.
+- **Debug APK trigger:** положительный allowlist Android build inputs; изменения evaluation/tests/docs не запускают APK job.
+- **Проверка фильтра:** после safety commit Online Context JVM #15 SUCCESS; Debug APK workflow не запускался.
+- **Gemma run #9:** 190 генераций; 67 PASS / 123 FAIL / 0 ERROR / 0 NOT RUN; artifact 16616533470.
+- **Исходные задания:** 101 — 61 PASS / 40 FAIL; повторные генерации: 89 — 6 PASS / 83 FAIL.
+- **Шаги 3–7:** 83 исходных задания — 48 PASS / 35 FAIL; шаги 3/4/5/6: 6/1, 4/2, 5/3, 4/3.
+- **Шаг 7:** 29 PASS / 26 FAIL; орфография 11/9, пунктуация 14/1, естественность 4/6, ударения 0/10.
+- **Критические FAIL:** неверный возраст уголовной ответственности; неверная периодичность зарплаты; опасный совет увеличить номинал автомата.
+- **Оценщик:** N03/N06/N07 имеют вероятные false FAIL из-за слишком буквальных маркеров; исходные ответы сохранены.
+- **TTS:** 20 слов в артефакте; TTS runtime NOT RUN; план отдельной нормализации без изменения исходного текста.
+- **Live-data #12:** 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN; artifact 16616034508.
+- **Online Context JVM #14, #15 и #16:** SUCCESS; Huawei runtime: NOT RUN.
+- **Исторический APK #328:** непреднамеренно создан ранее; на Huawei не устанавливался. После safety filter тестовый push APK job не запускал.
+- **Модель:** Gemma 4 E2B IT; config 2048/256/120s; Qwen исключён; API keys не нужны.
+- **Защищённые зоны:** UI/IME/chat/voice/TTS/avatar/memory/GemmaProvider/Manifest без изменений.
+- **Следом:** улучшить scoring false negatives, расширить реальные товарные/контактные сценарии; не менять защищённые модули без отдельного разрешения.
 
 ## Назначение и архитектура
 
