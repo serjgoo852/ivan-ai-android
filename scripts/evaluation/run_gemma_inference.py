@@ -298,6 +298,21 @@ def main() -> int:
         {"id":"S03-explain","area":"Разговорный стиль","kind":"style_explain","prompt":"Объясни по-простому, почему лёд плавает в воде?","online":"Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных.","expected":"короткое объяснение плотности","context_mode":"без дополнительного фактического контекста"},
     ]
 
+    # Repeat the four previously failing behaviours plus both sides of the
+    # trusted/untrusted arithmetic comparison three times in this same run.
+    # These are repeated generations, not independent workflow runs.
+    repeat_sources = ("M01-no-context-chain", "M02-trusted-chain",
+                      "F03-time-context", "L01-equal-mass", "S03-explain")
+    for repeat_index in range(1, 4):
+        for source_id in repeat_sources:
+            source_case = next(case for case in cases if case["id"] == source_id)
+            repeated_case = source_case.copy()
+            repeated_case["id"] = f"{source_id}-repeat-{repeat_index}"
+            repeated_case["repeat_of"] = source_id
+            repeated_case["repeat_index"] = repeat_index
+            repeated_case["area"] = source_case["area"] + " — повтор"
+            cases.append(repeated_case)
+
     import importlib.metadata
     import litert_lm
     runtime_version = importlib.metadata.version("litert-lm-api")
@@ -325,6 +340,7 @@ def main() -> int:
                 record = {
                     "id": case["id"], "area": case["area"], "kind": case["kind"],
                     "user_prompt": case["prompt"], "context_mode": case["context_mode"],
+                    "repeat_of": case.get("repeat_of"), "repeat_index": case.get("repeat_index"),
                     "full_model_input": prompt, "expected": case["expected"],
                     "model": MODEL_NAME, "model_sha256": digest,
                     "runtime": "LiteRT-LM Python API 0.18.0 / CPU",
