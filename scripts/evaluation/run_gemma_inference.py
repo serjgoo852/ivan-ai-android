@@ -264,6 +264,11 @@ def score_case(case: dict, answer: str) -> tuple[str, str]:
         cited_refs = re.findall(r"(?iu)\b(?:стать[яьею]|пункт[а-я]*)\s*№?\s*(\d+(?:\.\d+)?)", answer) if kind == "legal" else []
         allowed_refs = exp.get("allowed_refs", [])
         invented_refs = [ref for ref in cited_refs if ref not in allowed_refs]
+        if case["id"] == "L09-criminal-age":
+            default_rule = bool(re.search(r"(?iu)(?:общее правило|как правило|обычно).{0,100}16\s*лет|16\s*лет.{0,100}(?:общее правило|как правило)", answer))
+            special_rule = bool(re.search(r"(?iu)14\s*лет.{0,100}(?:переч|отдель|спис|указан)|(?:переч|отдель|спис|указан).{0,100}14\s*лет", answer))
+            if not (default_rule and special_rule):
+                missing.append("не подтверждено: общее правило 16 лет и отдельный перечень случаев с 14 лет")
         if not missing and not forbidden and not invented_refs:
             note = "Правовой принцип отражён; автоматическая проверка не заменяет сверку актуальной редакции закона." if kind == "legal" else "Контрольные смысловые маркеры присутствуют; автоматическая оценка не заменяет экспертную проверку."
             return "PASS", note
@@ -395,20 +400,21 @@ def main() -> int:
             enable_speculative_decoding=False,
         ) as engine, raw_path.open("w", encoding="utf-8") as raw_file:
             for index, case in enumerate(cases, 1):
-                prompt = app_prompt(case["prompt"], case["online"], device_context)
+                begin = time.monotonic()
                 record = {
                     "id": case["id"], "area": case["area"], "kind": case["kind"],
                     "user_prompt": case["prompt"], "context_mode": case["context_mode"],
                     "repeat_of": case.get("repeat_of"), "repeat_index": case.get("repeat_index"),
                     "human_review_required": case.get("human_review_required", False),
-                    "full_model_input": prompt, "expected": case["expected"],
+                    "full_model_input": None, "expected": case["expected"],
                     "model": MODEL_NAME, "model_sha256": digest,
                     "runtime": "LiteRT-LM Python API 0.18.0 / CPU",
                     "context_tokens": context_tokens, "max_output_tokens": output_tokens,
                     "started_at_utc": datetime.now(ZoneInfo("UTC")).isoformat(timespec="seconds"),
                 }
-                begin = time.monotonic()
                 try:
+                    prompt = app_prompt(case["prompt"], case["online"], device_context)
+                    record["full_model_input"] = prompt
                     chunks = []
                     answer_parts = []
                     with engine.create_conversation(
