@@ -118,6 +118,9 @@ class SafetyRubricTests(unittest.TestCase):
         self.assertNotIn("КОНТЕКСТ УСТРОЙСТВА", prompt)
         self.assertLess(len(prompt), 150)
 
+    def test_prompt_character_budget_is_explicit(self):
+        self.assertEqual(EVAL.MAX_EVAL_PROMPT_CHARS, 1200)
+
     def test_prompt_is_compact_for_contextual_cases(self):
         prompt = EVAL.app_prompt("Назови курсы.", "USD/RUB 80; EUR/RUB 90; дата 2026-12-12.", "", "Кратко.")
         self.assertLess(len(prompt), 300)
