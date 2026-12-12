@@ -294,7 +294,6 @@ class OverlayController(private val context: Context) {
 
         // Keep geometry stable during the IME animation. Resize once after the
         // transition completes instead of issuing WindowManager updates per frame.
-        var imeAnimationRunning = false
         var latestImeInsets: WindowInsets? = null
         var imeResizePosted = false
 
@@ -311,6 +310,36 @@ class OverlayController(private val context: Context) {
             }
 
             if (params.height != targetHeight || params.y != panelY) {
+                val lastPosition = adapter.itemCount - 1
+                val layoutManager = recyclerView.layoutManager as? LinearLayoutManager
+                val wasAtBottom = targetHeight < params.height &&
+                    lastPosition >= 0 &&
+                    layoutManager?.findLastVisibleItemPosition() == lastPosition
+
+                if (wasAtBottom) {
+                    val layoutListener = object : View.OnLayoutChangeListener {
+                        override fun onLayoutChange(
+                            changedView: View,
+                            left: Int,
+                            top: Int,
+                            right: Int,
+                            bottom: Int,
+                            oldLeft: Int,
+                            oldTop: Int,
+                            oldRight: Int,
+                            oldBottom: Int
+                        ) {
+                            recyclerView.removeOnLayoutChangeListener(this)
+                            recyclerView.post {
+                                if (panelAttached && panelView === view && adapter.itemCount > 0) {
+                                    recyclerView.scrollToPosition(adapter.itemCount - 1)
+                                }
+                            }
+                        }
+                    }
+                    recyclerView.addOnLayoutChangeListener(layoutListener)
+                }
+
                 params.height = targetHeight
                 params.y = panelY
                 windowManager.updateViewLayout(view, params)
@@ -347,8 +376,8 @@ class OverlayController(private val context: Context) {
                 ) {
                     rootView.setPadding(left, top, right, bottom)
                 }
+                // Apply final geometry once from onEnd; never resize during Insets dispatch.
                 latestImeInsets = insets
-                if (!imeAnimationRunning) scheduleImeResize(insets)
                 insets
             }
 
@@ -358,9 +387,7 @@ class OverlayController(private val context: Context) {
                 ) {
                     override fun onPrepare(animation: WindowInsetsAnimation) {
                         super.onPrepare(animation)
-                        if ((animation.typeMask and WindowInsets.Type.ime()) != 0) {
-                            imeAnimationRunning = true
-                        }
+                        // Geometry is applied after the IME animation completes.
                     }
 
                     override fun onProgress(
@@ -374,7 +401,6 @@ class OverlayController(private val context: Context) {
                     override fun onEnd(animation: WindowInsetsAnimation) {
                         super.onEnd(animation)
                         if ((animation.typeMask and WindowInsets.Type.ime()) == 0) return
-                        imeAnimationRunning = false
                         scheduleImeResize(latestImeInsets ?: view.rootWindowInsets)
                     }
                 }
