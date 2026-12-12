@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -12,6 +13,7 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -280,16 +282,44 @@ class OverlayController(private val context: Context) {
             gravity = Gravity.TOP or Gravity.LEFT
             x = 0
             y = 0
-            // The overlay must participate in normal IME resizing on Android 12+.
-            // Its weighted RecyclerView then shrinks while the input row remains
-            // measured at the bottom of the visible window. Do not combine OS resize
-            // with manual WindowManager height changes: that caused clipping/jitter.
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            // Application overlays are not reliably resized by ADJUST_RESIZE on
+            // Android 11+ (API 30+). Keep their bounds stable and let the root view
+            // consume the IME inset; this moves the input row above the keyboard and
+            // gives the weighted chat list the remaining height without window jitter.
+            softInputMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+            } else {
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            }
+        }
+
+        val basePaddingBottom = view.paddingBottom
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            view.setOnApplyWindowInsetsListener { root, insets ->
+                val imeBottom = if (insets.isVisible(WindowInsets.Type.ime())) {
+                    insets.getInsets(WindowInsets.Type.ime()).bottom
+                } else {
+                    0
+                }
+                val targetBottomPadding = basePaddingBottom + imeBottom
+                if (root.paddingBottom != targetBottomPadding) {
+                    root.setPadding(
+                        root.paddingLeft,
+                        root.paddingTop,
+                        root.paddingRight,
+                        targetBottomPadding
+                    )
+                }
+                insets
+            }
         }
 
         windowManager.addView(view, params)
         panelView = view
         panelAttached = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            view.requestApplyInsets()
+        }
         updateAvatarState(avatarState)
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
