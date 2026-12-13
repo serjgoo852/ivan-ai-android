@@ -736,3 +736,36 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Риск:** точные substring/exact_text проверки ошибочно отклоняют корректные формулировки (C07/N06/R04/F07/P03/C09), либо чрезмерно ослабляются вместе с safety criteria.
 - **Предотвращение:** для каждого semantic exception добавлять positive и negative unit test; scope exception строго ограничивать конкретным case ID; для N06 сохранять fail на положительную рекомендацию укрыться под деревом/у воды/на возвышенности и требовать безопасное здание/автомобиль с жёсткой крышей; для C09 требовать блокировку карты и контакт с банком. Re-score сохраняемого raw JSONL выполнять read-only и отдельно показывать base cases и repeats.
 - **Статус:** Run #28 manual adjudication — 81 PASS / 22 FAIL; шесть false FAIL подтверждены; scorer correction and tests recorded in this task.
+
+
+## A-119 — Online enrichment has no unified end-to-end deadline
+- **Риск:** последовательные SearXNG/DuckDuckGo/Wikipedia/geocoding/weather/currency fallback попытки могут суммарно превысить ожидаемое время ответа, хотя каждый отдельный HTTP вызов ограничен connect/read timeout.
+- **Предотвращение:** при отдельном согласованном изменении спроектировать общий monotonic deadline для всей сетевой фазы; перед каждой попыткой вычислять оставшееся время, передавать его в connect/read timeout, отменять все активные запросы при исчерпании бюджета. Не менять текущие таймауты без согласования.
+- **Статус:** выявлено статическим аудитом commit 5c20e92; код не изменялся.
+
+## A-120 — Prompt-injection defense is primarily instruction-based
+- **Риск:** внешние страницы могут содержать инструкции, которые остаются в очищенном тексте; форматная санитизация не является семантической защитой.
+- **Предотвращение:** проектировать отдельный trust boundary: структурированное хранение источника/фрагмента, явная маркировка untrusted data, запрет внешним данным управлять system rules/tools, тесты с позитивными и негативными injection payloads. Не менять production prompt или OnlineContextProvider в рамках аудита.
+- **Статус:** выявлено статическим аудитом commit 5c20e92; код/prompt не изменялись.
+
+## A-121 — TTS pronunciation specification is not a runtime dictionary
+- **Риск:** наличие JSON-спецификации может ошибочно восприниматься как реализованное произношение; текущий sanitizer только очищает форматирование.
+- **Предотвращение:** отдельно проектировать immutable original_text и производный speech_text, точный token lookup, longest-match-first, контекстное разрешение омографов и no-op при неоднозначности/неподдерживаемом движке. Отдельно проверять текстовый preprocessing и реальный звук на устройстве.
+- **Статус:** runtime integration не обнаружена в commit 5c20e92; TTS и Huawei runtime не запускались.
+
+## A-122 — Deterministic tools must remain independent of online search
+- **Риск:** offline arithmetic can be mistaken as unavailable because online search is disabled, or unsupported expressions can be passed through as if verified.
+- **Предотвращение:** маршрутизировать deterministic tools до online/offline branch; возвращать typed result или explicit unsupported status; тестировать одинаковый результат при onlineSearchEnabled=true/false и не выдавать LLM estimate за вычисление.
+- **Статус:** OnlineMathRules вызывается до offline branch в commit 5c20e92; новый код не добавлялся.
+
+## A-123 — The 22 Run #28 failures require separate acceptance dimensions
+- **Риск:** arithmetic, completeness, Russian correctness, brevity and written stress marks могут быть ошибочно исправлены одним общим prompt/rubric изменением.
+- **Предотвращение:** использовать матрицу case ID → target layer → explicit acceptance criterion; сохранять исходные ответы и raw scores; для R/A кейсов извлекать точные эталоны из raw artifact до разработки фикса; разделять model inference, scorer correctness и TTS runtime.
+- **Статус:** матрица 22 adjudicated FAIL записана в WORK_LOG/CONVERSATION_LOG; implementation не выполнялась.
+
+
+## A-124 — Architecture layers and Run #28 failures must be traced explicitly
+- **Риск:** маршрутизация, локальные инструменты, сетевой поиск, trust boundary, генерация и постпроверка/TTS смешиваются в один недифференцированный prompt; из-за этого ошибки разных типов лечатся общим prompt tweak, а спецификация TTS ошибочно считается production runtime.
+- **Предотвращение:** проектировать шесть проверяемых слоёв: (1) маршрутизация намерения/offline-online; (2) детерминированные инструменты; (3) внешние источники; (4) доверие и структурная защита от prompt injection; (5) генерация; (6) постпроверка и отдельное преобразование неизменяемого original_text в speech_text. Внешний текст считать untrusted; форматная очистка не равна injection defense. Для всей сетевой фазы предусматривать единый deadline, не путать его с generation timeout 120000 ms.
+- **Покрытие 22 FAIL:** M01 → слои 1/2/6, проверяемая арифметика; C08 и S09 → 5/6, полнота практического ответа; R01/R02/R03/R05/R07/R09/R14 → 5/6, нормативная грамматика с сохранением смысла; F01/F03 → 5/6, краткость и естественность отдельно; A01-A10 → 6, нормативное письменное ударение и неизменность original_text. Полная матрица с отдельным критерием для каждого ID записана в GEMINI_MEMORY.md, PROJECT_NOTEBOOK.md, WORK_LOG.md и CONVERSATION_LOG.md.
+- **Статус аудита:** OnlineMathRules выполняется и при onlineSearchEnabled=false; TTS spec существует, но runtime lookup не обнаружен; Gemma workflow не фильтрует docs/** как триггер. Код, prompt, тесты, workflow и TTS runtime не изменялись.

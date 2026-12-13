@@ -1,5 +1,20 @@
 # ⚡ ПЕРЕДАЧА РОЛИ И КОНТЕКСТА — ПРОЧИТАТЬ ПЕРЕД НАЧАЛОМ РАБОТЫ
 
+## Актуальный статус — 2026-12-13 (архитектурный аудит + матрица 22 FAIL)
+
+- Текущий проверенный code baseline: `5c20e92cc8a4db8fdfd703651466f5169469394e32a6f31e8a076702009696f1`, ветка main.
+- Run #28: workflow 49059826902, artifact 16653798654; raw 103 base = 75 PASS / 28 FAIL; 94 repeats совпали; manual adjudication = 81 PASS / 22 FAIL.
+- Шесть scorer false FAIL: C07, N06, R04, F07, P03, C09; safety-критерии сохранены.
+- 22 настоящих FAIL: M01, C08, S09, R01/R02/R03/R05/R07/R09/R14, F01/F03, A01-A10; подробная матрица, слои и критерии — в последней записи WORK_LOG/CONVERSATION_LOG.
+- Архитектура: GemmaProvider → OnlineContextProvider → локальная Gemma; OnlineMathRules вызывается и offline; TTS pronunciation spec пока не подключена к runtime.
+- Риски: нет единого deadline для всей сетевой фазы; защита prompt injection в основном инструктивная, не структурная.
+- Целевая архитектура: 6 слоёв — маршрутизация, детерминированные инструменты, внешние данные, доверие/anti-injection, генерация, постпроверка + отдельный original_text/speech_text для TTS.
+- Gemma workflow path filter не включает docs/**; docs-only commit не должен запускать Gemma inference. JVM workflow может запускаться отдельно.
+- Последняя запись архитектурного аудита основана на commit 5c20e92; текущий docs commit должен содержать только пять журналов.
+- Никаких изменений кода/тестов/prompt/workflows; no APK/Huawei; no Qwen/Ovin; no paid services/API keys; raw artifacts immutable.
+
+# ⚡ ПЕРЕДАЧА РОЛИ И КОНТЕКСТА — ПРОЧИТАТЬ ПЕРЕД НАЧАЛОМ РАБОТЫ
+
 ## Актуальный статус — 2026-12-13 (Run #28 manual adjudication + scorer-only fix)
 
 - База до текущего пакета: main HEAD 1e385515330cefe9d0507ddd02b6f9f007ca3a8b1eab80c17f0c23cd3975682a; Run #28 workflow 49059826902, artifact 16653798654.
