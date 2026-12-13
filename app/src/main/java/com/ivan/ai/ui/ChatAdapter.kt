@@ -4,6 +4,10 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -12,9 +16,11 @@ import com.ivan.ai.R
 import com.ivan.ai.model.AvatarState
 import com.ivan.ai.model.ChatMessage
 import com.ivan.ai.model.ChatMessageType
+import com.ivan.ai.text.LinkTextParser
 
 class ChatAdapter(
-    private val messages: MutableList<ChatMessage> = mutableListOf()
+    private val messages: MutableList<ChatMessage> = mutableListOf(),
+    private val onLinkClick: ((String) -> Unit)? = null
 ) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
 
     private var avatarState: AvatarState = AvatarState.IDLE
@@ -39,7 +45,30 @@ class ChatAdapter(
 
     override fun onBindViewHolder(holder: MessageViewHolder, position: Int) {
         val message = messages[position]
-        holder.messageText.text = message.content
+        val parsedText = LinkTextParser.parse(message.content)
+        val spannable = SpannableString(parsedText.text)
+        if (onLinkClick != null) {
+            parsedText.links.forEach { link ->
+                spannable.setSpan(
+                    object : ClickableSpan() {
+                        override fun onClick(widget: View) {
+                            onLinkClick.invoke(link.url)
+                        }
+                    },
+                    link.start,
+                    link.endExclusive,
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+        }
+        holder.messageText.text = spannable
+        holder.messageText.movementMethod =
+            if (onLinkClick != null && parsedText.links.isNotEmpty()) {
+                LinkMovementMethod.get()
+            } else {
+                null
+            }
+        holder.messageText.linksClickable = onLinkClick != null && parsedText.links.isNotEmpty()
         holder.messageText.textAlignment = if (message.isFromUser) {
             View.TEXT_ALIGNMENT_TEXT_END
         } else {

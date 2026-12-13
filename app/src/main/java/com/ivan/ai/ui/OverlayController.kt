@@ -1,6 +1,9 @@
 package com.ivan.ai.ui
 
 import android.content.Context
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
@@ -223,7 +226,7 @@ class OverlayController(private val context: Context) {
         this.stopButton = stopButton
         stopButton.setOnClickListener { stopCurrentResponse() }
         val modeButton = view.findViewById<Button>(R.id.modeButton)
-        val adapter = ChatAdapter(chatMessages)
+        val adapter = ChatAdapter(chatMessages, ::openLink)
 
         recyclerView.layoutManager = LinearLayoutManager(context)
         recyclerView.adapter = adapter
@@ -610,6 +613,34 @@ class OverlayController(private val context: Context) {
         recycler.post {
             val count = recycler.adapter?.itemCount ?: 0
             if (count > 0) recycler.scrollToPosition(count - 1)
+        }
+    }
+
+    private fun openLink(url: String) {
+        if (url.isBlank() || url.any { it.isWhitespace() || it.isISOControl() }) return
+
+        val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return
+        val scheme = uri.scheme
+        if (!(scheme.equals("http", ignoreCase = true) ||
+                scheme.equals("https", ignoreCase = true)) ||
+            uri.host.isNullOrBlank()
+        ) return
+
+        val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+            if (context !is android.app.Activity) {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+        val restorePanel = panelAttached
+        hidePanel()
+        try {
+            context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            if (restorePanel) runCatching { showPanel() }
+        } catch (_: SecurityException) {
+            if (restorePanel) runCatching { showPanel() }
+        } catch (_: RuntimeException) {
+            if (restorePanel) runCatching { showPanel() }
         }
     }
 

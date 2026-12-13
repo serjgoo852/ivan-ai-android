@@ -1,17 +1,15 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Проверенная база аудита:** `23d45d0c9d2e0de562b01cb4041ca0890cdf1366830c169e0cca2beb4ec1922d`.
-- **Ссылки:** LinkTextParser Kotlin/JVM готов; 12 тестов — локальный harness **12/12 PASS**.
-- **Тестовый статус:** Gradle/JUnit runner и GitHub Actions на базе — **NOT RUN**.
-- **ChatAdapter:** отображает `message.content` напрямую; parser/ClickableSpan/LinkMovementMethod/callback не подключены.
-- **Overlay:** полноэкранный `TYPE_APPLICATION_OVERLAY`; ACTION_VIEW flow отсутствует. При будущем запуске браузера сначала hidePanel; при ошибке восстановить showPanel.
-- **Android Debug CI:** `app/src/main/**` запускает `:app:assembleDebug`; ChatAdapter/OverlayController не исключены.
-- **Текущий пакет:** только 5 журналов; один docs-only commit; workflow не менять.
+- **База задачи:** `63cb18961b399aa9a4fdae9433019508faa81deaf1ee85d070d7a08e37a96d3a`; HEAD проверен перед правками.
+- **Ссылки:** LinkTextParser подключён к ChatAdapter; display text + ClickableSpan.
+- **Browser:** OverlayController повторно валидирует HTTP(S)/host, скрывает overlay перед ACTION_VIEW, восстанавливает при ошибке.
+- **Callback:** необязательный `onLinkClick`, default `null`; старые вызовы адаптера совместимы.
+- **Изменены:** 2 Kotlin-файла + 5 журналов; один атомарный commit `[skip ci]`.
+- **Проверки:** исходниковая проверка/allowlist; Gradle/JUnit и Android build **NOT RUN**.
 - **Не запускать:** APK build/install, полный Gemma inference; не трогать Huawei.
+- **Защищено:** Manifest/permissions, UI/IME, chat/history, submit/persist, voice, memory, GemmaProvider/prompt/runtime, avatar/UI.
 - **Run #28:** raw artifacts read-only; не перезаписывать.
-- **Protected:** Manifest/permissions, UI/IME, chat/history, submit/persist, voice, memory, GemmaProvider/prompt, runtime params, avatar/UI.
-- **Read-back:** проверить все 5 журналов и точный diff после commit.
 
 ## 2026-12-13 — OnlineContextProviderTest: исправление сохранения фактов и контактов
 
@@ -667,3 +665,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Ограничение CI:** `.github/workflows/android-debug.yml` реагирует на push/PR по `app/src/main/**`; исключены только `VoiceController.kt`, `TtsPronunciationNormalizer.kt` и `OnlineContextProvider.kt`. Для `ChatAdapter.kt` и `OverlayController.kt` исключений нет. Job выполняет `gradle --no-daemon :app:assembleDebug` и загружает APK artifact. Поэтому изменение любого из этих двух файлов способно запустить APK build. Workflow не изменялся; текущая задача затрагивает только docs.
 - **Проверки и запреты:** Android Debug Build/GitHub Actions и Gradle/JUnit runner на базовом SHA не запускались; APK не собирался, Huawei не затрагивался, полный Gemma inference не запускался. Qwen/Ovin, платные сервисы/ключи и raw Run #28 не затрагивались. Защищённые зоны и runtime-параметры `context=2048 / output=256 / timeout=120000 ms` не менялись.
 - **Фиксация:** обновлены только пять журналов; один docs-only commit от указанного HEAD. После публикации обязательны read-back всех пяти файлов и проверка состава commit/Actions.
+
+
+## 2026-12-13 — LinkTextParser подключён к чату; безопасный запуск браузера из overlay
+
+- База: `main` HEAD `63cb18961b399aa9a4fdae9433019508faa81deaf1ee85d070d7a08e37a96d3a`; изменения ограничены `ChatAdapter.kt`, `OverlayController.kt` и пятью обязательными журналами.
+- `ChatAdapter`: добавлен необязательный callback `onLinkClick` с default `null`; текст каждого сообщения проходит через `LinkTextParser.parse()`, отображается из `ParsedLinkText.text`, а проверенные диапазоны `start..endExclusive` получают `ClickableSpan`. `LinkMovementMethod` включается только при наличии callback и ссылок; при повторном bind очищается, если ссылок нет. Выравнивание сообщений и ViewHolder сохранены.
+- `OverlayController`: передаёт `::openLink`; отдельный метод повторно проверяет отсутствие пробелов/управляющих символов, схему HTTP(S) и непустой host, затем формирует `ACTION_VIEW`. Для не-Activity context добавляется `FLAG_ACTIVITY_NEW_TASK`. Overlay скрывается непосредственно перед `startActivity`; при `ActivityNotFoundException`, `SecurityException` или `RuntimeException` ранее открытая панель восстанавливается через идемпотентный `showPanel()`.
+- Проверка исходников: подтверждены точечные замены импорта/конструктора/биндинга/вызова адаптера и метода запуска; allowlist содержит ровно 7 файлов (2 Kotlin + 5 журналов). Полный Gradle/JUnit запуск и Android build не выполнялись.
+- Не выполнялись: APK build/install, Huawei device test, полный Gemma inference; workflow-файлы, защищённые зоны и raw Run #28 не изменялись.
