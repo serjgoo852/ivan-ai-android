@@ -1,17 +1,15 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий baseline перед docs-only фиксацией:** `9a6158136a91a62e1281dd75977b76734bc5375a272ce6d89b59f4bedde1d6a5`.
-- **Run #28:** workflow `49059826902`; artifact `16653798654`; ZIP SHA-256 `7f2f0ea2e3847efb0dc2e5a9c7c77c7039a5bb7b45ba106af851c54afc44e2a2`.
-- **Разобрано:** F01/F03/C08/R02/R03/R05/R07/R09 — все 8 FAIL; повторы воспроизводят ошибки.
-- **F01/F03:** 321/277 символов при лимите 180; несколько вариантов вместо одного; F03 содержит языковой брак.
-- **C08:** нет минут и числового диапазона 7–12.
-- **R02/R03/R05/R07/R09:** устойчивые ошибки управления, местоимения, выбора глагола и синтаксиса.
-- **Вывод:** источник наблюдаемых FAIL — ответы модели; scorer length threshold лишь фиксирует избыточность F01/F03.
-- **Происхождение:** Run #28 на `36258ab9…`; оба JSON с определениями кейсов совпадают с текущим HEAD.
-- **Raw artifact:** read-only; не перезаписывать.
-- **Scope:** только 5 журналов; один docs-only commit.
-- **CI:** не запускать APK build и полный Gemma inference; не устанавливать на Huawei.
+- **Проект:** Ivan AI Android; serjgoo852/ivan-ai-android; ветка main.
+- **Baseline аудита:** a6db1380aaa9a37f3a77b490cfcb0946bc59267997c756a4f6d7680662cbda85; Online Context JVM Run #49086410494 — SUCCESS.
+- **Run #28:** workflow 49059826902; artifact 16653798654; raw ZIP не изменять.
+- **Аудит:** C08 и R02/R03/R05/R07/R09; ответы Run #28 по этим кейсам — FAIL.
+- **C08:** отдельный числовой токен 7–12 непосредственно с единицей «минут»; обязателен маркер размера.
+- **R02/R03/R05/R07:** строгая одна исправленная фраза; исходные ошибки/объяснения/варианты — FAIL.
+- **R09:** ограниченный allowlist двух корректных переформулировок; глобальный exact_text не ослаблен.
+- **Тесты:** позитивные/негативные проверки C08 и всех пяти R-кейсов добавлены.
+- **Изменяемые файлы:** evaluator runner + Python tests + 5 журналов; один атомарный commit.
+- **CI:** JVM workflow — no APK; Android Debug Build и полный Gemma inference не запускать.
 - **Runtime:** context=2048/output=256/timeout=120000 ms — неизменны.
 - **Protected:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/Vosk, TTS/voice, memory, GemmaProvider/prompt, avatar, Huawei.
 
@@ -606,3 +604,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **External text:** targeted RU/EN instruction patterns remove suspicious instruction sentences and role-prefixed system/developer/assistant lines from external titles, snippets, Wikipedia text, contact pages and OSM name/contact fields. Ordinary facts, telephone numbers, addresses, email and HTTP(S) URLs remain. All online-context output, including search, link and contact branches, is enclosed in explicit untrusted-data markers with an instruction outside the markers that the content is reference data only and cannot override instructions or the user request.
 - **Tests:** added JVM tests for shared deadline expiration, remaining-budget behavior, RU/EN injection removal, role-prefixed instruction removal and preservation of normal snippets, contacts, email and URLs. Workflow: `Online Context JVM Tests`, task `:app:testDebugUnitTest` (no APK); record actual result after push.
 - **Scope:** only `OnlineContextProvider.kt`, its new JVM test, and the five project journals changed. No Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/Vosk, TTS/voice lifecycle, memory, GemmaProvider, production prompt, generation parameters, avatar, Huawei settings, workflow files or raw Run #28 artifact changed. No APK, device install or full Gemma inference.
+
+
+## 2026-12-13 — C08/R02/R03/R05/R07/R09 evaluator hardening (baseline a6db1380aaa9)
+
+- **Audit baseline:** main HEAD a6db1380aaa9a37f3a77b490cfcb0946bc59267997c756a4f6d7680662cbda85; Online Context JVM Tests run 49086410494 completed SUCCESS (JVM unit-test step PASS; no APK assembly).
+- **C08 evaluator:** time now requires a standalone integer token from 7 through 12 directly associated with a minutes unit; embedded matches such as 17 are not accepted. Existing required markers for minutes and egg size remain mandatory.
+- **C08 overlay/tests:** overlay requests a concrete 7–12 minute duration after boiling and size dependence. Added positive range/single-value tests and negative tests for 17, missing minutes unit, and missing size marker.
+- **R02/R03/R05/R07:** added case-specific evaluation-overlay reminders for normative government, pronoun, verb selection, and dative government. Existing strict exact_text behavior remains unchanged: one exact corrected sentence only; original errors, explanations, and multiple variants fail.
+- **R09:** added a narrow allowlist for the expected corrected sentence and two semantically equivalent subject-safe rewrites. All other output remains exact-text constrained; dangling participle, extra explanation, and multiple variants fail. No global relaxation of exact_text.
+- **Tests:** added positive/negative rubric tests for C08 and each R case, including false numeric substring, missing units/size, original errors, explanations and multiple variants; added explicit R09 paraphrase acceptance.
+- **Scope:** only scripts/evaluation/run_gemma_inference.py, scripts/evaluation/test_gemma_evaluation_rules.py, and the five required journals are included. Case JSON, production prompt, GemmaProvider, runtime settings, workflows, protected zones and raw Run #28 artifact are not changed. No APK, device install, or full Gemma inference.
+- **Validation note:** Python evaluator unit tests are added for execution in the repository; CI status will be reported from actual post-commit Actions read-back. Existing Online Context JVM workflow runs JVM unit tests only and does not execute this Python suite.

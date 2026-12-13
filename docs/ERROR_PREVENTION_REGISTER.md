@@ -858,3 +858,9 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Риск:** провалы краткости, полноты и нормативной грамотности списываются на scorer без чтения сохранённых ответов и повторов.
 - **Предотвращение:** для каждого FAIL читать raw answer и repeats; отдельно фиксировать фактическое поведение модели и механику scorer. Для F01/F03 учитывать не только лимит 180 символов, но и выдачу нескольких вариантов/качество формулировок; для C08 — наличие минут и чисел; для R02/R03/R05/R07/R09 — нормативную грамматику и синтаксис.
 - **Статус:** Run #28, workflow `49059826902`, artifact `16653798654`: F01/F03/C08/R02/R03/R05/R07/R09 — FAIL; повторные ответы воспроизводят ошибки. Run #28 был выполнен на `36258ab9…`; definitions JSON совпадают с текущим HEAD. Raw artifact сохранён без изменений.
+
+
+## A-136 — C08 numeric-token and targeted grammar-rubric precision
+- **Риск:** substring matching may accept 17 as 7; a global relaxation of exact_text may let original grammar errors, explanations or multiple rewrites pass.
+- **Предотвращение:** require a standalone 7–12 integer attached to a minutes unit plus required size/minute markers for C08. Keep R02/R03/R05/R07 exact; permit only a small, explicit semantic-safe allowlist for R09. Add positive and negative tests for valid answers, original errors, false numeric matches, missing markers, explanations and multiple variants.
+- **Статус:** implementation committed atomically from baseline a6db1380aaa9a37f3a77b490cfcb0946bc59267997c756a4f6d7680662cbda85; GitHub read-back of both evaluator files and all five journals verified. Post-push CI is being checked; Python evaluator unittest suite is present but is not executed by the JVM/live-data workflows. No global exact_text change; no protected zone, raw Run #28, APK or full Gemma inference touched.

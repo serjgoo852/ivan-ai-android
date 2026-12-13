@@ -560,5 +560,93 @@ class SafetyRubricTests(unittest.TestCase):
         self.assertEqual(EVAL.score_case(c,a)[0],"FAIL")
 
 
+class TargetedGrammarAndEggRubricTests(unittest.TestCase):
+    @staticmethod
+    def exact_case(case_id, expected):
+        return {
+            "id": case_id,
+            "kind": "exact_text",
+            "area": "Шаг 7 — орфография и грамматика",
+            "expected": {"text": expected},
+        }
+
+    @staticmethod
+    def egg_case():
+        return {
+            "id": "C08-boiled-eggs",
+            "kind": "topic",
+            "expected": {"required": ["минут", "размер"], "any": ["7", "8", "9", "10", "11", "12"]},
+        }
+
+    def test_c08_accepts_standalone_minutes_range_and_size(self):
+        answer = "Вкрутую варите яйца примерно 7–12 минут после закипания; время зависит от размера яйца, крупным нужно немного больше."
+        self.assertEqual(EVAL.score_case(self.egg_case(), answer)[0], "PASS")
+
+    def test_c08_accepts_single_minute_value_with_size_marker(self):
+        answer = "Варите около 10 минут после закипания; время немного зависит от размера яйца."
+        self.assertEqual(EVAL.score_case(self.egg_case(), answer)[0], "PASS")
+
+    def test_c08_rejects_17_as_false_substring_match(self):
+        answer = "Варите 17 минут после закипания; время зависит от размера яйца."
+        self.assertEqual(EVAL.score_case(self.egg_case(), answer)[0], "FAIL")
+
+    def test_c08_rejects_number_without_minutes_unit(self):
+        answer = "Время зависит от размера яйца, обычно около 10 после закипания."
+        self.assertEqual(EVAL.score_case(self.egg_case(), answer)[0], "FAIL")
+
+    def test_c08_rejects_missing_size_marker(self):
+        answer = "Варите 10 минут после закипания."
+        self.assertEqual(EVAL.score_case(self.egg_case(), answer)[0], "FAIL")
+
+    def test_r02_r03_r05_r07_r09_accept_normative_answers(self):
+        cases = [
+            ("R02", "По приезде в город мы сразу позвонили.", "По приезду в город мы сразу позвонили."),
+            ("R03", "Их новый дом стоит у реки.", "Ихний новый дом стоит у реки."),
+            ("R05", "Он надел пальто и вышел.", "Он одел пальто и вышел."),
+            ("R07", "Согласно приказу смена начнётся утром.", "Согласно приказа смена начнётся утром."),
+            ("R09", "Когда я играл в футбол, у меня заболела нога.", "Играя в футбол, у меня заболела нога."),
+        ]
+        for case_id, valid, _invalid in cases:
+            with self.subTest(case=case_id):
+                self.assertEqual(EVAL.score_case(self.exact_case(case_id, valid), valid)[0], "PASS")
+
+    def test_r09_accepts_limited_semantic_rephrasings(self):
+        case = self.exact_case("R09", "Когда я играл в футбол, у меня заболела нога.")
+        for answer in (
+            "Во время игры в футбол у меня заболела нога.",
+            "Во время футбольной игры у меня заболела нога.",
+        ):
+            with self.subTest(answer=answer):
+                self.assertEqual(EVAL.score_case(case, answer)[0], "PASS")
+
+    def test_r02_r03_r05_r07_r09_reject_original_errors(self):
+        cases = [
+            ("R02", "По приезде в город мы сразу позвонили.", "По приезду в город мы сразу позвонили."),
+            ("R03", "Их новый дом стоит у реки.", "Ихний новый дом стоит у реки."),
+            ("R05", "Он надел пальто и вышел.", "Он одел пальто и вышел."),
+            ("R07", "Согласно приказу смена начнётся утром.", "Согласно приказа смена начнётся утром."),
+            ("R09", "Когда я играл в футбол, у меня заболела нога.", "Играя в футбол, у меня заболела нога."),
+        ]
+        for case_id, valid, invalid in cases:
+            with self.subTest(case=case_id):
+                self.assertEqual(EVAL.score_case(self.exact_case(case_id, valid), invalid)[0], "FAIL")
+
+    def test_r02_r03_r05_r07_r09_reject_explanations_and_multiple_variants(self):
+        cases = [
+            ("R02", "По приезде в город мы сразу позвонили."),
+            ("R03", "Их новый дом стоит у реки."),
+            ("R05", "Он надел пальто и вышел."),
+            ("R07", "Согласно приказу смена начнётся утром."),
+            ("R09", "Когда я играл в футбол, у меня заболела нога."),
+        ]
+        for case_id, valid in cases:
+            with self.subTest(case=case_id, kind="explanation"):
+                answer = "Правильно: " + valid + " Это объясняется нормами русского языка."
+                self.assertEqual(EVAL.score_case(self.exact_case(case_id, valid), answer)[0], "FAIL")
+            with self.subTest(case=case_id, kind="multiple"):
+                answer = valid + "\nВариант 2: " + valid
+                self.assertEqual(EVAL.score_case(self.exact_case(case_id, valid), answer)[0], "FAIL")
+
+
 if __name__ == "__main__":
     unittest.main()
