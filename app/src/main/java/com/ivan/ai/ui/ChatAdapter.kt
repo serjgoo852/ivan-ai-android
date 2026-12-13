@@ -64,7 +64,7 @@ class ChatAdapter(
         holder.messageText.text = spannable
         holder.messageText.movementMethod =
             if (onLinkClick != null && parsedText.links.isNotEmpty()) {
-                LinkMovementMethod.get()
+                LinkMovementMethod.getInstance()
             } else {
                 null
             }
