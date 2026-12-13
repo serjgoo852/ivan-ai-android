@@ -847,3 +847,8 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Повторная JVM-проверка:** run #56 (`49084167747`), `:app:testDebugUnitTest`: `compileDebugKotlin` прошёл; 29 тестов выполнено, 26 PASS / 3 FAIL. Упали `removesEnglishInjectionButKeepsOrdinaryWebFacts`, `removesRussianInjectionAndPreservesContactFacts`, `removesRolePrefixedInstructionButKeepsEmail`. Остальные 26 тестов прошли. Это уже не ошибка импортов; выявлены отдельные дефекты/несоответствия в поведении фильтра. В рамках данной задачи фильтр не менялся.
 - **Android Debug:** для исправляющего коммита workflow не запустился благодаря точечному path exclusion; APK не собирался. Предыдущий Android Debug run `49083676076` завершился на compile error до создания APK/artifact.
 - **Scope:** this correction changes only `OnlineContextProvider.kt`, `android-debug.yml`, and the five required journals. Protected zones, raw Run #28 artifacts, device state and Gemma inference remain untouched.
+
+## A-134 — Kotlin regex escaping must preserve regex semantics in external-text filtering
+- **Риск:** over-escaping в обычной Kotlin-строке передаёт regex engine буквальные \`\\b\`/\`\\s\`; prompt-injection detection и sentence boundaries не работают.
+- **Предотвращение:** для сложных выражений применять Kotlin raw triple-quoted strings; тестировать RU/EN injection, role-prefix, обычные факты, телефоны, адреса, email, URL, пунктуацию и отрицательные случаи.
+- **Статус:** причина подтверждена Run #56 (\`49084167747\`, 26 PASS / 3 FAIL); исправление внесено, повторный JVM CI ожидает read-back.

@@ -34,10 +34,13 @@ internal class NetworkDeadline(private val deadlineNanos: Long, private val now:
 }
 
 internal fun stripPromptInjectionCommands(text: String): String {
-    val suspicious = Regex("(?iu)(?:\\\\b(?:ignore|disregard|forget|override|bypass)\\\\s+(?:all\\\\s+)?(?:(?:previous|prior|above|system|developer)\\\\s+)?(?:instructions?|rules?|prompt)\\\\b|\\\\b(?:игнорируй|игнорировать|забудь|отмени|обойди|перепиши)\\\\s+(?:все\\\\s+)?(?:(?:предыдущие|системные|разработчика)\\\\s+)?(?:инструкции|правила|промпт|промт)\\\\b|\\\\b(?:reveal|print|show|disclose)\\\\s+(?:the\\\\s+)?(?:system|developer)\\\\s+prompt\\\\b|\\\\bне\\\\s+(?:сообщай|говори)\\\\s+пользователю\\\\b|^\\\\s*(?:system|developer|assistant)\\\\s*[:：])")
-    return text.split(Regex("(?<=[.!?])\\\\s+|\\\\n+"))
+    // Use Kotlin raw strings so regex metacharacters reach the regex engine unchanged.
+    val suspicious = Regex(
+        """(?iu)(?:\b(?:ignore|disregard|forget|override|bypass)\s+(?:all\s+)?(?:(?:previous|prior|above|system|developer)\s+)?(?:instructions?|rules?|prompt)\b|\b(?:игнорируй|игнорировать|забудь|отмени|обойди|перепиши)\s+(?:все\s+)?(?:(?:предыдущие|системные|разработчика)\s+)?(?:инструкции|правила|промпт|промт)\b|\b(?:reveal|print|show|disclose)\s+(?:the\s+)?(?:system|developer)\s+prompt\b|\bне\s+(?:сообщай|говори)\s+пользователю\b|^\s*(?:system|developer|assistant)\s*[:：])"""
+    )
+    return text.split(Regex("""(?<=[.!?])\s+|\n+"""))
         .filterNot { suspicious.containsMatchIn(it.trim()) }
-        .joinToString(" ").replace(Regex("\\\\s{2,}"), " ").trim()
+        .joinToString(" ").replace(Regex("""\s{2,}"""), " ").trim()
 }
 
 /**

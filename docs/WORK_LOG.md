@@ -1461,3 +1461,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Повторная JVM-проверка:** run #56 (`49084167747`), `:app:testDebugUnitTest`: `compileDebugKotlin` прошёл; 29 тестов выполнено, 26 PASS / 3 FAIL. Упали `removesEnglishInjectionButKeepsOrdinaryWebFacts`, `removesRussianInjectionAndPreservesContactFacts`, `removesRolePrefixedInstructionButKeepsEmail`. Остальные 26 тестов прошли. Это уже не ошибка импортов; выявлены отдельные дефекты/несоответствия в поведении фильтра. В рамках данной задачи фильтр не менялся.
 - **Android Debug:** для исправляющего коммита workflow не запустился благодаря точечному path exclusion; APK не собирался. Предыдущий Android Debug run `49083676076` завершился на compile error до создания APK/artifact.
 - **Scope:** this correction changes only `OnlineContextProvider.kt`, `android-debug.yml`, and the five required journals. Protected zones, raw Run #28 artifacts, device state and Gemma inference remain untouched.
+
+## 2026-12-13 — OnlineContextProviderTest: исправление сохранения фактов и контактов
+
+- **База анализа:** commit \`25b30f4ab0dd4b5c74d54e999a572d30d61d9f0629db273a3e7b4035fc61417e\`; Run #56 (\`49084167747\`), \`:app:testDebugUnitTest\`: Kotlin compile PASS; 29 тестов, 26 PASS / 3 FAIL.
+- **Падения:** \`removesEnglishInjectionButKeepsOrdinaryWebFacts\`, \`removesRussianInjectionAndPreservesContactFacts\`, \`removesRolePrefixedInstructionButKeepsEmail\`.
+- **Причина:** чрезмерное экранирование regex в обычных Kotlin-строках передавало regex engine буквальные escape-последовательности; не работали границы слов, whitespace и разбиение текста.
+- **Исправление:** raw triple-quoted Kotlin regex strings; RU/EN injection и role-prefix detection сохранены. Фильтруется подозрительное предложение/строка, обычные факты, телефоны, адреса, email, URL и пунктуация соседних фрагментов сохраняются.
+- **Регрессии:** добавлены тесты сохранения телефона/адреса/email с пунктуацией через удалённую строку и отсутствия ложного срабатывания на обычное слово “ignore”.
+- **Повторный CI:** Online Context JVM Tests отслеживается на этом commit; результат подтверждается GitHub Actions read-back. Запуск только \`:app:testDebugUnitTest\`, без APK assembly.
+- **Ограничения:** Manifest/permissions, UI/IME, chat/history, submitUserText/persistChatMessages, mic/STT/Vosk, TTS/voice lifecycle/auto-send, LocalMemoryStore/ivan_memory.enc, GemmaProvider, production prompt, context=2048/output=256/timeout=120000 ms, avatar/animation, Huawei settings, workflow files и raw Run #28 не изменялись. Нет APK/device install/full Gemma inference/Qwen/Ovin/платных сервисов.

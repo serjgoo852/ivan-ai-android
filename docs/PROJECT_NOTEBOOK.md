@@ -1,17 +1,26 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Предыдущий commit:** `c6c55ee5bee49dbbf1022fca508a51e68c8f142a5a1f3bc6c2b72518f49c8fcd`.
-- **Причина CI failure:** Kotlin declarations preceded imports in `OnlineContextProvider.kt`.
-- **Первичный CI:** JVM #49083676062 и Android Debug #49083676076 failed at Kotlin compile.
-- **Исправление:** imports теперь идут сразу после package; top-level declarations ниже imports.
-- **Workflow:** только `OnlineContextProvider.kt` добавлен в paths-ignore для push и pull_request.
-- **Повторная проверка:** `Online Context JVM Tests` → `:app:testDebugUnitTest`; статус уточняется по run.
-- **APK:** исключение не меняет build steps; файл больше не запускает Android Debug workflow по push/PR path filters.
-- **Gemma:** полный inference не запускать.
-- **Protected:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/Vosk, TTS/voice, memory, GemmaProvider/prompt/параметры, avatar, Huawei.
+- **Проект:** Ivan AI Android; \`serjgoo852/ivan-ai-android\`; ветка \`main\`.
+- **База анализа:** \`25b30f4ab0dd4b5c74d54e999a572d30d61d9f0629db273a3e7b4035fc61417e\`.
+- **Run #56:** \`49084167747\`; 29 тестов: 26 PASS / 3 FAIL.
+- **Причина:** regex over-escaped; границы слов/пробелы трактовались как литералы.
+- **Fix:** raw Kotlin regex strings; RU/EN injection и role-prefix фильтрация сохранены.
+- **Сохранение:** обычные факты, телефоны, адреса, email, URL и пунктуация.
+- **Regression tests:** contact punctuation + no false positive for ordinary “ignore”.
+- **CI:** повторный Online Context JVM Tests ожидает результат после push.
+- **APK:** не собирать; JVM task \`:app:testDebugUnitTest\`.
+- **Gemma:** полный inference запрещён; context=2048/output=256/timeout=120000 ms не менять.
 - **Run #28 raw:** immutable.
-- **Scope:** OnlineContextProvider.kt, android-debug.yml, 5 журналов.
+- **Protected:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/Vosk, TTS/voice, memory, GemmaProvider/prompt, avatar, Huawei.
+- **Scope:** OnlineContextProvider.kt, OnlineContextProviderTest.kt и 5 журналов; один атомарный commit.
+
+## 2026-12-13 — OnlineContextProviderTest: исправление сохранения фактов и контактов
+
+- Run #56: 26 PASS / 3 FAIL из 29; Kotlin compile PASS.
+- FAIL: RU/EN fact/contact preservation и role-prefixed instruction/email preservation.
+- Причина: regex over-escaping; исправлено raw Kotlin regex strings.
+- Добавлены две регрессионные проверки; повторный JVM CI проверяется по Actions.
+- Без APK/device/Gemma inference; защищённые зоны и raw Run #28 не трогать.
 
 ## 2026-12-13 — Correction of Kotlin import order and workflow path filter
 
