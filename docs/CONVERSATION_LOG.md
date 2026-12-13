@@ -1252,3 +1252,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Tests:** added positive/negative rubric tests for C08 and each R case, including false numeric substring, missing units/size, original errors, explanations and multiple variants; added explicit R09 paraphrase acceptance.
 - **Scope:** only scripts/evaluation/run_gemma_inference.py, scripts/evaluation/test_gemma_evaluation_rules.py, and the five required journals are included. Case JSON, production prompt, GemmaProvider, runtime settings, workflows, protected zones and raw Run #28 artifact are not changed. No APK, device install, or full Gemma inference.
 - **Validation note:** Python evaluator unit tests are added for execution in the repository; CI status will be reported from actual post-commit Actions read-back. Existing Online Context JVM workflow runs JVM unit tests only and does not execute this Python suite.
+
+## 2026-12-13 — CI status and Python evaluator environment limitation (baseline 9b13a0df)
+
+- **Verified baseline:** immediately before this documentation commit, `main` HEAD was `9b13a0df5a40794eb765ea4c289693373c0c6ef567a123218e551382bbe3f88f`.
+- **Online Context JVM Tests:** workflow run `49087552264` completed `success` on that exact SHA. Job `Online context rules unit tests (no APK)` and step `Run JVM unit tests (does not assemble APK)` both succeeded.
+- **Ivan Live Data Evaluation:** workflow run `49087552334` completed `success` on that exact SHA. Job `Live weather, time, currency and contact checks (no APK)` and step `Run keyless live-data evaluation` succeeded.
+- **Android Debug Build:** no Android Debug Build run exists for this SHA in the Actions runs returned for the commit; no APK build was performed as part of this verification.
+- **Full Gemma inference:** no full Gemma inference run exists for this SHA; full inference was not launched.
+- **Python evaluator:** `scripts/evaluation/test_gemma_evaluation_rules.py` was not executed in the runner. Attempting to obtain a clean repository copy failed with `Could not resolve host: github.com` (network/DNS resolution failure).
+- **Python test result:** explicitly `NOT RUN` / unverified, not PASS and not FAIL. The two successful workflows above do not execute this Python evaluator suite.
+- **Scope and preservation:** this entry is documentation-only. No evaluator/code/test/workflow files, raw Run #28 artifacts, protected zones, runtime settings, APK/device state, or Huawei settings were changed. No Qwen/Ovin, paid services, or API keys were introduced.
+- **Required next validation:** rerun the Python unittest file from a complete clean checkout at the recorded SHA when network/DNS access is available; do not infer its result from JVM or live-data CI.

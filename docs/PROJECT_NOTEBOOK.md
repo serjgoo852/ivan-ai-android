@@ -1,17 +1,18 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android; serjgoo852/ivan-ai-android; ветка main.
-- **Baseline аудита:** a6db1380aaa9a37f3a77b490cfcb0946bc59267997c756a4f6d7680662cbda85; Online Context JVM Run #49086410494 — SUCCESS.
-- **Run #28:** workflow 49059826902; artifact 16653798654; raw ZIP не изменять.
-- **Аудит:** C08 и R02/R03/R05/R07/R09; ответы Run #28 по этим кейсам — FAIL.
-- **C08:** отдельный числовой токен 7–12 непосредственно с единицей «минут»; обязателен маркер размера.
-- **R02/R03/R05/R07:** строгая одна исправленная фраза; исходные ошибки/объяснения/варианты — FAIL.
-- **R09:** ограниченный allowlist двух корректных переформулировок; глобальный exact_text не ослаблен.
-- **Тесты:** позитивные/негативные проверки C08 и всех пяти R-кейсов добавлены.
-- **Изменяемые файлы:** evaluator runner + Python tests + 5 журналов; один атомарный commit.
-- **CI:** JVM workflow — no APK; Android Debug Build и полный Gemma inference не запускать.
-- **Runtime:** context=2048/output=256/timeout=120000 ms — неизменны.
-- **Protected:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/Vosk, TTS/voice, memory, GemmaProvider/prompt, avatar, Huawei.
+- **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
+- **Текущий HEAD до docs-only фиксации:** `9b13a0df5a40794eb765ea4c289693373c0c6ef567a123218e551382bbe3f88f`.
+- **Online Context JVM Tests:** Run #49087552264 — SUCCESS; JVM unit tests PASS, APK не собирался.
+- **Ivan Live Data Evaluation:** Run #49087552334 — SUCCESS; live-data evaluation PASS, APK не собирался.
+- **Android Debug Build:** workflow на указанном HEAD отсутствует среди запусков.
+- **Полный Gemma inference:** не запускался; соответствующего workflow run на HEAD нет.
+- **Python evaluator:** `scripts/evaluation/test_gemma_evaluation_rules.py` не выполнен: чистую копию получить не удалось из-за DNS `Could not resolve host: github.com`.
+- **Интерпретация Python:** статус NOT RUN, не PASS и не FAIL; CI выше этот набор не запускает.
+- **Run #28:** raw artifact read-only; не перезаписывать.
+- **Изменения текущей задачи:** только 5 журналов; один атомарный docs-only commit.
+- **Запреты:** без APK/build/install, полного Gemma inference, Qwen/Ovin, платных ключей и изменений Huawei.
+- **Protected zones:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/Vosk, TTS/voice, memory, GemmaProvider/prompt, runtime params, avatar/UI.
+- **Проверка после записи:** GitHub read-back всех 5 файлов и лимита quick-start ≤25 строк.
 
 ## 2026-12-13 — OnlineContextProviderTest: исправление сохранения фактов и контактов
 
