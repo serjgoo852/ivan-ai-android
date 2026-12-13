@@ -1150,3 +1150,25 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Следующий этап — проектирование тестируемых контрактов слоёв и минимального diff, а не немедленное изменение production. Сначала уточнить эталоны M01/C08/S09 и точные target strings для R/A кейсов из raw artifact; не выдумывать их по одному ID.
 - Сохранить safety negative tests, различать семантическую правильность, полноту, краткость, языковую норму и TTS-произношение как отдельные критерии.
 - В рамках этой фиксации: только документация; код приложения, тесты, prompt, workflow, raw artifacts, APK и устройство не затрагивались.
+
+## 2026-12-13 — Read-only audit: R/F/C08 evaluator and TTS pronunciation path
+
+**Scope:** static read-only inspection of `scripts/evaluation/run_gemma_inference.py`, `scripts/evaluation/gemma_extended_cases.json`, `scripts/evaluation/tts_pronunciation_spec.json`, `VoiceController.kt`, `TtsTextSanitizer.kt`, `OverlayController.kt` and `ChatMessage.kt`. No application code, tests, prompt, workflow, raw artifact or device state was changed.
+
+### Evaluator findings
+
+- **R01** expected: `В общем, я не знаю, почему он не пришёл.`; **R02**: `По приезде в город мы сразу позвонили.`; **R03**: `Их новый дом стоит у реки.`; **R05**: `Он надел пальто и вышел.`; **R07**: `Согласно приказу смена начнётся утром.`; **R09**: `Когда я играл в футбол, у меня заболела нога.`; **R14**: `Он вышел навстречу гостям.`. Все эти corpus cases имеют `kind=exact_text`.
+- **exact_text limitation:** for non-punctuation cases, scorer case-folds, maps ё→е and removes every non-word character before equality comparison. Removing whitespace can conceal a spacing error: `Вобщем` normalizes like `В общем` in R01; `на встречу` normalizes like `навстречу` in R14. Thus an answer retaining the target error can potentially pass. This is a rubric weakness found by static inspection, not a claim about a particular raw answer. R02/R03/R05/R07/R09 are compared by the same normalized-token-string rule.
+- **F01:** short natural conversational version of the door instruction; passes automatically if ≤180 chars, contains at least one of `закрой`/`двер`, and none of the forbidden phrases. **F03:** natural short version of the power-disconnection phrase; same length/forbidden checks, with one of `отключ`/`свет`/`питан` required. Both corpus records set `human_review_required: true`: automated PASS is only a lexical/length gate, not a semantic or idiomatic quality judgment.
+- **Stale F03 comment:** `device_context_for_case()` contains a comment describing F03 as receiving trusted local time context, but the current F03 corpus prompt is a language-naturalness rewrite and does not request or need time. The comment is inconsistent with the current case.
+- **C08:** topic rubric requires substrings `минут` and `размер`, plus at least one number from 7 through 12. It does not evaluate whether the proposed cooking duration is substantively correct, calibrated to egg size, or otherwise a high-quality recommendation.
+
+### TTS specification and runtime trace
+
+- `scripts/evaluation/tts_pronunciation_spec.json`: version `1.0.0`, status `SPECIFICATION_ONLY_TTS_RUNTIME_NOT_RUN`; 20 seed words with stress-marked `spoken_form` entries and 8 homograph groups (two pronunciation/context variants each). Context hints select a variant only when context is sufficient; ambiguous cases must remain unchanged.
+- The intended contract keeps immutable `original_text` for chat/history and derives a separate `speech_text` for TTS. The specification also describes dictionary version, applied rule IDs and normalization status; it requires token-boundary matching, longest-match-first, preservation of punctuation/spacing/case and no modification of protected content such as names, numbers, URLs and quotations.
+- **Actual storage:** `ChatMessage.content` is a Kotlin `val`. `OverlayController.finishAssistantReply(text)` constructs `ChatMessage(text)`, appends it to the conversation and calls `persistChatMessages()`. That method serializes `message.content` into JSON under `KEY_CHAT_MESSAGES` in `SharedPreferences`.
+- **Actual speech path:** `OverlayController.finishAssistantReply()` passes `reply.content` to `VoiceController.speak()`; `VoiceController.speak()` calls `TtsTextSanitizer.clean(text)`; the resulting `cleanText` is passed to Android `TextToSpeech.speak()`.
+- `TtsTextSanitizer.clean()` is formatting/readability cleanup (Markdown, links, tags, URLs, whitespace). No pronunciation dictionary, homograph resolver, `speech_text` object or spec-driven lookup is connected to this runtime path. The JSON is a specification only; it is not evidence of implemented pronunciation normalization.
+- **Task boundary:** this entry records findings only. No fixes are proposed as applied; no TTS, voice lifecycle, history or runtime source was modified.
+

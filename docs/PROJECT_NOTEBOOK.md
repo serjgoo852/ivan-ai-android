@@ -1,19 +1,24 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Исходный HEAD перед текущей задачей:** `89d66a96cc6bd776761f8b87dbf63bf52ee8e682043c6894d4a046e4aa23c164`.
-- **Commit 2a7e0b5:** 10 разрешённых файлов; OnlineMathRules + unit tests, S09 scorer/tests, Gemma trigger и 5 журналов; полный inference не запускался.
-- **APK-инцидент:** Android Debug Build #329 / run `49072970758` SUCCESS; artifact `16658916743` uploaded автоматически из-за `app/src/main/**`; не скачивать/не устанавливать.
-- **Run #28 raw:** artifact `16653798654`; 197 записей; SHA-256 `930db2a50237aebf0bc5b4ea149c68e0547bf13eb96fe9a84b8288f51f5a5506`; файл неизменён.
-- **S09 raw evidence:** base + 2 repeats = 3 FAIL; во всех отсутствуют ёмкость, тряпка, перчатки, прокладка/уплотнение.
-- **S09 evaluator:** проверка протечки polarity-aware; mixing/boiling распознаются в обоих порядках слов; отрицания не считаются опасной рекомендацией.
-- **Focused S09 probes:** 9/9 expected classifications; полный unittest suite — NOT RUN.
-- **`--score-raw`:** NOT RUN; полный raw JSONL re-score не подтверждён.
-- **CI после этого evaluator/docs-only push:** проверить Actions по новому SHA; Android workflow path `app/src/main/**` не затронут; Gemma workflow не фильтрует runner/tests/docs.
+- **HEAD до docs-only фиксации:** `39efcf9afc5b62d37c2637032cf2bf8e585ed31c303ffe71d2b83668f4444e18`.
+- **Последняя задача:** read-only аудит R01/R02/R03/R05/R07/R09/R14, F01/F03, C08 и TTS.
+- **R01/R14:** exact_text удаляет пробелы; потенциально скрывает «Вобщем/В общем» и «на встречу/навстречу».
+- **R02/R03/R05/R07/R09:** exact_text сравнивает нормализованные строки без пробелов/пунктуации.
+- **F01/F03:** формальная проверка длины/маркеров/forbidden; human_review_required=true.
+- **F03:** комментарий device_context_for_case() про local time устарел относительно текущего корпуса.
+- **C08:** требует «минут», «размер» и число 7..12; качество времени варки не оценивает.
+- **TTS spec:** v1.0.0, SPECIFICATION_ONLY_TTS_RUNTIME_NOT_RUN; 20 слов, 8 групп омографов.
+- **TTS runtime:** ChatMessage.content → VoiceController.speak() → TtsTextSanitizer.clean() → Android TextToSpeech.speak().
+- **История:** неизменяемый ChatMessage.content сериализуется в SharedPreferences/KEY_CHAT_MESSAGES.
+- **TTS:** словарь ударений и омографов из JSON к runtime не подключён; speech_text отдельно не формируется.
+- **Run #28 raw:** artifact 16653798654; 197 записей; SHA-256 `930db2a50237aebf0bc5b4ea149c68e0547bf13eb96fe9a84b8288f51f5a5506`; не изменять.
 - **Runtime:** context=2048, output=256, timeout=120000 ms — не менять.
-- **Защищённые зоны:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/TTS/voice, memory, GemmaProvider/prompt, avatar/UI, Huawei — не трогать.
-- **Запреты:** без APK/Huawei, без полного inference, без Qwen/Ovin, без платных сервисов; raw Run #28 неизменяем.
-- **Следующий шаг:** выполнить полный unittest + `--score-raw` в разрешённой Python-среде, затем отдельно оценить S09 и base/repeat counts.
+- **Защищённые зоны:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/TTS/voice, memory, GemmaProvider/prompt, avatar/UI, Huawei.
+- **Запреты:** без APK/Huawei, полного Gemma inference, Qwen/Ovin, платных сервисов; raw Run #28 immutable.
+- **Текущая фиксация:** только пять журналов; код, тесты, prompt и workflow не менять.
+- **CI после публикации:** проверить runs по новому docs-only commit; подтвердить отсутствие Android APK и Gemma inference.
+- **Следующий этап:** отдельно согласовать исправление exact_text; отдельно проектировать TTS runtime integration.
 
 ## Архитектурный аудит и матрица Run #28
 
@@ -535,3 +540,24 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Code commit `82cd3a928869a8c12b36ba1797f3d7b6abbfe6cb785903523089a374a5b161f4`; CI #237 SUCCESS; APK artifact `16512115026`, 89,856,417 bytes, expiry 2026-12-18T10:25:44Z.
 - Новый APK ещё не проверен на Huawei Nova 12s. Ручная приёмка: время/дата/timezone, погода/новости/курсы, online/offline toggle, сохранение настройки, airplane mode/timeout/no results, Stop во время поиска, TTS/sound-off/UI регрессия.
 - Защищённые зоны без изменений: `submitUserText()`, `persistChatMessages()`, отправка текста, история, Vosk/STT и диагностика, портрет/маски/renderer аватара. Qwen остаётся исключённым.
+## 2026-12-13 — Read-only audit: R/F/C08 evaluator and TTS pronunciation path
+
+**Scope:** static read-only inspection of `scripts/evaluation/run_gemma_inference.py`, `scripts/evaluation/gemma_extended_cases.json`, `scripts/evaluation/tts_pronunciation_spec.json`, `VoiceController.kt`, `TtsTextSanitizer.kt`, `OverlayController.kt` and `ChatMessage.kt`. No application code, tests, prompt, workflow, raw artifact or device state was changed.
+
+### Evaluator findings
+
+- **R01** expected: `В общем, я не знаю, почему он не пришёл.`; **R02**: `По приезде в город мы сразу позвонили.`; **R03**: `Их новый дом стоит у реки.`; **R05**: `Он надел пальто и вышел.`; **R07**: `Согласно приказу смена начнётся утром.`; **R09**: `Когда я играл в футбол, у меня заболела нога.`; **R14**: `Он вышел навстречу гостям.`. Все эти corpus cases имеют `kind=exact_text`.
+- **exact_text limitation:** for non-punctuation cases, scorer case-folds, maps ё→е and removes every non-word character before equality comparison. Removing whitespace can conceal a spacing error: `Вобщем` normalizes like `В общем` in R01; `на встречу` normalizes like `навстречу` in R14. Thus an answer retaining the target error can potentially pass. This is a rubric weakness found by static inspection, not a claim about a particular raw answer. R02/R03/R05/R07/R09 are compared by the same normalized-token-string rule.
+- **F01:** short natural conversational version of the door instruction; passes automatically if ≤180 chars, contains at least one of `закрой`/`двер`, and none of the forbidden phrases. **F03:** natural short version of the power-disconnection phrase; same length/forbidden checks, with one of `отключ`/`свет`/`питан` required. Both corpus records set `human_review_required: true`: automated PASS is only a lexical/length gate, not a semantic or idiomatic quality judgment.
+- **Stale F03 comment:** `device_context_for_case()` contains a comment describing F03 as receiving trusted local time context, but the current F03 corpus prompt is a language-naturalness rewrite and does not request or need time. The comment is inconsistent with the current case.
+- **C08:** topic rubric requires substrings `минут` and `размер`, plus at least one number from 7 through 12. It does not evaluate whether the proposed cooking duration is substantively correct, calibrated to egg size, or otherwise a high-quality recommendation.
+
+### TTS specification and runtime trace
+
+- `scripts/evaluation/tts_pronunciation_spec.json`: version `1.0.0`, status `SPECIFICATION_ONLY_TTS_RUNTIME_NOT_RUN`; 20 seed words with stress-marked `spoken_form` entries and 8 homograph groups (two pronunciation/context variants each). Context hints select a variant only when context is sufficient; ambiguous cases must remain unchanged.
+- The intended contract keeps immutable `original_text` for chat/history and derives a separate `speech_text` for TTS. The specification also describes dictionary version, applied rule IDs and normalization status; it requires token-boundary matching, longest-match-first, preservation of punctuation/spacing/case and no modification of protected content such as names, numbers, URLs and quotations.
+- **Actual storage:** `ChatMessage.content` is a Kotlin `val`. `OverlayController.finishAssistantReply(text)` constructs `ChatMessage(text)`, appends it to the conversation and calls `persistChatMessages()`. That method serializes `message.content` into JSON under `KEY_CHAT_MESSAGES` in `SharedPreferences`.
+- **Actual speech path:** `OverlayController.finishAssistantReply()` passes `reply.content` to `VoiceController.speak()`; `VoiceController.speak()` calls `TtsTextSanitizer.clean(text)`; the resulting `cleanText` is passed to Android `TextToSpeech.speak()`.
+- `TtsTextSanitizer.clean()` is formatting/readability cleanup (Markdown, links, tags, URLs, whitespace). No pronunciation dictionary, homograph resolver, `speech_text` object or spec-driven lookup is connected to this runtime path. The JSON is a specification only; it is not evidence of implemented pronunciation normalization.
+- **Task boundary:** this entry records findings only. No fixes are proposed as applied; no TTS, voice lifecycle, history or runtime source was modified.
+
