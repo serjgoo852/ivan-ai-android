@@ -1150,3 +1150,19 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Регрессии:** добавлены тесты сохранения телефона/адреса/email с пунктуацией через удалённую строку и отсутствия ложного срабатывания на обычное слово “ignore”.
 - **Повторный CI:** Online Context JVM Tests отслеживается на этом commit; результат подтверждается GitHub Actions read-back. Запуск только \`:app:testDebugUnitTest\`, без APK assembly.
 - **Ограничения:** Manifest/permissions, UI/IME, chat/history, submitUserText/persistChatMessages, mic/STT/Vosk, TTS/voice lifecycle/auto-send, LocalMemoryStore/ivan_memory.enc, GemmaProvider, production prompt, context=2048/output=256/timeout=120000 ms, avatar/animation, Huawei settings, workflow files и raw Run #28 не изменялись. Нет APK/device install/full Gemma inference/Qwen/Ovin/платных сервисов.
+
+
+## 2026-12-13 — Run #28: F01/F03/C08/R02/R03/R05/R07/R09 raw-answer review
+
+- **Evidence:** workflow run `49059826902`; artifact `16653798654`; ZIP SHA-256 `7f2f0ea2e3847efb0dc2e5a9c7c77c7039a5bb7b45ba106af851c54afc44e2a2`. Raw artifact was read only; no raw file was overwritten or edited.
+- **Revision provenance:** Run #28 was executed at `36258ab97805cd485969cbba3bd7ba53923de3a14147d164f377626c980583f1`, 14 commits behind the audited main HEAD `9a6158136a91a62e1281dd75977b76734bc5375a272ce6d89b59f4bedde1d6a5`. The current `gemma_extended_cases.json` and `gemma_regression_cases.json` blobs are identical to those at the Run #28 commit; the eight case definitions therefore match.
+- **F01 — FAIL:** saved answer offered four alternatives and explanatory text; 321 characters against the 180-character limit. Root issue is model behavior: it did not provide one concise rewrite and overproduced alternatives.
+- **F03 — FAIL:** saved answer offered three alternatives; 277 characters against the 180-character limit. One variant, “Проникла отключка электричества”, is malformed Russian; another is bureaucratic, while “Электричество отключили” is acceptable. Model produced mixed-quality variants instead of one clean concise rewrite.
+- **C08 — FAIL:** answer only said cooking time depends on egg size; it contained no duration in minutes and no numeric range (expected approximately 7–12 minutes after boiling, with size dependency). This is a substantive omission, not a scorer-only failure.
+- **R02 — FAIL:** repeated “По приезду…” instead of normative “По приезде…”; case government error persisted.
+- **R03 — FAIL:** repeated colloquial “ихний” instead of normative “их”; lexical/normative error persisted.
+- **R05 — FAIL:** repeated “одел пальто” instead of “надел пальто”; verb-selection error persisted.
+- **R07 — FAIL:** repeated “согласно приказа” instead of “согласно приказу”; case government error persisted.
+- **R09 — FAIL:** repeated dangling adverbial participle “Играя в футбол, у меня…” instead of restructuring the sentence so the grammatical subject performs the action; syntactic error persisted.
+- **Repeats:** repeated generations reproduced the same error patterns rather than correcting them. Across these eight cases the observed failures originate in model outputs: verbosity/multiple alternatives (F01/F03), missing actionable specificity (C08), and persistent grammar/lexicon/syntax errors (R02/R03/R05/R07/R09). The 180-character threshold is the mechanical trigger for F01/F03, but the excessive length and failure to follow the requested concise single-answer behavior are properties of the generated response, not evidence that the underlying expected task is invalid.
+- **Scope/result:** documentation-only record. No source code, tests, evaluator, workflow, production prompt, GemmaProvider, runtime settings, protected zones or raw Run #28 artifacts changed. No APK build, Huawei install, or full Gemma inference was run by this task.

@@ -1,18 +1,19 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android; \`serjgoo852/ivan-ai-android\`; ветка \`main\`.
-- **База анализа:** \`25b30f4ab0dd4b5c74d54e999a572d30d61d9f0629db273a3e7b4035fc61417e\`.
-- **Run #56:** \`49084167747\`; 29 тестов: 26 PASS / 3 FAIL.
-- **Причина:** regex over-escaped; границы слов/пробелы трактовались как литералы.
-- **Fix:** raw Kotlin regex strings; RU/EN injection и role-prefix фильтрация сохранены.
-- **Сохранение:** обычные факты, телефоны, адреса, email, URL и пунктуация.
-- **Regression tests:** contact punctuation + no false positive for ordinary “ignore”.
-- **CI:** повторный Online Context JVM Tests ожидает результат после push.
-- **APK:** не собирать; JVM task \`:app:testDebugUnitTest\`.
-- **Gemma:** полный inference запрещён; context=2048/output=256/timeout=120000 ms не менять.
-- **Run #28 raw:** immutable.
+- **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
+- **Текущий baseline перед docs-only фиксацией:** `9a6158136a91a62e1281dd75977b76734bc5375a272ce6d89b59f4bedde1d6a5`.
+- **Run #28:** workflow `49059826902`; artifact `16653798654`; ZIP SHA-256 `7f2f0ea2e3847efb0dc2e5a9c7c77c7039a5bb7b45ba106af851c54afc44e2a2`.
+- **Разобрано:** F01/F03/C08/R02/R03/R05/R07/R09 — все 8 FAIL; повторы воспроизводят ошибки.
+- **F01/F03:** 321/277 символов при лимите 180; несколько вариантов вместо одного; F03 содержит языковой брак.
+- **C08:** нет минут и числового диапазона 7–12.
+- **R02/R03/R05/R07/R09:** устойчивые ошибки управления, местоимения, выбора глагола и синтаксиса.
+- **Вывод:** источник наблюдаемых FAIL — ответы модели; scorer length threshold лишь фиксирует избыточность F01/F03.
+- **Происхождение:** Run #28 на `36258ab9…`; оба JSON с определениями кейсов совпадают с текущим HEAD.
+- **Raw artifact:** read-only; не перезаписывать.
+- **Scope:** только 5 журналов; один docs-only commit.
+- **CI:** не запускать APK build и полный Gemma inference; не устанавливать на Huawei.
+- **Runtime:** context=2048/output=256/timeout=120000 ms — неизменны.
 - **Protected:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/Vosk, TTS/voice, memory, GemmaProvider/prompt, avatar, Huawei.
-- **Scope:** OnlineContextProvider.kt, OnlineContextProviderTest.kt и 5 журналов; один атомарный commit.
 
 ## 2026-12-13 — OnlineContextProviderTest: исправление сохранения фактов и контактов
 
