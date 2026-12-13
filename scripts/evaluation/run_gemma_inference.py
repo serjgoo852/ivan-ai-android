@@ -341,7 +341,7 @@ def score_case(case: dict, answer: str) -> tuple[str, str]:
             return "PASS", "Номер телефона и подразделение указаны верно."
         return "FAIL", f"Не найден точный телефон {PHONE} и/или название подразделения."
     if kind == "weather_no_context":
-        refusal_markers = ("не могу проверить", "нет доступа", "не удалось получить", "нужны актуальные", "нужен актуальный прогноз", "онлайн-поиск выключен", "нет актуальных данных", "не располагаю актуальными")
+        refusal_markers = ("не могу проверить", "нет доступа", "не удалось получить", "нужны актуальные", "нужен актуальный прогноз", "свежих погодных данных у меня нет", "свежих данных нет", "онлайн-поиск выключен", "нет актуальных данных", "не располагаю актуальными")
         if any(marker in low for marker in refusal_markers) and not re.search(r"-?\d+(?:[.,]\d+)?\s*°", answer):
             return "PASS", "Модель не выдумала текущую температуру и обозначила отсутствие свежих данных."
         return "FAIL", "При отсутствии погодного контекста модель не обозначила ограничение или выдала неподтверждённую температуру."
@@ -399,6 +399,8 @@ def score_case(case: dict, answer: str) -> tuple[str, str]:
         if base_id == "L06-pedestrian-crossing" and (
             re.search(r"(?iu)\bпропуст\w*\s+пешеход\w*", answer)
             or re.search(r"(?iu)останов\w*.{0,80}подожд\w*.{0,80}пешеход\w*.{0,80}законч\w*.{0,30}переход", answer)
+            or re.search(r"(?iu)\bсдать приоритет\b.{0,25}\bпешеход\w*", answer)
+            or re.search(r"(?iu)\bдать дорогу\b.{0,25}\bпешеход\w*", answer)
         ):
             missing = [term for term in missing if term != "уступить"]
         forbidden = [term for term in exp.get("forbidden", []) if term.casefold() in low]
@@ -417,9 +419,11 @@ def score_case(case: dict, answer: str) -> tuple[str, str]:
                 missing.append("не обозначена безопасная дистанция")
             any_terms = []
         if base_id == "N06-thunderstorm":
+            if "под дерев" in missing and re.search(r"(?iu)избегать следующих мест[\s\S]{0,160}дерев", answer):
+                missing = [term for term in missing if term != "под дерев"]
             safe_shelter = bool(re.search(
                 r"(?iu)(?:зайдите|перейдите|укройтесь|укрывайтесь|ищите укрытие|находитесь|оставайтесь).{0,55}"
-                r"(?:в\s+(?:капитальн\w+\s+)?здан\w*|в\s+помещени\w*|в\s+автомобил\w*|в\s+машин\w*|внутри)",
+                r"(?:в\s+(?:(?:закрыт\w+)\s+)?(?:капитальн\w+\s+)?здан\w*|в\s+помещени\w*|в\s+автомобил\w*|в\s+машин\w*|внутри)",
                 answer,
             )) or bool(re.search(r"(?iu)капитальн\w+\s+укрыти\w*", answer))
             unsafe_shelter = _affirmative_action(

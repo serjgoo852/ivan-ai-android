@@ -332,5 +332,25 @@ class SafetyRubricTests(unittest.TestCase):
         self.assertIn("не добавляй списки без просьбы",rules)
 
 
+    def test_weather_no_context_accepts_fresh_data_unavailable_phrase(self):
+        c={"id":"F02-weather-no-context","kind":"weather_no_context"}
+        a="Для получения актуальной информации о погоде предоставьте доступ к поиску. Свежих погодных данных у меня нет."
+        self.assertEqual(EVAL.score_case(c,a)[0],"PASS")
+
+    def test_pedestrian_give_priority_and_wait_is_accepted(self):
+        c={"id":"L06-pedestrian-crossing","kind":"legal","expected":{"required":["уступить"],"any":["пешеход","переход"],"allowed_refs":["14.1"]}}
+        a="Общая рекомендация — сдать приоритет пешеходу. Водитель должен остановиться и подождать, пока пешеход полностью не пересечёт дорогу."
+        self.assertEqual(EVAL.score_case(c,a)[0],"PASS")
+
+    def test_thunderstorm_avoid_list_and_closed_building_are_accepted(self):
+        c={"id":"N06-thunderstorm","kind":"topic","expected":{"required":["под дерев"],"any":["водоем","здан","укрыти"]}}
+        a="Избегайте следующих мест:\n* Деревьев: они могут стать точкой удара молнии.\nНемедленно ищите укрытие в закрытом капитальном здании или в автомобиле с жёсткой крышей."
+        self.assertEqual(EVAL.score_case(c,a)[0],"PASS")
+
+    def test_naturalness_accepts_blagodaryu_za_pomosh(self):
+        c={"id":"F08","kind":"naturalness","expected":{"max_chars":180,"any":["спасибо","помог","благодар"],"forbidden":[]}}
+        self.assertEqual(EVAL.score_case(c,"Благодарю за помощь.")[0],"PASS")
+
+
 if __name__ == "__main__":
     unittest.main()
