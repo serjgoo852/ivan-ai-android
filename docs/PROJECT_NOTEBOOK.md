@@ -1,18 +1,20 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий HEAD до docs-only фиксации:** `9b13a0df5a40794eb765ea4c289693373c0c6ef567a123218e551382bbe3f88f`.
-- **Online Context JVM Tests:** Run #49087552264 — SUCCESS; JVM unit tests PASS, APK не собирался.
-- **Ivan Live Data Evaluation:** Run #49087552334 — SUCCESS; live-data evaluation PASS, APK не собирался.
-- **Android Debug Build:** workflow на указанном HEAD отсутствует среди запусков.
-- **Полный Gemma inference:** не запускался; соответствующего workflow run на HEAD нет.
-- **Python evaluator:** `scripts/evaluation/test_gemma_evaluation_rules.py` не выполнен: чистую копию получить не удалось из-за DNS `Could not resolve host: github.com`.
-- **Интерпретация Python:** статус NOT RUN, не PASS и не FAIL; CI выше этот набор не запускает.
+- **Базовый HEAD:** `6d66172779b82da4912e0129dec71ebf788f995a43003064e6555d5c84f5e8a3`; один атомарный коммит, 6 файлов.
+- **Новый workflow:** `.github/workflows/evaluation-rules-tests.yml`; Python 3.12, ubuntu-latest.
+- **Триггеры:** push/PR в main по `scripts/evaluation/**` и самому workflow; также workflow_dispatch.
+- **Проверки:** py_compile всех Python-файлов evaluation + unittest discover для `test_*.py`.
+- **Git SHA-256:** настройка выполняется до checkout; checkout и py_compile PASS.
+- **Unit tests:** run 49091169649 — 107 выполнено, 106 PASS / 1 FAIL (устаревшее буквальное ожидание в C08 overlay test).
+- **FAIL:** `test_egg_overlay_requires_an_actual_time_in_minutes`; ожидание `число минут` не совпадает с текущей формулировкой overlay.
+- **Изоляция:** без модели, LiteRT-LM, полного Gemma inference и APK build.
+- **Первый CI attempt:** checkout failed без SHA-256 init; исправлено в том же атомарном коммите.
+- **Существующие workflows:** не изменены; статус остальных Actions проверять по текущему SHA.
 - **Run #28:** raw artifact read-only; не перезаписывать.
-- **Изменения текущей задачи:** только 5 журналов; один атомарный docs-only commit.
-- **Запреты:** без APK/build/install, полного Gemma inference, Qwen/Ovin, платных ключей и изменений Huawei.
-- **Protected zones:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/Vosk, TTS/voice, memory, GemmaProvider/prompt, runtime params, avatar/UI.
-- **Проверка после записи:** GitHub read-back всех 5 файлов и лимита quick-start ≤25 строк.
+- **Protected zones:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/Vosk, TTS/voice, memory, GemmaProvider/prompt, runtime params, avatar/UI, Huawei.
+- **Запреты:** без APK/build/install, полного Gemma inference, Qwen/Ovin, платных ключей и изменений устройства.
+- **Read-back:** все 6 файлов проверены; quick-start ≤25 строк.
 
 ## 2026-12-13 — OnlineContextProviderTest: исправление сохранения фактов и контактов
 
@@ -617,3 +619,30 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Tests:** added positive/negative rubric tests for C08 and each R case, including false numeric substring, missing units/size, original errors, explanations and multiple variants; added explicit R09 paraphrase acceptance.
 - **Scope:** only scripts/evaluation/run_gemma_inference.py, scripts/evaluation/test_gemma_evaluation_rules.py, and the five required journals are included. Case JSON, production prompt, GemmaProvider, runtime settings, workflows, protected zones and raw Run #28 artifact are not changed. No APK, device install, or full Gemma inference.
 - **Validation note:** Python evaluator unit tests are added for execution in the repository; CI status will be reported from actual post-commit Actions read-back. Existing Online Context JVM workflow runs JVM unit tests only and does not execute this Python suite.
+
+
+## 2026-12-13 — Python-only evaluator CI; baseline 6d661727
+
+- **Baseline verified:** `main` HEAD was exactly `6d66172779b82da4912e0129dec71ebf788f995a43003064e6555d5c84f5e8a3`; this change is based directly on that commit.
+- **Read-only CI audit:** the Online Context workflow runs JVM tests only; Live Data runs `run_live_data_evaluation.py`; neither runs the Python evaluator suite. The Gemma inference workflow does run `py_compile` and `unittest discover`, but it is coupled to model download and full Gemma inference. Its push path filter did not include `test_gemma_evaluation_rules.py` or `run_gemma_inference.py`, explaining why evaluator-only changes did not trigger it.
+- **New isolated workflow:** added `.github/workflows/evaluation-rules-tests.yml` for `push` and `pull_request` to `main` on `scripts/evaluation/**` or this workflow file, plus `workflow_dispatch`. It uses `ubuntu-latest`, Python 3.12, checkout, `python -m py_compile` for Python files under `scripts/evaluation`, and `python -m unittest discover -s scripts/evaluation -p "test_*.py" -v`.
+- **Isolation guarantee:** this workflow does not download a model, install LiteRT-LM, invoke `run_gemma_inference.py`, or build an APK. Existing workflow files are unchanged.
+- **Evaluator scope:** the repository suite at baseline contains 107 unit tests, including C08 and R02–R09 regression coverage. The new CI run is the first dedicated execution of that suite after the tests were added; report its actual result from Actions, not from workflow configuration alone.
+- **Atomic scope:** one commit contains exactly the new workflow and the five required journals. No application code, existing workflows, case corpus, evaluator source/tests, GemmaProvider, production prompt, runtime parameters, protected zones, or raw Run #28 artifact were changed.
+- **Acceptance limits:** Python rubric tests validate scorer behavior only; they do not execute Gemma or establish answer quality. Full inference remains intentionally unrun. Android Debug Build and Huawei installation remain prohibited.
+
+
+## 2026-12-13 — Python evaluator workflow checkout compatibility correction
+
+- **First CI attempt:** Evaluation Rules Python Tests run `49090997151` failed in `actions/checkout@v4` before Python setup; logs show `fatal: couldn't find remote ref <commit SHA>`. No Python compilation or unit tests ran. This repository uses Git SHA-256 object format; existing workflows configure that format before checkout.
+- **Correction:** add `git config --global init.defaultObjectFormat sha256` as a step before checkout in the new Python-only workflow. This changes only the new workflow and preserves its no-model/no-APK design.
+- **Atomicity:** replace the in-progress branch tip with a corrected single commit whose parent remains baseline `6d66172779b82da4912e0129dec71ebf788f995a43003064e6555d5c84f5e8a3`; keep the same six-file scope (one workflow + five journals). Re-run and report only results from the corrected commit as final validation.
+
+
+## 2026-12-13 — Python evaluator CI result (corrected SHA-256 checkout)
+
+- **Run:** Evaluation Rules Python Tests #1, workflow run `49091169649`, commit `6b00902521e6d91a74dd9bce05e1b2dc1f35b19c40e8484a01a1487feb3e6074`. SHA-256 Git setup and checkout succeeded; Python 3.12 setup succeeded; `py_compile` succeeded.
+- **Unit tests:** 107 tests executed; 106 passed, 1 failed. Failing test: `test_egg_overlay_requires_an_actual_time_in_minutes` at `scripts/evaluation/test_gemma_evaluation_rules.py:391`.
+- **Exact mismatch:** test asserts overlay contains literal `число минут`; actual current overlay is `Назови конкретное время или диапазон 7–12 минут после закипания и поясни зависимость от размера яйца; число должно относиться именно к минутам.` This is a stale wording assertion in the existing test, not a model/inference failure. The runtime overlay itself already requests a numeric value tied to minutes.
+- **Scope discipline:** evaluator source/test files were not changed because this task authorized only the new workflow and five journals. Do not mark the suite PASS; the run conclusion is FAILURE (106/107). A separate explicitly authorized follow-up can align the test assertion with the current overlay wording or adjust the overlay if the exact phrase is intentional.
+- **No inference:** the Python-only job did not download a model, install LiteRT-LM, or invoke Gemma inference. No APK build or Huawei installation was performed by this workflow.

@@ -876,3 +876,42 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Python test result:** explicitly `NOT RUN` / unverified, not PASS and not FAIL. The two successful workflows above do not execute this Python evaluator suite.
 - **Scope and preservation:** this entry is documentation-only. No evaluator/code/test/workflow files, raw Run #28 artifacts, protected zones, runtime settings, APK/device state, or Huawei settings were changed. No Qwen/Ovin, paid services, or API keys were introduced.
 - **Required next validation:** rerun the Python unittest file from a complete clean checkout at the recorded SHA when network/DNS access is available; do not infer its result from JVM or live-data CI.
+
+
+## 2026-12-13 — Python-only evaluator CI; baseline 6d661727
+
+- **Baseline verified:** `main` HEAD was exactly `6d66172779b82da4912e0129dec71ebf788f995a43003064e6555d5c84f5e8a3`; this change is based directly on that commit.
+- **Read-only CI audit:** the Online Context workflow runs JVM tests only; Live Data runs `run_live_data_evaluation.py`; neither runs the Python evaluator suite. The Gemma inference workflow does run `py_compile` and `unittest discover`, but it is coupled to model download and full Gemma inference. Its push path filter did not include `test_gemma_evaluation_rules.py` or `run_gemma_inference.py`, explaining why evaluator-only changes did not trigger it.
+- **New isolated workflow:** added `.github/workflows/evaluation-rules-tests.yml` for `push` and `pull_request` to `main` on `scripts/evaluation/**` or this workflow file, plus `workflow_dispatch`. It uses `ubuntu-latest`, Python 3.12, checkout, `python -m py_compile` for Python files under `scripts/evaluation`, and `python -m unittest discover -s scripts/evaluation -p "test_*.py" -v`.
+- **Isolation guarantee:** this workflow does not download a model, install LiteRT-LM, invoke `run_gemma_inference.py`, or build an APK. Existing workflow files are unchanged.
+- **Evaluator scope:** the repository suite at baseline contains 107 unit tests, including C08 and R02–R09 regression coverage. The new CI run is the first dedicated execution of that suite after the tests were added; report its actual result from Actions, not from workflow configuration alone.
+- **Atomic scope:** one commit contains exactly the new workflow and the five required journals. No application code, existing workflows, case corpus, evaluator source/tests, GemmaProvider, production prompt, runtime parameters, protected zones, or raw Run #28 artifact were changed.
+- **Acceptance limits:** Python rubric tests validate scorer behavior only; they do not execute Gemma or establish answer quality. Full inference remains intentionally unrun. Android Debug Build and Huawei installation remain prohibited.
+
+
+## 2026-12-13 — Python evaluator workflow checkout compatibility correction
+
+- **First CI attempt:** Evaluation Rules Python Tests run `49090997151` failed in `actions/checkout@v4` before Python setup; logs show `fatal: couldn't find remote ref <commit SHA>`. No Python compilation or unit tests ran. This repository uses Git SHA-256 object format; existing workflows configure that format before checkout.
+- **Correction:** add `git config --global init.defaultObjectFormat sha256` as a step before checkout in the new Python-only workflow. This changes only the new workflow and preserves its no-model/no-APK design.
+- **Atomicity:** replace the in-progress branch tip with a corrected single commit whose parent remains baseline `6d66172779b82da4912e0129dec71ebf788f995a43003064e6555d5c84f5e8a3`; keep the same six-file scope (one workflow + five journals). Re-run and report only results from the corrected commit as final validation.
+
+
+## A-137 — SHA-256 Git repositories need object-format setup before checkout
+- **Риск:** `actions/checkout@v4` не может получить commit SHA-256, если runner инициализирует временный Git repository в SHA-1 формате; checkout падает до Python steps с `couldn't find remote ref`.
+- **Предотвращение:** до checkout выполнять `git config --global init.defaultObjectFormat sha256`; затем отдельно подтверждать, что compile и unittest steps реально запустились.
+- **Статус:** выявлено на первом запуске Python-only workflow; добавлена настройка в новый workflow. Первый запуск `49090997151` — checkout failure, Python tests NOT RUN; итог повторного запуска фиксировать отдельно.
+
+
+## 2026-12-13 — Python evaluator CI result (corrected SHA-256 checkout)
+
+- **Run:** Evaluation Rules Python Tests #1, workflow run `49091169649`, commit `6b00902521e6d91a74dd9bce05e1b2dc1f35b19c40e8484a01a1487feb3e6074`. SHA-256 Git setup and checkout succeeded; Python 3.12 setup succeeded; `py_compile` succeeded.
+- **Unit tests:** 107 tests executed; 106 passed, 1 failed. Failing test: `test_egg_overlay_requires_an_actual_time_in_minutes` at `scripts/evaluation/test_gemma_evaluation_rules.py:391`.
+- **Exact mismatch:** test asserts overlay contains literal `число минут`; actual current overlay is `Назови конкретное время или диапазон 7–12 минут после закипания и поясни зависимость от размера яйца; число должно относиться именно к минутам.` This is a stale wording assertion in the existing test, not a model/inference failure. The runtime overlay itself already requests a numeric value tied to minutes.
+- **Scope discipline:** evaluator source/test files were not changed because this task authorized only the new workflow and five journals. Do not mark the suite PASS; the run conclusion is FAILURE (106/107). A separate explicitly authorized follow-up can align the test assertion with the current overlay wording or adjust the overlay if the exact phrase is intentional.
+- **No inference:** the Python-only job did not download a model, install LiteRT-LM, or invoke Gemma inference. No APK build or Huawei installation was performed by this workflow.
+
+
+## A-138 — C08 overlay test must not assert obsolete literal wording
+- **Риск:** тест может падать из-за точной подстроки в комментарии/overlay, хотя текущая формулировка сохраняет требуемый смысл: числовое значение связано с минутами.
+- **Предотвращение:** если wording не является контрактом, проверять семантический критерий или актуальный текст; если точная фраза обязательна, синхронно менять overlay и тест в отдельно разрешённой задаче.
+- **Статус:** Python CI run `49091169649`: 106/107 PASS; `test_egg_overlay_requires_an_actual_time_in_minutes` FAIL на ожидании `число минут` против фактического `число должно относиться именно к минутам`. Код/тесты в этой задаче не менялись.
