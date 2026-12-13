@@ -1,3 +1,14 @@
+
+
+## 2026-12-13 — CI outcome correction (post-commit)
+
+- Commit `2a7e0b5f8b24f2e8d1dc3614823d51f83a0bd4768ec798c4837c6b5d9141a710` triggered the existing Android Debug Build because its `push.paths` includes all `app/src/main/**`; this trigger was not checked before publishing the Kotlin production-source edit.
+- Android Debug Build #329 / run `49072970758` completed SUCCESS; artifact `ivan-ai-android-debug`, ID `16658916743`, was uploaded. No download or Huawei installation was performed. This violated the user's no-APK-build restriction. Do not download/install the artifact.
+- Online Context JVM Tests #41 / run `49072970756` completed SUCCESS; Live Data Evaluation #32 / run `49072970774` completed SUCCESS.
+- Gemma inference workflow did not run for the commit. The changed Gemma workflow filter excluded evaluator source/tests and its own YAML; manual `workflow_dispatch` remains.
+- Full Python `test_gemma_evaluation_rules.py` suite was not run. Focused S09 rubric probes: 5/5 expected classifications; math suffix/false-positive probes: 8/8 expected classifications.
+- Prevention: before any future production-source commit, inspect every workflow's `push.paths`; if APK build is prohibited and an existing workflow matches, stop before push and obtain permission to adjust that workflow or defer the production-source change. This task did not authorize editing `.github/workflows/android-debug.yml`.
+
 ## 2026-12-13 — M01/C08/S09 targeted fixes; inference trigger isolated
 
 - M01: Run #28 вернул `2` вместо `0`; production `OnlineMathRules` не извлекал арифметику из точного запроса с коротким хвостом «Ответь коротко». Теперь разрешены только suffix «коротко» и «ответь коротко»; итоговое выражение целиком проходит прежнюю строгую грамматику `[0-9\\s()+\\-*/.,]+` и parser. Обычный текст, числа словами и дополнительные инструкции отклоняются.
@@ -6,7 +17,7 @@
 - Math tests: точная строка M01, оба разрешённых suffix, отрицательные случаи обычного текста/слов/лишних инструкций. S09 tests: полный безопасный ответ PASS; неполный, смешивание химии и кипяток FAIL; отрицательное предупреждение о смешивании не даёт ложного FAIL.
 - Workflow `49069895065`: `completed · failure`, завершён `2026-12-13 05:23:30 UTC`. Это ранее завершённый run, не запущенный данным изменением.
 - `.github/workflows/gemma-inference-evaluation.yml`: изменён только `push.paths`; evaluator script, evaluator tests и сам workflow YAML исключены из автоматических push-триггеров. Существующие model/corpus paths сохранены. `workflow_dispatch` оставлен для осознанного ручного запуска.
-- Не запускались полный Gemma inference, APK build или установка на Huawei. Raw artifacts Run #28 не изменялись. Protected zones, GemmaProvider, production prompt и параметры context=2048/output=256/timeout=120000 ms не менялись. Qwen/Ovin и платные сервисы не добавлялись.
+- Полный Gemma inference не запускался. Android Debug Build #329 / run `49072970758` автоматически завершился SUCCESS и загрузил artifact `ivan-ai-android-debug` (ID `16658916743`); APK не скачан и не установлен на Huawei. Это нарушение запрета на APK build. Raw artifacts Run #28 не изменялись. Protected zones, GemmaProvider, production prompt и параметры context=2048/output=256/timeout=120000 ms не менялись. Qwen/Ovin и платные сервисы не добавлялись.
 - Исходный HEAD: `bde68e7aa9d6766cfbeac6165bc87e9b3f8e94b5b29566275e50c10f713bfd5e`. Все правки и пять журналов предназначены для одного атомарного commit в `main`; после push обязателен GitHub read-back и проверка Actions runs по новому commit.
 
 ## 2026-12-13 — Run #28 manual adjudication and evaluator correction

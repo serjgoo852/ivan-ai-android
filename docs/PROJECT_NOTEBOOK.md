@@ -9,9 +9,10 @@
 - **Workflow #49069895065:** completed · failure; 2026-12-13 05:23:30 UTC.
 - **Gemma trigger:** evaluator/test paths исключены из push.paths; workflow_dispatch сохранён.
 - **Runtime:** context=2048, output=256, timeout=120000 ms — неизменно.
+- **CI:** JVM #41 SUCCESS; Live Data #32 SUCCESS; Gemma inference NOT RUN. Android Debug Build #329 SUCCESS — artifact uploaded automatically; не скачивать/не устанавливать.
 - **Защищённые зоны:** Manifest/permissions, UI/IME, chat/history, voice/STT/TTS, memory, GemmaProvider/prompt, avatar, Huawei — не трогать.
-- **Ограничения:** no APK/Huawei, no full inference, no Qwen/Ovin, no paid services, raw Run #28 immutable.
-- **Commit:** один атомарный commit; после push — read-back 10 файлов и Actions verification.
+- **Ограничения:** Huawei install NOT RUN; полный inference NOT RUN; Qwen/Ovin/paid services не добавлялись; raw Run #28 immutable. APK build был автоматически запущен вопреки ограничению; artifact не использовать.
+- **Commits:** основной code/test/workflow diff — атомарный commit; отдельный docs-only commit зафиксировал фактический CI outcome и нарушение no-APK-build.
 
 ## Архитектурный аудит и матрица Run #28
 

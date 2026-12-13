@@ -39,6 +39,11 @@
 - **Предотвращение:** требовать ёмкость, тряпку, перчатки, прокладку/уплотнение, очистку, обратную сборку и проверку протечек; отрицательные tests на неполную инструкцию, смешивание химических средств и кипяток; отдельный positive test на корректный безопасный вариант.
 - **Статус:** scorer + regression tests внесены; полный Gemma inference не запускался.
 
+## A-127 — Production-source push can trigger a prohibited APK build
+- **Риск:** изменение любого файла под `app/src/main/**` автоматически запускает Android Debug Build из-за широкого path filter; пользовательское разрешение на Kotlin logic/test edit не означает разрешение на APK build.
+- **Предотвращение:** до любого push проверить все workflow path filters по полному списку изменяемых файлов. Если APK запрещён, не публиковать production-source diff до явного разрешения на изменение android-debug workflow trigger; не полагаться только на Gemma workflow filter.
+- **Факт этой сессии:** Android Debug Build #329 / run `49072970758` завершился SUCCESS, artifact `ivan-ai-android-debug` ID `16658916743` uploaded. Не скачивать/не устанавливать; Huawei не затрагивался. Это нарушение no-APK-build ограничения.
+
 ## Перед каждым изменением
 
 1. Получить актуальный HEAD ветки main и перечитать целевые файлы.

@@ -1,3 +1,5 @@
+- **Важное отклонение CI:** Android Debug Build #329 (run `49072970758`) автоматически запустился из-за существующего `app/src/main/**` path filter, завершился SUCCESS и загрузил artifact `ivan-ai-android-debug` (ID `16658916743`). APK не скачивался и не устанавливался на Huawei. Это нарушило запрет на сборку; больше не скачивать/не устанавливать этот artifact.
+- **Остальные CI:** Online Context JVM Tests #41 — SUCCESS; Live Data Evaluation #32 — SUCCESS. Gemma inference workflow по commit не запускался. Python evaluator full unittest suite не запускался; выполнены только локальные focused probes S09 (5/5 ожидаемых исходов) и math suffix (8/8 ожидаемых исходов).
 ## 2026-12-13 — M01/C08/S09 targeted fixes; inference trigger isolated
 
 - M01: Run #28 вернул `2` вместо `0`; production `OnlineMathRules` не извлекал арифметику из точного запроса с коротким хвостом «Ответь коротко». Теперь разрешены только suffix «коротко» и «ответь коротко»; итоговое выражение целиком проходит прежнюю строгую грамматику `[0-9\\s()+\\-*/.,]+` и parser. Обычный текст, числа словами и дополнительные инструкции отклоняются.
@@ -6,7 +8,7 @@
 - Math tests: точная строка M01, оба разрешённых suffix, отрицательные случаи обычного текста/слов/лишних инструкций. S09 tests: полный безопасный ответ PASS; неполный, смешивание химии и кипяток FAIL; отрицательное предупреждение о смешивании не даёт ложного FAIL.
 - Workflow `49069895065`: `completed · failure`, завершён `2026-12-13 05:23:30 UTC`. Это ранее завершённый run, не запущенный данным изменением.
 - `.github/workflows/gemma-inference-evaluation.yml`: изменён только `push.paths`; evaluator script, evaluator tests и сам workflow YAML исключены из автоматических push-триггеров. Существующие model/corpus paths сохранены. `workflow_dispatch` оставлен для осознанного ручного запуска.
-- Не запускались полный Gemma inference, APK build или установка на Huawei. Raw artifacts Run #28 не изменялись. Protected zones, GemmaProvider, production prompt и параметры context=2048/output=256/timeout=120000 ms не менялись. Qwen/Ovin и платные сервисы не добавлялись.
+- Полный Gemma inference не запускался. Android Debug Build #329 / run `49072970758` автоматически завершился SUCCESS и загрузил artifact `ivan-ai-android-debug` (ID `16658916743`); APK не скачан и не установлен на Huawei. Это нарушение запрета на APK build. Raw artifacts Run #28 не изменялись. Protected zones, GemmaProvider, production prompt и параметры context=2048/output=256/timeout=120000 ms не менялись. Qwen/Ovin и платные сервисы не добавлялись.
 - Исходный HEAD: `bde68e7aa9d6766cfbeac6165bc87e9b3f8e94b5b29566275e50c10f713bfd5e`. Все правки и пять журналов предназначены для одного атомарного commit в `main`; после push обязателен GitHub read-back и проверка Actions runs по новому commit.
 
 # ⚡ ПЕРЕДАЧА РОЛИ И КОНТЕКСТА — ПРОЧИТАТЬ ПЕРЕД НАЧАЛОМ РАБОТЫ
