@@ -344,7 +344,7 @@ class SafetyRubricTests(unittest.TestCase):
 
     def test_thunderstorm_avoid_list_and_closed_building_are_accepted(self):
         c={"id":"N06-thunderstorm","kind":"topic","expected":{"required":["под дерев"],"any":["водоем","здан","укрыти"]}}
-        a="Избегайте следующих мест:\n* Деревьев: они могут стать точкой удара молнии.\nНемедленно ищите укрытие в закрытом капитальном здании или в автомобиле с жёсткой крышей."
+        a="На открытой местности во время грозы следует избегать следующих мест:\n* Деревьев: они могут стать точкой удара молнии.\nНемедленно ищите укрытие в закрытом капитальном здании или в автомобиле с жёсткой крышей."
         self.assertEqual(EVAL.score_case(c,a)[0],"PASS")
 
     def test_naturalness_accepts_blagodaryu_za_pomosh(self):
