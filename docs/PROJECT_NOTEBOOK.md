@@ -1,26 +1,24 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; репозиторий `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Main HEAD перед финальным обновлением этого notebook:** `e3aeac2680a0857364885d7ae9da8209b1fa283d5132ab6de95c415835fc639d`.
-- **Последний code/test commit:** `0066889e3915d5635ce570b264e3338344206ec1d54f2edaac69b36a4c214094`.
-- **Модель:** Gemma 4 E2B IT; Qwen исключён; API keys не требуются.
-- **Runtime:** LiteRT-LM 0.18.0 / CPU; защищённые параметры 2048 context / 256 output / 120 s.
-- **GemmaProvider:** не менялся; system prompt и production generation code не менялись.
-- **Исправление evaluation harness:** compact case-specific overlay; убраны неиспользуемое время runner и пустые placeholders; weather/currency/contact/time contexts сокращены.
-- **Prompt budget:** максимум 1200 символов; фактический prompt_chars сохраняется для каждого ответа.
-- **Safety rubric:** добавлены смысловые варианты для дистанции от дикого животного; требуется явное безопасное укрытие при грозе; усилены electrical escalation checks.
-- **Unit tests:** 39 проверок прошли preflight в Gemma run #21.
-- **Gemma run #21:** реальный inference пока IN PROGRESS; run 49027487417; итоговый artifact ещё не опубликован.
-- **Gemma run #20:** дублирующий inference run IN PROGRESS; run 49027464894; не использовать как итоговую проверку вместо #21.
-- **Live-data #23:** SUCCESS; run 49027464889.
-- **Online Context JVM #27:** SUCCESS; run 49027464991.
-- **APK:** не собирался; Android Debug Build не запускался в этих runs; APK artifacts не создавались.
-- **Huawei Nova 12s:** не затрагивался; установка и runtime-проверка NOT RUN.
-- **Production app:** исходники приложения не менялись; исправлен только тестовый контур. Улучшение ответов на устройстве ещё не подтверждено.
-- **Non-language review:** ждать artifact #21; отделить реальные ошибки модели от context errors и evaluator issues.
-- **Language stage:** орфография, грамматика, естественность и ударения — следующий этап после разбора non-language результатов.
-- **Protected:** UI/IME/keyboard/chat/voice/STT/TTS/avatar/memory/GemmaProvider/Manifest и модельные лимиты не менять без отдельного разрешения.
-- **Next:** дождаться Gemma #21, разобрать raw outputs, затем завершить non-language fixes и перейти к языкам.
+- **Main HEAD до docs-only обновления:** `44ab1e7730fc13de7968356e78243fdccace67446c6e5eb080dc97768dcc2e70`.
+- **Последние test-only commits:** `b1219f86e619d37293f8bfa42f70b29cb1433f44bd505d7db7cb46b967d2a06b` + fixture correction `44ab1e7730fc13de7968356e78243fdccace67446c6e5eb080dc97768dcc2e70`.
+- **Модель:** Gemma 4 E2B IT; Qwen исключён; model SHA256 `181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c`.
+- **Runtime:** LiteRT-LM 0.18.0 / CPU; context=2048, output=256, timeout=120000 ms — без изменений.
+- **Production system prompt:** SHA256 `42b47f8137da6bb14834d7d707b30e6c3832615b47a4c2b8fdb81c36d7eff63a`; GemmaProvider.kt не менялся.
+- **Reliability guardrails:** 278 символов, только evaluation overlay; сохранять числа/сроки/отрицания, не выдумывать факты/слова, соблюдать формат, проверять вычисления.
+- **Gemma run #25:** завершён; первые 103 ответа — 76 PASS / 27 FAIL; всего 195 ответов — 108 PASS / 87 FAIL; ERROR=0, NOT RUN=0.
+- **Gemma run #27:** run `49056994059`; 64 unit tests PASS; реальный inference IN PROGRESS, artifact ещё не опубликован.
+- **Preflight-only failures:** #22 (3 unit assertions), #24 (1 assertion), #26 (1 fixture wording mismatch); inference в них не запускался.
+- **Live-data #29:** SUCCESS; 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN; arithmetic checks 6/6 PASS.
+- **Online Context JVM #33:** SUCCESS; APK не собирался.
+- **Non-language #25:** 42/48 PASS; подтверждённые оставшиеся ошибки: время варки яиц, явный запрет увеличивать номинал автомата; M01 standalone Gemma ошибается, отдельный deterministic math path PASS.
+- **False-negative rubric fixes in #27:** отсутствие свежих погодных данных, синонимы уступки пешеходу, описание безопасного укрытия при грозе; также «Благодарю за помощь».
+- **Language #25:** 34/55 PASS / 21 FAIL; следующий этап — аудит неоднозначных заданий, орфографии, естественности и ударений.
+- **TTS:** pronunciation spec v1.0.0, 20 entries; TTS runtime NOT RUN.
+- **APK / устройство:** APK не собирался; Huawei Nova 12s не затрагивался; API keys не требуются.
+- **Protected:** UI/IME/keyboard/chat/voice/STT/TTS/avatar/memory/Manifest и generation config не менялись.
+- **Next:** дождаться #27, проверить raw non-language outputs; после закрытия safety/accuracy перейти к языковому этапу.
 
 ## Назначение и архитектура
 

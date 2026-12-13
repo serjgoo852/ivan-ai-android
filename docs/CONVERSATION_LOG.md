@@ -1010,3 +1010,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 6. Gemma run #21 (49027487417) выполняет реальный inference; результат и artifact пока ожидаются. Run #20 (49027464894) — промежуточный дублирующий прогон; ориентироваться на #21.
 7. APK не собирался, Huawei Nova 12s не затрагивался. Production app source и GemmaProvider не менялись; пока исправлен только evaluation harness.
 8. Следующее действие: дождаться #21, разобрать raw non-language ответы и разделить реальные ошибки Gemma от технических/оценочных. После закрытия этого этапа перейти к языковым ошибкам.
+
+
+## 2026-12-13 — пользовательское поручение: продолжить Gemma tests и добавить надёжность
+
+- Пользователь разрешил подобрать правила поведения модели, чтобы она не выдумывала факты, правильно ориентировалась в контексте и давала точные ответы.
+- Восстановлены Windows-подходы: сохранять числа/сроки/имена/отрицания, не придумывать факты/слова, соблюдать формат, перепроверять арифметику и обозначать неопределённость.
+- Принято решение сначала проверять короткий reliability overlay в evaluation harness; production system prompt и generation config не менять до подтверждения результата.
+- Пользовательские ограничения сохранены: no APK build, no Huawei install, no screenshots, no API keys, no Qwen.
+- В run #25 модель улучшила legal context, electrical wet hands, dog heat, toxic plant, frostbite, product links; всё ещё не закрыты egg-time, breaker explicit prohibition и standalone M01 arithmetic.
+- Run #27 добавляет semantic rubric fixes для корректных формулировок weather refusal, pedestrian yield, thunderstorm shelter и naturalness “Благодарю за помощь”. 64 unit tests passed; real inference ещё выполняется.
+- Следующий этап после non-language: аудит русской орфографии/грамматики, естественности и stress cases, с проверкой корректности самих эталонов.

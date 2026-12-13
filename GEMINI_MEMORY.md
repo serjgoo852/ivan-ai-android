@@ -996,3 +996,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 - No APK build, no Huawei install/runtime. No production source changed. GemmaProvider/system prompt/config remain protected and unchanged: context 2048, output 256, timeout 120 s. UI/IME/keyboard/chat/history/voice/STT/TTS/avatar/memory/Manifest unchanged.
 - Important limitation: this session improved only the evaluation harness and rubric; it did not yet change the Android production prompt or prove improved on-device answers.
 - Next: wait for run #21 artifact; inspect raw non-language outputs; fix only confirmed remaining non-language issues; then proceed to spelling, grammar, naturalness and stress/pronunciation tests.
+
+
+## Handoff 2026-12-13 — Android Gemma reliability evaluation
+- Repository: serjgoo852/ivan-ai-android, branch main.
+- Main HEAD before docs-only journal update: 44ab1e7730fc13de7968356e78243fdccace67446c6e5eb080dc97768dcc2e70.
+- Model Gemma 4 E2B IT; Qwen remains excluded; SHA256 181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c.
+- Runtime LiteRT-LM 0.18.0 CPU. Production config unchanged: context 2048, output 256, timeout 120000 ms.
+- Production system prompt SHA256 42b47f8137da6bb14834d7d707b30e6c3832615b47a4c2b8fdb81c36d7eff63a; unchanged. Evaluation overlay 278 chars and test-only.
+- Run #25 base 76 PASS / 27 FAIL (103); total 108 PASS / 87 FAIL (195), zero ERROR/NOT RUN.
+- Run #27 (49056994059): 64 rubric unit tests PASS; real inference still running when journals were updated.
+- Live-data #29: 30 PASS, 0 WARN, 0 FAIL, 2 NOT RUN; arithmetic helper checks 6/6 PASS. Online Context JVM #33 SUCCESS.
+- No APK build, no Huawei Nova 12s install, no API keys.
+- Next: get run #27 artifact, analyze non-language false positives and critical misses, then language audit. Do not change protected components or model settings without explicit permission.

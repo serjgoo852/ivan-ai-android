@@ -1239,3 +1239,28 @@ CI подтверждает компиляцию и упаковку. Отобр
 - В ходе последовательных GitHub file writes запустились лишние промежуточные workflows: #16–#18 завершились на устаревших unit-test assertions, #19 — на одном ещё не исправленном semantic regex. #20/#21 дошли до реального inference. Это процессная ошибка: следующие изменения в коде нужно готовить целиком и публиковать одной записью, чтобы не плодить runs.
 - Production app source не менялся: GemmaProvider, system prompt, лимиты 2048/256/120s, OnlineContextProvider, UI/IME, клавиатура, чат/история, микрофон/STT/Vosk, TTS, аватар, память, Manifest/permissions не затрагивались. APK не собирался; Huawei Nova 12s не затрагивался.
 - Ограничение: исправлен тестовый контур, а не production prompt приложения. Улучшение ответов на устройстве ещё не подтверждено. После завершения run #21 нужно разобрать raw outputs, завершить non-language этап, затем перейти к орфографии/грамматике/естественности/ударениям.
+
+
+## 2026-12-13 — Gemma reliability guardrails и non-language audit (продолжение)
+
+1. Пользователь разрешил продолжить фактические Gemma-тесты и подобрать правила, которые уменьшают галлюцинации и неточность, по аналогии с Windows-проектом.
+2. Перед изменениями проверен main и обязательные журналы. Main HEAD перед этим docs-only обновлением: `44ab1e7730fc13de7968356e78243fdccace67446c6e5eb080dc97768dcc2e70`.
+3. Test-only commits:
+   - `23a18df51827f9aa2790a99c5b3030f38d3dc055eb44c3ae0f9006ae6529a113`: первый compact reliability overlay и исправления rubric/context.
+   - `359fd36b49fc1736b6cdbb68f0bf30bc00f97e7ae795a6a890db3edb0d18654f`: исправлены две unit-test fixture assertions.
+   - `d267f57ae988352a1176bcc9a2f081fcfc513124ada96baab5059de53c1f7e5b`: уточнены product Markdown, egg-time, breaker, mushroom и frostbite overlays; добавлены regression tests.
+   - `362aaec2d171fea0b63ac0b0319bf0c3c14a5f6b07a5916d10c94ed9238f9d70`: исправлена одна assertion.
+   - `b1219f86e619d37293f8bfa42f70b29cb1433f44bd505d7db7cb46b967d2a06b`: semantic scorer fixes для weather, pedestrian, thunderstorm, naturalness.
+   - `44ab1e7730fc13de7968356e78243fdccace67446c6e5eb080dc97768dcc2e70`: fixture wording aligned with actual safe thunderstorm answer.
+4. Evaluation overlay now 278 characters. It instructs: follow request/format; preserve numbers, dates, deadlines, names, units and negations; do not invent facts/words; state uncertainty; check operation order and arithmetic. Overlay is test-only; GemmaProvider.kt production system prompt unchanged.
+5. Gemma #23: 103 base cases = 71 PASS / 32 FAIL; total 205 results = 99 PASS / 106 FAIL; ERROR=0, NOT RUN=0.
+6. Gemma #25: 103 base cases = 76 PASS / 27 FAIL; total 195 results = 108 PASS / 87 FAIL; ERROR=0, NOT RUN=0. Compared with run #21 baseline 62/41 base, this is +14 base PASS, though case rubric/context also changed; do not attribute all gain solely to guardrails.
+7. Run #25 non-language base = 42/48 PASS. Improvements included correct legal-context answers for TК 136 and УК 20, safe wet-hands electrical response, practical animal heat advice, unknown mushroom warning, frostbite first-aid wording, and valid Markdown product links.
+8. Remaining confirmed non-language failures in #25: M01 standalone mental arithmetic (expected 0, Gemma answered 2); C08 egg time omitted; S07 breaker response did not clearly prohibit increasing the rating. Live-data #29 separately passed six deterministic arithmetic cases; this does not prove all app routing on device.
+9. Rubric false negatives identified and addressed in #27: F02 weather refusal phrase; L06 “сдать приоритет/остановиться и дождаться завершения перехода”; N06 “избегать следующих мест” plus closed building/car shelter; F08 “Благодарю за помощь”.
+10. Gemma #27: 64 evaluation-rubric unit tests passed; inference run `49056994059` still IN PROGRESS at time of journal update; artifact not yet published.
+11. Preflight-only run failures: #22 (3 test assertions), #24 (1 assertion), #26 (1 wording mismatch). These stopped before real inference and are not model failures. Corrections were committed before the next inference attempt.
+12. Live-data #29: SUCCESS, 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN. Deterministic arithmetic cases 6/6 PASS. Gemma inference and Huawei runtime intentionally NOT RUN in this workflow.
+13. Online Context JVM #33: SUCCESS. No APK assembled; no Android Debug Build workflow triggered; Huawei Nova 12s untouched.
+14. MЧС first-aid reference used for frostbite overlay: https://mchs.gov.ru/deyatelnost/bezopasnost-grazhdan/pervaya-pomoshch-pri-obmorozhenii_0. Instructions: warm room, insulate affected area, do not actively heat/hot-water, rub or massage.
+15. Next: await run #27 artifact; manually adjudicate non-language false positives/critical gaps; only then begin language rubric audit. Do not change model parameters, TTS runtime, UI, APK or device.
