@@ -1,14 +1,16 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **База задачи:** `63cb18961b399aa9a4fdae9433019508faa81deaf1ee85d070d7a08e37a96d3a`; HEAD проверен перед правками.
-- **Ссылки:** LinkTextParser подключён к ChatAdapter; display text + ClickableSpan.
-- **Browser:** OverlayController повторно валидирует HTTP(S)/host, скрывает overlay перед ACTION_VIEW, восстанавливает при ошибке.
-- **Callback:** необязательный `onLinkClick`, default `null`; старые вызовы адаптера совместимы.
-- **Изменены:** 2 Kotlin-файла + 5 журналов; один атомарный commit `[skip ci]`.
-- **Проверки:** исходниковая проверка/allowlist; Gradle/JUnit и Android build **NOT RUN**.
+- **Текущий HEAD:** `e895e2e1e13ada6a79695e79bec0272d865e7ce5a38663b244fbd807b465e353` — подтверждён перед docs-only фиксацией.
+- **Последняя задача:** read-only аудит `ChatAdapter.kt` и `OverlayController.kt` на этом SHA.
+- **ChatAdapter:** новый `SpannableString` на bind; без ссылок `movementMethod=null`, `linksClickable=false`; reuse reset корректен.
+- **Scroll risk:** проверить длинные сообщения со ссылками — `LinkMovementMethod` может конкурировать с RecyclerView.
+- **Overlay:** URL HTTP(S)+host validation; `hidePanel()` до `ACTION_VIEW`; при ошибке запуска — `showPanel()`, если панель была attached.
+- **Edge cases:** `BadTokenException` из `hidePanel()` вне основного try; ошибки повторного `showPanel()` подавляются; проверить возврат через floating handle.
+- **Результат:** только исходниковый read-only аудит; device checks не выполнялись.
+- **Текущая фиксация:** один атомарный docs-only commit, ровно 5 журналов, сообщение с `[skip ci]`.
 - **Не запускать:** APK build/install, полный Gemma inference; не трогать Huawei.
-- **Защищено:** Manifest/permissions, UI/IME, chat/history, submit/persist, voice, memory, GemmaProvider/prompt/runtime, avatar/UI.
+- **Защищено:** Manifest/permissions, UI/IME, chat/history, submit/persist, voice, memory, GemmaProvider/prompt/runtime, avatar/animation.
 - **Run #28:** raw artifacts read-only; не перезаписывать.
 
 ## 2026-12-13 — OnlineContextProviderTest: исправление сохранения фактов и контактов
@@ -674,3 +676,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - `OverlayController`: передаёт `::openLink`; отдельный метод повторно проверяет отсутствие пробелов/управляющих символов, схему HTTP(S) и непустой host, затем формирует `ACTION_VIEW`. Для не-Activity context добавляется `FLAG_ACTIVITY_NEW_TASK`. Overlay скрывается непосредственно перед `startActivity`; при `ActivityNotFoundException`, `SecurityException` или `RuntimeException` ранее открытая панель восстанавливается через идемпотентный `showPanel()`.
 - Проверка исходников: подтверждены точечные замены импорта/конструктора/биндинга/вызова адаптера и метода запуска; allowlist содержит ровно 7 файлов (2 Kotlin + 5 журналов). Полный Gradle/JUnit запуск и Android build не выполнялись.
 - Не выполнялись: APK build/install, Huawei device test, полный Gemma inference; workflow-файлы, защищённые зоны и raw Run #28 не изменялись.
+
+## 2026-12-13 — Read-only audit ChatAdapter / OverlayController at e895e2e1 (docs-only record)
+
+- **База:** ветка `main`, HEAD `e895e2e1e13ada6a79695e79bec0272d865e7ce5a38663b244fbd807b465e353`; исходники `ChatAdapter.kt` и `OverlayController.kt` проверены непосредственно на этом commit. В этой задаче исходники не менялись.
+- **ChatAdapter / ViewHolder:** на каждом `onBindViewHolder()` создаётся новый `SpannableString`; проверенные ссылки получают `ClickableSpan`. При отсутствии ссылок явно устанавливаются `movementMethod = null` и `linksClickable = false`. Это корректно сбрасывает режим ссылок при reuse ViewHolder и не переносит старые spans на новый текст.
+- **ChatAdapter / проверка на устройстве:** `LinkMovementMethod` может конкурировать с вертикальным жестом прокрутки `RecyclerView` на длинных сообщениях. Требуется отдельный ручной тест длинного сообщения со ссылкой; исходниковый аудит не подтверждает поведение touch/scroll на устройстве.
+- **OverlayController / URL и запуск:** `openLink()` отклоняет blank URL и пробелы/управляющие символы, разбирает URI, разрешает только HTTP/HTTPS с непустым host и формирует `Intent.ACTION_VIEW`. Сохраняется `restorePanel = panelAttached`; `hidePanel()` вызывается до `startActivity(intent)`. При ошибках запуска браузера выполняется попытка `showPanel()`, если панель была прикреплена; guard `panelAttached` в `showPanel()` предотвращает повторное добавление уже прикреплённой панели.
+- **Критический edge case:** вызов `hidePanel()` расположен вне основного try/catch вокруг `startActivity()`. Внутри `hidePanel()` перехватывается `IllegalArgumentException`, но `WindowManager.BadTokenException` при удалении overlay может выйти наружу и не попасть в обработчики ошибок запуска браузера.
+- **Восстановление панели:** ошибки повторного `showPanel()` подавляются через `runCatching`; в таком случае восстановление может не состояться без явного сигнала пользователю. После успешного открытия браузера overlay остаётся скрытым; нужно вручную проверить возврат в чат через плавающий handle.
+- **Статус проверки:** только read-only анализ исходников. Длинный scroll/link, ошибка запуска браузера и возврат через handle на Huawei не проверялись. APK не собирался, устройство не затрагивалось, полный Gemma inference не запускался. Workflow-файлы и raw-артефакты Run #28 не изменялись.
+- **Запреты соблюдены:** изменения этой фиксации ограничены пятью журналами; Manifest/permissions, UI/IME, chat/history, submit/persist, voice/STT/TTS, memory, GemmaProvider/prompt/runtime, avatar/animation, Huawei settings, тесты, workflow и raw Run #28 не изменялись. Qwen/Ovin и платные сервисы/ключи не добавлялись.
+
