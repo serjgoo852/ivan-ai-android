@@ -196,8 +196,7 @@ def evaluation_rules_for_case(case: dict, global_rules: str = "") -> str:
 
 
 def device_context_for_case(case: dict, device_context: str = "") -> str:
-    # Runner-local date/time is irrelevant to almost every case and wastes the shared context window.
-    # F03 already receives its exact local time in the trusted online context.
+    # Runner-local device date/time is not injected here; case-specific context is handled separately.
     return ""
 
 
@@ -570,6 +569,22 @@ def score_case(case: dict, answer: str) -> tuple[str, str]:
         expected = case["expected"]["text"].strip()
         candidate = re.sub(r"(?iu)^(?:правильно|исправленный вариант)\s*:\s*", "", answer.strip())
         candidate = candidate.strip(" \t\r\n«»\"'")
+        spacing_rules = {
+            "R01": (
+                r"(?iu)\bв\s+общем\b",
+                r"(?iu)\bвобщем\b",
+                "раздельное написание «В общем»",
+            ),
+            "R14": (
+                r"(?iu)\bнавстречу\b",
+                r"(?iu)\bна\s+встречу\b",
+                "слитное написание «навстречу»",
+            ),
+        }
+        if base_id in spacing_rules:
+            required_pattern, forbidden_pattern, description = spacing_rules[base_id]
+            if not re.search(required_pattern, candidate) or re.search(forbidden_pattern, candidate):
+                return "FAIL", f"Нарушено целевое написание: требуется {description}."
         expected_cmp, candidate_cmp = expected, candidate
         if base_id == "R04":
             normalize_words = lambda value: re.sub(r"[^\w]+", "", value.casefold().replace("ё", "е"))

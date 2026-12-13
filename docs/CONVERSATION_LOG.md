@@ -1172,3 +1172,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - `TtsTextSanitizer.clean()` is formatting/readability cleanup (Markdown, links, tags, URLs, whitespace). No pronunciation dictionary, homograph resolver, `speech_text` object or spec-driven lookup is connected to this runtime path. The JSON is a specification only; it is not evidence of implemented pronunciation normalization.
 - **Task boundary:** this entry records findings only. No fixes are proposed as applied; no TTS, voice lifecycle, history or runtime source was modified.
 
+## 2026-12-13 — R01/R14 whitespace-sensitive scoring fix and audit closure
+
+- **R01/R14 exact_text:** retained the existing general normalization but added case-specific lexical-boundary guards before normalization. R01 now requires `В общем` and rejects `Вобщем`; R14 requires `навстречу` and rejects `на встречу`. This prevents removal of spaces from masking these two target errors without changing other case rules.
+- **Regression coverage added:** four unit tests — R01 correct/incorrect and R14 correct/incorrect. Expected classification: PASS, FAIL, PASS, FAIL respectively. Full evaluator unittest suite was not run in this task; no full Gemma inference was run.
+- **F03 comment:** removed the stale claim that F03 receives exact local time. `device_context_for_case()` now accurately states that runner-local device date/time is not injected there and case-specific context is handled separately.
+- **R02/R03/R05/R07/R09:** same exact_text normalization remains in place; only R01 and R14 receive the targeted spacing guards.
+- **F01/F03:** automatic naturalness scoring remains a length/required-marker/forbidden-phrase gate; corpus marks `human_review_required: true`. Automated PASS is not a human judgment of naturalness.
+- **C08:** automatic rubric checks `минут`, `размер`, and at least one number 7..12; it does not judge whether the cooking recommendation itself is accurate or well-calibrated.
+- **TTS audit unchanged:** `ChatMessage.content` remains the immutable original answer serialized through `SharedPreferences` under `KEY_CHAT_MESSAGES`; speech path is `VoiceController.speak() → TtsTextSanitizer.clean() → Android TextToSpeech.speak()`. `tts_pronunciation_spec.json` v1.0.0 remains specification-only (`SPECIFICATION_ONLY_TTS_RUNTIME_NOT_RUN`), with 20 seed words and 8 homograph groups; no dictionary integration or separate runtime `speech_text` path was added.
+- **Scope:** only the two evaluation Python files and five project journals changed. No app source, TTS, voice lifecycle, history, prompt, workflow, runtime settings, raw Run #28 artifact or Huawei settings were changed.

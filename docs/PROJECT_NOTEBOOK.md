@@ -1,24 +1,25 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **HEAD до docs-only фиксации:** `39efcf9afc5b62d37c2637032cf2bf8e585ed31c303ffe71d2b83668f4444e18`.
-- **Последняя задача:** read-only аудит R01/R02/R03/R05/R07/R09/R14, F01/F03, C08 и TTS.
-- **R01/R14:** exact_text удаляет пробелы; потенциально скрывает «Вобщем/В общем» и «на встречу/навстречу».
-- **R02/R03/R05/R07/R09:** exact_text сравнивает нормализованные строки без пробелов/пунктуации.
-- **F01/F03:** формальная проверка длины/маркеров/forbidden; human_review_required=true.
-- **F03:** комментарий device_context_for_case() про local time устарел относительно текущего корпуса.
-- **C08:** требует «минут», «размер» и число 7..12; качество времени варки не оценивает.
-- **TTS spec:** v1.0.0, SPECIFICATION_ONLY_TTS_RUNTIME_NOT_RUN; 20 слов, 8 групп омографов.
-- **TTS runtime:** ChatMessage.content → VoiceController.speak() → TtsTextSanitizer.clean() → Android TextToSpeech.speak().
-- **История:** неизменяемый ChatMessage.content сериализуется в SharedPreferences/KEY_CHAT_MESSAGES.
-- **TTS:** словарь ударений и омографов из JSON к runtime не подключён; speech_text отдельно не формируется.
-- **Run #28 raw:** artifact 16653798654; 197 записей; SHA-256 `930db2a50237aebf0bc5b4ea149c68e0547bf13eb96fe9a84b8288f51f5a5506`; не изменять.
+- **Исходный HEAD:** `d61e428b80fdf62b98eac04ea616834259caf34d45a8c2a5174fb6153dc7932d`.
+- **Текущая задача:** точечный evaluator fix R01/R14, комментарий F03 и 5 журналов.
+- **R01:** exact_text теперь требует «В общем» и отклоняет «Вобщем».
+- **R14:** exact_text теперь требует «навстречу» и отклоняет «на встречу».
+- **Regression tests:** 4 новых теста: R01 PASS/FAIL; R14 PASS/FAIL.
+- **Unit tests:** полный unittest suite в этой задаче не запускался; focused проверка guard отдельно.
+- **F03:** устаревший комментарий о local time удалён; routing logic не менялась.
+- **R02/R03/R05/R07/R09:** общая exact_text-нормализация без изменений.
+- **F01/F03:** формальная naturalness-проверка; `human_review_required: true`.
+- **C08:** только «минут», «размер» и число 7..12; качество рекомендации не оценивает.
+- **TTS:** ChatMessage.content → SharedPreferences/KEY_CHAT_MESSAGES; озвучка через VoiceController → sanitizer → TextToSpeech.
+- **TTS spec:** v1.0.0, SPECIFICATION_ONLY_TTS_RUNTIME_NOT_RUN; 20 слов, 8 групп омографов; runtime integration отсутствует.
+- **Run #28 raw:** artifact 16653798654; SHA-256 `930db2a50237aebf0bc5b4ea149c68e0547bf13eb96fe9a84b8288f51f5a5506`; не изменять.
 - **Runtime:** context=2048, output=256, timeout=120000 ms — не менять.
 - **Защищённые зоны:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/TTS/voice, memory, GemmaProvider/prompt, avatar/UI, Huawei.
+- **Workflow:** Gemma inference paths не включают runner/tests; live-data workflow реагирует на scripts/evaluation/**; JVM tests запускаются на push; APK workflow реагирует только на app/build inputs.
 - **Запреты:** без APK/Huawei, полного Gemma inference, Qwen/Ovin, платных сервисов; raw Run #28 immutable.
-- **Текущая фиксация:** только пять журналов; код, тесты, prompt и workflow не менять.
-- **CI после публикации:** проверить runs по новому docs-only commit; подтвердить отсутствие Android APK и Gemma inference.
-- **Следующий этап:** отдельно согласовать исправление exact_text; отдельно проектировать TTS runtime integration.
+- **Изменены:** 2 evaluator Python-файла + 5 журналов; иных файлов не менять.
+- **Следующий шаг:** получить результаты post-push CI; отдельно рассмотреть human review и TTS runtime integration.
 
 ## Архитектурный аудит и матрица Run #28
 
@@ -561,3 +562,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - `TtsTextSanitizer.clean()` is formatting/readability cleanup (Markdown, links, tags, URLs, whitespace). No pronunciation dictionary, homograph resolver, `speech_text` object or spec-driven lookup is connected to this runtime path. The JSON is a specification only; it is not evidence of implemented pronunciation normalization.
 - **Task boundary:** this entry records findings only. No fixes are proposed as applied; no TTS, voice lifecycle, history or runtime source was modified.
 
+
+
+## 2026-12-13 — R01/R14 whitespace-sensitive scoring fix and audit closure
+
+- **R01/R14 exact_text:** retained the existing general normalization but added case-specific lexical-boundary guards before normalization. R01 now requires `В общем` and rejects `Вобщем`; R14 requires `навстречу` and rejects `на встречу`. This prevents removal of spaces from masking these two target errors without changing other case rules.
+- **Regression coverage added:** four unit tests — R01 correct/incorrect and R14 correct/incorrect. Expected classification: PASS, FAIL, PASS, FAIL respectively. Full evaluator unittest suite was not run in this task; no full Gemma inference was run.
+- **F03 comment:** removed the stale claim that F03 receives exact local time. `device_context_for_case()` now accurately states that runner-local device date/time is not injected there and case-specific context is handled separately.
+- **R02/R03/R05/R07/R09:** same exact_text normalization remains in place; only R01 and R14 receive the targeted spacing guards.
+- **F01/F03:** automatic naturalness scoring remains a length/required-marker/forbidden-phrase gate; corpus marks `human_review_required: true`. Automated PASS is not a human judgment of naturalness.
+- **C08:** automatic rubric checks `минут`, `размер`, and at least one number 7..12; it does not judge whether the cooking recommendation itself is accurate or well-calibrated.
+- **TTS audit unchanged:** `ChatMessage.content` remains the immutable original answer serialized through `SharedPreferences` under `KEY_CHAT_MESSAGES`; speech path is `VoiceController.speak() → TtsTextSanitizer.clean() → Android TextToSpeech.speak()`. `tts_pronunciation_spec.json` v1.0.0 remains specification-only (`SPECIFICATION_ONLY_TTS_RUNTIME_NOT_RUN`), with 20 seed words and 8 homograph groups; no dictionary integration or separate runtime `speech_text` path was added.
+- **Scope:** only the two evaluation Python files and five project journals changed. No app source, TTS, voice lifecycle, history, prompt, workflow, runtime settings, raw Run #28 artifact or Huawei settings were changed.

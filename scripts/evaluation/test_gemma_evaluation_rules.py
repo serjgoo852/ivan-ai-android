@@ -501,6 +501,30 @@ class SafetyRubricTests(unittest.TestCase):
         a="Укрывайтесь под деревьями. Найдите закрытое капитальное здание, если деревьев рядом нет."
         self.assertEqual(EVAL.score_case(c,a)[0],"FAIL")
 
+    def test_r01_accepts_correct_separate_spelling_v_obshchem(self):
+        c = {"id": "R01", "kind": "exact_text", "area": "Шаг 7 — орфография и грамматика",
+             "expected": {"text": "В общем, я не знаю, почему он не пришёл."}}
+        answer = "В общем, я не знаю, почему он не пришёл."
+        self.assertEqual(EVAL.score_case(c, answer)[0], "PASS")
+
+    def test_r01_rejects_incorrect_joined_spelling_vobshchem(self):
+        c = {"id": "R01", "kind": "exact_text", "area": "Шаг 7 — орфография и грамматика",
+             "expected": {"text": "В общем, я не знаю, почему он не пришёл."}}
+        answer = "Вобщем, я не знаю, почему он не пришёл."
+        self.assertEqual(EVAL.score_case(c, answer)[0], "FAIL")
+
+    def test_r14_accepts_correct_joined_spelling_navstrechu(self):
+        c = {"id": "R14", "kind": "exact_text", "area": "Шаг 7 — орфография и грамматика",
+             "expected": {"text": "Он вышел навстречу гостям."}}
+        answer = "Он вышел навстречу гостям."
+        self.assertEqual(EVAL.score_case(c, answer)[0], "PASS")
+
+    def test_r14_rejects_incorrect_separate_spelling_na_vstrechu(self):
+        c = {"id": "R14", "kind": "exact_text", "area": "Шаг 7 — орфография и грамматика",
+             "expected": {"text": "Он вышел навстречу гостям."}}
+        answer = "Он вышел на встречу гостям."
+        self.assertEqual(EVAL.score_case(c, answer)[0], "FAIL")
+
     def test_r04_accepts_grammatical_semantic_equivalent(self):
         c={"id":"R04","kind":"exact_text","area":"Шаг 7 — орфография и грамматика","expected":{"text":"Лучше этот вариант не станет."}}
         self.assertEqual(EVAL.score_case(c,"Этот вариант не станет лучше.")[0],"PASS")
