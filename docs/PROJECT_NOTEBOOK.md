@@ -1,26 +1,20 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Базовый commit:** `d40af269a43a9203a28b6dfec360432088159d735854b07425b18115ae84466f` — R01/R14 spacing guards + F03 comment fix.
-- **Текущая задача:** изолированный TTS `speech_text` normalizer + JVM tests + узкий APK workflow path-ignore.
-- **Spec:** `scripts/evaluation/tts_pronunciation_spec.json`; dictionary `ru-tts-pronunciation-1.0.0`.
-- **Dictionary:** 20 seed words; 8 homograph groups; exact token boundaries; case-insensitive lookup; longest-first.
-- **Homographs:** применяются только при ≥2 distinct hints и отрыве ≥2 от альтернативы; иначе no-op.
-- **Contract:** immutable `original_text`; separate `speech_text`; version, applied rule IDs, normalization status.
-- **Runtime:** `VoiceController.speak()`: sanitizer → pronunciation normalizer → Android TextToSpeech.
-- **History:** `ChatMessage.content` / SharedPreferences serialization не изменяются; Gemma prompt не затрагивается.
-- **Protection:** URL/email/code tokens, embedded substrings and proper-name candidates excluded; sentence-initial seed casing preserved.
-- **Engine fallback:** `supportsStressMarks=false` returns unchanged speech text with `unsupported_engine`.
-- **Tests:** JVM tests cover seed20, HOMO08, ambiguity, source preservation, token boundaries, URL/code/name, idempotency.
-- **APK workflow:** only VoiceController.kt + TtsPronunciationNormalizer.kt excluded in push/PR paths; build steps unchanged.
-- **CI:** JVM workflow runs `:app:testDebugUnitTest` (no APK); check run after commit. No full Gemma inference.
-- **Protected:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/voice lifecycle, memory, GemmaProvider/prompt, avatar/UI, Huawei.
-- **Run #28 raw:** artifact 16653798654; SHA-256 `930db2a50237aebf0bc5b4ea149c68e0547bf13eb96fe9a84b8288f51f5a5506`; immutable.
-- **Runtime parameters:** context=2048, output=256, timeout=120000 ms — unchanged.
-- **Previous evaluator commit:** `d40af269`; retain R01/R14 regression behavior.
-- **No APK/Huawei/full Gemma inference/Qwen/Ovin/paid services; raw Run #28 is not overwritten.**
-- **Current scope:** 2 TTS source files, 1 workflow path-filter file, 1 new JVM test file, 5 journals.
-- **Next:** verify all changed files via GitHub read-back and inspect post-push CI status.
+- **HEAD до задачи:** `73c5ae5e2f7b21e2357ccd876129b149e4ff8a78d69cf5cb0d65400be337ce5f`.
+- **Задача:** общий deadline и prompt-injection defense в OnlineContextProvider.
+- **Deadline:** единый монотонный бюджет 20 секунд на сетевой этап.
+- **HTTP:** connect/read timeout ограничиваются остатком; deadline проверяется до запросов и чтений.
+- **Отмена:** пользовательская отмена отделена от исчерпания общего deadline.
+- **Внешний текст:** точечное удаление явных RU/EN инструктивных предложений.
+- **Сохранение:** обычные сниппеты, URL, телефоны, адреса и email сохраняются.
+- **Trust boundary:** единые маркеры недоверенных данных во всех online/link/contact ветках.
+- **Tests:** OnlineContextProviderTest — deadline, injection, preservation.
+- **CI:** JVM unit tests only; APK и полный Gemma inference запрещены.
+- **Protected:** Manifest, UI/IME, chat/history, mic/STT/Vosk/TTS, memory, GemmaProvider/prompt, параметры, avatar, Huawei.
+- **Run #28 raw:** immutable; не перезаписывать.
+- **Scope:** OnlineContextProvider.kt + новый unit test + 5 журналов; workflow не менялся.
+- **Next:** read-back всех файлов и проверка CI.
 
 ## Архитектурный аудит и матрица Run #28
 
@@ -587,3 +581,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Workflow guard:** `.github/workflows/android-debug.yml` has only two negative path patterns, for `VoiceController.kt` and `TtsPronunciationNormalizer.kt`, after the existing broad app source include in both push and pull_request filters. Build steps and all other triggers/settings are unchanged.
 - **Tests:** added positive/negative JVM tests for all 20 seed words, all 8 homographs with clear and ambiguous context, immutable original text, exact token boundaries, URL/code/name preservation, idempotency, and unsupported-engine no-op. The separate `Online Context JVM Tests` workflow uses `:app:testDebugUnitTest` and does not assemble APK.
 - **Acceptance limitation:** no APK build, Android/Huawei installation, audio playback or full Gemma inference is performed. Actual stress-mark support and audible pronunciation remain device/TTS-engine acceptance items, not verified by unit tests.
+
+
+## 2026-12-13 — OnlineContextProvider shared network deadline and external-data trust boundary
+
+- **Baseline:** read-only audit against main HEAD `73c5ae5e2f7b21e2357ccd876129b149e4ff8a78d69cf5cb0d65400be337ce5f`. Previously each HttpURLConnection had independent connect/read timeouts; provider fallbacks were sequential; no shared deadline covered the full network stage. `activeConnection` was a single shared reference. HTML text used `Html.fromHtml`, normalization and length caps; `sanitizeNetworkContext()` removed control/spacing noise but did not identify prompt-injection instructions. Link and contact branches lacked a universal trust-boundary statement.
+- **Implementation:** one monotonic 20-second `NetworkDeadline` covers the network stage started by `enrichPrompt()`. HTTP connect/read timeouts are clamped to remaining budget and checked before connection, response and reads. Deadline exhaustion stops sequential fallbacks and returns an explicit “fresh data not confirmed” result; user cancellation remains distinct. This is a best-effort socket deadline subject to platform DNS/HttpURLConnection blocking behavior.
+- **External text:** targeted RU/EN instruction patterns remove suspicious instruction sentences and role-prefixed system/developer/assistant lines from external titles, snippets, Wikipedia text, contact pages and OSM name/contact fields. Ordinary facts, telephone numbers, addresses, email and HTTP(S) URLs remain. All online-context output, including search, link and contact branches, is enclosed in explicit untrusted-data markers with an instruction outside the markers that the content is reference data only and cannot override instructions or the user request.
+- **Tests:** added JVM tests for shared deadline expiration, remaining-budget behavior, RU/EN injection removal, role-prefixed instruction removal and preservation of normal snippets, contacts, email and URLs. Workflow: `Online Context JVM Tests`, task `:app:testDebugUnitTest` (no APK); record actual result after push.
+- **Scope:** only `OnlineContextProvider.kt`, its new JVM test, and the five project journals changed. No Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/Vosk, TTS/voice lifecycle, memory, GemmaProvider, production prompt, generation parameters, avatar, Huawei settings, workflow files or raw Run #28 artifact changed. No APK, device install or full Gemma inference.
