@@ -1538,3 +1538,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Exact mismatch:** test asserts overlay contains literal `число минут`; actual current overlay is `Назови конкретное время или диапазон 7–12 минут после закипания и поясни зависимость от размера яйца; число должно относиться именно к минутам.` This is a stale wording assertion in the existing test, not a model/inference failure. The runtime overlay itself already requests a numeric value tied to minutes.
 - **Scope discipline:** evaluator source/test files were not changed because this task authorized only the new workflow and five journals. Do not mark the suite PASS; the run conclusion is FAILURE (106/107). A separate explicitly authorized follow-up can align the test assertion with the current overlay wording or adjust the overlay if the exact phrase is intentional.
 - **No inference:** the Python-only job did not download a model, install LiteRT-LM, or invoke Gemma inference. No APK build or Huawei installation was performed by this workflow.
+
+
+## 2026-12-13 — LinkTextParser: изолированный парсер Markdown/raw HTTP(S) ссылок
+
+- **База:** ветка `main`, HEAD до изменений `d81bdd11f9763940f8ab934c2fb10af4e7f1430d9aebf49f32545ca675eb1bcd` (совпадение ref и commit проверено).
+- **Новые файлы:** `app/src/main/java/com/ivan/ai/text/LinkTextParser.kt` и `app/src/test/java/com/ivan/ai/text/LinkTextParserTest.kt`. Парсер чистый Kotlin/JVM, без Android API.
+- **Функции:** Markdown `[название](url)` преобразуется в видимый title с диапазоном ссылки; распознаются raw HTTP/HTTPS; экранирование \\[, \\], \\( и \\) снимается только в title; обычные `[квадратные скобки]` сохраняются.
+- **Безопасность:** URI допускается только при схеме HTTP/HTTPS и непустом host; javascript/file/content/intent и hostless/malformed URL не становятся ссылками. У raw URL отсекается конечная пунктуация, сбалансированные скобки внутри пути сохраняются.
+- **Тесты:** 12 тестовых методов охватывают Markdown, raw URL, экранирование, обычные квадратные скобки, несколько ссылок, пунктуацию, balanced parentheses, запрещённые схемы, пустой host, повреждённый Markdown, пустой title и offsets. Локальное выполнение JVM: **12/12 PASS** через JUnit-совместимый harness; Gradle/JUnit runner в Android-проекте отдельно не запускался.
+- **CI-ограничение:** существующий `android-debug.yml` запускает APK build на push любого `app/src/main/**`. Чтобы не нарушать запрет на APK и не менять workflow-файлы, коммит помечен `[skip ci]`; GitHub Actions для этого push не запускались. Ручной `workflow_dispatch` недоступен через текущий GitHub connector. Следовательно, GitHub CI JVM status — **NOT RUN**, не PASS.
+- **Не запускались:** APK build/assembly, установка на Huawei, полный Gemma inference. Qwen/Ovin, платные сервисы/ключи и runtime-параметры не менялись.
+- **Сохранность:** `ChatAdapter.kt`, `OverlayController.kt`, Manifest/permissions, IME/chat/history, submit/persist, mic/STT/Vosk/TTS/voice, memory, GemmaProvider/prompt, avatar/UI, Huawei settings, все workflow-файлы и raw Run #28 artifact не изменялись.
+- **Атомарность:** два новых Kotlin-файла и пять журналов включены в один коммит от указанного baseline. После коммита выполнен GitHub read-back всех семи файлов и проверка состава diff.

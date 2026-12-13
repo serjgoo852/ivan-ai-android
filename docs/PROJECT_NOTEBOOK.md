@@ -1,20 +1,18 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Базовый HEAD:** `6d66172779b82da4912e0129dec71ebf788f995a43003064e6555d5c84f5e8a3`; один атомарный коммит, 6 файлов.
-- **Новый workflow:** `.github/workflows/evaluation-rules-tests.yml`; Python 3.12, ubuntu-latest.
-- **Триггеры:** push/PR в main по `scripts/evaluation/**` и самому workflow; также workflow_dispatch.
-- **Проверки:** py_compile всех Python-файлов evaluation + unittest discover для `test_*.py`.
-- **Git SHA-256:** настройка выполняется до checkout; checkout и py_compile PASS.
-- **Unit tests:** run 49091169649 — 107 выполнено, 106 PASS / 1 FAIL (устаревшее буквальное ожидание в C08 overlay test).
-- **FAIL:** `test_egg_overlay_requires_an_actual_time_in_minutes`; ожидание `число минут` не совпадает с текущей формулировкой overlay.
-- **Изоляция:** без модели, LiteRT-LM, полного Gemma inference и APK build.
-- **Первый CI attempt:** checkout failed без SHA-256 init; исправлено в том же атомарном коммите.
-- **Существующие workflows:** не изменены; статус остальных Actions проверять по текущему SHA.
-- **Run #28:** raw artifact read-only; не перезаписывать.
-- **Protected zones:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/Vosk, TTS/voice, memory, GemmaProvider/prompt, runtime params, avatar/UI, Huawei.
-- **Запреты:** без APK/build/install, полного Gemma inference, Qwen/Ovin, платных ключей и изменений устройства.
-- **Read-back:** все 6 файлов проверены; quick-start ≤25 строк.
+- **База этой задачи:** HEAD `d81bdd11f9763940f8ab934c2fb10af4e7f1430d9aebf49f32545ca675eb1bcd` проверен.
+- **Добавлено:** чистый Kotlin/JVM `text/LinkTextParser.kt` и `text/LinkTextParserTest.kt`.
+- **Парсинг:** Markdown title + raw HTTP/HTTPS; title escaping; обычные [brackets] сохраняются; raw URL punctuation trim.
+- **Валидация URL:** только HTTP(S), обязательный host; javascript/file/content/intent и hostless URL отклоняются.
+- **Тесты:** 12/12 PASS в локальном JUnit-совместимом JVM harness; Gradle/JUnit runner NOT RUN.
+- **CI:** push помечен `[skip ci]`, чтобы не запустить Android Debug Build; GitHub Actions для коммита NOT RUN.
+- **Workflow-файлы:** все существующие workflow сохранены без изменений; ручной dispatch недоступен через подключённый GitHub интерфейс.
+- **APK/Gemma:** APK build и полный Gemma inference не запускались; Huawei не затрагивался.
+- **Protected:** ChatAdapter/OverlayController, Manifest, UI/IME, chat/history, voice, memory, GemmaProvider/prompt, runtime params и avatar/UI не трогать.
+- **Run #28:** raw artifacts read-only; не перезаписывать.
+- **Изменения:** только 2 новых Kotlin-файла + 5 журналов; один атомарный commit.
+- **Read-back:** HEAD, семь файлов и точный список из 7 путей проверены; quick-start — 16 строк.
 
 ## 2026-12-13 — OnlineContextProviderTest: исправление сохранения фактов и контактов
 
@@ -646,3 +644,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Exact mismatch:** test asserts overlay contains literal `число минут`; actual current overlay is `Назови конкретное время или диапазон 7–12 минут после закипания и поясни зависимость от размера яйца; число должно относиться именно к минутам.` This is a stale wording assertion in the existing test, not a model/inference failure. The runtime overlay itself already requests a numeric value tied to minutes.
 - **Scope discipline:** evaluator source/test files were not changed because this task authorized only the new workflow and five journals. Do not mark the suite PASS; the run conclusion is FAILURE (106/107). A separate explicitly authorized follow-up can align the test assertion with the current overlay wording or adjust the overlay if the exact phrase is intentional.
 - **No inference:** the Python-only job did not download a model, install LiteRT-LM, or invoke Gemma inference. No APK build or Huawei installation was performed by this workflow.
+
+
+## 2026-12-13 — LinkTextParser: изолированный парсер Markdown/raw HTTP(S) ссылок
+
+- **База:** ветка `main`, HEAD до изменений `d81bdd11f9763940f8ab934c2fb10af4e7f1430d9aebf49f32545ca675eb1bcd` (совпадение ref и commit проверено).
+- **Новые файлы:** `app/src/main/java/com/ivan/ai/text/LinkTextParser.kt` и `app/src/test/java/com/ivan/ai/text/LinkTextParserTest.kt`. Парсер чистый Kotlin/JVM, без Android API.
+- **Функции:** Markdown `[название](url)` преобразуется в видимый title с диапазоном ссылки; распознаются raw HTTP/HTTPS; экранирование \\[, \\], \\( и \\) снимается только в title; обычные `[квадратные скобки]` сохраняются.
+- **Безопасность:** URI допускается только при схеме HTTP/HTTPS и непустом host; javascript/file/content/intent и hostless/malformed URL не становятся ссылками. У raw URL отсекается конечная пунктуация, сбалансированные скобки внутри пути сохраняются.
+- **Тесты:** 12 тестовых методов охватывают Markdown, raw URL, экранирование, обычные квадратные скобки, несколько ссылок, пунктуацию, balanced parentheses, запрещённые схемы, пустой host, повреждённый Markdown, пустой title и offsets. Локальное выполнение JVM: **12/12 PASS** через JUnit-совместимый harness; Gradle/JUnit runner в Android-проекте отдельно не запускался.
+- **CI-ограничение:** существующий `android-debug.yml` запускает APK build на push любого `app/src/main/**`. Чтобы не нарушать запрет на APK и не менять workflow-файлы, коммит помечен `[skip ci]`; GitHub Actions для этого push не запускались. Ручной `workflow_dispatch` недоступен через текущий GitHub connector. Следовательно, GitHub CI JVM status — **NOT RUN**, не PASS.
+- **Не запускались:** APK build/assembly, установка на Huawei, полный Gemma inference. Qwen/Ovin, платные сервисы/ключи и runtime-параметры не менялись.
+- **Сохранность:** `ChatAdapter.kt`, `OverlayController.kt`, Manifest/permissions, IME/chat/history, submit/persist, mic/STT/Vosk/TTS/voice, memory, GemmaProvider/prompt, avatar/UI, Huawei settings, все workflow-файлы и raw Run #28 artifact не изменялись.
+- **Атомарность:** два новых Kotlin-файла и пять журналов включены в один коммит от указанного baseline. После коммита выполнен GitHub read-back всех семи файлов и проверка состава diff.
