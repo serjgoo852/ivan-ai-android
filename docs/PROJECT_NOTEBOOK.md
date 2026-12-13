@@ -1,20 +1,17 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Проверенная кодовая база:** `5c20e92cc8a4db8fdfd703651466f5169469394e32a6f31e8a076702009696f1`.
-- **Run #28:** workflow `49059826902`; artifact `16653798654`; raw 103 base = 75 PASS / 28 FAIL.
-- **Manual adjudication:** 103 base = 81 PASS / 22 FAIL; шесть false FAIL: C07/N06/R04/F07/P03/C09.
-- **Оставшиеся FAIL:** M01, C08, S09, R01-R03/R05/R07/R09/R14, F01/F03, A01-A10.
-- **Архитектурный аудит:** GemmaProvider → OnlineContextProvider → локальная Gemma; OnlineMathRules работает и offline.
-- **TTS:** pronunciation spec существует; runtime lookup ударений/омографов не обнаружен.
-- **Риски:** нет общего deadline сетевого enrich; prompt-injection защита преимущественно инструктивная.
-- **Цель:** 6 слоёв — routing, deterministic tools, external data, trust/anti-injection, generation, post-check + TTS original_text/speech_text.
-- **Runtime:** LiteRT-LM; context=2048, output=256, timeout=120000 ms — не менять.
-- **CI:** Gemma workflow фильтрует конкретные evaluation/app пути; `docs/**` не запускает его; JVM workflow может стартовать на push.
-- **Ограничения:** не менять код/prompt/tests/workflows; не собирать APK; Huawei не трогать; Qwen/Ovin не возвращать.
-- **Raw artifact/status:** не переписывать; повторы не считать независимыми кейсами.
-- **Следующий этап:** спроектировать контракты 6 слоёв и минимальный diff после уточнения эталонов всех 22 FAIL.
-
+- **Исходный HEAD:** `bde68e7aa9d6766cfbeac6165bc87e9b3f8e94b5b29566275e50c10f713bfd5e`; диагностика M01/C08/S09 — Run #28.
+- **Run #28:** 103 base = 75 PASS / 28 FAIL; manual adjudication = 81 PASS / 22 FAIL.
+- **M01:** запрос с «Ответь коротко» не попадал в строгий math parser; добавлен allowlisted suffix extraction + positive/negative tests.
+- **C08:** FAIL — ответ не назвал минуты после закипания; в этой задаче rubric/production не менялись.
+- **S09:** FAIL — неполная подготовка/защита; scorer усилен, добавлены safe/unsafe tests.
+- **Workflow #49069895065:** completed · failure; 2026-12-13 05:23:30 UTC.
+- **Gemma trigger:** evaluator/test paths исключены из push.paths; workflow_dispatch сохранён.
+- **Runtime:** context=2048, output=256, timeout=120000 ms — неизменно.
+- **Защищённые зоны:** Manifest/permissions, UI/IME, chat/history, voice/STT/TTS, memory, GemmaProvider/prompt, avatar, Huawei — не трогать.
+- **Ограничения:** no APK/Huawei, no full inference, no Qwen/Ovin, no paid services, raw Run #28 immutable.
+- **Commit:** один атомарный commit; после push — read-back 10 файлов и Actions verification.
 
 ## Архитектурный аудит и матрица Run #28
 

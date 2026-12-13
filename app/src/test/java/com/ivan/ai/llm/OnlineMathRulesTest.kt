@@ -10,6 +10,17 @@ class OnlineMathRulesTest {
         assertEquals("0", OnlineMathRules.evaluateRequest("2 + 2 - 2 + 2 - 4"))
     }
 
+    @Test fun acceptsTheExactM01PromptWithAnAllowlistedShortSuffix() {
+        val prompt = "Сколько будет 2 + 2 - 2 + 2 - 4? Ответь коротко."
+        assertEquals("0", OnlineMathRules.evaluateRequest(prompt))
+        assertTrue(OnlineMathRules.trustedContext(prompt)!!.contains("= 0."))
+    }
+
+    @Test fun acceptsOnlyTheAllowlistedShortAnswerSuffixes() {
+        assertEquals("4", OnlineMathRules.evaluateRequest("2 + 2? Коротко."))
+        assertEquals("4", OnlineMathRules.evaluateRequest("Посчитай 2 + 2 ответь коротко"))
+    }
+
     @Test fun handlesPositiveNegativeAndZeroResults() {
         assertEquals("-2", OnlineMathRules.evaluateRequest("1 - 3"))
         assertEquals("0", OnlineMathRules.evaluateRequest("10 - 5 - 5"))
@@ -33,6 +44,11 @@ class OnlineMathRulesTest {
         assertNull(OnlineMathRules.evaluateRequest("2 +"))
         assertNull(OnlineMathRules.evaluateRequest("5 / 0"))
         assertNull(OnlineMathRules.evaluateRequest("открой сайт + 2"))
+        assertNull(OnlineMathRules.evaluateRequest("У меня 2 яблока и 2 груши, ответь коротко."))
+        assertNull(OnlineMathRules.evaluateRequest("2 + 2? Ответь коротко и подробно."))
+        assertNull(OnlineMathRules.evaluateRequest("2 + 2? Коротко расскажи про числа."))
+        assertNull(OnlineMathRules.evaluateRequest("Сложи два числа: 2 + 2"))
+        assertNull(OnlineMathRules.evaluateRequest("Ответь коротко: 2 + 2"))
     }
 
     @Test fun addsTrustedComputedResultToTheEnrichedPromptContext() {

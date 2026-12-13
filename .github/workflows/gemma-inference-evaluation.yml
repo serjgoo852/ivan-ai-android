@@ -5,13 +5,10 @@ on:
     branches:
       - main
     paths:
-      - "scripts/evaluation/run_gemma_inference.py"
       - "scripts/evaluation/gemma_extended_cases.json"
       - "scripts/evaluation/gemma_prompt_rules.txt"
       - "scripts/evaluation/gemma_regression_cases.json"
       - "scripts/evaluation/tts_pronunciation_spec.json"
-      - "scripts/evaluation/test_gemma_evaluation_rules.py"
-      - ".github/workflows/gemma-inference-evaluation.yml"
       - "app/src/main/java/com/ivan/ai/llm/GemmaProvider.kt"
   workflow_dispatch:
 

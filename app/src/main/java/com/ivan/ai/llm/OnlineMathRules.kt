@@ -9,11 +9,20 @@ internal object OnlineMathRules {
         """(?iu)^\s*(?:(?:сколько\s+будет|посчитай|вычисли|реши|рассчитай|сдача|остаток)\s*[:=]?\s*)"""
     )
     private val allowedExpression = Regex("""[0-9\s()+\-*/.,]+""")
+    private val shortAnswerSuffix = Regex(
+        """(?iu)^(.*?)[?!.]?\s+(?:ответь\s+коротко|коротко)[.!?]?\s*$"""
+    )
+
+    private fun extractExpression(prompt: String): String? {
+        val withoutCommand = commandPrefix.replace(prompt.trim(), "")
+        val withoutSuffix = shortAnswerSuffix.matchEntire(withoutCommand)?.groupValues?.get(1)
+            ?: withoutCommand
+        val expression = withoutSuffix.trim().trimEnd('?', '!', ';', ':').trim()
+        return expression.takeIf { it.isNotEmpty() && allowedExpression.matches(it) }
+    }
 
     fun evaluateRequest(prompt: String): String? {
-        val expression = commandPrefix.replace(prompt.trim(), "")
-            .trim().trimEnd('?', '!', ';', ':').trim()
-        if (expression.isEmpty() || !allowedExpression.matches(expression)) return null
+        val expression = extractExpression(prompt) ?: return null
         if (!expression.any { it in "+-*/" }) return null
         val value = runCatching { Parser(expression).parse() }.getOrNull() ?: return null
         val normalized = value.stripTrailingZeros()
@@ -21,9 +30,8 @@ internal object OnlineMathRules {
     }
 
     fun trustedContext(prompt: String): String? {
+        val expression = extractExpression(prompt) ?: return null
         val answer = evaluateRequest(prompt) ?: return null
-        val expression = commandPrefix.replace(prompt.trim(), "")
-            .trim().trimEnd('?', '!', ';', ':').trim()
         return "ДЕТЕРМИНИРОВАННЫЙ МАТЕМАТИЧЕСКИЙ РЕЗУЛЬТАТ: $expression = $answer. " +
             "Вычисление выполнено программно. Не пересчитывай его и не заменяй другим числом. " +
             "Дай пользователю короткий прямой ответ."
