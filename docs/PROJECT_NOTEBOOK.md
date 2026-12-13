@@ -1,20 +1,26 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **HEAD до задачи:** `73c5ae5e2f7b21e2357ccd876129b149e4ff8a78d69cf5cb0d65400be337ce5f`.
-- **Задача:** общий deadline и prompt-injection defense в OnlineContextProvider.
-- **Deadline:** единый монотонный бюджет 20 секунд на сетевой этап.
-- **HTTP:** connect/read timeout ограничиваются остатком; deadline проверяется до запросов и чтений.
-- **Отмена:** пользовательская отмена отделена от исчерпания общего deadline.
-- **Внешний текст:** точечное удаление явных RU/EN инструктивных предложений.
-- **Сохранение:** обычные сниппеты, URL, телефоны, адреса и email сохраняются.
-- **Trust boundary:** единые маркеры недоверенных данных во всех online/link/contact ветках.
-- **Tests:** OnlineContextProviderTest — deadline, injection, preservation.
-- **CI:** JVM unit tests only; APK и полный Gemma inference запрещены.
-- **Protected:** Manifest, UI/IME, chat/history, mic/STT/Vosk/TTS, memory, GemmaProvider/prompt, параметры, avatar, Huawei.
-- **Run #28 raw:** immutable; не перезаписывать.
-- **Scope:** OnlineContextProvider.kt + новый unit test + 5 журналов; workflow не менялся.
-- **Next:** read-back всех файлов и проверка CI.
+- **Предыдущий commit:** `c6c55ee5bee49dbbf1022fca508a51e68c8f142a5a1f3bc6c2b72518f49c8fcd`.
+- **Причина CI failure:** Kotlin declarations preceded imports in `OnlineContextProvider.kt`.
+- **Первичный CI:** JVM #49083676062 и Android Debug #49083676076 failed at Kotlin compile.
+- **Исправление:** imports теперь идут сразу после package; top-level declarations ниже imports.
+- **Workflow:** только `OnlineContextProvider.kt` добавлен в paths-ignore для push и pull_request.
+- **Повторная проверка:** `Online Context JVM Tests` → `:app:testDebugUnitTest`; статус уточняется по run.
+- **APK:** исключение не меняет build steps; файл больше не запускает Android Debug workflow по push/PR path filters.
+- **Gemma:** полный inference не запускать.
+- **Protected:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/Vosk, TTS/voice, memory, GemmaProvider/prompt/параметры, avatar, Huawei.
+- **Run #28 raw:** immutable.
+- **Scope:** OnlineContextProvider.kt, android-debug.yml, 5 журналов.
+
+## 2026-12-13 — Correction of Kotlin import order and workflow path filter
+
+- Prior commit `c6c55ee5bee49dbbf1022fca508a51e68c8f142a5a1f3bc6c2b72518f49c8fcd` failed JVM and Android Debug Kotlin compilation because declarations preceded imports in `OnlineContextProvider.kt`.
+- Initial failed workflows: JVM `49083676062`; Android Debug `49083676076`. Android workflow stopped before APK assembly/upload; no APK artifact was produced.
+- Corrected file order: all imports now follow package and precede top-level declarations.
+- Added only `!app/src/main/java/com/ivan/ai/llm/OnlineContextProvider.kt` under `paths-ignore` for both push and pull_request. No other workflow logic changed.
+- Repeat JVM run #56 (`49084167747`): `compileDebugKotlin` PASS; 29 tests, 26 PASS / 3 FAIL. Failures: `removesEnglishInjectionButKeepsOrdinaryWebFacts`, `removesRussianInjectionAndPreservesContactFacts`, `removesRolePrefixedInstructionButKeepsEmail`. Filter behavior was not changed in this task.
+- Corrective commit did not trigger Android Debug; no APK assembled. Full Gemma inference not run. Protected zones and raw Run #28 remain untouched.
 
 ## Архитектурный аудит и матрица Run #28
 

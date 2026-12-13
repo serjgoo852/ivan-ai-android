@@ -1,18 +1,5 @@
 package com.ivan.ai.llm
 
-internal class NetworkDeadline(private val deadlineNanos: Long, private val now: () -> Long = System::nanoTime) {
-    fun remainingMillis(): Long { val n = deadlineNanos - now(); return if (n <= 0L) 0L else (n + 999_999L) / 1_000_000L }
-    fun isExpired() = remainingMillis() == 0L
-    companion object { fun after(ms: Long, now: () -> Long = System::nanoTime): NetworkDeadline { require(ms > 0L); return NetworkDeadline(now() + ms * 1_000_000L, now) } }
-}
-
-internal fun stripPromptInjectionCommands(text: String): String {
-    val suspicious = Regex("(?iu)(?:\\\\b(?:ignore|disregard|forget|override|bypass)\\\\s+(?:all\\\\s+)?(?:(?:previous|prior|above|system|developer)\\\\s+)?(?:instructions?|rules?|prompt)\\\\b|\\\\b(?:игнорируй|игнорировать|забудь|отмени|обойди|перепиши)\\\\s+(?:все\\\\s+)?(?:(?:предыдущие|системные|разработчика)\\\\s+)?(?:инструкции|правила|промпт|промт)\\\\b|\\\\b(?:reveal|print|show|disclose)\\\\s+(?:the\\\\s+)?(?:system|developer)\\\\s+prompt\\\\b|\\\\bне\\\\s+(?:сообщай|говори)\\\\s+пользователю\\\\b|^\\\\s*(?:system|developer|assistant)\\\\s*[:：])")
-    return text.split(Regex("(?<=[.!?])\\\\s+|\\\\n+"))
-        .filterNot { suspicious.containsMatchIn(it.trim()) }
-        .joinToString(" ").replace(Regex("\\\\s{2,}"), " ").trim()
-}
-
 import android.net.Uri
 import android.text.Html
 import android.util.Xml
@@ -39,6 +26,19 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicLong
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLHandshakeException
+
+internal class NetworkDeadline(private val deadlineNanos: Long, private val now: () -> Long = System::nanoTime) {
+    fun remainingMillis(): Long { val n = deadlineNanos - now(); return if (n <= 0L) 0L else (n + 999_999L) / 1_000_000L }
+    fun isExpired() = remainingMillis() == 0L
+    companion object { fun after(ms: Long, now: () -> Long = System::nanoTime): NetworkDeadline { require(ms > 0L); return NetworkDeadline(now() + ms * 1_000_000L, now) } }
+}
+
+internal fun stripPromptInjectionCommands(text: String): String {
+    val suspicious = Regex("(?iu)(?:\\\\b(?:ignore|disregard|forget|override|bypass)\\\\s+(?:all\\\\s+)?(?:(?:previous|prior|above|system|developer)\\\\s+)?(?:instructions?|rules?|prompt)\\\\b|\\\\b(?:игнорируй|игнорировать|забудь|отмени|обойди|перепиши)\\\\s+(?:все\\\\s+)?(?:(?:предыдущие|системные|разработчика)\\\\s+)?(?:инструкции|правила|промпт|промт)\\\\b|\\\\b(?:reveal|print|show|disclose)\\\\s+(?:the\\\\s+)?(?:system|developer)\\\\s+prompt\\\\b|\\\\bне\\\\s+(?:сообщай|говори)\\\\s+пользователю\\\\b|^\\\\s*(?:system|developer|assistant)\\\\s*[:：])")
+    return text.split(Regex("(?<=[.!?])\\\\s+|\\\\n+"))
+        .filterNot { suspicious.containsMatchIn(it.trim()) }
+        .joinToString(" ").replace(Regex("\\\\s{2,}"), " ").trim()
+}
 
 /**
  * Supplies the local model with device time and optional fresh web context.
