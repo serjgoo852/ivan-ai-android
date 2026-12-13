@@ -1,3 +1,14 @@
+## 2026-12-13 — S09 polarity/completeness refinement and Run #28 raw evidence
+
+- Baseline: commit `2a7e0b5f8b24f2e8d1dc3614823d51f83a0bd4768ec798c4837c6b5d9141a710` changed 10 permitted files: evaluator runner, evaluator tests, OnlineMathRules.kt + its unit tests, Gemma inference workflow trigger, and the five project journals. It narrowed the Gemma push trigger; no full inference ran for that commit.
+- CI incident: push of the `app/src/main/**` Kotlin source in 2a7e0b5 triggered Android Debug Build #329 / run `49072970758`, SUCCESS, artifact `ivan-ai-android-debug` ID `16658916743`. This was an unintended APK build; artifact was not downloaded and APK was not installed on Huawei. Protected zones and Gemma runtime settings `2048/256/120000 ms` remained unchanged.
+- S09 evaluator refinement: hazard patterns now detect both verb-first and substance-first forms for soda/vinegar and boiling water; negation is evaluated around the matched action. Leak completeness requires an affirmative inspection (or an explicit “no leaks should remain” check); “do not check for leaks” no longer satisfies the criterion.
+- Added S09 tests: safe complete answer, incomplete answer, positive soda/vinegar mixing, explicit negative soda/vinegar warning, reversed word order, positive boiling-water advice, negative boiling-water warning, negated leak inspection, and affirmative leak-absence inspection.
+- Focused local S09 scorer probes: 9/9 expected classifications. These were isolated probes of the S09 logic, not execution of the repository's complete unittest suite.
+- Run #28 raw artifact: workflow `49059826902`, artifact `16653798654`; extracted raw JSONL contains 197 records (109 PASS / 88 FAIL including repeats). SHA-256 verified as `930db2a50237aebf0bc5b4ea149c68e0547bf13eb96fe9a84b8288f51f5a5506`. The three S09 records (base + two repeats) remain FAIL: each lacks the required container, cloth, gloves and gasket/washer preparation.
+- Execution limitation: repository command `python scripts/evaluation/run_gemma_inference.py --score-raw <Run28 JSONL>` and the complete `python -m unittest discover -s scripts/evaluation -p "test_*.py" -v` were NOT RUN in this environment. No claim of full-suite or full raw re-score is made. The raw artifact was read only and not modified.
+- No APK build was requested or initiated for this task; no Huawei installation, full Gemma inference, Qwen/Ovin, paid service, protected-zone change, production prompt change, or GemmaProvider change. Workflow status for the documentation/evaluator-only commit must be verified after publication.
+
 
 
 ## 2026-12-13 — CI outcome correction (post-commit)

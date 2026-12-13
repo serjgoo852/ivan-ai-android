@@ -1,18 +1,19 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Исходный HEAD:** `bde68e7aa9d6766cfbeac6165bc87e9b3f8e94b5b29566275e50c10f713bfd5e`; диагностика M01/C08/S09 — Run #28.
-- **Run #28:** 103 base = 75 PASS / 28 FAIL; manual adjudication = 81 PASS / 22 FAIL.
-- **M01:** запрос с «Ответь коротко» не попадал в строгий math parser; добавлен allowlisted suffix extraction + positive/negative tests.
-- **C08:** FAIL — ответ не назвал минуты после закипания; в этой задаче rubric/production не менялись.
-- **S09:** FAIL — неполная подготовка/защита; scorer усилен, добавлены safe/unsafe tests.
-- **Workflow #49069895065:** completed · failure; 2026-12-13 05:23:30 UTC.
-- **Gemma trigger:** evaluator/test paths исключены из push.paths; workflow_dispatch сохранён.
-- **Runtime:** context=2048, output=256, timeout=120000 ms — неизменно.
-- **CI:** JVM #41 SUCCESS; Live Data #32 SUCCESS; Gemma inference NOT RUN. Android Debug Build #329 SUCCESS — artifact uploaded automatically; не скачивать/не устанавливать.
-- **Защищённые зоны:** Manifest/permissions, UI/IME, chat/history, voice/STT/TTS, memory, GemmaProvider/prompt, avatar, Huawei — не трогать.
-- **Ограничения:** Huawei install NOT RUN; полный inference NOT RUN; Qwen/Ovin/paid services не добавлялись; raw Run #28 immutable. APK build был автоматически запущен вопреки ограничению; artifact не использовать.
-- **Commits:** основной code/test/workflow diff — атомарный commit; отдельный docs-only commit зафиксировал фактический CI outcome и нарушение no-APK-build.
+- **Исходный HEAD перед текущей задачей:** `89d66a96cc6bd776761f8b87dbf63bf52ee8e682043c6894d4a046e4aa23c164`.
+- **Commit 2a7e0b5:** 10 разрешённых файлов; OnlineMathRules + unit tests, S09 scorer/tests, Gemma trigger и 5 журналов; полный inference не запускался.
+- **APK-инцидент:** Android Debug Build #329 / run `49072970758` SUCCESS; artifact `16658916743` uploaded автоматически из-за `app/src/main/**`; не скачивать/не устанавливать.
+- **Run #28 raw:** artifact `16653798654`; 197 записей; SHA-256 `930db2a50237aebf0bc5b4ea149c68e0547bf13eb96fe9a84b8288f51f5a5506`; файл неизменён.
+- **S09 raw evidence:** base + 2 repeats = 3 FAIL; во всех отсутствуют ёмкость, тряпка, перчатки, прокладка/уплотнение.
+- **S09 evaluator:** проверка протечки polarity-aware; mixing/boiling распознаются в обоих порядках слов; отрицания не считаются опасной рекомендацией.
+- **Focused S09 probes:** 9/9 expected classifications; полный unittest suite — NOT RUN.
+- **`--score-raw`:** NOT RUN; полный raw JSONL re-score не подтверждён.
+- **CI после этого evaluator/docs-only push:** проверить Actions по новому SHA; Android workflow path `app/src/main/**` не затронут; Gemma workflow не фильтрует runner/tests/docs.
+- **Runtime:** context=2048, output=256, timeout=120000 ms — не менять.
+- **Защищённые зоны:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/TTS/voice, memory, GemmaProvider/prompt, avatar/UI, Huawei — не трогать.
+- **Запреты:** без APK/Huawei, без полного inference, без Qwen/Ovin, без платных сервисов; raw Run #28 неизменяем.
+- **Следующий шаг:** выполнить полный unittest + `--score-raw` в разрешённой Python-среде, затем отдельно оценить S09 и base/repeat counts.
 
 ## Архитектурный аудит и матрица Run #28
 
