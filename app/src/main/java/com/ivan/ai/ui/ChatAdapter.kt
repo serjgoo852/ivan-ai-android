@@ -69,6 +69,56 @@ class ChatAdapter(
                 null
             }
         holder.messageText.linksClickable = onLinkClick != null && parsedText.links.isNotEmpty()
+
+        // Floating overlay + RecyclerView can intercept TextView link taps on some
+        // Android builds. Handle taps on the actual span directly, while leaving
+        // all non-link touches available for normal RecyclerView scrolling.
+        var pressedLink: ClickableSpan? = null
+        holder.messageText.setOnTouchListener { touchedView, event ->
+            val textView = touchedView as TextView
+            val layout = textView.layout
+
+            fun linkAt(x: Float, y: Float): ClickableSpan? {
+                if (layout == null) return null
+                val textX = (x - textView.totalPaddingLeft + textView.scrollX).toInt()
+                val textY = (y - textView.totalPaddingTop + textView.scrollY).toInt()
+                if (textX < 0 || textY < 0 || textY >= layout.height) return null
+                val line = layout.getLineForVertical(textY)
+                val offset = layout.getOffsetForHorizontal(line, textX.toFloat())
+                return spannable.getSpans(
+                    offset,
+                    offset,
+                    ClickableSpan::class.java
+                ).firstOrNull()
+            }
+
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    pressedLink = linkAt(event.x, event.y)
+                    if (pressedLink != null) {
+                        textView.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    pressedLink != null
+                }
+                MotionEvent.ACTION_UP -> {
+                    val downLink = pressedLink
+                    pressedLink = null
+                    if (downLink != null) {
+                        val upLink = linkAt(event.x, event.y)
+                        if (upLink === downLink) upLink.onClick(textView)
+                        true
+                    } else {
+                        false
+                    }
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    val wasPressed = pressedLink != null
+                    pressedLink = null
+                    wasPressed
+                }
+                else -> pressedLink != null
+            }
+        }
         holder.messageText.textAlignment = if (message.isFromUser) {
             View.TEXT_ALIGNMENT_TEXT_END
         } else {
