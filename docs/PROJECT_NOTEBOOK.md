@@ -1,24 +1,24 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; репозиторий `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Main HEAD до docs-only обновления:** `44ab1e7730fc13de7968356e78243fdccace67446c6e5eb080dc97768dcc2e70`.
-- **Последние test-only commits:** `b1219f86e619d37293f8bfa42f70b29cb1433f44bd505d7db7cb46b967d2a06b` + fixture correction `44ab1e7730fc13de7968356e78243fdccace67446c6e5eb080dc97768dcc2e70`.
+- **Текущий HEAD до docs-only записи:** `36258ab97805cd485969cbba3bd7ba53923de3a14147d164f377626c980583f1`.
 - **Модель:** Gemma 4 E2B IT; Qwen исключён; model SHA256 `181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c`.
 - **Runtime:** LiteRT-LM 0.18.0 / CPU; context=2048, output=256, timeout=120000 ms — без изменений.
-- **Production system prompt:** SHA256 `42b47f8137da6bb14834d7d707b30e6c3832615b47a4c2b8fdb81c36d7eff63a`; GemmaProvider.kt не менялся.
-- **Reliability guardrails:** 278 символов, только evaluation overlay; сохранять числа/сроки/отрицания, не выдумывать факты/слова, соблюдать формат, проверять вычисления.
-- **Gemma run #25:** завершён; первые 103 ответа — 76 PASS / 27 FAIL; всего 195 ответов — 108 PASS / 87 FAIL; ERROR=0, NOT RUN=0.
-- **Gemma run #27:** run `49056994059`; 64 unit tests PASS; реальный inference IN PROGRESS, artifact ещё не опубликован.
-- **Preflight-only failures:** #22 (3 unit assertions), #24 (1 assertion), #26 (1 fixture wording mismatch); inference в них не запускался.
-- **Live-data #29:** SUCCESS; 30 PASS / 0 WARN / 0 FAIL / 2 NOT RUN; arithmetic checks 6/6 PASS.
-- **Online Context JVM #33:** SUCCESS; APK не собирался.
-- **Non-language #25:** 42/48 PASS; подтверждённые оставшиеся ошибки: время варки яиц, явный запрет увеличивать номинал автомата; M01 standalone Gemma ошибается, отдельный deterministic math path PASS.
-- **False-negative rubric fixes in #27:** отсутствие свежих погодных данных, синонимы уступки пешеходу, описание безопасного укрытия при грозе; также «Благодарю за помощь».
-- **Language #25:** 34/55 PASS / 21 FAIL; следующий этап — аудит неоднозначных заданий, орфографии, естественности и ударений.
-- **TTS:** pronunciation spec v1.0.0, 20 entries; TTS runtime NOT RUN.
-- **APK / устройство:** APK не собирался; Huawei Nova 12s не затрагивался; API keys не требуются.
-- **Protected:** UI/IME/keyboard/chat/voice/STT/TTS/avatar/memory/Manifest и generation config не менялись.
-- **Next:** дождаться #27, проверить raw non-language outputs; после закрытия safety/accuracy перейти к языковому этапу.
+- **Production SYSTEM_PROMPT SHA256 в Run #28:** `4b94e70b5cc61ea5509bc6cbef85fbaf8bebe414327f91ac946cc3ac3f0d70e8`.
+- **Run #28:** FAILURE по результатам оценивания, не по инфраструктуре; [workflow](https://github.com/serjgoo852/ivan-ai-android/actions/runs/49059826902).
+- **Run #28:** 103 базовых кейса = 75 PASS / 28 FAIL; с повторами 197 результатов = 109 PASS / 88 FAIL; ERROR=0, NOT RUN=0.
+- **Run #28 repeats:** 94 повтора; все 94 ответа полностью совпали с исходными ответами.
+- **Run #28 preflight:** 71 rubric unit test PASS; модель скачана и SHA256 проверен; inference выполнен полностью.
+- **Run #28 artifact:** `16653798654`, `ivan-gemma-inference-evaluation`; SHA256 `7f2f0ea2e3847efc0bd2e5a9c7c77c7039a5bb7b45ba106af851c54afc44e2a2`.
+- **Основные подтверждённые слабые места:** standalone арифметика; русская грамматика; все 10 заданий на постановку ударения; чрезмерно длинные ответы.
+- **Оценщик требует ручной adjudication:** минимум C07, N06, R04, F07 содержат семантически правильные варианты, которые текущие проверки не распознали.
+- **TTS:** pronunciation spec v1.0.0, 20 слов; TTS runtime NOT RUN.
+- **Интеллектуальное ядро:** отдельные local memory, GemmaProvider и OnlineContextProvider существуют; универсальный fallback по недостаточности локального знания пока НЕ реализован.
+- **Online search:** SearXNG → DuckDuckGo fallback; Wikipedia optional; погода/валюта отдельными обработчиками; Google/Yandex не подтверждены как активные провайдеры в main.
+- **LocalMemoryStore:** персональная память, не локальная энциклопедия или общая база знаний.
+- **Ограничения:** APK не собирать; Huawei Nova 12s не трогать; API keys не подключать; Qwen не возвращать.
+- **Защищённые зоны:** UI/IME/chat/history/voice/STT/TTS/avatar/Manifest/LocalMemoryStore/GemmaProvider/runtime config — без изменений.
+- **Следующий шаг:** вручную разобрать 28 базовых FAIL, отдельно исправить rubric false FAIL/false PASS; затем согласовать минимальные изменения evaluation harness. Не менять production без разрешения.
 
 ## Назначение и архитектура
 

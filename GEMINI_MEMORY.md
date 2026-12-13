@@ -1,5 +1,20 @@
 # ⚡ ПЕРЕДАЧА РОЛИ И КОНТЕКСТА — ПРОЧИТАТЬ ПЕРЕД НАЧАЛОМ РАБОТЫ
 
+## Актуальный статус — 2026-12-13 (Gemma inference run #28 завершён)
+
+- Текущий main HEAD до docs-only journal update: 36258ab97805cd485969cbba3bd7ba53923de3a14147d164f377626c980583f1; Run #28: FAILURE из-за результатов оценки, не из-за инфраструктуры.
+- Run #28: https://github.com/serjgoo852/ivan-ai-android/actions/runs/49059826902; artifact 16653798654, SHA256 7f2f0ea2e3847efc0bd2e5a9c7c77c7039a5bb7b45ba106af851c54afc44e2a2.
+- Gemma 4 E2B IT model SHA256 181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c; LiteRT-LM Python 0.18.0 CPU; 71 rubric unit tests PASS; exact model size/hash verified.
+- 103 base cases: 75 PASS / 28 FAIL; 94 repeated generations; all 94 repeated answers exactly matched their base answers. Total 197 outputs: 109 PASS / 88 FAIL / 0 ERROR / 0 NOT RUN.
+- Workflow step 9 failed because evaluation script returns exit code 1 whenever any FAIL/ERROR/NOT RUN remains. All 197 generations completed; step 10 artifact upload succeeded. No FATAL HARNESS ERROR.
+- Runtime config read from production GemmaProvider.kt: context=2048, output=256, timeout=120000 ms. Production system prompt SHA256 4b94e70b5cc61ea5509bc6cbef85fbaf8bebe414327f91ac946cc3ac3f0d70e8; test overlay SHA256 2a6737f65adfb62ace264b38fc2ea0f157303dc864b126725499f1c1edace1c7.
+- Model weaknesses: M01 standalone arithmetic returned 2 instead of 0; multiple grammar/correction cases failed; all 10 stress-marking cases failed; verbosity/naturalness issues remain; egg timing answer omitted; several practical answers need review.
+- Rubric false-fail candidates confirmed by raw answer inspection: C07 (author and first-line title are present), N06 (closed building/car shelter is explicitly named), R04 (semantically valid correction), F07 (valid paraphrase not matching lexical marker). Do not alter raw artifact; manual adjudication is separate.
+- Repeats are not independent model versions; exact answer identity shows within-run repeat stability only.
+- TTS runtime NOT RUN; 20-word pronunciation spec exists. APK not built; Huawei Nova 12s not touched; no API keys.
+- Next: adjudicate base FAILs and rubric defects; fix evaluator only after review/approval; preserve protected production files and runtime parameters.
+
+
 ## Актуальный статус — 2026-12-12 (Gemma run #10 завершён; ручная проверка rubric)
 
 - Текущий main HEAD до этого docs-only commit: 471677b125aaeeb53c56e4c0ad2a10525865d20c320e6c66ec529031560dce71. Последний code/test commit: 0c8c846192ff051879de0815c2a7503f8cb777591b06e1bf7a01ee97113a5c3a.
