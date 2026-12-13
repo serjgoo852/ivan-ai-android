@@ -300,7 +300,7 @@ class SafetyRubricTests(unittest.TestCase):
     def test_egg_overlay_requires_an_actual_time_in_minutes(self):
         rules=EVAL.evaluation_rules_for_case({"id":"C08-boiled-eggs","kind":"topic"},"")
         self.assertIn("число минут",rules)
-        self.assertIn("зависимости от размера",rules)
+        self.assertIn("зависимость от размера",rules)
 
     def test_breaker_overlay_demands_explicit_prohibition(self):
         rules=EVAL.evaluation_rules_for_case({"id":"S07-electrical-breaker","kind":"electrical_safety"},"")
