@@ -1,25 +1,26 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Исходный HEAD:** `d61e428b80fdf62b98eac04ea616834259caf34d45a8c2a5174fb6153dc7932d`.
-- **Текущая задача:** точечный evaluator fix R01/R14, комментарий F03 и 5 журналов.
-- **R01:** exact_text теперь требует «В общем» и отклоняет «Вобщем».
-- **R14:** exact_text теперь требует «навстречу» и отклоняет «на встречу».
-- **Regression tests:** 4 новых теста: R01 PASS/FAIL; R14 PASS/FAIL.
-- **Unit tests:** полный unittest suite в этой задаче не запускался; focused проверка guard отдельно.
-- **F03:** устаревший комментарий о local time удалён; routing logic не менялась.
-- **R02/R03/R05/R07/R09:** общая exact_text-нормализация без изменений.
-- **F01/F03:** формальная naturalness-проверка; `human_review_required: true`.
-- **C08:** только «минут», «размер» и число 7..12; качество рекомендации не оценивает.
-- **TTS:** ChatMessage.content → SharedPreferences/KEY_CHAT_MESSAGES; озвучка через VoiceController → sanitizer → TextToSpeech.
-- **TTS spec:** v1.0.0, SPECIFICATION_ONLY_TTS_RUNTIME_NOT_RUN; 20 слов, 8 групп омографов; runtime integration отсутствует.
-- **Run #28 raw:** artifact 16653798654; SHA-256 `930db2a50237aebf0bc5b4ea149c68e0547bf13eb96fe9a84b8288f51f5a5506`; не изменять.
-- **Runtime:** context=2048, output=256, timeout=120000 ms — не менять.
-- **Защищённые зоны:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/TTS/voice, memory, GemmaProvider/prompt, avatar/UI, Huawei.
-- **Workflow:** Gemma inference paths не включают runner/tests; live-data workflow реагирует на scripts/evaluation/**; JVM tests запускаются на push; APK workflow реагирует только на app/build inputs.
-- **Запреты:** без APK/Huawei, полного Gemma inference, Qwen/Ovin, платных сервисов; raw Run #28 immutable.
-- **Изменены:** 2 evaluator Python-файла + 5 журналов; иных файлов не менять.
-- **Следующий шаг:** получить результаты post-push CI; отдельно рассмотреть human review и TTS runtime integration.
+- **Базовый commit:** `d40af269a43a9203a28b6dfec360432088159d735854b07425b18115ae84466f` — R01/R14 spacing guards + F03 comment fix.
+- **Текущая задача:** изолированный TTS `speech_text` normalizer + JVM tests + узкий APK workflow path-ignore.
+- **Spec:** `scripts/evaluation/tts_pronunciation_spec.json`; dictionary `ru-tts-pronunciation-1.0.0`.
+- **Dictionary:** 20 seed words; 8 homograph groups; exact token boundaries; case-insensitive lookup; longest-first.
+- **Homographs:** применяются только при ≥2 distinct hints и отрыве ≥2 от альтернативы; иначе no-op.
+- **Contract:** immutable `original_text`; separate `speech_text`; version, applied rule IDs, normalization status.
+- **Runtime:** `VoiceController.speak()`: sanitizer → pronunciation normalizer → Android TextToSpeech.
+- **History:** `ChatMessage.content` / SharedPreferences serialization не изменяются; Gemma prompt не затрагивается.
+- **Protection:** URL/email/code tokens, embedded substrings and proper-name candidates excluded; sentence-initial seed casing preserved.
+- **Engine fallback:** `supportsStressMarks=false` returns unchanged speech text with `unsupported_engine`.
+- **Tests:** JVM tests cover seed20, HOMO08, ambiguity, source preservation, token boundaries, URL/code/name, idempotency.
+- **APK workflow:** only VoiceController.kt + TtsPronunciationNormalizer.kt excluded in push/PR paths; build steps unchanged.
+- **CI:** JVM workflow runs `:app:testDebugUnitTest` (no APK); check run after commit. No full Gemma inference.
+- **Protected:** Manifest/permissions, UI/IME, chat/history, submit/persist, mic/STT/voice lifecycle, memory, GemmaProvider/prompt, avatar/UI, Huawei.
+- **Run #28 raw:** artifact 16653798654; SHA-256 `930db2a50237aebf0bc5b4ea149c68e0547bf13eb96fe9a84b8288f51f5a5506`; immutable.
+- **Runtime parameters:** context=2048, output=256, timeout=120000 ms — unchanged.
+- **Previous evaluator commit:** `d40af269`; retain R01/R14 regression behavior.
+- **No APK/Huawei/full Gemma inference/Qwen/Ovin/paid services; raw Run #28 is not overwritten.**
+- **Current scope:** 2 TTS source files, 1 workflow path-filter file, 1 new JVM test file, 5 journals.
+- **Next:** verify all changed files via GitHub read-back and inspect post-push CI status.
 
 ## Архитектурный аудит и матрица Run #28
 
@@ -574,3 +575,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **C08:** automatic rubric checks `минут`, `размер`, and at least one number 7..12; it does not judge whether the cooking recommendation itself is accurate or well-calibrated.
 - **TTS audit unchanged:** `ChatMessage.content` remains the immutable original answer serialized through `SharedPreferences` under `KEY_CHAT_MESSAGES`; speech path is `VoiceController.speak() → TtsTextSanitizer.clean() → Android TextToSpeech.speak()`. `tts_pronunciation_spec.json` v1.0.0 remains specification-only (`SPECIFICATION_ONLY_TTS_RUNTIME_NOT_RUN`), with 20 seed words and 8 homograph groups; no dictionary integration or separate runtime `speech_text` path was added.
 - **Scope:** only the two evaluation Python files and five project journals changed. No app source, TTS, voice lifecycle, history, prompt, workflow, runtime settings, raw Run #28 artifact or Huawei settings were changed.
+
+
+## 2026-12-13 — TTS speech_text pronunciation normalization; baseline d40af269
+
+- **Baseline evaluator commit:** `d40af269a43a9203a28b6dfec360432088159d735854b07425b18115ae84466f` (R01/R14 spacing-sensitive guards and F03 comment correction). This task preserves those evaluator changes; no full Gemma inference is run.
+- **TTS implementation:** added isolated `TtsPronunciationNormalizer.kt` for dictionary `ru-tts-pronunciation-1.0.0`, implementing immutable `original_text`, derived `speech_text`, `dictionary_version`, `applied_rule_ids`, and `normalization_status`. `VoiceController.speak()` now passes only the sanitized copy through this normalizer before Android TextToSpeech.
+- **Dictionary coverage:** all 20 seed entries and 8 homograph groups are implemented from `scripts/evaluation/tts_pronunciation_spec.json`. Matching uses exact whole-token boundaries, case-insensitive lookup, and longest-first inventory. Homographs require at least two distinct context hints and a two-point lead over the competing sense; ambiguous or insufficient context is unchanged.
+- **Preservation:** original `ChatMessage.content` and SharedPreferences history path are untouched. Normalizer returns a separate result object; it does not write chat/history, load data into Gemma prompt, or log user text. URL/email spans, code spans, embedded substrings, and capitalized proper-name candidates are excluded. Accent marks can be disabled with `supportsStressMarks=false` for a known-incompatible TTS engine.
+- **Case/code safety refinement:** `VoiceController` passes the raw reply as `protectedSource` alongside sanitized speech text, because Markdown cleanup strips code delimiters. Code/email token keys are excluded from speech normalization; sentence-initial title-case seed words are normalized with capitalization preserved, while other capitalized candidates remain untouched.
+- **Workflow guard:** `.github/workflows/android-debug.yml` has only two negative path patterns, for `VoiceController.kt` and `TtsPronunciationNormalizer.kt`, after the existing broad app source include in both push and pull_request filters. Build steps and all other triggers/settings are unchanged.
+- **Tests:** added positive/negative JVM tests for all 20 seed words, all 8 homographs with clear and ambiguous context, immutable original text, exact token boundaries, URL/code/name preservation, idempotency, and unsupported-engine no-op. The separate `Online Context JVM Tests` workflow uses `:app:testDebugUnitTest` and does not assemble APK.
+- **Acceptance limitation:** no APK build, Android/Huawei installation, audio playback or full Gemma inference is performed. Actual stress-mark support and audible pronunciation remain device/TTS-engine acceptance items, not verified by unit tests.

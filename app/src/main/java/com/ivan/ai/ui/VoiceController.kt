@@ -95,13 +95,14 @@ class VoiceController(
 
     fun speak(text: String) {
         val cleanText = TtsTextSanitizer.clean(text)
-        if (!speechEnabled || !ttsReady || cleanText.isBlank()) {
+        val speechText = TtsPronunciationNormalizer.normalize(originalText = cleanText, protectedSource = text).speech_text
+        if (!speechEnabled || !ttsReady || speechText.isBlank()) {
             publishSpeechState(false)
             return
         }
         val utteranceId = "ivan_reply_${System.nanoTime()}"
         activeUtteranceId = utteranceId
-        val result = textToSpeech?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        val result = textToSpeech?.speak(speechText, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         if (result == TextToSpeech.ERROR) {
             activeUtteranceId = null
             publishSpeechState(false)
