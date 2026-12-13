@@ -1,18 +1,17 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **База этой задачи:** HEAD `d81bdd11f9763940f8ab934c2fb10af4e7f1430d9aebf49f32545ca675eb1bcd` проверен.
-- **Добавлено:** чистый Kotlin/JVM `text/LinkTextParser.kt` и `text/LinkTextParserTest.kt`.
-- **Парсинг:** Markdown title + raw HTTP/HTTPS; title escaping; обычные [brackets] сохраняются; raw URL punctuation trim.
-- **Валидация URL:** только HTTP(S), обязательный host; javascript/file/content/intent и hostless URL отклоняются.
-- **Тесты:** 12/12 PASS в локальном JUnit-совместимом JVM harness; Gradle/JUnit runner NOT RUN.
-- **CI:** push помечен `[skip ci]`, чтобы не запустить Android Debug Build; GitHub Actions для коммита NOT RUN.
-- **Workflow-файлы:** все существующие workflow сохранены без изменений; ручной dispatch недоступен через подключённый GitHub интерфейс.
-- **APK/Gemma:** APK build и полный Gemma inference не запускались; Huawei не затрагивался.
-- **Protected:** ChatAdapter/OverlayController, Manifest, UI/IME, chat/history, voice, memory, GemmaProvider/prompt, runtime params и avatar/UI не трогать.
+- **Проверенная база аудита:** `23d45d0c9d2e0de562b01cb4041ca0890cdf1366830c169e0cca2beb4ec1922d`.
+- **Ссылки:** LinkTextParser Kotlin/JVM готов; 12 тестов — локальный harness **12/12 PASS**.
+- **Тестовый статус:** Gradle/JUnit runner и GitHub Actions на базе — **NOT RUN**.
+- **ChatAdapter:** отображает `message.content` напрямую; parser/ClickableSpan/LinkMovementMethod/callback не подключены.
+- **Overlay:** полноэкранный `TYPE_APPLICATION_OVERLAY`; ACTION_VIEW flow отсутствует. При будущем запуске браузера сначала hidePanel; при ошибке восстановить showPanel.
+- **Android Debug CI:** `app/src/main/**` запускает `:app:assembleDebug`; ChatAdapter/OverlayController не исключены.
+- **Текущий пакет:** только 5 журналов; один docs-only commit; workflow не менять.
+- **Не запускать:** APK build/install, полный Gemma inference; не трогать Huawei.
 - **Run #28:** raw artifacts read-only; не перезаписывать.
-- **Изменения:** только 2 новых Kotlin-файла + 5 журналов; один атомарный commit.
-- **Read-back:** HEAD, семь файлов и точный список из 7 путей проверены; quick-start — 16 строк.
+- **Protected:** Manifest/permissions, UI/IME, chat/history, submit/persist, voice, memory, GemmaProvider/prompt, runtime params, avatar/UI.
+- **Read-back:** проверить все 5 журналов и точный diff после commit.
 
 ## 2026-12-13 — OnlineContextProviderTest: исправление сохранения фактов и контактов
 
@@ -657,3 +656,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Не запускались:** APK build/assembly, установка на Huawei, полный Gemma inference. Qwen/Ovin, платные сервисы/ключи и runtime-параметры не менялись.
 - **Сохранность:** `ChatAdapter.kt`, `OverlayController.kt`, Manifest/permissions, IME/chat/history, submit/persist, mic/STT/Vosk/TTS/voice, memory, GemmaProvider/prompt, avatar/UI, Huawei settings, все workflow-файлы и raw Run #28 artifact не изменялись.
 - **Атомарность:** два новых Kotlin-файла и пять журналов включены в один коммит от указанного baseline. После коммита выполнен GitHub read-back всех семи файлов и проверка состава diff.
+
+
+## 2026-12-13 — Аудит отображения ссылок и навигации overlay (docs-only)
+
+- **Проверенная база:** `main` HEAD `23d45d0c9d2e0de562b01cb4041ca0890cdf1366830c169e0cca2beb4ec1922d`; ref и commit совпали. Все выводы ниже относятся к этому состоянию репозитория.
+- **LinkTextParser:** `app/src/main/java/com/ivan/ai/text/LinkTextParser.kt` — изолированный Kotlin/JVM-парсер Markdown и raw HTTP(S), возвращает display text и exclusive link ranges; разрешает только HTTP/HTTPS с непустым host. 12 тестовых методов в `LinkTextParserTest.kt`; локальный JUnit-совместимый harness — **12/12 PASS**. Полноценный Gradle/JUnit runner и GitHub Actions на этом SHA — **NOT RUN**.
+- **Причина скобок и некликабельности:** в `ChatAdapter.kt` `onBindViewHolder()` присваивает `holder.messageText.text = message.content` напрямую. Парсер не подключён; нет преобразования в `Spannable`/`ClickableSpan`, `LinkMovementMethod` или callback открытия URL. Поэтому Markdown-разметка `[название](URL)` отображается буквально со скобками, а текст ссылки не становится кликабельным.
+- **Overlay и браузер:** `OverlayController.kt` создаёт полноэкранное окно `TYPE_APPLICATION_OVERLAY` с размерами экрана. `showPanel()` использует `ChatAdapter(chatMessages)`; `hidePanel()` снимает overlay через `removeView()` и очищает ссылки на view-кнопки, не очищая сам список сообщений. В проверенном файле нет реализации `Intent.ACTION_VIEW`, URL-click callback или обработки ошибок запуска внешнего браузера. Следовательно, текущий код не содержит законченного сценария открытия ссылки. Для будущего подключения ссылки внешний браузер может оказаться под полноэкранным overlay, если перед `startActivity(Intent.ACTION_VIEW)` не вызвать `hidePanel()`; при `ActivityNotFoundException`/`SecurityException` необходимо восстановить панель через `showPanel()`. Это зафиксированное требование к будущему исправлению, а не утверждение, что ACTION_VIEW уже реализован.
+- **Ограничение CI:** `.github/workflows/android-debug.yml` реагирует на push/PR по `app/src/main/**`; исключены только `VoiceController.kt`, `TtsPronunciationNormalizer.kt` и `OnlineContextProvider.kt`. Для `ChatAdapter.kt` и `OverlayController.kt` исключений нет. Job выполняет `gradle --no-daemon :app:assembleDebug` и загружает APK artifact. Поэтому изменение любого из этих двух файлов способно запустить APK build. Workflow не изменялся; текущая задача затрагивает только docs.
+- **Проверки и запреты:** Android Debug Build/GitHub Actions и Gradle/JUnit runner на базовом SHA не запускались; APK не собирался, Huawei не затрагивался, полный Gemma inference не запускался. Qwen/Ovin, платные сервисы/ключи и raw Run #28 не затрагивались. Защищённые зоны и runtime-параметры `context=2048 / output=256 / timeout=120000 ms` не менялись.
+- **Фиксация:** обновлены только пять журналов; один docs-only commit от указанного HEAD. После публикации обязательны read-back всех пяти файлов и проверка состава commit/Actions.
