@@ -1,17 +1,19 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий HEAD:** `e895e2e1e13ada6a79695e79bec0272d865e7ce5a38663b244fbd807b465e353` — подтверждён перед docs-only фиксацией.
-- **Последняя задача:** read-only аудит `ChatAdapter.kt` и `OverlayController.kt` на этом SHA.
-- **ChatAdapter:** новый `SpannableString` на bind; без ссылок `movementMethod=null`, `linksClickable=false`; reuse reset корректен.
-- **Scroll risk:** проверить длинные сообщения со ссылками — `LinkMovementMethod` может конкурировать с RecyclerView.
-- **Overlay:** URL HTTP(S)+host validation; `hidePanel()` до `ACTION_VIEW`; при ошибке запуска — `showPanel()`, если панель была attached.
-- **Edge cases:** `BadTokenException` из `hidePanel()` вне основного try; ошибки повторного `showPanel()` подавляются; проверить возврат через floating handle.
-- **Результат:** только исходниковый read-only аудит; device checks не выполнялись.
-- **Текущая фиксация:** один атомарный docs-only commit, ровно 5 журналов, сообщение с `[skip ci]`.
-- **Не запускать:** APK build/install, полный Gemma inference; не трогать Huawei.
-- **Защищено:** Manifest/permissions, UI/IME, chat/history, submit/persist, voice, memory, GemmaProvider/prompt/runtime, avatar/animation.
+- **База аудита:** `740f8b0ffe0b4e791078ef284186766d5ddb73ff516d090f9488671da41090b6` — HEAD проверен перед docs-only фиксацией телефонных вызовов и overlay.
+- **Последняя задача:** read-only аудит телефонных API, Manifest, `OverlayController` и `OverlayForegroundService`.
+- **Телефонные API:** TelephonyManager/TelephonyCallback/PhoneStateListener, CALL_STATE_RINGING/OFFHOOK и AudioManager в проверенных Kotlin-файлах не обнаружены.
+- **Manifest:** телефонных разрешений READ_PHONE_STATE, READ_CALL_LOG, ANSWER_PHONE_CALLS, CALL_PHONE нет.
+- **Overlay:** `hidePanel()` скрывает панель, оставляя плавающую ручку; foreground service продолжает работать.
+- **Звонки:** автоскрытия при звонке и автовосстановления после звонка нет; STT/TTS могут столкнуться с системными ограничениями аудио.
+- **Huawei/EMUI:** реальное поведение overlay, сервиса и микрофона требует отдельной проверки на устройстве.
+- **Результат:** read-only аудит; код, тесты, Manifest и permissions не менялись.
+- **Фиксация:** один атомарный docs-only commit, ровно 5 журналов, сообщение с `[skip ci]`.
+- **Не выполнялись:** APK build/install, Huawei device test, полный Gemma inference.
+- **Защищено:** UI/IME, chat/history, submit/persist, voice/STT/TTS, memory, GemmaProvider/prompt/runtime, avatar/animation, Huawei settings.
 - **Run #28:** raw artifacts read-only; не перезаписывать.
+
 
 ## 2026-12-13 — OnlineContextProviderTest: исправление сохранения фактов и контактов
 
@@ -688,3 +690,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Статус проверки:** только read-only анализ исходников. Длинный scroll/link, ошибка запуска браузера и возврат через handle на Huawei не проверялись. APK не собирался, устройство не затрагивалось, полный Gemma inference не запускался. Workflow-файлы и raw-артефакты Run #28 не изменялись.
 - **Запреты соблюдены:** изменения этой фиксации ограничены пятью журналами; Manifest/permissions, UI/IME, chat/history, submit/persist, voice/STT/TTS, memory, GemmaProvider/prompt/runtime, avatar/animation, Huawei settings, тесты, workflow и raw Run #28 не изменялись. Qwen/Ovin и платные сервисы/ключи не добавлялись.
 
+
+
+## 2026-12-13 — Read-only audit телефонных вызовов и overlay (база 740f8b0ffe0b)
+
+- **База и метод:** проверена ветка `main`, HEAD `740f8b0ffe0b4e791078ef284186766d5ddb73ff516d090f9488671da41090b6`; исходники Kotlin и `AndroidManifest.xml` прочитаны на этом SHA. Это статический read-only аудит; файлы приложения, тесты и конфигурация не изменялись.
+- **Телефонные API:** в проверенных Kotlin-исходниках отсутствуют `TelephonyManager`, `TelephonyCallback`, `PhoneStateListener`, `CALL_STATE_RINGING`, `CALL_STATE_OFFHOOK` и `AudioManager`; нет телефонных broadcast receiver/обработчиков состояния вызова. В Manifest отсутствуют телефонные разрешения `READ_PHONE_STATE`, `READ_CALL_LOG`, `ANSWER_PHONE_CALLS`, `CALL_PHONE`.
+- **Разрешения и голос:** Manifest содержит overlay/foreground/microphone/notification/audio-record/internet permissions (`SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS`, `RECORD_AUDIO`, `INTERNET`). `VoiceController` использует `AudioRecord` для STT и `TextToSpeech` для TTS, но не координируется с телефонным состоянием.
+- **OverlayController:** плавающая ручка и панель создаются как `TYPE_APPLICATION_OVERLAY`. `hidePanel()` снимает окно панели и очищает ссылки на её view, но оставляет плавающую ручку; обычное сворачивание не останавливает foreground service.
+- **OverlayForegroundService:** сервис создаёт `OverlayController`, запускает foreground notification, показывает ручку и использует `START_STICKY`. В коде нет автосворачивания панели при входящем/активном звонке и нет автоматического восстановления панели после завершения звонка.
+- **Риски звонков:** при входящем вызове приложение не получает телефонное событие и само не скрывает overlay; системный экран вызова может перекрыть его, но результат зависит от Android и прошивки. Во время активного разговора ОС может ограничить доступ приложения к микрофону/аудио; STT/TTS могут прерываться, получать ошибку или не работать ожидаемым образом. `START_STICKY` не гарантирует сохранение сервиса.
+- **Android / Huawei / EMUI:** поведение overlay, фонового сервиса, микрофона и возврата после вызова зависит от версии Android, разрешений, энергосбережения и ограничений EMUI. Нужна отдельная проверка на устройстве; в рамках этого аудита Huawei не использовался и защищённые зоны не затрагивались.
+- **Статус и ограничения:** APK не собирался, Huawei installation/device test не выполнялся, полный Gemma inference не запускался. Workflow-файлы и raw Run #28 не изменялись. Выводы описывают только проверенный код на указанном SHA, а не фактическое поведение на устройстве.
