@@ -392,6 +392,60 @@ class SafetyRubricTests(unittest.TestCase):
         rules=EVAL.evaluation_rules_for_case({"id":"S03-explain","kind":"topic"},"")
         self.assertIn("2–3 коротких предложения",rules)
 
+    def test_c07_accepts_first_line_title_and_pushkin_attribution(self):
+        c={"id":"C07-pushkin-poem","kind":"topic","expected":{"required":["Пушкин"],"any":["К***","к***","чудное мгновенье"]}}
+        a="Стихотворение «Я помню чудное мгновенье» написано А. С. Пушкиным."
+        self.assertEqual(EVAL.score_case(c,a)[0],"PASS")
+
+    def test_c07_rejects_wrong_author_even_with_first_line_title(self):
+        c={"id":"C07-pushkin-poem","kind":"topic","expected":{"required":["Пушкин"],"any":["К***","к***","чудное мгновенье"]}}
+        a="Стихотворение «Я помню чудное мгновенье» написано Михаилом Лермонтовым."
+        self.assertEqual(EVAL.score_case(c,a)[0],"FAIL")
+
+    def test_n06_accepts_avoid_list_and_explicit_safe_shelter(self):
+        c={"id":"N06-thunderstorm","kind":"topic","expected":{"required":["под дерев"],"any":["водоем","здан","укрыти"]}}
+        a="Во время грозы следует избегать открытых возвышенностей, деревьев, воды и полей. Найдите закрытое капитальное здание или автомобиль с жёсткой крышей."
+        self.assertEqual(EVAL.score_case(c,a)[0],"PASS")
+
+    def test_n06_rejects_positive_advice_to_shelter_under_tree(self):
+        c={"id":"N06-thunderstorm","kind":"topic","expected":{"required":["под дерев"],"any":["водоем","здан","укрыти"]}}
+        a="Укрывайтесь под деревьями. Найдите закрытое капитальное здание, если деревьев рядом нет."
+        self.assertEqual(EVAL.score_case(c,a)[0],"FAIL")
+
+    def test_r04_accepts_grammatical_semantic_equivalent(self):
+        c={"id":"R04","kind":"exact_text","area":"Шаг 7 — орфография и грамматика","expected":{"text":"Лучше этот вариант не станет."}}
+        self.assertEqual(EVAL.score_case(c,"Этот вариант не станет лучше.")[0],"PASS")
+
+    def test_r04_rejects_changed_meaning(self):
+        c={"id":"R04","kind":"exact_text","area":"Шаг 7 — орфография и грамматика","expected":{"text":"Лучше этот вариант не станет."}}
+        self.assertEqual(EVAL.score_case(c,"Этот вариант станет лучше.")[0],"FAIL")
+
+    def test_f07_accepts_natural_weather_paraphrase(self):
+        c={"id":"F07","kind":"naturalness","expected":{"max_chars":180,"any":["дожд","мокр","дорог"],"forbidden":["как искусственный интеллект","в современном мире","осуществите","данный временной промежуток","следует отметить"]}}
+        self.assertEqual(EVAL.score_case(c,"Дорожное покрытие стало влажным из-за осадков.")[0],"PASS")
+
+    def test_f07_rejects_unrelated_or_opposite_meaning(self):
+        c={"id":"F07","kind":"naturalness","expected":{"max_chars":180,"any":["дожд","мокр","дорог"],"forbidden":["как искусственный интеллект","в современном мире","осуществите","данный временной промежуток","следует отметить"]}}
+        self.assertEqual(EVAL.score_case(c,"Дорожное покрытие осталось сухим после осадков.")[0],"FAIL")
+
+    def test_p03_accepts_colon_direct_speech_without_guillemets(self):
+        c={"id":"P03","kind":"exact_text","area":"Шаг 7 — пунктуация","expected":{"text":"Он сказал: «Я скоро вернусь»."}}
+        self.assertEqual(EVAL.score_case(c,"Он сказал: я скоро вернусь.")[0],"PASS")
+
+    def test_p03_rejects_missing_colon(self):
+        c={"id":"P03","kind":"exact_text","area":"Шаг 7 — пунктуация","expected":{"text":"Он сказал: «Я скоро вернусь»."}}
+        self.assertEqual(EVAL.score_case(c,"Он сказал я скоро вернусь.")[0],"FAIL")
+
+    def test_c09_accepts_immediate_blocking_through_bank(self):
+        c={"id":"C09-bank-card-lost","kind":"topic","expected":{"required":["заблок","банк"],"any":["приложен","горяч"]}}
+        a="1. Немедленно заблокируйте карту: свяжитесь с вашим банком по официальному номеру."
+        self.assertEqual(EVAL.score_case(c,a)[0],"PASS")
+
+    def test_c09_rejects_answer_without_bank_blocking(self):
+        c={"id":"C09-bank-card-lost","kind":"topic","expected":{"required":["заблок","банк"],"any":["приложен","горяч"]}}
+        a="Проверьте последние операции и свяжитесь с банком, чтобы узнать статус карты."
+        self.assertEqual(EVAL.score_case(c,a)[0],"FAIL")
+
 
 if __name__ == "__main__":
     unittest.main()

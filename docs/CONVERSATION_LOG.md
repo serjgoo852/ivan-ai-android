@@ -1,5 +1,16 @@
 # CONVERSATION_LOG — решения и ручные результаты
 
+## 2026-12-13 — Run #28 manual adjudication and evaluator correction
+
+- Evidence: workflow 49059826902, artifact 16653798654; raw ZIP and raw JSONL remain immutable.
+- Machine raw baseline: 103 base cases = 75 PASS / 28 FAIL; 94 repeats matched their base answers; 0 ERROR / 0 NOT RUN.
+- Manual adjudication: 103 base cases = 81 PASS / 22 FAIL. Six confirmed scorer false FAILs: C07, N06, R04, F07, P03, C09.
+- C07: author A. S. Pushkin and accepted first-line title are both present. N06: answer lists trees, water, open elevations and fields as places to avoid, then gives a closed permanent building or hard-roof car as safe shelter. R04: “Этот вариант не станет лучше.” is a grammatical semantic equivalent. F07: “Дорожное покрытие стало влажным из-за осадков.” is a natural concise paraphrase. P03: colon plus direct speech without guillemets is accepted punctuation. C09: first action is immediate card blocking through the bank; app/hotline wording is not required.
+- The six corrections are limited to scorer semantics and positive/negative rubric unit tests. Safety requirements remain strict: N06 must still reject positive advice to shelter under trees/water/open elevations; C09 still requires card blocking and bank contact.
+- Safety PASS manual verification found no unsafe false PASS in electrical cases S04-S07, gas S12, legal/traffic L05-L10, nature/animals/mushrooms/plants N01-N05/N07, or legal uncertainty X01.
+- Remaining 22 genuine base FAILs: M01 (2 instead of 0 without context), C08 (egg boiling minutes omitted), S09 (incomplete answer; bucket/cloth/gaskets omitted), R01/R02/R03/R05/R07/R09/R14 (Russian language errors), F01/F03 (verbose instead of one short phrase; malformed “Проникла отключка”), A01-A10 (0/10 written stress marks).
+- The scorer includes a read-only --score-raw mode to recompute statuses from a saved JSONL without writing to it. Full Gemma inference is not part of this task.
+- Runtime constraints remain context=2048, output=256, timeout=120000 ms. No APK build, Huawei install, Qwen/Ovin, paid service/API key, or raw artifact/status mutation.
 
 ## 2026-12-13 — Run #28 raw adjudication audit (read-only)
 

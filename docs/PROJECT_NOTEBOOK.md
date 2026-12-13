@@ -1,21 +1,20 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий HEAD до записи:** `${parent}`; коммит только для журналов — см. latest commit.
-- **Последний code/test commit:** `36258ab97805cd485969cbba3bd7ba53923de3a14147d164f377626c980583f1`.
-- **Последний handoff:** `docs/GEMINI_HANDOFF_2026-12-13.md`; handoff commit `b7906f4`.
+- **Проект:** Ivan AI Android; serjgoo852/ivan-ai-android; ветка main.
+- **База до текущего пакета:** 1e385515330cefe9d0507ddd02b6f9f007ca3a8b1eab80c17f0c23cd3975682a.
+- **Последний code/test commit до этого пакета:** 36258ab97805cd485969cbba3bd7ba53923de3a14147d164f377626c980583f1.
 - **Модель:** Gemma 4 E2B IT; Qwen/Ovin исключён.
 - **Runtime:** LiteRT-LM 0.18.0 / CPU; context=2048, output=256, timeout=120000 ms.
-- **Run #28:** 103 base = 75 PASS / 28 FAIL; 94 repeats identical; total 197 = 109 PASS / 88 FAIL / 0 ERROR / 0 NOT RUN.
-- **Run #28 CI:** scoring failure, не инфраструктура; 71 rubric tests PASS; artifact upload SUCCESS.
-- **Artifact:** `16653798654`; SHA256 `7f2f0ea2e3847efc0bd2e5a9c7c77c7039a5bb7b45ba106af851c54afc44e2a2`.
-- **Raw adjudication:** 28 FAIL и все safety PASS/FAIL вынесены в отдельный отчёт; raw JSON и статусы неизменны.
-- **False FAIL candidates:** C07, N06 (safety review), R04, F07 — ручная adjudication нужна.
-- **OnlineMathRules:** trusted result добавляется в OnlineContextProvider.enrichPrompt и попадает в Gemma input.
-- **TTS:** pronunciation spec v1.0.0, 20 слов; TTS runtime NOT RUN.
+- **Run #28:** raw 103 base = 75 PASS / 28 FAIL; 94 repeats совпали; 0 ERROR / 0 NOT RUN.
+- **Manual adjudication:** 103 base = 81 PASS / 22 FAIL; 6 false FAIL: C07, N06, R04, F07, P03, C09.
+- **22 реальных FAIL:** M01, C08, S09, R01/R02/R03/R05/R07/R09/R14, F01/F03, A01-A10.
+- **Safety adjudication:** false PASS не выявлены в S04-S07, S12, L05-L10, N01-N05/N07, X01.
+- **Правка:** только scorer + unit tests для шести false FAIL; safety negative tests сохранены.
+- **Raw evidence:** workflow 49059826902; artifact 16653798654; raw JSONL/ZIP не изменяются.
+- **Проверка raw:** read-only режим --score-raw; повторная оценка без перезаписи артефакта.
 - **Ограничения:** APK не собирать; Huawei не трогать; API keys не подключать; Qwen/Ovin не возвращать.
-- **Защищённые зоны:** Manifest, UI/IME/chat/history/voice/STT/TTS, LocalMemoryStore, GemmaProvider/prompt, параметры, avatar — без изменений.
-- **Следующий шаг:** Gemini вручную adjudicate 28 base FAIL и safety кейсы; после решения владельца согласовать отдельную минимальную правку rubric.
+- **Защищённые зоны:** Manifest/permissions, UI/IME/chat/history/submit/persist, voice/STT/TTS, LocalMemoryStore/ivan_memory.enc, GemmaProvider/prompt, параметры, avatar — не менять.
+- **Следующий этап:** разбирать только 22 подтверждённых FAIL; сначала M01/C08/S09 и русские языковые кейсы.
 
 ## Назначение и архитектура
 

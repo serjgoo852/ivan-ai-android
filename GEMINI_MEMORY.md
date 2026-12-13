@@ -1,15 +1,17 @@
 # ⚡ ПЕРЕДАЧА РОЛИ И КОНТЕКСТА — ПРОЧИТАТЬ ПЕРЕД НАЧАЛОМ РАБОТЫ
 
-## Актуальный статус — 2026-12-13 (Run #28 raw adjudication audit; docs-only)
+## Актуальный статус — 2026-12-13 (Run #28 manual adjudication + scorer-only fix)
 
-- Проверен актуальный main HEAD перед этой записью: b7906f4dd23cbba996a48f05dbe458b007347499351cfe02caf6fa9a079dc4a3; handoff находится в docs/GEMINI_HANDOFF_2026-12-13.md. Между 1abf607 (пять журналов) и текущей базой b7906f4 был только docs-only handoff commit; последний code/test commit — 36258ab.
-- Run #28 workflow 49059826902, job 150908512656, artifact 16653798654; artifact digest SHA-256 7f2f0ea2e3847efc0bd2e5a9c7c77c7039a5bb7b45ba106af851c54afc44e2a2. ZIP скачан; состав: raw JSONL, scores JSON, report MD, prompt rules, TTS spec и word list.
-- 103 base cases: 75 PASS / 28 FAIL. 94 repeats; все 94 ответа совпали с base answer. Итого 197: 109 PASS / 88 FAIL / 0 ERROR / 0 NOT RUN. 71 rubric tests PASS. Workflow failure — scoring step; artifact upload success.
-- Все 28 base FAIL перечислены с заданием, полным answer, expected/rubric reason и оценкой видимого обрыва в отдельном отчёте владельцу; false-FAIL кандидаты C07, N06, R04, F07 отдельно выделены. Все safety/practical base cases, включая PASS, перечислены с raw answer. Raw artifact и исходные статусы не менялись.
-- OnlineMathRules.kt вызывается в OnlineContextProvider.enrichPrompt через OnlineMathRules.trustedContext(userPrompt); результат вставляется в [ОНЛАЙН-КОНТЕКСТ] и далее передаётся GemmaProvider в Contents.of(enrichedPrompt). Это контекстная подсказка, не short-circuit. Run #28: M01 без результата — FAIL (ответ 2); M02 с trusted context — PASS (ответ 0).
-- Артефакт фиксирует context=2048, output=256, timeout=120000 ms. APK не собирался; Huawei runtime NOT RUN; Qwen/Ovin не возвращён; API keys не требовались.
-- Изменены только пять обязательных журналов одним docs-only commit; code, production prompt, параметры, raw artifact и защищённые зоны не менялись. GitHub read-back выполнен после записи.
-
+- База до текущего пакета: main HEAD 1e385515330cefe9d0507ddd02b6f9f007ca3a8b1eab80c17f0c23cd3975682a; Run #28 workflow 49059826902, artifact 16653798654.
+- Machine raw: 103 base = 75 PASS / 28 FAIL; 94 repeats совпали с base; 0 ERROR / 0 NOT RUN. Manual adjudication: 81 PASS / 22 FAIL.
+- Подтверждённые false FAIL: C07 (Пушкин + первая строка), N06 (перечень опасных мест + безопасное здание/автомобиль), R04 (грамматический эквивалент), F07 (естественная перефразировка), P03 (допустимая прямая речь без кавычек), C09 (немедленная блокировка через банк).
+- Safety PASS проверены вручную: false PASS не обнаружены в S04-S07, S12, L05-L10, N01-N05/N07, X01. N06 по-прежнему запрещает положительный совет укрываться под деревом/у воды/на возвышенности; C09 требует блокировку и связь с банком.
+- Реальные 22 FAIL: M01, C08, S09, R01/R02/R03/R05/R07/R09/R14, F01/F03, A01-A10. Не исправлять их в рамках scorer patch.
+- Изменения в коде ограничены scripts/evaluation/run_gemma_inference.py и scripts/evaluation/test_gemma_evaluation_rules.py; добавлен read-only --score-raw для повторной оценки JSONL без перезаписи.
+- Пять журналов обновляются одним atomic commit. Full Gemma inference не перезапускать; rubric/unit tests выполнить отдельно и остановить workflow до inference stage, если он автоматически запустится.
+- Protected zones remain unchanged: Manifest/permissions, UI/IME/chat/history/submit/persist, microphone/STT/Vosk/TTS/voice lifecycle/autosend, LocalMemoryStore/ivan_memory.enc, GemmaProvider/production prompt, 2048/256/120000 ms, avatar/animation/Huawei settings.
+- No APK build/install, no Qwen/Ovin, no paid services/API keys, no raw artifact or historical raw status edits.
+- Next: address the 22 genuine failures only in a separately authorized task; first M01/C08/S09 and Russian orthography/grammar, then stress marking.
 
 ## Актуальный статус — 2026-12-13 (Gemma inference run #28 завершён)
 
