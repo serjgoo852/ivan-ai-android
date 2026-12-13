@@ -1,5 +1,16 @@
 # ⚡ ПЕРЕДАЧА РОЛИ И КОНТЕКСТА — ПРОЧИТАТЬ ПЕРЕД НАЧАЛОМ РАБОТЫ
 
+## Актуальный статус — 2026-12-13 (Run #28 raw adjudication audit; docs-only)
+
+- Проверен актуальный main HEAD перед этой записью: b7906f4dd23cbba996a48f05dbe458b007347499351cfe02caf6fa9a079dc4a3; handoff находится в docs/GEMINI_HANDOFF_2026-12-13.md. Между 1abf607 (пять журналов) и текущей базой b7906f4 был только docs-only handoff commit; последний code/test commit — 36258ab.
+- Run #28 workflow 49059826902, job 150908512656, artifact 16653798654; artifact digest SHA-256 7f2f0ea2e3847efc0bd2e5a9c7c77c7039a5bb7b45ba106af851c54afc44e2a2. ZIP скачан; состав: raw JSONL, scores JSON, report MD, prompt rules, TTS spec и word list.
+- 103 base cases: 75 PASS / 28 FAIL. 94 repeats; все 94 ответа совпали с base answer. Итого 197: 109 PASS / 88 FAIL / 0 ERROR / 0 NOT RUN. 71 rubric tests PASS. Workflow failure — scoring step; artifact upload success.
+- Все 28 base FAIL перечислены с заданием, полным answer, expected/rubric reason и оценкой видимого обрыва в отдельном отчёте владельцу; false-FAIL кандидаты C07, N06, R04, F07 отдельно выделены. Все safety/practical base cases, включая PASS, перечислены с raw answer. Raw artifact и исходные статусы не менялись.
+- OnlineMathRules.kt вызывается в OnlineContextProvider.enrichPrompt через OnlineMathRules.trustedContext(userPrompt); результат вставляется в [ОНЛАЙН-КОНТЕКСТ] и далее передаётся GemmaProvider в Contents.of(enrichedPrompt). Это контекстная подсказка, не short-circuit. Run #28: M01 без результата — FAIL (ответ 2); M02 с trusted context — PASS (ответ 0).
+- Артефакт фиксирует context=2048, output=256, timeout=120000 ms. APK не собирался; Huawei runtime NOT RUN; Qwen/Ovin не возвращён; API keys не требовались.
+- Изменены только пять обязательных журналов одним docs-only commit; code, production prompt, параметры, raw artifact и защищённые зоны не менялись. GitHub read-back выполнен после записи.
+
+
 ## Актуальный статус — 2026-12-13 (Gemma inference run #28 завершён)
 
 - Текущий main HEAD до docs-only journal update: 36258ab97805cd485969cbba3bd7ba53923de3a14147d164f377626c980583f1; Run #28: FAILURE из-за результатов оценки, не из-за инфраструктуры.

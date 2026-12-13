@@ -1,3 +1,14 @@
+## 2026-12-13 — Run #28 raw adjudication audit (read-only)
+
+1. Проверен main: базовый HEAD b7906f4dd23cbba996a48f05dbe458b007347499351cfe02caf6fa9a079dc4a3; commit b7906f4 добавил только docs/GEMINI_HANDOFF_2026-12-13.md; code/test base остаётся 36258ab. Run #28 привязан к 36258ab. GitHub remote не отражает незакоммиченные изменения отдельной локальной копии — local dirty-tree status не подтверждён.
+2. Run #28: workflow 49059826902 / job 150908512656 / artifact 16653798654. Artifact digest: 7f2f0ea2e3847efc0bd2e5a9c7c77c7039a5bb7b45ba106af851c54afc44e2a2. ZIP содержит raw JSONL, scores JSON, inference report, evaluation prompt rules, TTS spec и words.
+3. 103 base cases: 75 PASS / 28 FAIL. 94 повторов совпали со своими base answers. Total 197: 109 PASS / 88 FAIL / 0 ERROR / 0 NOT RUN. Rubric preflight 71 PASS. Workflow failure вызван наличием FAIL в evaluation; upload artifact — SUCCESS.
+4. Подготовлен полный raw case report для Gemini: 28 base FAIL (ID, category, prompt, expected, полный answer, scorer reason, оценка видимого обрыва); отдельно C07/N06/R04/F07; все 25 практических/safety кейсов по бытовым рискам, электричеству, сантехнике/газу, ПДД, ТК/УК, животным/растениям/грибам/грозе, включая PASS.
+5. Raw artifact и машинные статусы не менялись. Повторы не смешивать с базовой выборкой; все 94 совпали, но это не независимые workflow runs.
+6. OnlineMathRules.kt: OnlineContextProvider.enrichPrompt вызывает OnlineMathRules.trustedContext(userPrompt); результат добавляется в [ОНЛАЙН-КОНТЕКСТ] и попадает в GemmaProvider через Contents.of(enrichedPrompt). Не short-circuit. M01 без trusted result FAIL (2 вместо 0); M02 с ним PASS (0).
+7. Защищённые зоны, production prompt, параметры 2048/256/120000, код, APK/Huawei и Qwen/Ovin не затрагивались. Обновлены только пять обязательных журналов одним docs-only commit; GitHub read-back обязателен.
+
+
 ## 2026-12-12 — Gemma run #10 завершён: adjudication шагов 3–7 и CI safety подтверждён
 
 1. Исходная база перед этим обновлением журналов: main HEAD 471677b125aaeeb53c56e4c0ad2a10525865d20c320e6c66ec529031560dce71; последний code/test commit 0c8c846192ff051879de0815c2a7503f8cb777591b06e1bf7a01ee97113a5c3a. Существующий commit 66d7cb2661a9273a5e7355bfca9a07120cf292b00f84d02afd7633ce738461c1 с положительным allowlist APK workflow сохранён.
