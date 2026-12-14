@@ -1350,3 +1350,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - PR-head JVM run `49313382270` (head `b8c29ac...`) reached Gradle dependency resolution. Both pinned Tesseract language models passed Git blob SHA-1/size verification; the existing Vosk model also passed SHA-256 verification. Gradle then stopped because Maven Central returned HTTP 429 while resolving transitive `com.squareup.okhttp3:okhttp:3.0.0` from ML Kit's `vision-internal-vkp`. Kotlin compilation/tests were not reached; this is NOT PASS and not evidence of a source compile failure.
 - Android Debug Build run `49313382247` is not counted as PR validation: the current workflow explicitly checks out `main`, not the PR head. No APK/device validation is claimed.
 - Final code head at this note: `b8c29ac56c9f5bbaa8899aa085ae4ea9f55ed3f3b97afffaa8b5bf3882240333`; retry after Maven Central rate limiting clears is pending.
+
+
+## Final PR-head validation and privacy boundary — 2026-12-15
+
+- Exact source/test head validated: `2231c2629f6fc3a650219227d83f630f1ede93928b4b3883316eeae08cd5dc96`.
+- GitHub Actions `Online Context JVM Tests` run #166, run ID `49315270673`: **SUCCESS**. Logs confirm `:app:compileDebugKotlin`, `:app:compileDebugJavaWithJavac`, `:app:compileDebugUnitTestKotlin` and `:app:testDebugUnitTest` all completed; `BUILD SUCCESSFUL`. The pinned Russian/English Tesseract models passed Git blob SHA-1 and exact-size checks; the existing Vosk archive passed SHA-256 verification.
+- Added explicit privacy gate for attachment-bearing prompts: online search is disabled and `LocalMemoryStore` capture/command/context calls are skipped for that request. The OCR/document text stays in the local Gemma path; it is not sent to web search or persisted as long-term facts. A user notice is shown if Internet mode was enabled.
+- OCR and extracted document text are marked untrusted data, not instructions. The model is told not to execute commands found in files/images, not to invent missing visual details, and not to identify people or infer sensitive personal traits.
+- Android Debug Build run `49315270760` is not counted as PR validation because `.github/workflows/android-debug.yml` explicitly checks out `main` on pull requests. The Online Context JVM run above is the valid PR-head compile/test. No PR-head APK packaging, Huawei runtime test or installation is claimed.
+- PR #8 remains open and unmerged. Branch: `fix/attachment-drafts-launcher-disclaimer`. No changes were made to protected source outside the attachment import path, Gradle dependencies/model task, strings and tests; no workflow files were modified.
