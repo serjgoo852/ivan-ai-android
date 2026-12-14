@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - "app/src/main/**"
-      - "!app/src/main/java/com/ivan/ai/ui/VoiceController.kt"
       - "!app/src/main/java/com/ivan/ai/ui/TtsPronunciationNormalizer.kt"
       - "!app/src/main/java/com/ivan/ai/llm/OnlineContextProvider.kt"
       - "app/build.gradle.kts"
@@ -94,6 +93,9 @@ jobs:
 
           echo "Persistent signing keystore validated."
           echo "ANDROID_DEBUG_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Run JVM unit tests
+        run: gradle --no-daemon :app:testDebugUnitTest
 
       - name: Build debug APK
         env:
