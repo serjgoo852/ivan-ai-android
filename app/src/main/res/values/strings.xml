@@ -44,7 +44,9 @@
     <string name="answer_disclaimer">⚠ Иван может ошибаться. Проверяйте важные факты по надёжным источникам.</string>
     <string name="pending_attachments_label">В черновике: %1$s</string>
     <string name="clear_attachments">Убрать файлы</string>
-    <string name="image_draft_notice">Фото добавлено в черновик. Сейчас Иван может видеть только имя файла, но не само изображение.</string>
+    <string name="image_draft_notice">Фото проанализировано на устройстве. Возможные объекты и распознанный текст добавлены в черновик; Gemma получает только результат анализа, а не пиксели.</string>
+    <string name="attachment_analysis_started">Выполняю локальный анализ файла. Подождите несколько секунд…</string>
+    <string name="document_analysis_ready">Текст документа распознан и добавлен в черновик.</string>
     <string name="voice_text_not_added_notice">Не удалось добавить распознанную речь в поле сообщения. Откройте чат и повторите диктовку.</string>
     <string name="microphone">МИКРОФОН</string>
     <string name="microphone_permission_denied">Для голосового ввода разрешите доступ к микрофону.</string>
@@ -75,7 +77,7 @@
     <string name="stop_overlay_completely">Выключить оверлей</string>
     <string name="file_picker_unavailable">Не удалось открыть выбор файла.</string>
     <string name="image_preview_only_notice">Изображение прикреплено и показано в чате. Gemma получает отметку о вложении, но не пиксели изображения; визуальный анализ пока не поддерживается.</string>
-    <string name="unsupported_document_format">Файл %1$s не читается. Поддерживаются TXT, MD, CSV, JSON, XML, HTML и LOG.</string>
+    <string name="unsupported_document_format">Файл %1$s не читается. Поддерживаются TXT, MD, CSV, JSON, XML, HTML, LOG, PDF и DOCX; изображения анализируются отдельно.</string>
     <string name="imported_document_prompt">Прочитай и проанализируй документ «%1$s». Содержимое:\n%2$s</string>
     <string name="document_read_error">Не удалось прочитать «%1$s»: %2$s.</string>
 </resources>
