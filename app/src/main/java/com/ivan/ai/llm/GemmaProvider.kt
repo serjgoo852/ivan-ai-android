@@ -25,8 +25,10 @@ object GemmaProvider {
     private const val CONTEXT_TOKENS = 2048
     private const val MAX_OUTPUT_TOKENS = 512
     private const val GENERATION_TIMEOUT_MS = 120_000L
-    private const val CONTEXT_ROLLOVER_TOKENS = 1_350
+    private const val CONTEXT_ROLLOVER_TOKENS = 1_150
+    private const val CONTEXT_SAFETY_TOKENS = 128
     private const val RECENT_TURNS_TO_KEEP = 2
+    private const val MAX_MEMORY_CONTEXT_BYTES = 512
     private const val SYSTEM_PROMPT = """
 Ты — Иван, интеллектуальный помощник. По умолчанию общайся на грамотном, естественном русском языке.
 Пиши ясно, живо и по существу; избегай канцелярита, повторов и искусственно длинных вступлений.
@@ -280,11 +282,58 @@ object GemmaProvider {
     }
 
     private fun systemInstructionContents(): Contents {
-        val memory = activeMemoryContext
+        val memory = truncateUtf8Tail(activeMemoryContext, MAX_MEMORY_CONTEXT_BYTES)
         return Contents.of(
             if (memory.isBlank()) SYSTEM_PROMPT
             else "$SYSTEM_PROMPT\n\n$memory"
         )
+    }
+
+    /** UTF-8 byte length is a conservative upper bound for tokenizer input pieces. */
+    private fun truncateUtf8Tail(value: String, maxBytes: Int): String {
+        if (maxBytes <= 0) return ""
+        if (value.toByteArray(Charsets.UTF_8).size <= maxBytes) return value
+        var start = value.length
+        var bytes = 0
+        while (start > 0) {
+            val codePoint = value.codePointBefore(start)
+            val width = String(Character.toChars(codePoint)).toByteArray(Charsets.UTF_8).size
+            if (bytes + width > maxBytes) break
+            bytes += width
+            start -= Character.charCount(codePoint)
+        }
+        return value.substring(start)
+    }
+
+    private fun prepareBoundedInput(
+        initialConversation: Conversation,
+        enrichedPrompt: String
+    ): Pair<Conversation, String> {
+        var target = initialConversation
+        var cachedTokens = runCatching { target.getTokenCount() }.getOrDefault(0)
+        var availableBytes = CONTEXT_TOKENS - MAX_OUTPUT_TOKENS - CONTEXT_SAFETY_TOKENS - cachedTokens
+        if (availableBytes <= 0) {
+            Log.w("IvanGemma", "Нет безопасного места для нового запроса; очищаю историю и пересоздаю диалог.")
+            recentHistory.clear()
+            resetConversationInternal()
+            target = conversation ?: error("Не удалось пересоздать диалог Gemma.")
+            cachedTokens = target.getTokenCount()
+            availableBytes = CONTEXT_TOKENS - MAX_OUTPUT_TOKENS - CONTEXT_SAFETY_TOKENS - cachedTokens
+        }
+        check(availableBytes > 0) {
+            "Системный промпт и постоянная память превышают безопасный входной бюджет Gemma."
+        }
+        val bounded = truncateUtf8Tail(enrichedPrompt, availableBytes)
+        Log.i("IvanGemma", "Вход ограничен: cachedTokens=$cachedTokens, maxInputBytes=$availableBytes, actualInputBytes=${bounded.toByteArray(Charsets.UTF_8).size}.")
+        return target to bounded
+    }
+
+    private fun recoverAfterInputTooLong(): Boolean {
+        recentHistory.clear()
+        return runCatching {
+            resetConversationInternal()
+            conversation ?: error("Сеанс Gemma не восстановлен.")
+        }.isSuccess
     }
 
     private fun rememberCompletedTurn(prompt: String, answer: String) {
@@ -337,6 +386,7 @@ object GemmaProvider {
         onComplete: (String?, String?) -> Unit
     ) {
         if (requestEpoch != generationCancellationEpoch.get()) return
+        val (boundedConversation, boundedPrompt) = prepareBoundedInput(activeConversation, enrichedPrompt)
         val generation = GenerationState()
         activeGeneration = generation
         busy = true
@@ -347,7 +397,7 @@ object GemmaProvider {
                 if (!generation.cancelRequested.get() &&
                     generation.completed.compareAndSet(false, true)
                 ) {
-                    runCatching { activeConversation.cancelProcess() }
+                    runCatching { boundedConversation.cancelProcess() }
                     runCatching { resetConversationInternal() }
                     activeGeneration = null
                     busy = false
@@ -362,8 +412,8 @@ object GemmaProvider {
         generation.timeout = timeout
         mainHandler.postDelayed(timeout, GENERATION_TIMEOUT_MS)
         try {
-            activeConversation.sendMessageAsync(
-                Contents.of(enrichedPrompt),
+            boundedConversation.sendMessageAsync(
+                Contents.of(boundedPrompt),
                 object : MessageCallback {
                     override fun onMessage(message: Message) {
                         if (!generation.cancelRequested.get()) output.append(message.toString())
@@ -401,11 +451,12 @@ object GemmaProvider {
                                 Log.e("IvanGemma", "LiteRT-LM generation failed", error)
                                 val code = statusCode(error)
                                 Log.e("IvanGemma", "Generation error details: ${errorDetail(error)}")
-                                val recovered = runCatching { resetConversationInternal() }.isSuccess
-                                if (code == 9 && retryAfterContextError && recovered &&
+                                val recovered = if (code == 3) recoverAfterInputTooLong()
+                                    else runCatching { resetConversationInternal() }.isSuccess
+                                if (code in setOf(3, 9) && retryAfterContextError && recovered &&
                                     requestEpoch == generationCancellationEpoch.get()
                                 ) {
-                                    Log.w("IvanGemma", "FAILED_PRECONDITION: повторяю запрос в новом диалоге с сохранёнными последними репликами.")
+                                    Log.w("IvanGemma", "Ошибка контекста LiteRT-LM: повторяю запрос в очищенном диалоге с ограниченным входом.")
                                     startGeneration(
                                         activeConversation = conversation ?: return@execute,
                                         originalPrompt = originalPrompt,
@@ -434,7 +485,22 @@ object GemmaProvider {
                 busy = false
                 Log.e("IvanGemma", "LiteRT-LM failed to start generation", error)
                 Log.e("IvanGemma", "Generation start error details: ${errorDetail(error)}")
-                val recovered = runCatching { resetConversationInternal() }.isSuccess
+                val code = statusCode(error)
+                val recovered = if (code == 3) recoverAfterInputTooLong()
+                    else runCatching { resetConversationInternal() }.isSuccess
+                if (code in setOf(3, 9) && retryAfterContextError && recovered &&
+                    requestEpoch == generationCancellationEpoch.get()
+                ) {
+                    startGeneration(
+                        activeConversation = conversation ?: return@execute,
+                        originalPrompt = originalPrompt,
+                        enrichedPrompt = enrichedPrompt,
+                        requestEpoch = requestEpoch,
+                        retryAfterContextError = false,
+                        onComplete = onComplete
+                    )
+                    return@execute
+                }
                 val message = userFacingError(error)
                 val partial = finalizeGeneratedText(output.toString())
                 if (partial.length >= 24) rememberCompletedTurn(originalPrompt, partial)
@@ -450,6 +516,7 @@ object GemmaProvider {
                 "Недостаточно оперативной памяти для запуска Gemma. Закройте другие приложения и повторите попытку."
             else -> when (statusCode(error)) {
                 7 -> "Локальный движок Gemma отклонил операцию. Сеанс обновлён; повторите запрос."
+                3 -> "Входной контекст Gemma превышал безопасный размер. История очищена, сеанс пересоздан; повторите запрос."
                 9 -> "Локальный контекст Gemma достиг ограничения. Сеанс обновлён; запрос не потерян — повторите его."
                 13 -> "Внутренняя ошибка локального движка Gemma. Сеанс обновлён; повторите запрос."
                 else -> "Не удалось выполнить локальную генерацию Gemma (${errorDetail(error)}). Сеанс восстановлен; повторите запрос."
