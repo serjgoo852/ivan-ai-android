@@ -11,7 +11,7 @@ import android.provider.OpenableColumns
 import android.util.Xml
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.label.ImageLabel
-import com.google.mlkit.vision.label.ImageLabelerOptions
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import com.google.mlkit.vision.label.ImageLabeling
 import com.googlecode.tesseract.android.TessBaseAPI
 import org.xmlpull.v1.XmlPullParser
