@@ -378,7 +378,12 @@ class OverlayController(private val context: Context) {
         }
     }
 
-    fun importFile(uri: Uri, isActivation: Boolean) {
+    fun importFile(
+        uri: Uri,
+        isActivation: Boolean,
+        analysisContext: String? = null,
+        analysisError: String? = null
+    ) {
         val displayName = queryDisplayName(uri)
         if (isActivation) {
             val status = context.getString(R.string.activation_file_pending, displayName)
@@ -391,13 +396,51 @@ class OverlayController(private val context: Context) {
         val mimeType = context.contentResolver.getType(uri).orEmpty()
         val extension = displayName.substringAfterLast('.', "").lowercase()
         if (mimeType.startsWith("image/", ignoreCase = true) || extension in SUPPORTED_IMAGE_EXTENSIONS) {
-            pendingAttachmentContexts += AttachmentPromptContext.image(displayName)
+            val imageContext = when {
+                !analysisContext.isNullOrBlank() ->
+                    AttachmentPromptContext.imageAnalysis(displayName, analysisContext)
+                !analysisError.isNullOrBlank() ->
+                    AttachmentPromptContext.imageAnalysisError(displayName, analysisError)
+                else -> AttachmentPromptContext.image(displayName)
+            }
+            pendingAttachmentContexts += imageContext
             pendingAttachmentMessages += ChatMessage(uri.toString(), ChatMessageType.IMAGE, true)
             pendingAttachmentNames += displayName
             updatePendingAttachmentUi()
             Toast.makeText(context, R.string.image_draft_notice, Toast.LENGTH_LONG).show()
             return
         }
+
+        val isOcrDocument = extension in SUPPORTED_OCR_DOCUMENT_EXTENSIONS ||
+            mimeType.equals("application/pdf", ignoreCase = true) ||
+            mimeType.equals(
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                ignoreCase = true
+            )
+        if (isOcrDocument) {
+            if (analysisContext.isNullOrBlank()) {
+                Toast.makeText(
+                    context,
+                    context.getString(
+                        R.string.document_read_error,
+                        displayName,
+                        analysisError ?: "локальное распознавание не вернуло текст"
+                    ),
+                    Toast.LENGTH_LONG
+                ).show()
+                return
+            }
+            pendingAttachmentContexts += AttachmentPromptContext.document(displayName, analysisContext)
+            pendingAttachmentMessages += ChatMessage(
+                context.getString(R.string.file_attached_for_next_question, displayName),
+                isFromUser = true
+            )
+            pendingAttachmentNames += displayName
+            updatePendingAttachmentUi()
+            Toast.makeText(context, R.string.document_analysis_ready, Toast.LENGTH_SHORT).show()
+            return
+        }
+
         if (extension !in SUPPORTED_TEXT_EXTENSIONS && mimeType !in SUPPORTED_TEXT_MIME_TYPES) {
             Toast.makeText(context, context.getString(R.string.unsupported_document_format, displayName), Toast.LENGTH_LONG).show()
             return
@@ -877,6 +920,7 @@ class OverlayController(private val context: Context) {
         private const val MAX_IMPORTED_TEXT_BYTES = 4 * 1024
         private val SUPPORTED_TEXT_EXTENSIONS = setOf("txt", "md", "csv", "json", "xml", "html", "htm", "log")
         private val SUPPORTED_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
+        private val SUPPORTED_OCR_DOCUMENT_EXTENSIONS = setOf("pdf", "docx")
         private val SUPPORTED_TEXT_MIME_TYPES = setOf("text/plain", "text/markdown", "text/csv", "application/json", "application/xml", "text/xml", "text/html")
         private const val JSON_CONTENT = "content"
         private const val JSON_TYPE = "type"
