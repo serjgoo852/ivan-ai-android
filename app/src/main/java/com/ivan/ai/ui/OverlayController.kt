@@ -222,7 +222,6 @@ class OverlayController(private val context: Context) {
         val view = inflater.inflate(R.layout.view_overlay_panel, null)
         val recyclerView = view.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val input = view.findViewById<EditText>(R.id.chatInput)
-        val pendingAttachmentsLabel = view.findViewById<TextView>(R.id.pendingAttachmentsLabel)
         val clearAttachmentsButton = view.findViewById<Button>(R.id.clearAttachmentsButton)
         val sendButton = view.findViewById<Button>(R.id.sendButton)
         val collapseButton = view.findViewById<Button>(R.id.collapseButton)
