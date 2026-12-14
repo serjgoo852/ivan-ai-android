@@ -40,4 +40,38 @@ class AttachmentPromptContextTest {
     fun noAttachmentsPreservesOriginalPrompt() {
         assertEquals("обычный вопрос", AttachmentPromptContext.combine("обычный вопрос", emptyList()))
     }
+    @Test
+    fun imageAnalysisContextMarksPredictionsAsUncertainAndPixelsAsUnavailable() {
+        val prompt = AttachmentPromptContext.combine(
+            "Что на фото?",
+            listOf(AttachmentPromptContext.imageAnalysis("photo.jpg", "car (91%)"))
+        )
+
+        assertTrue(prompt.contains("car (91%)"))
+        assertTrue(prompt.contains("Gemma не получает пиксели"))
+        assertTrue(prompt.contains("вероятностные"))
+        assertTrue(prompt.contains("не придумывай цвета"))
+    }
+
+    @Test
+    fun documentContextIncludesExtractedTextAndWarnsAboutIncompleteExtraction() {
+        val prompt = AttachmentPromptContext.combine(
+            "Кратко перескажи",
+            listOf(AttachmentPromptContext.document("report.pdf", "Итог: 42"))
+        )
+
+        assertTrue(prompt.contains("report.pdf"))
+        assertTrue(prompt.contains("Итог: 42"))
+        assertTrue(prompt.contains("может быть неполным"))
+    }
+
+    @Test
+    fun imageAnalysisFailureDoesNotPretendTheImageWasSeen() {
+        val prompt = AttachmentPromptContext.imageAnalysisError("photo.jpg", "OCR failed")
+
+        assertTrue(prompt.contains("OCR failed"))
+        assertTrue(prompt.contains("Пиксели изображения не переданы"))
+        assertTrue(prompt.contains("Не описывай фотографию по догадке"))
+    }
+
 }
