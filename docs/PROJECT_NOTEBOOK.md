@@ -2,7 +2,7 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **Последний проверенный baseline main:** `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54` (Android Debug Build run `49304592758` и Online Context JVM Tests run `49304592787`: SUCCESS).
-- **Вложения:** ветка `fix/attachment-drafts-launcher-disclaimer`; фото — bundled ML Kit labels + Tesseract rus/eng OCR; PDF — первые 3 страницы OCR; DOCX — извлечение текста; офлайн; онлайн-поиск и запись фактов в память отключены при вложениях; PR-head JVM tests #166 PASS; APK/Huawei pending.
+- **Вложения:** ветка `fix/attachment-drafts-launcher-disclaimer`; фото — bundled ML Kit labels + Tesseract rus/eng OCR; PDF — первые 3 страницы OCR; DOCX — извлечение текста; офлайн; онлайн-поиск/долгая память отключены при вложениях; PR-head JVM tests #176 PASS; APK/Huawei pending.
 - **Модель:** Gemma 4 E4B IT; контекст 2048; output cap 384; timeout 120000 мс.
 - **Аватар:** целые кадры атласа по состояниям LISTENING/THINKING/SPEAKING; большая сцена открывается при прослушивании и речи; 48 dp в сообщениях.
 - **Ограничение аватара:** кадры заменяют друг друга, не накладываются; точная артикуляция и суставные движения ограничены исходным атласом; нужен Huawei visual check.
@@ -745,3 +745,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - OCR and extracted document text are marked untrusted data, not instructions. The model is told not to execute commands found in files/images, not to invent missing visual details, and not to identify people or infer sensitive personal traits.
 - Android Debug Build run `49315270760` is not counted as PR validation because `.github/workflows/android-debug.yml` explicitly checks out `main` on pull requests. The Online Context JVM run above is the valid PR-head compile/test. No PR-head APK packaging, Huawei runtime test or installation is claimed.
 - PR #8 remains open and unmerged. Branch: `fix/attachment-drafts-launcher-disclaimer`. No changes were made to protected source outside the attachment import path, Gradle dependencies/model task, strings and tests; no workflow files were modified.
+
+
+## Final code-head confirmation — 2026-12-15
+
+- Final PR #8 source head: `52d6be549fd729a58e7a03a9db0e0f2d4b24a12724ffad249831093fdf8b3e10`.
+- `Online Context JVM Tests` run #176 / ID `49316065763`: **SUCCESS**, `BUILD SUCCESSFUL` in 1m16s. This exact PR-head run compiled app Kotlin/Java, compiled JVM test Kotlin and ran `:app:testDebugUnitTest`.
+- Build log confirms pinned `rus.traineddata` and `eng.traineddata` exact-size/Git-blob-SHA1 checks PASS, plus existing Vosk archive SHA-256 PASS.
+- DOCX XML parser explicitly disables document-declaration processing; attachment OCR/document text is untrusted data and cannot execute commands. Attachment requests stay local: no online search, no long-term memory capture, no cloud upload.
+- APK packaging from this PR head and Huawei Nova 12s runtime/accuracy verification remain pending. The Android Debug Build PR workflow hardcodes checkout `main`, so its success is not a PR-head APK validation. Do not mark device validation complete.
+- PR #8 is open and unmerged; no changes were made to `main`.
