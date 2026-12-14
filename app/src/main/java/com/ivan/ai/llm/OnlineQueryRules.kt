@@ -9,7 +9,7 @@ import java.time.LocalDate
  */
 internal object OnlineQueryRules {
     private val linkRequestPattern = Regex(
-        """(?iu)(?<![\p{L}])(?:дай(?:те)?(?:\s+мне)?\s+)?(?:официальную\s+)?ссылк[ауи]?\s+на(?![\p{L}])"""
+        """(?iu)(?<![\p{L}])(?:дай(?:те)?(?:\s+мне)?\s+)?(?:официальную\s+)?ссылк[ауи]?(?:\s+на)?(?![\p{L}])"""
     )
     private val tomorrowPattern = Regex(
         """(?iu)(?<![\p{L}])завтра(?![\p{L}])"""
@@ -20,6 +20,13 @@ internal object OnlineQueryRules {
 
     fun isTomorrowRequest(prompt: String): Boolean =
         tomorrowPattern.containsMatchIn(prompt)
+
+    fun isContactRequest(prompt: String): Boolean {
+        val hasPlace = Regex("""(?iu)(?<![\p{L}])(?:в|во|на|по)\s+(?:городе|районе|селе|пос[её]лке|деревне|крае)?\s*[А-ЯЁ][А-ЯЁа-яё-]+""").containsMatchIn(prompt)
+        val service = Regex("""(?iu)(?:цирк\p{L}*|скорая\s+помощь|фссп|пристав\p{L}*|больниц\p{L}*|поликлиник\p{L}*|полици\p{L}*|мфц|аптек\p{L}*|вокзал\p{L}*|аэропорт\p{L}*)""").containsMatchIn(prompt)
+        val explicit = Regex("""(?iu)(?<![\p{L}])(?:телефон\p{L}*|номер(?:\s+телефона)?|контакт\p{L}*|адрес|регистратур\p{L}*|график\s+работ\p{L}*|часы\s+работ\p{L}*|вызвать\s+скорую)(?![\p{L}])""").containsMatchIn(prompt)
+        return hasPlace && (service || explicit)
+    }
 
     private data class OfficialSite(val domain: String, val title: String, val aliases: Regex)
 
@@ -37,7 +44,14 @@ internal object OnlineQueryRules {
         OfficialSite("rutube.ru", "RUTUBE", Regex("""(?iu)(?<![\p{L}])(?:rutube|рутуб)(?![\p{L}])""")),
         OfficialSite("microsoft.com", "Microsoft", Regex("""(?iu)(?<![\p{L}])(?:microsoft|майкрософт)(?![\p{L}])""")),
         OfficialSite("apple.com", "Apple", Regex("""(?iu)(?<![\p{L}])(?:apple|эппл)(?![\p{L}])""")),
-        OfficialSite("openai.com", "OpenAI", Regex("""(?iu)(?<![\p{L}])(?:openai|open ai|чатгпт|chatgpt)(?![\p{L}])"""))
+        OfficialSite("openai.com", "OpenAI", Regex("""(?iu)(?<![\p{L}])(?:openai|open ai|чатгпт|chatgpt)(?![\p{L}])""")),
+        OfficialSite("fssp.gov.ru", "ФССП России", Regex("""(?iu)(?<![\p{L}])(?:фссп|fssp|служб[аы] судебных приставов)(?![\p{L}])""")),
+        OfficialSite("gosuslugi.ru", "Госуслуги", Regex("""(?iu)(?<![\p{L}])госуслуг\p{L}*(?![\p{L}])""")),
+        OfficialSite("nalog.gov.ru", "ФНС России", Regex("""(?iu)(?<![\p{L}])(?:фнс|налогов\p{L}* служб\p{L}*|налоговая)(?![\p{L}])""")),
+        OfficialSite("мвд.рф", "МВД России", Regex("""(?iu)(?<![\p{L}])мвд(?![\p{L}])""")),
+        OfficialSite("sfr.gov.ru", "Социальный фонд России", Regex("""(?iu)(?<![\p{L}])(?:сфр|социальн\p{L}* фонд\p{L}*|пенсионн\p{L}* фонд\p{L}*)(?![\p{L}])""")),
+        OfficialSite("гибдд.рф", "ГИБДД", Regex("""(?iu)(?<![\p{L}])(?:гибдд|госавтоинспекц\p{L}*)(?![\p{L}])""")),
+        OfficialSite("government.ru", "Правительство России", Regex("""(?iu)(?<![\p{L}])правительств\p{L}* россии(?![\p{L}])"""))
     )
 
     fun officialSiteLink(prompt: String): String? {
@@ -48,7 +62,7 @@ internal object OnlineQueryRules {
     fun linkSearchQuery(prompt: String): String {
         val query = prompt.trim()
             .replace(
-                Regex("""(?iu)^\s*(?:пожалуйста\s*)?(?:дай(?:те)?(?:\s+мне)?\s+)?(?:официальную\s+)?ссылк[ауи]?\s+на\s*"""),
+                Regex("""(?iu)^\s*(?:пожалуйста\s*)?(?:дай(?:те)?(?:\s+мне)?\s+)?(?:официальную\s+)?ссылк[ауи]?(?:\s+на)?\s*"""),
                 ""
             )
             .trim()
