@@ -492,7 +492,7 @@ object GemmaProvider {
                     requestEpoch == generationCancellationEpoch.get()
                 ) {
                     startGeneration(
-                        activeConversation = conversation ?: return@execute,
+                        activeConversation = conversation ?: return,
                         originalPrompt = originalPrompt,
                         enrichedPrompt = enrichedPrompt,
                         requestEpoch = requestEpoch,
