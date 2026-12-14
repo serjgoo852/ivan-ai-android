@@ -1,6 +1,7 @@
 package com.ivan.ai.ui
 
 import android.view.Gravity
+import android.net.Uri
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -63,6 +64,15 @@ class ChatAdapter(
                     link.endExclusive,
                     Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
+            }
+        }
+        holder.imagePreview?.apply {
+            if (message.type == ChatMessageType.IMAGE) {
+                visibility = View.VISIBLE
+                setImageURI(Uri.parse(message.content))
+            } else {
+                setImageDrawable(null)
+                visibility = View.GONE
             }
         }
         holder.messageText.text = spannable
@@ -161,6 +171,7 @@ class ChatAdapter(
 
     class MessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val messageText: TextView = itemView.findViewById(R.id.messageText)
+        val imagePreview: ImageView? = itemView.findViewById(R.id.messageImage)
         val messageRow: LinearLayout? = itemView.findViewById(R.id.messageRow)
         val messageAvatar: CharacterAvatarView? = replaceAvatarPlaceholder(itemView)
         val repeatButton: Button? = itemView.findViewById(R.id.repeatMessageButton)
