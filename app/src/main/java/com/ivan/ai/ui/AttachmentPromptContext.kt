@@ -35,9 +35,9 @@ internal object AttachmentPromptContext {
     }
 
     fun imageAnalysisError(displayName: String, error: String): String {
-        val safeName = safeName(displayName)
+        val safeDisplayName = safeName(displayName)
         val safeError = safeName(error).take(240)
-        return "Пользователь прикрепил изображение «$safeName», но локальный анализ не завершился: $safeError. " +
+        return "Пользователь прикрепил изображение «$safeDisplayName», но локальный анализ не завершился: $safeError. " +
             "Пиксели изображения не переданы в Gemma. Не описывай фотографию по догадке; попроси пользователя уточнить или повторить загрузку."
     }
 
