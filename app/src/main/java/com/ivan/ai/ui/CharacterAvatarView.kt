@@ -123,9 +123,9 @@ class CharacterAvatarView @JvmOverloads constructor(
                 255
             )
             AvatarState.SPEAKING -> {
-                val segment = now % SPEAKING_CYCLE_MS
+                val segment = (now % SPEAKING_CYCLE_MS).toInt()
                 val openPose = segment < SPEAKING_SEGMENT_MS
-                val local = (segment % SPEAKING_SEGMENT_MS).toInt()
+                val local = segment % SPEAKING_SEGMENT_MS
                 val alpha: Int = when {
                     local < SPEAKING_FADE_MS ->
                         (local * 255 / SPEAKING_FADE_MS).coerceIn(0, 255)
@@ -229,7 +229,7 @@ class CharacterAvatarView @JvmOverloads constructor(
         const val ATLAS_CELL_MAX_WIDTH = 245f
         const val ATLAS_CELL_MAX_HEIGHT = 317f
         const val SPEAKING_FADE_MS = 90
-        const val SPEAKING_SEGMENT_MS = 900L
+        const val SPEAKING_SEGMENT_MS = 900
         const val SPEAKING_CYCLE_MS = SPEAKING_SEGMENT_MS * 2L
     }
 }
