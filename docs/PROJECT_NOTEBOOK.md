@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Последний проверенный baseline main:** `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54` (Android Debug Build #? и Online Context JVM Tests SUCCESS; runs `49304592758` / `49304592787`).
+- **Последний проверенный baseline main:** `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54` (Android Debug Build run `49304592758` и Online Context JVM Tests run `49304592787`: SUCCESS).
 - **Текущая задача:** ветка `fix/attachment-drafts-launcher-disclaimer`; вложения staged до Send, диктовка в composer, disclaimer, vector launcher icon; validation pending.
 - **Модель:** Gemma 4 E4B IT; контекст 2048; output cap 384; timeout 120000 мс.
 - **Аватар:** целые кадры атласа по состояниям LISTENING/THINKING/SPEAKING; большая сцена открывается при прослушивании и речи; 48 dp в сообщениях.
