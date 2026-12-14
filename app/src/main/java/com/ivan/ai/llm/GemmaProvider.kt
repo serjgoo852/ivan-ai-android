@@ -310,7 +310,7 @@ object GemmaProvider {
         enrichedPrompt: String
     ): Pair<Conversation, String> {
         var target = initialConversation
-        var cachedTokens = runCatching { target.getTokenCount() }.getOrDefault(0)
+        var cachedTokens = target.getTokenCount()
         var availableBytes = CONTEXT_TOKENS - MAX_OUTPUT_TOKENS - CONTEXT_SAFETY_TOKENS - cachedTokens
         if (availableBytes <= 0) {
             Log.w("IvanGemma", "Нет безопасного места для нового запроса; очищаю историю и пересоздаю диалог.")
