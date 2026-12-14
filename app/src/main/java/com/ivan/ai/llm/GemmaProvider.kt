@@ -318,6 +318,10 @@ object GemmaProvider {
         }
         val unfinishedUrl = Regex("""\]\(https?://[^\s)]*$""").find(text)
         if (unfinishedUrl != null) text = text.substring(0, unfinishedUrl.range.first).trimEnd()
+        val danglingBracket = text.lastIndexOf('[')
+        if (danglingBracket >= 0 && text.indexOf(']', danglingBracket) < 0) {
+            text = text.substring(0, danglingBracket).trimEnd()
+        }
         if (text.endsWith("**") && text.windowed(2).count { it == "**" } % 2 != 0) text = text.dropLast(2).trimEnd()
         if (text.endsWith("*") && !text.endsWith("**") && text.count { it == '*' } % 2 != 0) text = text.dropLast(1).trimEnd()
         if (text.endsWith("~~") && text.windowed(2).count { it == "~~" } % 2 != 0) text = text.dropLast(2).trimEnd()
