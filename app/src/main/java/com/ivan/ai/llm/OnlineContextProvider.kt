@@ -338,6 +338,11 @@ object OnlineContextProvider {
     private fun searchContext(prompt: String, shouldCancel: () -> Boolean): String {
         val contactRequest = isContactRequest(prompt)
         val linkRequest = OnlineQueryRules.isLinkRequest(prompt)
+        val officialLink = if (linkRequest) OnlineQueryRules.officialSiteLink(prompt) else null
+        if (officialLink != null) {
+            return "ОФИЦИАЛЬНАЯ ССЫЛКА (домен закреплён по названию сервиса):\n" +
+                officialLink + "\nВыдай эту ссылку пользователю без поиска альтернативных доменов."
+        }
         val query = (if (linkRequest) OnlineQueryRules.linkSearchQuery(prompt)
             else buildSearchQuery(prompt, contactRequest)).take(360)
         if (query.isBlank()) return "Поиск не выполнен: пустой запрос."
