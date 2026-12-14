@@ -407,7 +407,12 @@ class OverlayController(private val context: Context) {
             pendingAttachmentMessages += ChatMessage(uri.toString(), ChatMessageType.IMAGE, true)
             pendingAttachmentNames += displayName
             updatePendingAttachmentUi()
-            Toast.makeText(context, R.string.image_draft_notice, Toast.LENGTH_LONG).show()
+            val imageNotice = if (analysisContext.isNullOrBlank() && !analysisError.isNullOrBlank()) {
+                R.string.image_analysis_failed_notice
+            } else {
+                R.string.image_draft_notice
+            }
+            Toast.makeText(context, imageNotice, Toast.LENGTH_LONG).show()
             return
         }
 
