@@ -76,6 +76,11 @@ class ChatAdapter(
             }
         }
         holder.messageText.visibility = if (message.type == ChatMessageType.IMAGE) View.GONE else View.VISIBLE
+        holder.warningText?.visibility = if (!message.isFromUser && message.type != ChatMessageType.IMAGE) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
         holder.messageText.text = spannable
         holder.messageText.setTextIsSelectable(true)
         holder.repeatButton?.apply {
@@ -172,6 +177,7 @@ class ChatAdapter(
 
     class MessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val messageText: TextView = itemView.findViewById(R.id.messageText)
+        val warningText: TextView? = itemView.findViewById(R.id.answerDisclaimer)
         val imagePreview: ImageView? = itemView.findViewById(R.id.messageImage)
         val messageRow: LinearLayout? = itemView.findViewById(R.id.messageRow)
         val messageAvatar: CharacterAvatarView? = replaceAvatarPlaceholder(itemView)
