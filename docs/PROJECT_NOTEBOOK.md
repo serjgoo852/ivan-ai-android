@@ -2,7 +2,7 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **Последний проверенный baseline main:** `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54` (Android Debug Build run `49304592758` и Online Context JVM Tests run `49304592787`: SUCCESS).
-- **Вложения:** ветка `fix/attachment-drafts-launcher-disclaimer`; фото — bundled ML Kit labels + Tesseract rus/eng OCR; PDF — первые 3 страницы OCR; DOCX — извлечение текста; офлайн, контекст до 1800 символов; PR-head CI заблокирован Maven Central HTTP 429, retry pending.
+- **Вложения:** ветка `fix/attachment-drafts-launcher-disclaimer`; фото — bundled ML Kit labels + Tesseract rus/eng OCR; PDF — первые 3 страницы OCR; DOCX — извлечение текста; офлайн; онлайн-поиск и запись фактов в память отключены при вложениях; PR-head JVM tests #166 PASS; APK/Huawei pending.
 - **Модель:** Gemma 4 E4B IT; контекст 2048; output cap 384; timeout 120000 мс.
 - **Аватар:** целые кадры атласа по состояниям LISTENING/THINKING/SPEAKING; большая сцена открывается при прослушивании и речи; 48 dp в сообщениях.
 - **Ограничение аватара:** кадры заменяют друг друга, не накладываются; точная артикуляция и суставные движения ограничены исходным атласом; нужен Huawei visual check.
@@ -735,3 +735,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - PR-head JVM run `49313382270` (head `b8c29ac...`) reached Gradle dependency resolution. Both pinned Tesseract language models passed Git blob SHA-1/size verification; the existing Vosk model also passed SHA-256 verification. Gradle then stopped because Maven Central returned HTTP 429 while resolving transitive `com.squareup.okhttp3:okhttp:3.0.0` from ML Kit's `vision-internal-vkp`. Kotlin compilation/tests were not reached; this is NOT PASS and not evidence of a source compile failure.
 - Android Debug Build run `49313382247` is not counted as PR validation: the current workflow explicitly checks out `main`, not the PR head. No APK/device validation is claimed.
 - Final code head at this note: `b8c29ac56c9f5bbaa8899aa085ae4ea9f55ed3f3b97afffaa8b5bf3882240333`; retry after Maven Central rate limiting clears is pending.
+
+
+## Final PR-head validation and privacy boundary — 2026-12-15
+
+- Exact source/test head validated: `2231c2629f6fc3a650219227d83f630f1ede93928b4b3883316eeae08cd5dc96`.
+- GitHub Actions `Online Context JVM Tests` run #166, run ID `49315270673`: **SUCCESS**. Logs confirm `:app:compileDebugKotlin`, `:app:compileDebugJavaWithJavac`, `:app:compileDebugUnitTestKotlin` and `:app:testDebugUnitTest` all completed; `BUILD SUCCESSFUL`. The pinned Russian/English Tesseract models passed Git blob SHA-1 and exact-size checks; the existing Vosk archive passed SHA-256 verification.
+- Added explicit privacy gate for attachment-bearing prompts: online search is disabled and `LocalMemoryStore` capture/command/context calls are skipped for that request. The OCR/document text stays in the local Gemma path; it is not sent to web search or persisted as long-term facts. A user notice is shown if Internet mode was enabled.
+- OCR and extracted document text are marked untrusted data, not instructions. The model is told not to execute commands found in files/images, not to invent missing visual details, and not to identify people or infer sensitive personal traits.
+- Android Debug Build run `49315270760` is not counted as PR validation because `.github/workflows/android-debug.yml` explicitly checks out `main` on pull requests. The Online Context JVM run above is the valid PR-head compile/test. No PR-head APK packaging, Huawei runtime test or installation is claimed.
+- PR #8 remains open and unmerged. Branch: `fix/attachment-drafts-launcher-disclaimer`. No changes were made to protected source outside the attachment import path, Gradle dependencies/model task, strings and tests; no workflow files were modified.
