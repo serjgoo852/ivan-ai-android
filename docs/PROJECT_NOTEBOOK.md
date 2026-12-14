@@ -2,7 +2,7 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **Последний проверенный baseline main:** `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54` (Android Debug Build run `49304592758` и Online Context JVM Tests run `49304592787`: SUCCESS).
-- **Вложения:** ветка `fix/attachment-drafts-launcher-disclaimer`; фото — bundled ML Kit labels + Tesseract rus/eng OCR; PDF — первые 3 страницы OCR; DOCX — извлечение текста; офлайн, контекст до 1800 символов; CI/Huawei pending.
+- **Вложения:** ветка `fix/attachment-drafts-launcher-disclaimer`; фото — bundled ML Kit labels + Tesseract rus/eng OCR; PDF — первые 3 страницы OCR; DOCX — извлечение текста; офлайн, контекст до 1800 символов; PR-head CI заблокирован Maven Central HTTP 429, retry pending.
 - **Модель:** Gemma 4 E4B IT; контекст 2048; output cap 384; timeout 120000 мс.
 - **Аватар:** целые кадры атласа по состояниям LISTENING/THINKING/SPEAKING; большая сцена открывается при прослушивании и речи; 48 dp в сообщениях.
 - **Ограничение аватара:** кадры заменяют друг друга, не накладываются; точная артикуляция и суставные движения ограничены исходным атласом; нужен Huawei visual check.
@@ -726,3 +726,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - The prompt receives only local OCR text and probabilistic labels, never image pixels. It explicitly tells Gemma that labels/OCR can be wrong and forbids inventing visual details. Attachment prompt remains capped at 1800 characters. If analysis fails, the app reports the failure and does not pretend the image was seen.
 - Updated `MainActivity.kt`, `OverlayForegroundService.kt`, `OverlayImportContract.kt`, `OverlayController.importFile()`, `AttachmentPromptContext.kt`, `strings.xml`, Gradle dependency/model tasks, and JVM tests. No changes to `submitUserText()`, composer send semantics, chat persistence/history, UI/IME layout, VoiceController/STT/TTS, LocalMemoryStore, GemmaProvider/system prompt/model parameters, Manifest/permissions, avatar assets/animation or workflow files.
 - Validation added: supported-format routing tests and prompt-context tests. GitHub Actions for the final PR head and Huawei device test are still pending. Do not mark PASS until the exact PR-head workflow run is green. No APK was installed on Huawei.
+
+
+## CI diagnostic — offline attachment recognition, 2026-12-15
+
+- First PR-head JVM attempt exposed a Gradle Kotlin DSL script error: `const val` is not accepted in this `app/build.gradle.kts` script body. Corrected to `private val` (commit `fa74205af394c0bd9a0b08c6648077984eb6990deeab06c471a11f6822e67e94`).
+- Added `missingDimensionStrategy("parallelization", "standard")` for the Tesseract4Android library flavor, following its published Android integration instructions (commit `b8c29ac56c9f5bbaa8899aa085ae4ea9f55ed3f3b97afffaa8b5bf3882240333`).
+- PR-head JVM run `49313382270` (head `b8c29ac...`) reached Gradle dependency resolution. Both pinned Tesseract language models passed Git blob SHA-1/size verification; the existing Vosk model also passed SHA-256 verification. Gradle then stopped because Maven Central returned HTTP 429 while resolving transitive `com.squareup.okhttp3:okhttp:3.0.0` from ML Kit's `vision-internal-vkp`. Kotlin compilation/tests were not reached; this is NOT PASS and not evidence of a source compile failure.
+- Android Debug Build run `49313382247` is not counted as PR validation: the current workflow explicitly checks out `main`, not the PR head. No APK/device validation is claimed.
+- Final code head at this note: `b8c29ac56c9f5bbaa8899aa085ae4ea9f55ed3f3b97afffaa8b5bf3882240333`; retry after Maven Central rate limiting clears is pending.
