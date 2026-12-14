@@ -978,3 +978,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Риски звонков:** при входящем вызове приложение не получает телефонное событие и само не скрывает overlay; системный экран вызова может перекрыть его, но результат зависит от Android и прошивки. Во время активного разговора ОС может ограничить доступ приложения к микрофону/аудио; STT/TTS могут прерываться, получать ошибку или не работать ожидаемым образом. `START_STICKY` не гарантирует сохранение сервиса.
 - **Android / Huawei / EMUI:** поведение overlay, фонового сервиса, микрофона и возврата после вызова зависит от версии Android, разрешений, энергосбережения и ограничений EMUI. Нужна отдельная проверка на устройстве; в рамках этого аудита Huawei не использовался и защищённые зоны не затрагивались.
 - **Статус и ограничения:** APK не собирался, Huawei installation/device test не выполнялся, полный Gemma inference не запускался. Workflow-файлы и raw Run #28 не изменялись. Выводы описывают только проверенный код на указанном SHA, а не фактическое поведение на устройстве.
+
+
+## 2026-12-14 — Contact classification, chat actions and CPU runtime checks
+
+- Avoid case-sensitive place detection: city and region matching must support lowercase and Russian inflected forms; do not fall back to Primorsky Krai for a Habarovsk query.
+- Keep FSSP abbreviation/full official name mapped only to `fssp.gov.ru`; never map it to construction supervision.
+- For emergency medical help, distinguish nationwide call numbers 103/112 from a local ambulance-station phone. Never fabricate a station number.
+- For static local-business contacts, retain the exact official source URL and disclose temporary unavailability of a listed ticket-office number.
+- Keep message text selectable while preserving the custom HTTP/HTTPS link tap path. Bind Repeat only to user messages and Listen again only to assistant messages; honor the sound-enabled setting.
+- Keep the footer order Send → Microphone → Stop. Re-check the actual XML order, not only button IDs.
+- When changing `MAX_OUTPUT_TOKENS`, synchronize the Gemma inference runner and evaluator assertion. Preserve context 2048, timeout 120000 ms and unfinished-link cleanup unless separately tested.
+- Do not offer/install an APK until the latest CI checks are green; UI selection, repeat and TTS replay still require Huawei device-side verification.

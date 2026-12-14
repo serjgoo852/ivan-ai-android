@@ -1,3 +1,12 @@
+## 2026-12-14 — Official contacts, chat replay controls and CPU generation
+
+- Baseline branch was `main`; current application changes were validated through code commit `5c1f869c` and follow-up classifier commit `117193d3`. Additional evaluation/workflow alignment commits: `bb4716f9`, `89f880a5`, `56726e86`. The branch also received subsequent runtime/UI refinements (`d8dcf6d2` and `7a69d056`); final footer-order correction is `7c55a95c`.
+- Contact handling: FSSP full-name and abbreviation resolve to the official `fssp.gov.ru` domain; construction-supervision wording is not treated as FSSP. City/region extraction is case-insensitive; Habarovsk is no longer mis-geocoded as Primorsky Krai. Ambulance context provides Russia-wide 103/112 emergency numbers and explicitly does not present them as a local station phone. Habarovsk Circus details are sourced to its official contact page.
+- Chat UI: footer order is Send → Microphone → Stop. Text messages support native selection/copy; user messages expose Repeat; assistant messages expose Listen again. Link tap handling and the existing VoiceController lifecycle were retained.
+- CPU generation: executor priority was raised from below-normal to normal. The branch's later runtime refinement sets output cap to 384 while preserving context 2048 and timeout 120000 ms; partial Markdown-link cleanup remains unchanged. Model store remains Gemma 4 E4B IT.
+- Current CI: Android Debug Build #351 SUCCESS (artifact ID `16748620119`); Online Context JVM Tests #98 SUCCESS; Live Data Evaluation #44 SUCCESS; Evaluation Rules Python Tests #7 SUCCESS. Gemma 4 E2B IT CPU inference evaluation #40 is still running; it is a separate E2B regression harness, not an E4B Huawei-device benchmark.
+- No APK was installed or offered. Do not mark the app ready for Huawei installation until the latest Gemma evaluation is complete and green. No Huawei device-side test has been performed for the new copy/repeat/replay controls.
+
 ## 2026-12-13 — S09 polarity/completeness refinement and Run #28 raw evidence
 
 - Baseline: commit `2a7e0b5f8b24f2e8d1dc3614823d51f83a0bd4768ec798c4837c6b5d9141a710` changed 10 permitted files: evaluator runner, evaluator tests, OnlineMathRules.kt + its unit tests, Gemma inference workflow trigger, and the five project journals. It narrowed the Gemma push trigger; no full inference ran for that commit.

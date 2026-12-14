@@ -1,18 +1,20 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **База аудита:** `740f8b0ffe0b4e791078ef284186766d5ddb73ff516d090f9488671da41090b6` — HEAD проверен перед docs-only фиксацией телефонных вызовов и overlay.
-- **Последняя задача:** read-only аудит телефонных API, Manifest, `OverlayController` и `OverlayForegroundService`.
-- **Телефонные API:** TelephonyManager/TelephonyCallback/PhoneStateListener, CALL_STATE_RINGING/OFFHOOK и AudioManager в проверенных Kotlin-файлах не обнаружены.
-- **Manifest:** телефонных разрешений READ_PHONE_STATE, READ_CALL_LOG, ANSWER_PHONE_CALLS, CALL_PHONE нет.
-- **Overlay:** `hidePanel()` скрывает панель, оставляя плавающую ручку; foreground service продолжает работать.
-- **Звонки:** автоскрытия при звонке и автовосстановления после звонка нет; STT/TTS могут столкнуться с системными ограничениями аудио.
-- **Huawei/EMUI:** реальное поведение overlay, сервиса и микрофона требует отдельной проверки на устройстве.
-- **Результат:** read-only аудит; код, тесты, Manifest и permissions не менялись.
-- **Фиксация:** один атомарный docs-only commit, ровно 5 журналов, сообщение с `[skip ci]`.
-- **Не выполнялись:** APK build/install, Huawei device test, полный Gemma inference.
-- **Защищено:** UI/IME, chat/history, submit/persist, voice/STT/TTS, memory, GemmaProvider/prompt/runtime, avatar/animation, Huawei settings.
-- **Run #28:** raw artifacts read-only; не перезаписывать.
+- **Текущий HEAD:** `7c55a95ce641737f758fef3d90fb546e9f118f14b4e76558b47c148e1330bc3f`.
+- **Модель приложения:** Gemma 4 E4B IT; модель и GemmaModelStore не менялись.
+- **Последняя задача:** официальные контакты ФССП/цирка/скорой; копирование, повтор вопроса и повторная озвучка; порядок кнопок; CPU scheduling.
+- **Контакты:** ФССП → `fssp.gov.ru`; Хабаровский цирк — официальный контактный источник; скорая — 103/112, не выдавать их за номер местной подстанции.
+- **Чат:** Send → Microphone → Stop; текст выделяется/копируется; у вопроса есть «Повторить», у ответа — «Слушать».
+- **Gemma runtime:** контекст 2048; output cap 384; timeout 120000 ms; CPU executor normal priority; очистка оборванных Markdown-ссылок сохранена.
+- **Android Debug Build #351:** SUCCESS; artifact ID `16748620119`; APK не устанавливался и не предлагался.
+- **Online Context JVM Tests #98:** SUCCESS.
+- **Live Data Evaluation #44:** SUCCESS.
+- **Evaluation Rules Python Tests #7:** SUCCESS.
+- **Gemma 4 E2B IT CPU Evaluation #40:** выполняется; это regression harness E2B, не E4B Huawei benchmark.
+- **Готовность к установке:** не объявлять до зелёного Gemma Evaluation и отдельной проверки на Huawei.
+- **Защищено:** Manifest/permissions, chat persistence, memory store, VoiceController/STT/TTS lifecycle, avatar/animation, Huawei settings.
+- **Huawei device test:** не выполнялся; copy/repeat/replay UI needs manual device verification.
 
 
 ## 2026-12-13 — OnlineContextProviderTest: исправление сохранения фактов и контактов
