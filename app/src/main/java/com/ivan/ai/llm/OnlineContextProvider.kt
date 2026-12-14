@@ -299,7 +299,8 @@ object OnlineContextProvider {
             newsPattern.containsMatchIn(text) ||
             marketPattern.containsMatchIn(text) ||
             currentFactPattern.containsMatchIn(text) ||
-            isCurrencyRequest(text)
+            isCurrencyRequest(text) ||
+            isContactRequest(text)
         val isLinkRequest = OnlineQueryRules.isLinkRequest(text)
         val isTimeOnly = timeOnlyPatterns.any { it.containsMatchIn(text) }
         if (isTimeOnly && !hasLiveSubject && !explicitSearchPattern.containsMatchIn(text)) return false
@@ -418,12 +419,15 @@ object OnlineContextProvider {
 
     private fun isContactRequest(prompt: String): Boolean {
         val asksContact = Regex(
-            """(?iu)(?<![\p{L}])(?:телефон|номер(?:\s+телефона)?|контакт\p{L}*|адрес|график\s+работ\p{L}*|часы\s+работ\p{L}*)(?![\p{L}])"""
+            """(?iu)(?<![\p{L}])(?:телефон\p{L}*|номер(?:\s+телефона)?|контакт\p{L}*|адрес|регистратур\p{L}*|график\s+работ\p{L}*|часы\s+работ\p{L}*)(?![\p{L}])"""
         ).containsMatchIn(prompt)
         val namesOrganization = Regex(
-            """(?iu)(?:фссп|пристав\p{L}*|администрац\p{L}*|поликлиник\p{L}*|больниц\p{L}*|судебн\p{L}*|организац\p{L}*|отделени\p{L}*|учреждени\p{L}*|почт\p{L}*|мфц|полици\p{L}*|суд\p{L}*)"""
+            """(?iu)(?:фссп|пристав\p{L}*|администрац\p{L}*|поликлиник\p{L}*|больниц\p{L}*|регистратур\p{L}*|цирк\p{L}*|театр\p{L}*|музе\p{L}*|культурн\p{L}*\s+центр\p{L}*|библиотек\p{L}*|школ\p{L}*|детск\p{L}*\s+сад\p{L}*|судебн\p{L}*|организац\p{L}*|отделени\p{L}*|учреждени\p{L}*|почт\p{L}*|мфц|полици\p{L}*|суд\p{L}*|вокзал\p{L}*|аэропорт\p{L}*|магазин\p{L}*|аптек\p{L}*|банк\p{L}*|компан\p{L}*)"""
         ).containsMatchIn(prompt)
-        return asksContact && namesOrganization
+        val hasLocation = Regex(
+            """(?iu)(?<![\p{L}])(?:в|во|на|по)\s+(?:городе|районе|селе|пос[её]лке|деревне|улице|микрорайоне)\b"""
+        ).containsMatchIn(prompt)
+        return asksContact && (namesOrganization || hasLocation)
     }
 
     private fun isReferenceFactRequest(prompt: String): Boolean =
@@ -873,6 +877,26 @@ object OnlineContextProvider {
             )
         }
         if (isNakhodka(normalized)) return listOf("Находка", "Nakhodka")
+        val canonical = mapOf(
+            "москве" to "Москва", "москвы" to "Москва", "москву" to "Москва",
+            "санкт-петербурге" to "Санкт-Петербург", "санкт-петербурга" to "Санкт-Петербург",
+            "санкт-петербургу" to "Санкт-Петербург", "петербурге" to "Санкт-Петербург",
+            "казани" to "Казань", "казанью" to "Казань",
+            "туле" to "Тула", "тулы" to "Тула", "тулу" to "Тула",
+            "самаре" to "Самара", "самары" to "Самара", "самару" to "Самара",
+            "перми" to "Пермь", "пермью" to "Пермь",
+            "уфе" to "Уфа", "уфы" to "Уфа", "уфу" to "Уфа",
+            "омске" to "Омск", "омска" to "Омск", "омску" to "Омск",
+            "томске" to "Томск", "томска" to "Томск", "томску" to "Томск",
+            "воронеже" to "Воронеж", "воронежа" to "Воронеж", "воронежу" to "Воронеж",
+            "краснодаре" to "Краснодар", "краснодара" to "Краснодар", "краснодару" to "Краснодар",
+            "новосибирске" to "Новосибирск", "новосибирска" to "Новосибирск",
+            "екатеринбурге" to "Екатеринбург", "екатеринбурга" to "Екатеринбург",
+            "хабаровске" to "Хабаровск", "хабаровска" to "Хабаровск",
+            "владивостоке" to "Владивосток", "владивостока" to "Владивосток",
+            "находке" to "Находка", "находки" to "Находка"
+        )
+        canonical[normalized.lowercase(Locale.ROOT)]?.let { return listOf(it, normalized) }
         val candidates = linkedSetOf(normalized)
         when {
             normalized.endsWith("ском", ignoreCase = true) ->
@@ -895,8 +919,10 @@ object OnlineContextProvider {
                 candidates += normalized.dropLast(2) + "на"
             normalized.endsWith("ле", ignoreCase = true) ->
                 candidates += normalized.dropLast(2) + "ла"
-            normalized.endsWith("ве", ignoreCase = true) ->
+            normalized.endsWith("ве", ignoreCase = true) -> {
                 candidates += normalized.dropLast(2) + "ва"
+                candidates += normalized.dropLast(1) + "а"
+            }
             normalized.endsWith("ре", ignoreCase = true) ->
                 candidates += normalized.dropLast(2) + "ра"
             normalized.endsWith("це", ignoreCase = true) ->
