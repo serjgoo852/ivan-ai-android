@@ -42,7 +42,7 @@ internal object OnlineQueryRules {
 
     fun officialSiteLink(prompt: String): String? {
         val site = officialSites.firstOrNull { it.aliases.containsMatchIn(prompt) } ?: return null
-        return formatMarkdownLink(site.title, "https://\${site.domain}/")
+        return formatMarkdownLink(site.title, "https://${site.domain}/")
     }
 
     fun linkSearchQuery(prompt: String): String {
