@@ -369,6 +369,7 @@ internal object AttachmentContentExtractor {
 
         val parser = Xml.newPullParser()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
         parser.setInput(ByteArrayInputStream(documentXml), "UTF-8")
         val text = StringBuilder()
         var insideText = false
