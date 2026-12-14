@@ -46,6 +46,14 @@ class OverlayForegroundService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
         overlayController?.showHandle()
+        if (intent?.action == OverlayImportContract.ACTION_IMPORT_URI) {
+            intent.data?.let { uri ->
+                overlayController?.importFile(
+                    uri,
+                    intent.getBooleanExtra(OverlayImportContract.EXTRA_IS_ACTIVATION, false)
+                )
+            }
+        }
         return START_STICKY
     }
 
