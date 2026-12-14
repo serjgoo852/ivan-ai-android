@@ -1642,3 +1642,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Files changed: `CharacterAvatarView.kt`, `AvatarBitmapProvider.kt`, `ChatAdapter.kt`, `OverlayController.kt`, `item_chat_text.xml`, `TtsPhoneNumberFormatter.kt`, `TtsTextSanitizer.kt`, and `TtsPhoneNumberFormatterTest.kt`. No Manifest, permissions, VoiceController lifecycle, chat persistence, memory, GemmaProvider, prompt, or workflow files changed.
 - CI: Android Debug Build #354 (run 49287414046): SUCCESS, including debug APK build and artifact upload. Online Context JVM Tests #102 (run 49287414122): SUCCESS, including TtsPhoneNumberFormatterTest.
 - No Huawei device-side visual/audio verification was performed. APK artifact was built/uploaded by CI but was not downloaded, installed or offered for installation.
+
+
+## 2026-12-15 — Анимация аватара: устранение слайд-шоу и рывков (первый безопасный этап)
+
+- База: `main` на `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54`; рабочая ветка `fix/avatar-continuous-natural-motion`.
+- Кодовый коммит: `9f51ef2f18dd72ac3c1b7e189d3d96ed816f7128ea7c093cf31f166b0c73725a`; изменён только `CharacterAvatarView.kt`.
+- Удалено переключение цельных кадров атласа каждые 900 мс и 90-мс затухание, из-за которых рот/лицо/корпус воспринимались как слайд-шоу с мерцанием.
+- Теперь во всех состояниях используется один и тот же утверждённый цельный портрет. Никакие отдельные глаза, рот, руки или тела поверх него не накладываются; исходный PNG не изменялся.
+- Движение корпуса переведено на Choreographer с обновлением по кадрам экрана; добавлены очень малые синусоидальные дыхание, вертикальное/горизонтальное покачивание и наклон. Переход амплитуды между IDLE/LISTENING/THINKING/SPEAKING сглажен за 620 мс. Анимация останавливается при скрытии/отсоединении View.
+- Важное ограничение: этот этап устраняет смену кадров и даёт непрерывное движение всего изображения, но самостоятельная артикуляция губ и моргание ещё НЕ реализованы. В текущем PNG лицо и тело сведены в единый растр; безопасные отдельные лицевые слои/маски и корректные координаты век/рта не подтверждены. Не рисовать поверх лица приблизительные овалы/маски и не возвращать чередование полных поз — это создаст риск раздвоения лица и рывков.
+- Проверки: исходник отправлен в GitHub; на момент записи workflow run для push SHA ещё не возвращён. Kotlin/Android CI и визуальная проверка Huawei — PENDING; APK не предлагался и не устанавливался. Не объявлять задачу полностью завершённой до CI и ручной проверки.
+- Защищённые зоны, VoiceController/TTS/STT, Manifest/permissions, чат/история, модель, prompt, память, исходный PNG и workflow-файлы не изменялись.
