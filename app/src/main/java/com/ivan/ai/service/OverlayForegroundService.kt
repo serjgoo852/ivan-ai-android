@@ -49,8 +49,10 @@ class OverlayForegroundService : Service() {
         if (intent?.action == OverlayImportContract.ACTION_IMPORT_URI) {
             intent.data?.let { uri ->
                 overlayController?.importFile(
-                    uri,
-                    intent.getBooleanExtra(OverlayImportContract.EXTRA_IS_ACTIVATION, false)
+                    uri = uri,
+                    isActivation = intent.getBooleanExtra(OverlayImportContract.EXTRA_IS_ACTIVATION, false),
+                    analysisContext = intent.getStringExtra(OverlayImportContract.EXTRA_ANALYSIS_CONTEXT),
+                    analysisError = intent.getStringExtra(OverlayImportContract.EXTRA_ANALYSIS_ERROR)
                 )
             }
         }
