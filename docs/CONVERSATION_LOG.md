@@ -1395,3 +1395,57 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Files changed: `CharacterAvatarView.kt`, `AvatarBitmapProvider.kt`, `ChatAdapter.kt`, `OverlayController.kt`, `item_chat_text.xml`, `TtsPhoneNumberFormatter.kt`, `TtsTextSanitizer.kt`, and `TtsPhoneNumberFormatterTest.kt`. No Manifest, permissions, VoiceController lifecycle, chat persistence, memory, GemmaProvider, prompt, or workflow files changed.
 - CI: Android Debug Build #354 (run 49287414046): SUCCESS, including debug APK build and artifact upload. Online Context JVM Tests #102 (run 49287414122): SUCCESS, including TtsPhoneNumberFormatterTest.
 - No Huawei device-side visual/audio verification was performed. APK artifact was built/uploaded by CI but was not downloaded, installed or offered for installation.
+
+
+## 2026-12-15 — Attachment drafts, explicit sending, response disclaimer and launcher icon
+
+- База аудита: ветка `main`, commit `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54`. На этой базе Android Debug Build и Online Context JVM Tests завершились SUCCESS (runs `49304592758` и `49304592787`). Проверенный текущий кодовый участок — `OverlayController.kt`, `MainActivity.kt`, `ChatAdapter.kt`, `item_chat_text.xml`, `item_chat_web.xml`, `view_overlay_panel.xml`, `strings.xml`, Manifest и `AttachmentPromptContext.kt`.
+- Причина поведения вложений: `importFile()` раньше немедленно добавлял вложение/сообщение в chat history и вызывал `persistChatMessages()`; текстовый контекст сохранялся только в оперативной памяти и попадал в Gemma при следующем текстовом запросе. `sendMessage()` отбрасывал пустое поле ввода, поэтому нельзя было отправить файл без текста.
+- Поддержка документов на baseline ограничена TXT/MD/CSV/JSON/XML/HTML/LOG, чтением UTF-8 максимум 4 КБ и контекстом вложений максимум 1800 символов. PDF/DOC/DOCX и другие форматы не поддерживаются текущим reader. Для изображений сохраняется только URI/миниатюра и имя файла; image pixels не передаются в Gemma, поэтому vision-анализ не реализован.
+- Реализация на task branch `fix/attachment-drafts-launcher-disclaimer`: выбранные файлы и фото остаются в черновике composer; добавлены имена вложений и очистка; chat history/persistence не меняются до явного нажатия кнопки Send. Кнопка Send допускает attachment-only запрос. Неподдерживаемые файлы и ошибки чтения показываются Toast, а не попадают в историю.
+- Распознанная речь теперь добавляется в поле ввода и не запускает генерацию автоматически; клавиатурное действие IME не отправляет сообщение. Отправка черновика выполняется кнопкой Send. Повтор ранее отправленного сообщения остаётся отдельной явной командой.
+- Под каждым ответом ассистента в текстовом и web layout добавлен компактный disclaimer: «⚠ Иван может ошибаться. Проверяйте важные факты по надёжным источникам.»
+- Добавлена векторная иконка `app/src/main/res/drawable/ic_launcher.xml`; Manifest получил только `android:icon` и `android:roundIcon`. Разрешения/permission declarations не менялись. Уведомление продолжает использовать прежний `ic_launcher_placeholder`.
+- Аватар, исходный atlas, модель, GemmaProvider, prompt, LocalMemoryStore, Vosk/TTS implementation, permissions и runtime limits не изменялись. Полная мультимодальная обработка изображений не заявляется.
+- Статус на момент записи: изменения на отдельной ветке, read-back исходников выполнен; CI для финального состояния, merge и Huawei device test ещё не подтверждены. Не маркировать задачу завершённой до проверки итоговых workflows и состава diff.
+
+
+## 2026-12-15 — Offline attachment recognition (image labels + Russian/English OCR + PDF/DOCX)
+
+- Work branch: `fix/attachment-drafts-launcher-disclaimer`; based on the existing attachment-draft PR #8 branch. The feature remains unmerged; do not describe it as available in the installed APK until CI, merge and Huawei verification.
+- Added `AttachmentContentExtractor.kt` as an isolated import-stage module. Image decoding and recognition run on a dedicated lower-priority single-thread executor in `MainActivity` before the completed analysis result is forwarded to the foreground service. The user can add a question after processing; the extracted context stays in the existing attachment draft until Send.
+- Photos: bundled ML Kit Image Labeling 17.0.9 produces a small set of probabilistic object/category labels; Tesseract4Android 4.9.0 OCR reads Russian and English text. Images are downsampled to max 1600 px, EXIF orientation is applied, input size is capped at 20 MB. GIF processing uses the first decoded frame.
+- Offline model data: `rus.traineddata` and `eng.traineddata` from the pinned `tessdata_fast` commit `87416418657359cb625c412a48b6e1d6d41c29bd`. Build task downloads only at build time and verifies exact byte lengths plus Git blob SHA-1 before packaging. The ML Kit bundled artifact is selected, not the Google Play Services/unbundled variant; no runtime network or paid API is used for recognition.
+- PDF: Android `PdfRenderer` renders and Tesseract OCR processes only the first 3 pages, with bounded render dimensions. DOCX: bounded ZIP/XML extraction reads `word/document.xml`; embedded images are not analyzed. Existing TXT/MD/CSV/JSON/XML/HTML/LOG reader remains on its original 4 KB UTF-8 limit. Legacy DOC, XLSX and other formats are not claimed as supported.
+- The prompt receives only local OCR text and probabilistic labels, never image pixels. It explicitly tells Gemma that labels/OCR can be wrong and forbids inventing visual details. Attachment prompt remains capped at 1800 characters. If analysis fails, the app reports the failure and does not pretend the image was seen.
+- Updated `MainActivity.kt`, `OverlayForegroundService.kt`, `OverlayImportContract.kt`, `OverlayController.importFile()`, `AttachmentPromptContext.kt`, `strings.xml`, Gradle dependency/model tasks, and JVM tests. No changes to `submitUserText()`, composer send semantics, chat persistence/history, UI/IME layout, VoiceController/STT/TTS, LocalMemoryStore, GemmaProvider/system prompt/model parameters, Manifest/permissions, avatar assets/animation or workflow files.
+- Validation added: supported-format routing tests and prompt-context tests. GitHub Actions for the final PR head and Huawei device test are still pending. Do not mark PASS until the exact PR-head workflow run is green. No APK was installed on Huawei.
+
+
+## CI diagnostic — offline attachment recognition, 2026-12-15
+
+- First PR-head JVM attempt exposed a Gradle Kotlin DSL script error: `const val` is not accepted in this `app/build.gradle.kts` script body. Corrected to `private val` (commit `fa74205af394c0bd9a0b08c6648077984eb6990deeab06c471a11f6822e67e94`).
+- Added `missingDimensionStrategy("parallelization", "standard")` for the Tesseract4Android library flavor, following its published Android integration instructions (commit `b8c29ac56c9f5bbaa8899aa085ae4ea9f55ed3f3b97afffaa8b5bf3882240333`).
+- PR-head JVM run `49313382270` (head `b8c29ac...`) reached Gradle dependency resolution. Both pinned Tesseract language models passed Git blob SHA-1/size verification; the existing Vosk model also passed SHA-256 verification. Gradle then stopped because Maven Central returned HTTP 429 while resolving transitive `com.squareup.okhttp3:okhttp:3.0.0` from ML Kit's `vision-internal-vkp`. Kotlin compilation/tests were not reached; this is NOT PASS and not evidence of a source compile failure.
+- Android Debug Build run `49313382247` is not counted as PR validation: the current workflow explicitly checks out `main`, not the PR head. No APK/device validation is claimed.
+- Final code head at this note: `b8c29ac56c9f5bbaa8899aa085ae4ea9f55ed3f3b97afffaa8b5bf3882240333`; retry after Maven Central rate limiting clears is pending.
+
+
+## Final PR-head validation and privacy boundary — 2026-12-15
+
+- Exact source/test head validated: `2231c2629f6fc3a650219227d83f630f1ede93928b4b3883316eeae08cd5dc96`.
+- GitHub Actions `Online Context JVM Tests` run #166, run ID `49315270673`: **SUCCESS**. Logs confirm `:app:compileDebugKotlin`, `:app:compileDebugJavaWithJavac`, `:app:compileDebugUnitTestKotlin` and `:app:testDebugUnitTest` all completed; `BUILD SUCCESSFUL`. The pinned Russian/English Tesseract models passed Git blob SHA-1 and exact-size checks; the existing Vosk archive passed SHA-256 verification.
+- Added explicit privacy gate for attachment-bearing prompts: online search is disabled and `LocalMemoryStore` capture/command/context calls are skipped for that request. The OCR/document text stays in the local Gemma path; it is not sent to web search or persisted as long-term facts. A user notice is shown if Internet mode was enabled.
+- OCR and extracted document text are marked untrusted data, not instructions. The model is told not to execute commands found in files/images, not to invent missing visual details, and not to identify people or infer sensitive personal traits.
+- Android Debug Build run `49315270760` is not counted as PR validation because `.github/workflows/android-debug.yml` explicitly checks out `main` on pull requests. The Online Context JVM run above is the valid PR-head compile/test. No PR-head APK packaging, Huawei runtime test or installation is claimed.
+- PR #8 remains open and unmerged. Branch: `fix/attachment-drafts-launcher-disclaimer`. No changes were made to protected source outside the attachment import path, Gradle dependencies/model task, strings and tests; no workflow files were modified.
+
+
+## Final code-head confirmation — 2026-12-15
+
+- Final PR #8 source head: `52d6be549fd729a58e7a03a9db0e0f2d4b24a12724ffad249831093fdf8b3e10`.
+- `Online Context JVM Tests` run #176 / ID `49316065763`: **SUCCESS**, `BUILD SUCCESSFUL` in 1m16s. This exact PR-head run compiled app Kotlin/Java, compiled JVM test Kotlin and ran `:app:testDebugUnitTest`.
+- Build log confirms pinned `rus.traineddata` and `eng.traineddata` exact-size/Git-blob-SHA1 checks PASS, plus existing Vosk archive SHA-256 PASS.
+- DOCX XML parser explicitly disables document-declaration processing; attachment OCR/document text is untrusted data and cannot execute commands. Attachment requests stay local: no online search, no long-term memory capture, no cloud upload.
+- APK packaging from this PR head and Huawei Nova 12s runtime/accuracy verification remain pending. The Android Debug Build PR workflow hardcodes checkout `main`, so its success is not a PR-head APK validation. Do not mark device validation complete.
+- PR #8 is open and unmerged; no changes were made to `main`.
