@@ -273,7 +273,7 @@ internal object AttachmentContentExtractor {
         val descriptor = context.contentResolver.openFileDescriptor(uri, "r")
             ?: throw IOException("Не удалось открыть PDF.")
         val extractedPages = mutableListOf<String>()
-        val totalPages: Int
+        var totalPages = 0
         PdfRenderer(descriptor).use { renderer ->
             totalPages = renderer.pageCount
             if (totalPages <= 0) throw IOException("PDF не содержит страниц.")
