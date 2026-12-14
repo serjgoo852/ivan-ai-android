@@ -454,14 +454,16 @@ class OverlayController(private val context: Context) {
     }
 
     private fun appendRecognizedTextToComposer(recognizedText: String) {
-        val input = panelView?.findViewById<EditText>(R.id.chatInput)
-        if (input == null) {
-            Toast.makeText(context, R.string.voice_text_not_added_notice, Toast.LENGTH_LONG).show()
-            return
+        handler.post {
+            val input = panelView?.findViewById<EditText>(R.id.chatInput)
+            if (input == null) {
+                Toast.makeText(context, R.string.voice_text_not_added_notice, Toast.LENGTH_LONG).show()
+                return@post
+            }
+            val existing = input.text.toString()
+            input.append(if (existing.isBlank()) recognizedText else "\n$recognizedText")
+            input.setSelection(input.text.length)
         }
-        val existing = input.text.toString()
-        input.append(if (existing.isBlank()) recognizedText else "\n$recognizedText")
-        input.setSelection(input.text.length)
     }
 
     private fun activationStatusText(): String = preferences.getString(KEY_ACTIVATION_STATUS, null)
