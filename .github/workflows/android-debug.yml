@@ -23,7 +23,6 @@ on:
       - main
     paths:
       - "app/src/main/**"
-      - "!app/src/main/java/com/ivan/ai/ui/VoiceController.kt"
       - "!app/src/main/java/com/ivan/ai/ui/TtsPronunciationNormalizer.kt"
       - "!app/src/main/java/com/ivan/ai/llm/OnlineContextProvider.kt"
       - "app/build.gradle.kts"
