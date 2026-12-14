@@ -458,7 +458,7 @@ object GemmaProvider {
                                 ) {
                                     Log.w("IvanGemma", "Ошибка контекста LiteRT-LM: повторяю запрос в очищенном диалоге с ограниченным входом.")
                                     startGeneration(
-                                        activeConversation = conversation ?: return@execute,
+                                        activeConversation = conversation ?: return,
                                         originalPrompt = originalPrompt,
                                         enrichedPrompt = enrichedPrompt,
                                         requestEpoch = requestEpoch,
@@ -499,7 +499,7 @@ object GemmaProvider {
                         retryAfterContextError = false,
                         onComplete = onComplete
                     )
-                    return@execute
+                    return
                 }
                 val message = userFacingError(error)
                 val partial = finalizeGeneratedText(output.toString())
