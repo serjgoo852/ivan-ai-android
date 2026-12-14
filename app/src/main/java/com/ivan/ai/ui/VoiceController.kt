@@ -35,6 +35,7 @@ class VoiceController(
     private var textToSpeech: TextToSpeech? = null
     private var speechEnabled = true
     private var ttsReady = false
+    @Volatile private var currentPitch = TtsPitch.DEFAULT
     @Volatile private var activeUtteranceId: String? = null
 
     private val handler = Handler(Looper.getMainLooper())
@@ -71,6 +72,7 @@ class VoiceController(
         textToSpeech = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 val languageStatus = textToSpeech?.setLanguage(Locale("ru", "RU"))
+                textToSpeech?.setPitch(currentPitch)
                 ttsReady = languageStatus != TextToSpeech.LANG_MISSING_DATA && languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
                 textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String) {
@@ -86,6 +88,12 @@ class VoiceController(
                 showMessage("Не удалось запустить синтез речи.")
             }
         }
+    }
+
+    fun setPitch(pitch: Float) {
+        val safePitch = TtsPitch.normalize(pitch)
+        currentPitch = safePitch
+        handler.post { textToSpeech?.setPitch(safePitch) }
     }
 
     fun setSpeechEnabled(enabled: Boolean) {
