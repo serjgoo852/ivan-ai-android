@@ -11,13 +11,11 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
-import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
-import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -55,7 +53,7 @@ class OverlayController(private val context: Context) {
     private var microphoneUiState = VoiceUiState.IDLE
     private val voiceController = VoiceController(
         context = context,
-        onRecognized = { recognizedText -> submitUserText(recognizedText) },
+        onRecognized = { recognizedText -> appendRecognizedTextToComposer(recognizedText) },
         onVoiceStateChanged = { state ->
             microphoneUiState = state
             updateMicrophoneButtonVisual()
@@ -102,6 +100,8 @@ class OverlayController(private val context: Context) {
     private var stateResetRunnable: Runnable? = null
     private var speakingLayoutExpanded = false
     private val pendingAttachmentContexts = mutableListOf<String>()
+    private val pendingAttachmentMessages = mutableListOf<ChatMessage>()
+    private val pendingAttachmentNames = mutableListOf<String>()
 
     private var downRawX = 0f
     private var downRawY = 0f
@@ -222,6 +222,8 @@ class OverlayController(private val context: Context) {
         val view = inflater.inflate(R.layout.view_overlay_panel, null)
         val recyclerView = view.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val input = view.findViewById<EditText>(R.id.chatInput)
+        val pendingAttachmentsLabel = view.findViewById<TextView>(R.id.pendingAttachmentsLabel)
+        val clearAttachmentsButton = view.findViewById<Button>(R.id.clearAttachmentsButton)
         val sendButton = view.findViewById<Button>(R.id.sendButton)
         val collapseButton = view.findViewById<Button>(R.id.collapseButton)
         val microphoneButton = view.findViewById<Button>(R.id.microphoneButton)
@@ -256,6 +258,12 @@ class OverlayController(private val context: Context) {
             settingsPanel.visibility = if (settingsPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
         importFileButton.setOnClickListener { launchFilePicker(isActivation = false) }
+        clearAttachmentsButton.setOnClickListener {
+            pendingAttachmentContexts.clear()
+            pendingAttachmentMessages.clear()
+            pendingAttachmentNames.clear()
+            updatePendingAttachmentUi()
+        }
         activationFileButton.setOnClickListener { launchFilePicker(isActivation = true) }
         pitchSeekBar.max = TtsPitch.MAX_PROGRESS - TtsPitch.MIN_PROGRESS
         pitchSeekBar.progress = ((pitchValue * 100f).toInt() - TtsPitch.MIN_PROGRESS).coerceIn(0, pitchSeekBar.max)
@@ -294,17 +302,6 @@ class OverlayController(private val context: Context) {
 
         sendButton.setOnClickListener {
             sendMessage(input, adapter, recyclerView)
-        }
-        input.setOnEditorActionListener { _, actionId, event ->
-            val enterPressed = event?.let {
-                it.keyCode == KeyEvent.KEYCODE_ENTER && it.action == KeyEvent.ACTION_DOWN
-            } == true
-            if (actionId == EditorInfo.IME_ACTION_SEND || enterPressed) {
-                sendMessage(input, adapter, recyclerView)
-                true
-            } else {
-                false
-            }
         }
         collapseButton.setOnClickListener { hidePanel() }
 
@@ -365,6 +362,7 @@ class OverlayController(private val context: Context) {
             view.requestApplyInsets()
         }
         updateAvatarState(avatarState)
+        updatePendingAttachmentUi()
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
         }
@@ -395,12 +393,14 @@ class OverlayController(private val context: Context) {
         val extension = displayName.substringAfterLast('.', "").lowercase()
         if (mimeType.startsWith("image/", ignoreCase = true) || extension in SUPPORTED_IMAGE_EXTENSIONS) {
             pendingAttachmentContexts += AttachmentPromptContext.image(displayName)
-            appendImportedMessage(ChatMessage(uri.toString(), ChatMessageType.IMAGE, true))
-            Toast.makeText(context, R.string.image_preview_only_notice, Toast.LENGTH_LONG).show()
+            pendingAttachmentMessages += ChatMessage(uri.toString(), ChatMessageType.IMAGE, true)
+            pendingAttachmentNames += displayName
+            updatePendingAttachmentUi()
+            Toast.makeText(context, R.string.image_draft_notice, Toast.LENGTH_LONG).show()
             return
         }
         if (extension !in SUPPORTED_TEXT_EXTENSIONS && mimeType !in SUPPORTED_TEXT_MIME_TYPES) {
-            appendImportedMessage(ChatMessage(context.getString(R.string.unsupported_document_format, displayName), isFromUser = true))
+            Toast.makeText(context, context.getString(R.string.unsupported_document_format, displayName), Toast.LENGTH_LONG).show()
             return
         }
         try {
@@ -420,11 +420,18 @@ class OverlayController(private val context: Context) {
             val text = String(bytes, Charsets.UTF_8).trim()
             if (text.isBlank()) throw IOException("Файл пустой или не содержит UTF-8 текста")
             pendingAttachmentContexts += AttachmentPromptContext.text(displayName, text)
-            appendImportedMessage(
-                ChatMessage(context.getString(R.string.file_attached_for_next_question, displayName), isFromUser = true)
+            pendingAttachmentMessages += ChatMessage(
+                context.getString(R.string.file_attached_for_next_question, displayName),
+                isFromUser = true
             )
+            pendingAttachmentNames += displayName
+            updatePendingAttachmentUi()
         } catch (error: Exception) {
-            appendImportedMessage(ChatMessage(context.getString(R.string.document_read_error, displayName, error.message ?: "ошибка чтения"), isFromUser = true))
+            Toast.makeText(
+                context,
+                context.getString(R.string.document_read_error, displayName, error.message ?: "ошибка чтения"),
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
@@ -434,14 +441,28 @@ class OverlayController(private val context: Context) {
         }
     }.getOrNull()?.takeIf { it.isNotBlank() } ?: (uri.lastPathSegment ?: "файл")
 
-    private fun appendImportedMessage(message: ChatMessage) {
-        val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
-        val adapter = recycler?.adapter as? ChatAdapter
-        if (adapter != null) {
-            adapter.addMessage(message)
-            recycler.scrollToPosition(adapter.itemCount - 1)
-        } else chatMessages.add(message)
-        persistChatMessages()
+    private fun updatePendingAttachmentUi() {
+        val label = panelView?.findViewById<TextView>(R.id.pendingAttachmentsLabel) ?: return
+        val clearButton = panelView?.findViewById<Button>(R.id.clearAttachmentsButton) ?: return
+        val hasAttachments = pendingAttachmentNames.isNotEmpty()
+        label.visibility = if (hasAttachments) View.VISIBLE else View.GONE
+        clearButton.visibility = if (hasAttachments) View.VISIBLE else View.GONE
+        label.text = if (hasAttachments) {
+            context.getString(R.string.pending_attachments_label, pendingAttachmentNames.joinToString(", "))
+        } else {
+            ""
+        }
+    }
+
+    private fun appendRecognizedTextToComposer(recognizedText: String) {
+        val input = panelView?.findViewById<EditText>(R.id.chatInput)
+        if (input == null) {
+            Toast.makeText(context, R.string.voice_text_not_added_notice, Toast.LENGTH_LONG).show()
+            return
+        }
+        val existing = input.text.toString()
+        input.append(if (existing.isBlank()) recognizedText else "\n$recognizedText")
+        input.setSelection(input.text.length)
     }
 
     private fun activationStatusText(): String = preferences.getString(KEY_ACTIVATION_STATUS, null)
@@ -483,25 +504,43 @@ class OverlayController(private val context: Context) {
         recyclerView: RecyclerView
     ) {
         val message = input.text.toString().trim()
-        if (message.isEmpty()) return
+        if (message.isEmpty() && pendingAttachmentMessages.isEmpty()) return
 
         input.text.clear()
-        submitUserText(message)
+        submitComposerMessage(message)
     }
 
     private fun submitUserText(message: String) {
-        if (message.isBlank()) return
+        processUserMessage(message, includePendingAttachments = false)
+    }
 
-        val requestPrompt = AttachmentPromptContext.combine(message, pendingAttachmentContexts)
-        pendingAttachmentContexts.clear()
+    private fun submitComposerMessage(message: String) {
+        processUserMessage(message, includePendingAttachments = true)
+    }
+
+    private fun processUserMessage(message: String, includePendingAttachments: Boolean) {
+        val hasPendingAttachments = includePendingAttachments && pendingAttachmentMessages.isNotEmpty()
+        if (message.isBlank() && !hasPendingAttachments) return
+
+        val attachmentContexts = if (includePendingAttachments) pendingAttachmentContexts.toList() else emptyList()
+        val attachmentMessages = if (includePendingAttachments) pendingAttachmentMessages.toList() else emptyList()
+        val requestPrompt = AttachmentPromptContext.combine(message, attachmentContexts)
+        if (includePendingAttachments) {
+            pendingAttachmentContexts.clear()
+            pendingAttachmentMessages.clear()
+            pendingAttachmentNames.clear()
+            updatePendingAttachmentUi()
+        }
 
         val activeRecycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val activeAdapter = activeRecycler?.adapter as? ChatAdapter
         if (activeAdapter != null) {
-            activeAdapter.addMessage(ChatMessage(message, isFromUser = true))
-            activeRecycler.scrollToPosition(activeAdapter.itemCount - 1)
+            if (message.isNotBlank()) activeAdapter.addMessage(ChatMessage(message, isFromUser = true))
+            attachmentMessages.forEach(activeAdapter::addMessage)
+            if (activeAdapter.itemCount > 0) activeRecycler.scrollToPosition(activeAdapter.itemCount - 1)
         } else {
-            chatMessages.add(ChatMessage(message, isFromUser = true))
+            if (message.isNotBlank()) chatMessages.add(ChatMessage(message, isFromUser = true))
+            chatMessages.addAll(attachmentMessages)
         }
         persistChatMessages()
 
