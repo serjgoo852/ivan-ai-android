@@ -391,12 +391,12 @@ class OverlayController(private val context: Context) {
             return
         }
         val mimeType = context.contentResolver.getType(uri).orEmpty()
-        if (mimeType.startsWith("image/", ignoreCase = true)) {
+        val extension = displayName.substringAfterLast('.', "").lowercase()
+        if (mimeType.startsWith("image/", ignoreCase = true) || extension in SUPPORTED_IMAGE_EXTENSIONS) {
             appendImportedMessage(ChatMessage(uri.toString(), ChatMessageType.IMAGE, true))
             Toast.makeText(context, R.string.image_preview_only_notice, Toast.LENGTH_LONG).show()
             return
         }
-        val extension = displayName.substringAfterLast('.', "").lowercase()
         if (extension !in SUPPORTED_TEXT_EXTENSIONS && mimeType !in SUPPORTED_TEXT_MIME_TYPES) {
             appendImportedMessage(ChatMessage(context.getString(R.string.unsupported_document_format, displayName), isFromUser = true))
             return
@@ -827,6 +827,7 @@ class OverlayController(private val context: Context) {
         private const val KEY_ACTIVATION_STATUS = "activation_status"
         private const val MAX_IMPORTED_TEXT_BYTES = 16 * 1024
         private val SUPPORTED_TEXT_EXTENSIONS = setOf("txt", "md", "csv", "json", "xml", "html", "htm", "log")
+        private val SUPPORTED_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
         private val SUPPORTED_TEXT_MIME_TYPES = setOf("text/plain", "text/markdown", "text/csv", "application/json", "application/xml", "text/xml", "text/html")
         private const val JSON_CONTENT = "content"
         private const val JSON_TYPE = "type"
