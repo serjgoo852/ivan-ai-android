@@ -82,6 +82,8 @@ dependencies {
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
     // Bundled model: works offline and does not depend on Google Play Services.
     implementation("com.google.mlkit:image-labeling:17.0.9")
+    // ML Kit's internal POM requests the obsolete OkHttp 3.0.0; use the compatible patched 4.x line.
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // Standard single-threaded native OCR variant to limit CPU contention on phones.
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
 }
