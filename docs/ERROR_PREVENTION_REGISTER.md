@@ -990,3 +990,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Keep the footer order Send → Microphone → Stop. Re-check the actual XML order, not only button IDs.
 - When changing `MAX_OUTPUT_TOKENS`, synchronize the Gemma inference runner and evaluator assertion. Preserve context 2048, timeout 120000 ms and unfinished-link cleanup unless separately tested.
 - Do not offer/install an APK until the latest CI checks are green; UI selection, repeat and TTS replay still require Huawei device-side verification.
+
+
+## Новые подтверждённые риски — 2026-12-14
+
+| ID | Риск / ранее обнаруженная ошибка | Предотвращение / проверка | Статус |
+|---|---|---|---|
+| A-010 | Gemma обрывает длинные ответы при лимите 384 токена; сценарии течи и сифона завершались на полуслове, часть автооценки пропустила обрыв | Проверять завершённость последнего предложения и обязательные пункты отдельно от тематического PASS; добавить регрессионные проверки длинных ответов и контроля truncation. Не увеличивать runtime cap без отдельного решения. | Подтверждено Gemma Evaluation #40; исправление не выполнялось |
+| A-011 | Наложение полных поз/эмоций из avatar atlas поверх основного портрета дублирует глаза/рот и вызывает скачки выравнивания | Не композировать непрозрачные ячейки как feature sprites. Использовать один approved portrait; для артикуляции и суставной анимации требовать отдельные прозрачные ассеты и pivot points. Проверять attach/detach и переходы состояний. | Синхронизация и плавность обновлены; отдельные части требуют новых подготовленных ассетов |

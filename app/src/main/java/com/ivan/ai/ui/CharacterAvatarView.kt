@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
@@ -14,12 +15,19 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * Single-source portrait renderer.
+ * Renders the approved, complete light-hoodie portrait as one visual layer.
  *
- * The approved atlas cells contain complete, opaque faces rather than isolated
- * transparent eye/mouth sprites. Compositing those crops over the base portrait
- * duplicates facial features, so the renderer deliberately draws only the
- * approved light-hoodie portrait until properly segmented feature assets exist.
+ * The source atlas contains complete opaque faces and poses, not isolated
+ * transparent eye, mouth, arm or hand sprites. Those cells must never be
+ * composited over this portrait: doing so duplicates facial features and
+ * causes visible alignment jumps. Articulated parts require dedicated,
+ * segmented assets with authored pivot points.
+ *
+ * Motion is intentionally limited to a very small, centered breathing scale.
+ * All attached avatar views derive their phase from the same monotonic clock,
+ * so RecyclerView detach/reattach and independently created views cannot
+ * restart at different animation phases. No rotation or positional drift is
+ * applied to the face or body.
  */
 class CharacterAvatarView @JvmOverloads constructor(
     context: Context,
@@ -29,42 +37,80 @@ class CharacterAvatarView @JvmOverloads constructor(
 
     var avatarState: AvatarState = AvatarState.IDLE
         set(value) {
-            if (field != value) {
-                field = value
-                invalidate()
-            }
+            if (field == value) return
+            val now = SystemClock.uptimeMillis()
+            motionFrom = motionAmplitudeAt(now)
+            field = value
+            motionTarget = motionAmplitudeFor(value)
+            transitionStartedAt = now
+            postInvalidateOnAnimation()
         }
 
     private val portrait: Bitmap? = AvatarBitmapProvider.getPortrait(context)
-    private var phase = 0f
-    private var animator: ValueAnimator? = null
     private val density = resources.displayMetrics.density
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val destination = RectF()
 
+    private var animator: ValueAnimator? = null
+    private var motionFrom = motionAmplitudeFor(AvatarState.IDLE)
+    private var motionTarget = motionFrom
+    private var transitionStartedAt = SystemClock.uptimeMillis()
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        startAnimation()
+        updateAnimationLifecycle()
     }
 
     override fun onDetachedFromWindow() {
-        animator?.cancel()
-        animator = null
+        stopAnimation()
         super.onDetachedFromWindow()
     }
 
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        updateAnimationLifecycle()
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        updateAnimationLifecycle()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        updateAnimationLifecycle()
+    }
+
+    private fun updateAnimationLifecycle() {
+        val shouldAnimate = isAttachedToWindow &&
+            windowVisibility == VISIBLE &&
+            visibility == VISIBLE &&
+            width >= MIN_ANIMATED_SIZE_DP * density &&
+            height >= MIN_ANIMATED_SIZE_DP * density
+        if (shouldAnimate) startAnimation() else stopAnimation()
+    }
+
     private fun startAnimation() {
-        if (animator?.isRunning == true) return
+        if (animator?.isStarted == true) return
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 5_200L
+            duration = INVALIDATION_TICK_MS
             repeatCount = ValueAnimator.INFINITE
             interpolator = LinearInterpolator()
-            addUpdateListener {
-                phase = it.animatedValue as Float
-                invalidate()
-            }
+            addUpdateListener { postInvalidateOnAnimation() }
             start()
         }
+    }
+
+    private fun stopAnimation() {
+        animator?.cancel()
+        animator = null
+    }
+
+    private fun motionAmplitudeAt(now: Long): Float {
+        val progress = ((now - transitionStartedAt).toFloat() / STATE_TRANSITION_MS)
+            .coerceIn(0f, 1f)
+        val eased = progress * progress * (3f - 2f * progress)
+        return motionFrom + (motionTarget - motionFrom) * eased
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -73,9 +119,11 @@ class CharacterAvatarView @JvmOverloads constructor(
         if (width <= 0 || height <= 0) return
 
         val inset = 2f * density
+        val availableWidth = (width - inset * 2f).coerceAtLeast(1f)
+        val availableHeight = (height - inset * 2f).coerceAtLeast(1f)
         val scale = minOf(
-            (width - inset * 2f) / base.width,
-            (height - inset * 2f) / base.height
+            availableWidth / base.width,
+            availableHeight / base.height
         )
         val drawWidth = base.width * scale
         val drawHeight = base.height * scale
@@ -86,17 +134,27 @@ class CharacterAvatarView @JvmOverloads constructor(
             (height + drawHeight) / 2f
         )
 
+        val now = SystemClock.uptimeMillis()
+        val phase = (now % BREATH_PERIOD_MS).toFloat() / BREATH_PERIOD_MS
         val cycle = phase * (2f * PI).toFloat()
-        val breath = 1f + sin(cycle) * 0.0035f
-        val verticalDrift = sin(cycle) * destination.height() * 0.0025f
-        val headSway = sin(cycle * 0.5f) * 0.22f
-
-        canvas.save()
-        canvas.translate(destination.centerX(), destination.centerY() + verticalDrift)
-        canvas.rotate(headSway)
-        canvas.scale(breath, breath)
-        canvas.translate(-destination.centerX(), -destination.centerY())
+        val breathing = 1f + sin(cycle) * motionAmplitudeAt(now)
+        val saveCount = canvas.save()
+        canvas.scale(breathing, breathing, destination.centerX(), destination.centerY())
         canvas.drawBitmap(base, null, destination, bitmapPaint)
-        canvas.restore()
+        canvas.restoreToCount(saveCount)
+    }
+
+    private fun motionAmplitudeFor(state: AvatarState): Float = when (state) {
+        AvatarState.IDLE -> 0.0022f
+        AvatarState.LISTENING -> 0.0026f
+        AvatarState.THINKING -> 0.0018f
+        AvatarState.SPEAKING -> 0.0034f
+    }
+
+    private companion object {
+        const val MIN_ANIMATED_SIZE_DP = 32f
+        const val BREATH_PERIOD_MS = 6_800L
+        const val STATE_TRANSITION_MS = 420L
+        const val INVALIDATION_TICK_MS = 1_000L
     }
 }

@@ -11,7 +11,7 @@
 - **Online Context JVM Tests #98:** SUCCESS.
 - **Live Data Evaluation #44:** SUCCESS.
 - **Evaluation Rules Python Tests #7:** SUCCESS.
-- **Gemma 4 E2B IT CPU Evaluation #40:** выполняется; это regression harness E2B, не E4B Huawei benchmark.
+- **Gemma 4 E2B IT CPU Evaluation #40:** FAILURE — 119 PASS / 62 FAIL из 181; ERROR=0, NOT RUN=0. Конфиг 2048/384/120000 мс; 2/2 Markdown-ссылки PASS; обрывы на 384 токенах, все 10 заданий на ударения FAIL. Это Linux CPU E2B, не Huawei E4B benchmark.
 - **Готовность к установке:** не объявлять до зелёного Gemma Evaluation и отдельной проверки на Huawei.
 - **Защищено:** Manifest/permissions, chat persistence, memory store, VoiceController/STT/TTS lifecycle, avatar/animation, Huawei settings.
 - **Huawei device test:** не выполнялся; copy/repeat/replay UI needs manual device verification.
