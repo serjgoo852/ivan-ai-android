@@ -46,6 +46,7 @@
     <string name="sound_enabled">Звук Вкл</string>
     <string name="sound_disabled">Звук Выкл</string>
     <string name="mode_internet">ИНЕТ ВКЛ</string>
+    <string name="mode_internet_test">ИНЕТ ТЕСТ</string>
     <string name="mode_offline">ИНЕТ ВЫКЛ</string>
     <string name="mode_internet_description">Интернет включён. Актуальные запросы могут использовать онлайн-поиск.</string>
     <string name="mode_offline_description">Интернет выключен. Ответы формируются без онлайн-поиска.</string>
