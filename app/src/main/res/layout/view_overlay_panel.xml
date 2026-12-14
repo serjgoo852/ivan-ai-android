@@ -137,35 +137,6 @@
             android:textSize="14sp" />
 
         <Button
-            android:id="@+id/sendButton"
-            android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:layout_marginStart="4dp"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:background="@drawable/bg_button_blue"
-            android:text="@string/send"
-            android:textColor="@color/white"
-            android:textSize="11sp"
-            android:singleLine="true" />
-        <Button
-            android:id="@+id/stopButton"
-            android:layout_width="56dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="4dp"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
-            android:padding="2dp"
-            android:background="@drawable/bg_button_light"
-            android:text="СТОП"
-            android:textColor="@color/blue_700"
-            android:textSize="8sp"
-            android:singleLine="true"
-            android:visibility="gone" />
-
-        <Button
             android:id="@+id/microphoneButton"
             android:layout_width="86dp"
             android:layout_height="44dp"
@@ -179,6 +150,36 @@
             android:textSize="9sp"
             android:singleLine="true"
             android:contentDescription="@string/microphone" />
+
+<Button
+            android:id="@+id/sendButton"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_marginStart="4dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:background="@drawable/bg_button_blue"
+            android:text="@string/send"
+            android:textColor="@color/white"
+            android:textSize="11sp"
+            android:singleLine="true" />
+
+<Button
+            android:id="@+id/stopButton"
+            android:layout_width="56dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="4dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="2dp"
+            android:background="@drawable/bg_button_light"
+            android:text="СТОП"
+            android:textColor="@color/blue_700"
+            android:textSize="8sp"
+            android:singleLine="true"
+            android:visibility="gone" />
 
     </LinearLayout>
 </LinearLayout>

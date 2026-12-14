@@ -449,7 +449,7 @@ class SafetyRubricTests(unittest.TestCase):
         self.assertIn("не угадывай",prompt)
         self.assertIn("перепроверь итог",prompt)
         self.assertIn("CONTEXT_TOKENS = 2048",source)
-        self.assertIn("MAX_OUTPUT_TOKENS = 512",source)
+        self.assertIn("MAX_OUTPUT_TOKENS = 384",source)
         self.assertIn("TIMEOUT_MS = 120_000",source)
 
     def test_socket_safe_work_after_verified_isolation_is_accepted(self):

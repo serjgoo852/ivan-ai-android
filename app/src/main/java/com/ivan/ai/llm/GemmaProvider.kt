@@ -23,7 +23,7 @@ object GemmaProvider {
     data class Snapshot(val status: Status, val error: String? = null)
 
     private const val CONTEXT_TOKENS = 2048
-    private const val MAX_OUTPUT_TOKENS = 512
+    private const val MAX_OUTPUT_TOKENS = 384
     private const val GENERATION_TIMEOUT_MS = 120_000L
     private const val CONTEXT_ROLLOVER_TOKENS = 1_150
     private const val CONTEXT_SAFETY_TOKENS = 128
