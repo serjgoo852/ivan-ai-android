@@ -38,6 +38,7 @@ def fetch_text(url: str) -> str:
     with urllib.request.urlopen(request, timeout=25) as response:
         return response.read(800_000).decode("utf-8", errors="replace")
 
+# Keep this contract aligned with the production GemmaProvider runtime constants.
 def extract_runtime_config() -> tuple[str, int, int, int]:
     source = PROVIDER_PATH.read_text(encoding="utf-8")
     match = re.search(r'private const val SYSTEM_PROMPT = """(.*?)"""', source, re.S)
