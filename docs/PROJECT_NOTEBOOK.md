@@ -1,7 +1,8 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Последний кодовый коммит:** `060dadc03beb82134cebb6258b2d2f0b3517d04d41ce337a25f2c21a603e629a`.
+- **Последний проверенный baseline main:** `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54` (Android Debug Build #? и Online Context JVM Tests SUCCESS; runs `49304592758` / `49304592787`).
+- **Текущая задача:** ветка `fix/attachment-drafts-launcher-disclaimer`; вложения staged до Send, диктовка в composer, disclaimer, vector launcher icon; validation pending.
 - **Модель:** Gemma 4 E4B IT; контекст 2048; output cap 384; timeout 120000 мс.
 - **Аватар:** целые кадры атласа по состояниям LISTENING/THINKING/SPEAKING; большая сцена открывается при прослушивании и речи; 48 dp в сообщениях.
 - **Ограничение аватара:** кадры заменяют друг друга, не накладываются; точная артикуляция и суставные движения ограничены исходным атласом; нужен Huawei visual check.
@@ -12,6 +13,18 @@
 - **Huawei device check:** новая анимация и TTS ещё требуют ручной проверки.
 - **Защищено:** Manifest/permissions, chat persistence, memory store, VoiceController lifecycle, GemmaProvider/prompt/runtime, Huawei settings.
 
+
+## 2026-12-15 — Attachment drafts, explicit sending, response disclaimer and launcher icon
+
+- База аудита: ветка `main`, commit `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54`. На этой базе Android Debug Build и Online Context JVM Tests завершились SUCCESS (runs `49304592758` и `49304592787`). Проверенный текущий кодовый участок — `OverlayController.kt`, `MainActivity.kt`, `ChatAdapter.kt`, `item_chat_text.xml`, `item_chat_web.xml`, `view_overlay_panel.xml`, `strings.xml`, Manifest и `AttachmentPromptContext.kt`.
+- Причина поведения вложений: `importFile()` раньше немедленно добавлял вложение/сообщение в chat history и вызывал `persistChatMessages()`; текстовый контекст сохранялся только в оперативной памяти и попадал в Gemma при следующем текстовом запросе. `sendMessage()` отбрасывал пустое поле ввода, поэтому нельзя было отправить файл без текста.
+- Поддержка документов на baseline ограничена TXT/MD/CSV/JSON/XML/HTML/LOG, чтением UTF-8 максимум 4 КБ и контекстом вложений максимум 1800 символов. PDF/DOC/DOCX и другие форматы не поддерживаются текущим reader. Для изображений сохраняется только URI/миниатюра и имя файла; image pixels не передаются в Gemma, поэтому vision-анализ не реализован.
+- Реализация на task branch `fix/attachment-drafts-launcher-disclaimer`: выбранные файлы и фото остаются в черновике composer; добавлены имена вложений и очистка; chat history/persistence не меняются до явного нажатия кнопки Send. Кнопка Send допускает attachment-only запрос. Неподдерживаемые файлы и ошибки чтения показываются Toast, а не попадают в историю.
+- Распознанная речь теперь добавляется в поле ввода и не запускает генерацию автоматически; клавиатурное действие IME не отправляет сообщение. Отправка черновика выполняется кнопкой Send. Повтор ранее отправленного сообщения остаётся отдельной явной командой.
+- Под каждым ответом ассистента в текстовом и web layout добавлен компактный disclaimer: «⚠ Иван может ошибаться. Проверяйте важные факты по надёжным источникам.»
+- Добавлена векторная иконка `app/src/main/res/drawable/ic_launcher.xml`; Manifest получил только `android:icon` и `android:roundIcon`. Разрешения/permission declarations не менялись. Уведомление продолжает использовать прежний `ic_launcher_placeholder`.
+- Аватар, исходный atlas, модель, GemmaProvider, prompt, LocalMemoryStore, Vosk/TTS implementation, permissions и runtime limits не изменялись. Полная мультимодальная обработка изображений не заявляется.
+- Статус на момент записи: изменения на отдельной ветке, read-back исходников выполнен; CI для финального состояния, merge и Huawei device test ещё не подтверждены. Не маркировать задачу завершённой до проверки итоговых workflows и состава diff.
 
 
 ## 2026-12-13 — OnlineContextProviderTest: исправление сохранения фактов и контактов
