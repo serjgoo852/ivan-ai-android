@@ -1,3 +1,16 @@
+## 2026-12-15 — Attachment drafts, explicit sending, response disclaimer and launcher icon
+
+- База аудита: ветка `main`, commit `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54`. На этой базе Android Debug Build и Online Context JVM Tests завершились SUCCESS (runs `49304592758` и `49304592787`). Проверенный текущий кодовый участок — `OverlayController.kt`, `MainActivity.kt`, `ChatAdapter.kt`, `item_chat_text.xml`, `item_chat_web.xml`, `view_overlay_panel.xml`, `strings.xml`, Manifest и `AttachmentPromptContext.kt`.
+- Причина поведения вложений: `importFile()` раньше немедленно добавлял вложение/сообщение в chat history и вызывал `persistChatMessages()`; текстовый контекст сохранялся только в оперативной памяти и попадал в Gemma при следующем текстовом запросе. `sendMessage()` отбрасывал пустое поле ввода, поэтому нельзя было отправить файл без текста.
+- Поддержка документов на baseline ограничена TXT/MD/CSV/JSON/XML/HTML/LOG, чтением UTF-8 максимум 4 КБ и контекстом вложений максимум 1800 символов. PDF/DOC/DOCX и другие форматы не поддерживаются текущим reader. Для изображений сохраняется только URI/миниатюра и имя файла; image pixels не передаются в Gemma, поэтому vision-анализ не реализован.
+- Реализация на task branch `fix/attachment-drafts-launcher-disclaimer`: выбранные файлы и фото остаются в черновике composer; добавлены имена вложений и очистка; chat history/persistence не меняются до явного нажатия кнопки Send. Кнопка Send допускает attachment-only запрос. Неподдерживаемые файлы и ошибки чтения показываются Toast, а не попадают в историю.
+- Распознанная речь теперь добавляется в поле ввода и не запускает генерацию автоматически; клавиатурное действие IME не отправляет сообщение. Отправка черновика выполняется кнопкой Send. Повтор ранее отправленного сообщения остаётся отдельной явной командой.
+- Под каждым ответом ассистента в текстовом и web layout добавлен компактный disclaimer: «⚠ Иван может ошибаться. Проверяйте важные факты по надёжным источникам.»
+- Добавлена векторная иконка `app/src/main/res/drawable/ic_launcher.xml`; Manifest получил только `android:icon` и `android:roundIcon`. Разрешения/permission declarations не менялись. Уведомление продолжает использовать прежний `ic_launcher_placeholder`.
+- Аватар, исходный atlas, модель, GemmaProvider, prompt, LocalMemoryStore, Vosk/TTS implementation, permissions и runtime limits не изменялись. Полная мультимодальная обработка изображений не заявляется.
+- Статус на момент записи: изменения на отдельной ветке, read-back исходников выполнен; CI для финального состояния, merge и Huawei device test ещё не подтверждены. Не маркировать задачу завершённой до проверки итоговых workflows и состава diff.
+
+
 - Реализация аватара и документации зафиксирована в кодовом commit 2d3f115d805e8e458c2c00e6cf576186a5fe7a9ad7ba755712b0c16ab822bb6c (родитель 17b1d00d5051414feef8b947dfc891a59187b765d99e967ca65d9e43bd18d48f).
 - GitHub Actions на итоговом code commit: Android Debug Build #353 SUCCESS (run 49282527693); Online Context JVM Tests #100 SUCCESS (run 49282527857). Android debug APK был собран и загружен CI, но пользователю не предлагался и на Huawei не устанавливался.
 ## 2026-12-14 — Gemma Evaluation #40: итог и ограничения аватара
