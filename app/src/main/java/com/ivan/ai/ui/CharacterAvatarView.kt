@@ -11,7 +11,6 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
 import com.ivan.ai.model.AvatarState
-import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -39,7 +38,6 @@ class CharacterAvatarView @JvmOverloads constructor(
         }
 
     private val portrait: Bitmap? = AvatarBitmapProvider.getPortrait(context)
-    private var poseFrames: List<Bitmap> = emptyList()
     private val density = resources.displayMetrics.density
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val destination = RectF()
@@ -47,11 +45,9 @@ class CharacterAvatarView @JvmOverloads constructor(
     private var motionFrom = motionAmplitudeFor(AvatarState.IDLE)
     private var motionTarget = motionFrom
     private var transitionStartedAt = SystemClock.uptimeMillis()
-    private var frameLoadRequested = false
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        loadPoseFramesAsync()
         updateAnimationLifecycle()
     }
 
@@ -73,18 +69,6 @@ class CharacterAvatarView @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         updateAnimationLifecycle()
-    }
-
-    private fun loadPoseFramesAsync() {
-        if (frameLoadRequested || poseFrames.isNotEmpty()) return
-        frameLoadRequested = true
-        frameLoader.execute {
-            val loaded = AvatarBitmapProvider.getFrames(context.applicationContext)
-            post {
-                poseFrames = loaded
-                invalidate()
-            }
-        }
     }
 
     private fun updateAnimationLifecycle() {
@@ -118,19 +102,14 @@ class CharacterAvatarView @JvmOverloads constructor(
         return motionFrom + (motionTarget - motionFrom) * eased
     }
 
-    private fun activePose(): Bitmap? {
-        if (poseFrames.size < 9) return null
-        // One complete pose is selected per state. Never cycle through atlas
-        // cells: that produced a slideshow of unrelated body/face positions.
-        val frame = AvatarFrameSelector.frameIndexFor(avatarState) ?: return null
-        return poseFrames.getOrNull(frame)
-    }
-
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (width <= 0 || height <= 0) return
         val now = SystemClock.uptimeMillis()
-        val image = activePose() ?: portrait ?: return
+        // Keep the approved complete portrait as a single bitmap. Switching
+        // atlas cells caused abrupt pose changes; facial/hand articulation is
+        // intentionally not simulated without separately approved artwork.
+        val image = portrait ?: return
         val inset = 2f * density
         val availableWidth = (width - inset * 2f).coerceAtLeast(1f)
         val availableHeight = (height - inset * 2f).coerceAtLeast(1f)
@@ -147,9 +126,32 @@ class CharacterAvatarView @JvmOverloads constructor(
         val phase = (now % BREATH_PERIOD_MS).toFloat() / BREATH_PERIOD_MS
         val cycle = phase * (2f * PI).toFloat()
         val breathing = 1f + sin(cycle) * motionAmplitudeAt(now)
+        val elapsedSeconds = now / 1_000f
+        val motionFrequency = when (avatarState) {
+            AvatarState.IDLE -> 0.22f
+            AvatarState.LISTENING -> 0.38f
+            AvatarState.THINKING -> 0.52f
+            AvatarState.SPEAKING -> 1.55f
+        }
+        val motionCycle = elapsedSeconds * (2f * PI.toFloat()) * motionFrequency
+        val bobAmplitudeDp = when (avatarState) {
+            AvatarState.IDLE -> 0.12f
+            AvatarState.LISTENING -> 0.65f
+            AvatarState.THINKING -> 0.30f
+            AvatarState.SPEAKING -> 1.25f
+        }
+        val tiltAmplitude = when (avatarState) {
+            AvatarState.IDLE -> 0.08f
+            AvatarState.LISTENING -> 0.32f
+            AvatarState.THINKING -> 0.14f
+            AvatarState.SPEAKING -> 0.24f
+        }
+        val bob = sin(motionCycle) * bobAmplitudeDp * density
+        val tilt = sin(motionCycle * 0.5f) * tiltAmplitude
         val saveCount = canvas.save()
+        canvas.translate(0f, bob)
+        canvas.rotate(tilt, destination.centerX(), destination.centerY())
         canvas.scale(breathing, breathing, destination.centerX(), destination.centerY())
-        // One complete pose per draw: never composite separate facial/body crops.
         canvas.drawBitmap(image, null, destination, bitmapPaint)
         canvas.restoreToCount(saveCount)
     }
@@ -166,8 +168,5 @@ class CharacterAvatarView @JvmOverloads constructor(
         const val BREATH_PERIOD_MS = 3_800L
         const val STATE_TRANSITION_MS = 420L
         const val INVALIDATION_TICK_MS = 50L
-        val frameLoader = Executors.newSingleThreadExecutor { task ->
-            Thread(task, "Ivan-Avatar-Frames").apply { isDaemon = true }
-        }
     }
 }

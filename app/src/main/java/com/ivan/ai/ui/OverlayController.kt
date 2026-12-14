@@ -101,6 +101,7 @@ class OverlayController(private val context: Context) {
     private var stateResetAt = preferences.getLong(KEY_STATE_RESET_AT, 0L)
     private var stateResetRunnable: Runnable? = null
     private var speakingLayoutExpanded = false
+    private val pendingAttachmentContexts = mutableListOf<String>()
 
     private var downRawX = 0f
     private var downRawY = 0f
@@ -393,6 +394,7 @@ class OverlayController(private val context: Context) {
         val mimeType = context.contentResolver.getType(uri).orEmpty()
         val extension = displayName.substringAfterLast('.', "").lowercase()
         if (mimeType.startsWith("image/", ignoreCase = true) || extension in SUPPORTED_IMAGE_EXTENSIONS) {
+            pendingAttachmentContexts += AttachmentPromptContext.image(displayName)
             appendImportedMessage(ChatMessage(uri.toString(), ChatMessageType.IMAGE, true))
             Toast.makeText(context, R.string.image_preview_only_notice, Toast.LENGTH_LONG).show()
             return
@@ -417,7 +419,10 @@ class OverlayController(private val context: Context) {
             } ?: throw IOException("Не удалось открыть файл")
             val text = String(bytes, Charsets.UTF_8).trim()
             if (text.isBlank()) throw IOException("Файл пустой или не содержит UTF-8 текста")
-            submitUserText(context.getString(R.string.imported_document_prompt, displayName, text))
+            pendingAttachmentContexts += AttachmentPromptContext.text(displayName, text)
+            appendImportedMessage(
+                ChatMessage(context.getString(R.string.file_attached_for_next_question, displayName), isFromUser = true)
+            )
         } catch (error: Exception) {
             appendImportedMessage(ChatMessage(context.getString(R.string.document_read_error, displayName, error.message ?: "ошибка чтения"), isFromUser = true))
         }
@@ -487,6 +492,9 @@ class OverlayController(private val context: Context) {
     private fun submitUserText(message: String) {
         if (message.isBlank()) return
 
+        val requestPrompt = AttachmentPromptContext.combine(message, pendingAttachmentContexts)
+        pendingAttachmentContexts.clear()
+
         val activeRecycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val activeAdapter = activeRecycler?.adapter as? ChatAdapter
         if (activeAdapter != null) {
@@ -503,16 +511,15 @@ class OverlayController(private val context: Context) {
         preferences.edit().remove(KEY_STATE_RESET_AT).apply()
 
         updateAvatarState(AvatarState.THINKING)
-        scheduleDemoReply()
+        scheduleDemoReply(requestPrompt)
     }
 
-    private fun scheduleDemoReply() {
+    private fun scheduleDemoReply(prompt: String) {
         isGeneratingReply = true
         updateStopButtonVisibility()
         pendingReplyAt = 0L
         preferences.edit().remove(KEY_PENDING_REPLY_AT).apply()
-        val prompt = chatMessages.lastOrNull { it.isFromUser }?.content
-        if (prompt.isNullOrBlank()) {
+        if (prompt.isBlank()) {
             finishAssistantReply(context.getString(R.string.model_generation_failed))
             return
         }
