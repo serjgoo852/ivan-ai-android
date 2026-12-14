@@ -1383,3 +1383,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 - Реализация аватара и документации зафиксирована в кодовом commit 2d3f115d805e8e458c2c00e6cf576186a5fe7a9ad7ba755712b0c16ab822bb6c (родитель 17b1d00d5051414feef8b947dfc891a59187b765d99e967ca65d9e43bd18d48f).
 - GitHub Actions на итоговом code commit: Android Debug Build #353 SUCCESS (run 49282527693); Online Context JVM Tests #100 SUCCESS (run 49282527857). Android debug APK был собран и загружен CI, но пользователю не предлагался и на Huawei не устанавливался.
+
+
+## 2026-12-14 — Avatar state animation and phone-number TTS formatting
+
+- Baseline: `main` HEAD `a0978da28a9edfaca9d1bb936c5bf36d613c7db890552e71fa7f899f110d8509`; code commit: `060dadc03beb82134cebb6258b2d2f0b3517d04d41ce337a25f2c21a603e629a`.
+- Root causes: avatar movement in `CharacterAvatarView.kt` was limited to a barely visible 0.2–0.3% breathing scale; complete facial/body atlas frames were never rendered. The large avatar stage expanded only for SPEAKING, not LISTENING.
+- Avatar correction: atlas poses are loaded off the UI thread and drawn as mutually exclusive complete frames: LISTENING cycles frames 0–2, THINKING 3–5, SPEAKING 6–8. No opaque face/body cells are layered over one another. Breathing amplitude is increased and state transitions remain eased over 420 ms. Animation continues while the view is attached, shown and at least 32 dp; it pauses on detach/hide. The chat-row avatar was increased to 48 dp, and the large stage remains visible in LISTENING and SPEAKING.
+- Asset constraint: frames are complete pose images from the existing approved atlas, not independent eye/lip/arm segments. This avoids duplicate facial features; exact facial articulation and joint-level arm motion are limited by the source asset and still require device-side visual review. No new or replacement avatar asset was created.
+- TTS correction: new `TtsPhoneNumberFormatter.kt` runs after Markdown/text cleanup and converts Russian 10/11-digit phone patterns into individually spoken digits grouped by code and blocks. Examples include +7 and 8-800 numbers. The formatter changes only speech_text; chat content/history remain untouched. Added five JVM tests for mobile, 8-800, local 10-digit, date/short-number preservation and in-sentence formatting.
+- Files changed: `CharacterAvatarView.kt`, `AvatarBitmapProvider.kt`, `ChatAdapter.kt`, `OverlayController.kt`, `item_chat_text.xml`, `TtsPhoneNumberFormatter.kt`, `TtsTextSanitizer.kt`, and `TtsPhoneNumberFormatterTest.kt`. No Manifest, permissions, VoiceController lifecycle, chat persistence, memory, GemmaProvider, prompt, or workflow files changed.
+- CI: Android Debug Build #354 (run 49287414046): SUCCESS, including debug APK build and artifact upload. Online Context JVM Tests #102 (run 49287414122): SUCCESS, including TtsPhoneNumberFormatterTest.
+- No Huawei device-side visual/audio verification was performed. APK artifact was built/uploaded by CI but was not downloaded, installed or offered for installation.

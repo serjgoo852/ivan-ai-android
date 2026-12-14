@@ -1,20 +1,17 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Последний кодовый коммит:** `2d3f115d805e8e458c2c00e6cf576186a5fe7a9ad7ba755712b0c16ab822bb6c` (аватар + фиксация #40).
-- **Модель приложения:** Gemma 4 E4B IT; модель и GemmaModelStore не менялись.
-- **Последняя задача:** официальные контакты ФССП/цирка/скорой; копирование, повтор вопроса и повторная озвучка; порядок кнопок; CPU scheduling.
-- **Контакты:** ФССП → `fssp.gov.ru`; Хабаровский цирк — официальный контактный источник; скорая — 103/112, не выдавать их за номер местной подстанции.
-- **Чат:** Send → Microphone → Stop; текст выделяется/копируется; у вопроса есть «Повторить», у ответа — «Слушать».
-- **Gemma runtime:** контекст 2048; output cap 384; timeout 120000 ms; CPU executor normal priority; очистка оборванных Markdown-ссылок сохранена.
-- **Android Debug Build #353:** SUCCESS; run `49282527693`; APK не предлагался для установки.
-- **Online Context JVM Tests #100:** SUCCESS; run `49282527857`.
-- **Live Data Evaluation #44:** SUCCESS.
-- **Evaluation Rules Python Tests #7:** SUCCESS.
-- **Gemma 4 E2B IT CPU Evaluation #40:** FAILURE — 119 PASS / 62 FAIL из 181; ERROR=0, NOT RUN=0. Конфиг 2048/384/120000 мс; 2/2 Markdown-ссылки PASS; обрывы на 384 токенах, все 10 заданий на ударения FAIL. Это Linux CPU E2B, не Huawei E4B benchmark.
-- **Готовность к установке:** не объявлять до зелёного Gemma Evaluation и отдельной проверки на Huawei.
-- **Защищено:** Manifest/permissions, chat persistence, memory store, VoiceController/STT/TTS lifecycle, avatar/animation, Huawei settings.
-- **Huawei device test:** не выполнялся; copy/repeat/replay UI needs manual device verification.
+- **Последний кодовый коммит:** `060dadc03beb82134cebb6258b2d2f0b3517d04d41ce337a25f2c21a603e629a`.
+- **Модель:** Gemma 4 E4B IT; контекст 2048; output cap 384; timeout 120000 мс.
+- **Аватар:** целые кадры атласа по состояниям LISTENING/THINKING/SPEAKING; большая сцена открывается при прослушивании и речи; 48 dp в сообщениях.
+- **Ограничение аватара:** кадры заменяют друг друга, не накладываются; точная артикуляция и суставные движения ограничены исходным атласом; нужен Huawei visual check.
+- **TTS:** российские телефонные номера озвучиваются отдельными цифрами в группах; история и оригинальный текст не изменяются.
+- **Online Context JVM Tests #102:** SUCCESS; run `49287414122`.
+- **Android Debug Build #354:** SUCCESS; run `49287414046`; APK artifact не скачивался и не устанавливался.
+- **Gemma Evaluation #40:** 119 PASS / 62 FAIL; ERROR=0; NOT RUN=0; конфиг 2048/384/120000 мс; это Linux CPU E2B, не Huawei E4B benchmark.
+- **Huawei device check:** новая анимация и TTS ещё требуют ручной проверки.
+- **Защищено:** Manifest/permissions, chat persistence, memory store, VoiceController lifecycle, GemmaProvider/prompt/runtime, Huawei settings.
+
 
 
 ## 2026-12-13 — OnlineContextProviderTest: исправление сохранения фактов и контактов
