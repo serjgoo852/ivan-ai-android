@@ -422,18 +422,8 @@ object OnlineContextProvider {
 
     private fun sanitizeExternalText(raw: String): String = stripPromptInjectionCommands(cleanHtml(raw))
 
-    private fun isContactRequest(prompt: String): Boolean {
-        val asksContact = Regex(
-            """(?iu)(?<![\p{L}])(?:телефон\p{L}*|номер(?:\s+телефона)?|контакт\p{L}*|адрес|регистратур\p{L}*|график\s+работ\p{L}*|часы\s+работ\p{L}*)(?![\p{L}])"""
-        ).containsMatchIn(prompt)
-        val namesOrganization = Regex(
-            """(?iu)(?:фссп|пристав\p{L}*|администрац\p{L}*|поликлиник\p{L}*|больниц\p{L}*|регистратур\p{L}*|цирк\p{L}*|театр\p{L}*|музе\p{L}*|культурн\p{L}*\s+центр\p{L}*|библиотек\p{L}*|школ\p{L}*|детск\p{L}*\s+сад\p{L}*|судебн\p{L}*|организац\p{L}*|отделени\p{L}*|учреждени\p{L}*|почт\p{L}*|мфц|полици\p{L}*|суд\p{L}*|вокзал\p{L}*|аэропорт\p{L}*|магазин\p{L}*|аптек\p{L}*|банк\p{L}*|компан\p{L}*)"""
-        ).containsMatchIn(prompt)
-        val hasLocation = Regex(
-            """(?iu)(?<![\p{L}])(?:в|во|на|по)\s+(?:городе|районе|селе|пос[её]лке|деревне|улице|микрорайоне)\b"""
-        ).containsMatchIn(prompt)
-        return asksContact && (namesOrganization || hasLocation)
-    }
+    private fun isContactRequest(prompt: String): Boolean =
+        OnlineQueryRules.isContactRequest(prompt)
 
     private fun isReferenceFactRequest(prompt: String): Boolean =
         Regex("""(?iu)(?<![\p{L}])(?:кто\s+такой|что\s+такое|биографи\p{L}*|истори\p{L}*|энциклопеди\p{L}*|википеди\p{L}*)(?![\p{L}])""")
