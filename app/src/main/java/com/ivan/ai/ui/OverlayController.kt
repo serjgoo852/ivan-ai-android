@@ -21,6 +21,10 @@ import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
+import android.widget.SeekBar
+import android.provider.OpenableColumns
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -91,7 +95,8 @@ class OverlayController(private val context: Context) {
     private val chatMessages = loadChatMessages()
     private var avatarState = loadAvatarState()
     private var soundEnabled = true
-    private var internetMode = preferences.getBoolean(KEY_ONLINE_SEARCH_ENABLED, true)
+    private var internetMode = preferences.getBoolean(KEY_ONLINE_SEARCH_ENABLED, false)
+    private var pitchValue = TtsPitch.normalize(preferences.getFloat(KEY_TTS_PITCH, TtsPitch.DEFAULT))
     private var pendingReplyAt = preferences.getLong(KEY_PENDING_REPLY_AT, 0L)
     private var stateResetAt = preferences.getLong(KEY_STATE_RESET_AT, 0L)
     private var stateResetRunnable: Runnable? = null
@@ -104,6 +109,7 @@ class OverlayController(private val context: Context) {
     private var isDragging = false
 
     init {
+        voiceController.setPitch(pitchValue)
         restorePendingUiState()
     }
 
@@ -227,6 +233,16 @@ class OverlayController(private val context: Context) {
         this.stopButton = stopButton
         stopButton.setOnClickListener { stopCurrentResponse() }
         val modeButton = view.findViewById<Button>(R.id.modeButton)
+        val settingsButton = view.findViewById<Button>(R.id.settingsButton)
+        val settingsPanel = view.findViewById<View>(R.id.settingsPanel)
+        val importFileButton = view.findViewById<Button>(R.id.importFileButton)
+        val activationFileButton = view.findViewById<Button>(R.id.activationFileButton)
+        val activationStatus = view.findViewById<TextView>(R.id.activationStatus)
+        val pitchSeekBar = view.findViewById<SeekBar>(R.id.pitchSeekBar)
+        val pitchValueLabel = view.findViewById<TextView>(R.id.pitchValueLabel)
+        val pitchResetButton = view.findViewById<Button>(R.id.pitchResetButton)
+        val pitchPreviewButton = view.findViewById<Button>(R.id.pitchPreviewButton)
+        val stopOverlayButton = view.findViewById<Button>(R.id.stopOverlayButton)
         val adapter = ChatAdapter(chatMessages, ::openLink, ::submitUserText, ::replayAssistantSpeech)
 
         recyclerView.layoutManager = LinearLayoutManager(context)
@@ -234,6 +250,31 @@ class OverlayController(private val context: Context) {
 
         soundButton.text = soundButtonLabel()
         updateInternetButtonVisual(modeButton)
+        activationStatus.text = activationStatusText()
+        settingsButton.setOnClickListener {
+            settingsPanel.visibility = if (settingsPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+        importFileButton.setOnClickListener { launchFilePicker(isActivation = false) }
+        activationFileButton.setOnClickListener { launchFilePicker(isActivation = true) }
+        pitchSeekBar.max = TtsPitch.MAX_PROGRESS - TtsPitch.MIN_PROGRESS
+        pitchSeekBar.progress = ((pitchValue * 100f).toInt() - TtsPitch.MIN_PROGRESS).coerceIn(0, pitchSeekBar.max)
+        pitchValueLabel.text = pitchLabel(pitchValue)
+        pitchSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                pitchValue = TtsPitch.normalize((TtsPitch.MIN_PROGRESS + progress) / 100f)
+                voiceController.setPitch(pitchValue)
+                preferences.edit().putFloat(KEY_TTS_PITCH, pitchValue).apply()
+                pitchValueLabel.text = pitchLabel(pitchValue)
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+        pitchResetButton.setOnClickListener { pitchSeekBar.progress = 25 }
+        pitchPreviewButton.setOnClickListener { voiceController.speak(context.getString(R.string.pitch_preview_text)) }
+        stopOverlayButton.setOnClickListener {
+            stopCurrentResponse()
+            context.stopService(Intent(context, com.ivan.ai.service.OverlayForegroundService::class.java))
+        }
         soundButton.setOnClickListener {
             soundEnabled = !soundEnabled
             soundButton.text = soundButtonLabel()
@@ -244,6 +285,7 @@ class OverlayController(private val context: Context) {
             preferences.edit().putBoolean(KEY_ONLINE_SEARCH_ENABLED, internetMode).apply()
             updateInternetButtonVisual(modeButton)
             if (!internetMode) OnlineContextProvider.cancelActiveRequest()
+            else Toast.makeText(context, R.string.activation_test_mode_notice, Toast.LENGTH_LONG).show()
         }
         microphoneButton.setOnClickListener {
             voiceController.toggleListening()
@@ -326,6 +368,81 @@ class OverlayController(private val context: Context) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
         }
     }
+
+    private fun launchFilePicker(isActivation: Boolean) {
+        val intent = Intent(context, com.ivan.ai.MainActivity::class.java).apply {
+            action = if (isActivation) com.ivan.ai.service.OverlayImportContract.ACTION_PICK_ACTIVATION
+                else com.ivan.ai.service.OverlayImportContract.ACTION_PICK_DOCUMENT
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        runCatching { context.startActivity(intent) }.onFailure {
+            Toast.makeText(context, R.string.file_picker_unavailable, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun importFile(uri: Uri, isActivation: Boolean) {
+        val displayName = queryDisplayName(uri)
+        if (isActivation) {
+            val status = context.getString(R.string.activation_file_pending, displayName)
+            preferences.edit().putString(KEY_ACTIVATION_FILE_URI, uri.toString())
+                .putString(KEY_ACTIVATION_STATUS, status).apply()
+            panelView?.findViewById<TextView>(R.id.activationStatus)?.text = status
+            Toast.makeText(context, R.string.activation_not_verified_notice, Toast.LENGTH_LONG).show()
+            return
+        }
+        val mimeType = context.contentResolver.getType(uri).orEmpty()
+        if (mimeType.startsWith("image/", ignoreCase = true)) {
+            appendImportedMessage(ChatMessage(uri.toString(), ChatMessageType.IMAGE, true))
+            Toast.makeText(context, R.string.image_preview_only_notice, Toast.LENGTH_LONG).show()
+            return
+        }
+        val extension = displayName.substringAfterLast('.', "").lowercase()
+        if (extension !in SUPPORTED_TEXT_EXTENSIONS && mimeType !in SUPPORTED_TEXT_MIME_TYPES) {
+            appendImportedMessage(ChatMessage(context.getString(R.string.unsupported_document_format, displayName), isFromUser = true))
+            return
+        }
+        try {
+            val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(4096)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > MAX_IMPORTED_TEXT_BYTES) throw IOException("Файл превышает лимит 16 КБ")
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            } ?: throw IOException("Не удалось открыть файл")
+            val text = String(bytes, Charsets.UTF_8).trim()
+            if (text.isBlank()) throw IOException("Файл пустой или не содержит UTF-8 текста")
+            submitUserText(context.getString(R.string.imported_document_prompt, displayName, text))
+        } catch (error: Exception) {
+            appendImportedMessage(ChatMessage(context.getString(R.string.document_read_error, displayName, error.message ?: "ошибка чтения"), isFromUser = true))
+        }
+    }
+
+    private fun queryDisplayName(uri: Uri): String = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: (uri.lastPathSegment ?: "файл")
+
+    private fun appendImportedMessage(message: ChatMessage) {
+        val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        val adapter = recycler?.adapter as? ChatAdapter
+        if (adapter != null) {
+            adapter.addMessage(message)
+            recycler.scrollToPosition(adapter.itemCount - 1)
+        } else chatMessages.add(message)
+        persistChatMessages()
+    }
+
+    private fun activationStatusText(): String = preferences.getString(KEY_ACTIVATION_STATUS, null)
+        ?: context.getString(R.string.activation_status_default)
+
+    private fun pitchLabel(value: Float): String = String.format(java.util.Locale.US, "%.2f", value)
 
     private fun updateMicrophoneButtonVisual() {
         val button = microphoneButton ?: return
@@ -704,6 +821,12 @@ class OverlayController(private val context: Context) {
         private const val KEY_PENDING_REPLY_AT = "pending_reply_at"
         private const val KEY_STATE_RESET_AT = "state_reset_at"
         private const val KEY_ONLINE_SEARCH_ENABLED = "online_search_enabled"
+        private const val KEY_TTS_PITCH = "tts_pitch"
+        private const val KEY_ACTIVATION_FILE_URI = "activation_file_uri"
+        private const val KEY_ACTIVATION_STATUS = "activation_status"
+        private const val MAX_IMPORTED_TEXT_BYTES = 16 * 1024
+        private val SUPPORTED_TEXT_EXTENSIONS = setOf("txt", "md", "csv", "json", "xml", "html", "htm", "log")
+        private val SUPPORTED_TEXT_MIME_TYPES = setOf("text/plain", "text/markdown", "text/csv", "application/json", "application/xml", "text/xml", "text/html")
         private const val JSON_CONTENT = "content"
         private const val JSON_TYPE = "type"
         private const val JSON_IS_FROM_USER = "isFromUser"
