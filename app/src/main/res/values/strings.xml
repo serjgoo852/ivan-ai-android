@@ -41,6 +41,11 @@
     <string name="collapse_panel">СВЕРНУТЬ</string>
     <string name="chat_hint">Напишите сообщение…</string>
     <string name="send">Отправить</string>
+    <string name="answer_disclaimer">⚠ Иван может ошибаться. Проверяйте важные факты по надёжным источникам.</string>
+    <string name="pending_attachments_label">В черновике: %1$s</string>
+    <string name="clear_attachments">Убрать файлы</string>
+    <string name="image_draft_notice">Фото добавлено в черновик. Сейчас Иван может видеть только имя файла, но не само изображение.</string>
+    <string name="voice_text_not_added_notice">Не удалось добавить распознанную речь в поле сообщения. Откройте чат и повторите диктовку.</string>
     <string name="microphone">МИКРОФОН</string>
     <string name="microphone_permission_denied">Для голосового ввода разрешите доступ к микрофону.</string>
     <string name="sound_enabled">Звук Вкл</string>
