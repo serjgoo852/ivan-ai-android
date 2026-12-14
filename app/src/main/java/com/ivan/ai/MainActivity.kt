@@ -12,10 +12,18 @@ import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AppCompatActivity
 import com.ivan.ai.databinding.ActivityMainBinding
 import com.ivan.ai.service.OverlayForegroundService
+import com.ivan.ai.service.OverlayImportContract
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+
+    private val documentPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        forwardImportedUri(uri, isActivation = false)
+    }
+    private val activationPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        forwardImportedUri(uri, isActivation = true)
+    }
 
     private val requestAudioPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -29,6 +37,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        handlePickerRequest(intent)
 
         binding.btnStartOverlay.setOnClickListener {
             if (Settings.canDrawOverlays(this)) {
@@ -55,6 +64,32 @@ class MainActivity : AppCompatActivity() {
         binding.btnModel.setOnClickListener {
             startActivity(Intent(this, ModelActivity::class.java))
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handlePickerRequest(intent)
+    }
+
+    private fun handlePickerRequest(intent: Intent?) {
+        when (intent?.action) {
+            OverlayImportContract.ACTION_PICK_DOCUMENT -> documentPicker.launch(arrayOf("*/*"))
+            OverlayImportContract.ACTION_PICK_ACTIVATION -> activationPicker.launch(arrayOf("*/*"))
+        }
+    }
+
+    private fun forwardImportedUri(uri: Uri?, isActivation: Boolean) {
+        if (uri == null) return
+        runCatching {
+            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val importIntent = Intent(this, OverlayForegroundService::class.java).apply {
+            action = OverlayImportContract.ACTION_IMPORT_URI
+            data = uri
+            putExtra(OverlayImportContract.EXTRA_IS_ACTIVATION, isActivation)
+        }
+        ContextCompat.startForegroundService(this, importIntent)
     }
 
     override fun onResume() {
