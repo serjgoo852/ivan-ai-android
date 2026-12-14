@@ -410,7 +410,7 @@ class OverlayController(private val context: Context) {
                     val count = input.read(buffer)
                     if (count < 0) break
                     total += count
-                    if (total > MAX_IMPORTED_TEXT_BYTES) throw IOException("Файл превышает лимит 16 КБ")
+                    if (total > MAX_IMPORTED_TEXT_BYTES) throw IOException("Файл превышает лимит 4 КБ")
                     output.write(buffer, 0, count)
                 }
                 output.toByteArray()
@@ -825,7 +825,7 @@ class OverlayController(private val context: Context) {
         private const val KEY_TTS_PITCH = "tts_pitch"
         private const val KEY_ACTIVATION_FILE_URI = "activation_file_uri"
         private const val KEY_ACTIVATION_STATUS = "activation_status"
-        private const val MAX_IMPORTED_TEXT_BYTES = 16 * 1024
+        private const val MAX_IMPORTED_TEXT_BYTES = 4 * 1024
         private val SUPPORTED_TEXT_EXTENSIONS = setOf("txt", "md", "csv", "json", "xml", "html", "htm", "log")
         private val SUPPORTED_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
         private val SUPPORTED_TEXT_MIME_TYPES = setOf("text/plain", "text/markdown", "text/csv", "application/json", "application/xml", "text/xml", "text/html")
