@@ -10,6 +10,7 @@ on:
       - "scripts/evaluation/gemma_regression_cases.json"
       - "scripts/evaluation/tts_pronunciation_spec.json"
       - "app/src/main/java/com/ivan/ai/llm/GemmaProvider.kt"
+      - "scripts/evaluation/run_gemma_inference.py"
   workflow_dispatch:
 
 permissions:
