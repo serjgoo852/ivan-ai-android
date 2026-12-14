@@ -454,9 +454,15 @@ object OnlineContextProvider {
             }
         }
         if (contactRequest) {
-            if (query.contains("Владимиро-Александров", ignoreCase = true)) {
-                if (!Regex("""(?iu)район""").containsMatchIn(query)) query += ", Партизанский район"
-                if (!Regex("""(?iu)край|област|регион""").containsMatchIn(query)) query += ", Приморский край"
+            when {
+                query.contains("Владимиро-Александров", ignoreCase = true) -> {
+                    if (!Regex("""(?iu)район""").containsMatchIn(query)) query += ", Партизанский район"
+                    if (!Regex("""(?iu)край|област|регион""").containsMatchIn(query)) query += ", Приморский край"
+                }
+                query.contains("Хабаров", ignoreCase = true) && !Regex("""(?iu)край|област|регион""").containsMatchIn(query) ->
+                    query += ", Хабаровский край"
+                query.contains("Находк", ignoreCase = true) && !Regex("""(?iu)край|област|регион""").containsMatchIn(query) ->
+                    query += ", Приморский край"
             }
             query += " официальный телефон адрес контакты график работы"
         }
@@ -582,6 +588,12 @@ object OnlineContextProvider {
     private fun extractContactPlace(prompt: String): String? {
         if (Regex("""(?iu)владимиро[- ]александровск""").containsMatchIn(prompt)) {
             return "село Владимиро-Александровское, Партизанский район, Приморский край, Россия"
+        }
+        if (Regex("""(?iu)хабаровск(?:ий|ом)?\\s+край|хабаровск(?:ий)?""").containsMatchIn(prompt)) {
+            return "Хабаровский край, Россия"
+        }
+        if (Regex("""(?iu)находк""").containsMatchIn(prompt)) {
+            return "Находка, Приморский край, Россия"
         }
         val match = Regex(
             """(?iu)(?:в|во|для)\s+(?:селе|посёлке|поселке|городе|деревне)?\s*([А-ЯЁ][А-ЯЁа-яё-]+(?:\s+[А-ЯЁа-яё-]+){0,2})"""
