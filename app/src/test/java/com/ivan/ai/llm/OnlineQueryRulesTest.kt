@@ -24,6 +24,20 @@ class OnlineQueryRulesTest {
         assertNull(OnlineQueryRules.nextForecastDate("not-a-date", true))
     }
 
+    @Test fun recognizesBareFsspLinkAndGovernmentDomains() {
+        assertTrue(OnlineQueryRules.isLinkRequest("Ссылку фссп"))
+        assertEquals("[ФССП России](https://fssp.gov.ru/)", OnlineQueryRules.officialSiteLink("Ссылку фссп"))
+        assertEquals("[Госуслуги](https://gosuslugi.ru/)", OnlineQueryRules.officialSiteLink("Ссылку на Госуслуги"))
+        assertEquals("[ФНС России](https://nalog.gov.ru/)", OnlineQueryRules.officialSiteLink("Ссылку ФНС"))
+        assertEquals("[Социальный фонд России](https://sfr.gov.ru/)", OnlineQueryRules.officialSiteLink("Ссылку СФР"))
+    }
+
+    @Test fun classifiesShortPlaceBasedServiceQueriesAsContactSearches() {
+        assertTrue(OnlineQueryRules.isContactRequest("цирк в Хабаровском крае"))
+        assertTrue(OnlineQueryRules.isContactRequest("скорая помощь в Находке"))
+        assertFalse(OnlineQueryRules.isContactRequest("погода в Находке"))
+    }
+
     @Test fun recognizesLinkRequestsForVkAndOdnoklassniki() {
         assertTrue(OnlineQueryRules.isLinkRequest("Дай ссылку на ВКонтакте"))
         assertTrue(OnlineQueryRules.isLinkRequest("Дай ссылку на Одноклассники"))
