@@ -599,10 +599,21 @@ class OverlayController(private val context: Context) {
         preferences.edit().remove(KEY_STATE_RESET_AT).apply()
 
         updateAvatarState(AvatarState.THINKING)
-        scheduleDemoReply(requestPrompt)
+        if (hasPendingAttachments && internetMode) {
+            Toast.makeText(context, R.string.attachment_privacy_notice, Toast.LENGTH_LONG).show()
+        }
+        scheduleDemoReply(
+            prompt = requestPrompt,
+            allowOnlineSearch = AttachmentPromptContext.allowOnlineSearch(hasPendingAttachments),
+            allowMemoryAccess = AttachmentPromptContext.allowMemoryAccess(hasPendingAttachments)
+        )
     }
 
-    private fun scheduleDemoReply(prompt: String) {
+    private fun scheduleDemoReply(
+        prompt: String,
+        allowOnlineSearch: Boolean = true,
+        allowMemoryAccess: Boolean = true
+    ) {
         isGeneratingReply = true
         updateStopButtonVisibility()
         pendingReplyAt = 0L
@@ -611,19 +622,25 @@ class OverlayController(private val context: Context) {
             finishAssistantReply(context.getString(R.string.model_generation_failed))
             return
         }
-        LocalMemoryStore.captureConversationalFacts(context, prompt)
-        LocalMemoryStore.handleExplicitCommand(context, prompt)?.let { memoryReply ->
-            isGeneratingReply = false
-            finishAssistantReply(memoryReply)
-            updateStopButtonVisibility()
-            return
+        if (allowMemoryAccess) {
+            LocalMemoryStore.captureConversationalFacts(context, prompt)
+            LocalMemoryStore.handleExplicitCommand(context, prompt)?.let { memoryReply ->
+                isGeneratingReply = false
+                finishAssistantReply(memoryReply)
+                updateStopButtonVisibility()
+                return
+            }
         }
-        val savedMemoryContext = LocalMemoryStore.contextFor(context, prompt)
+        val savedMemoryContext = if (allowMemoryAccess) {
+            LocalMemoryStore.contextFor(context, prompt)
+        } else {
+            null
+        }
         GemmaProvider.generate(
             context.applicationContext,
             GemmaModelStore.modelFile(context),
             prompt,
-            onlineSearchEnabled = internetMode,
+            onlineSearchEnabled = internetMode && allowOnlineSearch,
             additionalContext = savedMemoryContext
         ) { answer, error ->
             isGeneratingReply = false
