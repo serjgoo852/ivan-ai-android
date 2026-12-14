@@ -100,19 +100,36 @@ internal object AttachmentContentExtractor {
         if (size != null && size > MAX_INPUT_BYTES) {
             throw IOException("Файл больше 20 МБ. Для безопасной обработки выберите файл меньшего размера.")
         }
+        if (size == null || size < 0L) {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                val buffer = ByteArray(8 * 1024)
+                var total = 0L
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > MAX_INPUT_BYTES) {
+                        throw IOException("Файл больше 20 МБ. Для безопасной обработки выберите файл меньшего размера.")
+                    }
+                }
+            } ?: throw IOException("Не удалось проверить размер файла.")
+        }
     }
 
     private fun analyzeImage(context: Context, uri: Uri, displayName: String): String {
         val bitmap = decodeImage(context, uri)
         try {
-            val labels = runCatching { recognizeLabels(bitmap) }.getOrDefault(emptyList())
-            val recognizedText = runCatching { recognizeText(context, bitmap) }.getOrDefault("")
+            val labelResult = runCatching { recognizeLabels(bitmap) }
+            val ocrResult = runCatching { recognizeText(context, bitmap) }
+            val labels = labelResult.getOrDefault(emptyList())
+            val recognizedText = ocrResult.getOrDefault("")
             if (labels.isEmpty() && recognizedText.isBlank()) {
                 throw IOException("Не удалось уверенно распознать объекты или текст на фотографии.")
             }
 
             val labelSummary = if (labels.isEmpty()) {
-                "Надёжные метки объектов не получены."
+                if (labelResult.isFailure) "Локальная классификация объектов недоступна."
+                else "Надёжные метки объектов не получены."
             } else {
                 labels.sortedByDescending { it.confidence }
                     .take(MAX_IMAGE_LABELS)
@@ -120,8 +137,11 @@ internal object AttachmentContentExtractor {
                         "${it.text} (${(it.confidence * 100).toInt()}%)"
                     }
             }
-            val textSummary = recognizedText.take(MAX_EXTRACTED_TEXT_CHARS)
-                .ifBlank { "Текст на изображении не обнаружен." }
+            val textSummary = when {
+                recognizedText.isNotBlank() -> recognizedText.take(MAX_EXTRACTED_TEXT_CHARS)
+                ocrResult.isFailure -> "Локальный OCR не выполнился; текст не подтверждён."
+                else -> "Текст на изображении не обнаружен."
+            }
 
             return buildString {
                 append("Файл изображения «")
