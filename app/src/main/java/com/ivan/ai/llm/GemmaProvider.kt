@@ -397,7 +397,7 @@ object GemmaProvider {
                                 Log.e("IvanGemma", "LiteRT-LM generation failed", error)
                                 val code = statusCode(error)
                                 Log.e("IvanGemma", "Generation error details: ${errorDetail(error)}")
-                                val recovered = runCatching { { resetConversationInternal() }.isSuccess
+                                val recovered = runCatching { resetConversationInternal() }.isSuccess
                                 if (code == 9 && retryAfterContextError && recovered &&
                                     requestEpoch == generationCancellationEpoch.get()
                                 ) {
