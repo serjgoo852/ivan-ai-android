@@ -105,7 +105,7 @@ fun sha256(file: File): String {
 }
 
 
-private const val TESSDATA_FAST_COMMIT = "87416418657359cb625c412a48b6e1d6d41c29bd"
+private val TESSDATA_FAST_COMMIT = "87416418657359cb625c412a48b6e1d6d41c29bd"
 private val TESSERACT_MODEL_SPECS = mapOf(
     "rus.traineddata" to (3_861_738L to "b146cb2263acbc6383f8e92ea0ce759537687bb8"),
     "eng.traineddata" to (4_113_088L to "bbef4675053b5b468cdb477053e28b1c698ba08e")
