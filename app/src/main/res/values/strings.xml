@@ -44,7 +44,7 @@
     <string name="answer_disclaimer">⚠ Иван может ошибаться. Проверяйте важные факты по надёжным источникам.</string>
     <string name="pending_attachments_label">В черновике: %1$s</string>
     <string name="clear_attachments">Убрать файлы</string>
-    <string name="image_draft_notice">Фото проанализировано на устройстве. Возможные объекты и распознанный текст добавлены в черновик; Gemma получает только результат анализа, а не пиксели.</string>
+    <string name="image_draft_notice">Результаты локального анализа фото добавлены в черновик: доступные метки объектов и распознанный текст. Gemma получает только краткую сводку, не пиксели.</string>
     <string name="attachment_analysis_started">Выполняю локальный анализ файла. Подождите несколько секунд…</string>
     <string name="image_analysis_failed_notice">Фото добавлено в черновик, но локальный анализ не удался. Иван не будет угадывать его содержимое.</string>
     <string name="document_analysis_ready">Текст документа распознан и добавлен в черновик.</string>
