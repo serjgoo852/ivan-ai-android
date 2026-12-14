@@ -110,20 +110,23 @@ class CharacterAvatarView @JvmOverloads constructor(
      */
     private fun imageForCurrentState(now: Long): Pair<Bitmap, Int>? {
         val fallback = portrait ?: return null
-        if (avatarState == AvatarState.IDLE) return fallback to 255
+        if (avatarState == AvatarState.IDLE) return Pair<Bitmap, Int>(fallback, 255)
 
         val poses = AvatarBitmapProvider.getFrames(context)
-        val neutral = poses.getOrNull(NEUTRAL_POSE_INDEX) ?: return fallback to 255
+        val neutral = poses.getOrNull(NEUTRAL_POSE_INDEX) ?: return Pair<Bitmap, Int>(fallback, 255)
 
         return when (avatarState) {
-            AvatarState.IDLE -> fallback to 255
-            AvatarState.LISTENING -> neutral to 255
-            AvatarState.THINKING -> (poses.getOrNull(THINKING_POSE_INDEX) ?: neutral) to 255
+            AvatarState.IDLE -> Pair<Bitmap, Int>(fallback, 255)
+            AvatarState.LISTENING -> Pair<Bitmap, Int>(neutral, 255)
+            AvatarState.THINKING -> Pair<Bitmap, Int>(
+                poses.getOrNull(THINKING_POSE_INDEX) ?: neutral,
+                255
+            )
             AvatarState.SPEAKING -> {
                 val segment = now % SPEAKING_CYCLE_MS
                 val openPose = segment < SPEAKING_SEGMENT_MS
                 val local = (segment % SPEAKING_SEGMENT_MS).toInt()
-                val alpha = when {
+                val alpha: Int = when {
                     local < SPEAKING_FADE_MS ->
                         (local * 255 / SPEAKING_FADE_MS).coerceIn(0, 255)
                     local >= SPEAKING_SEGMENT_MS - SPEAKING_FADE_MS ->
@@ -135,7 +138,7 @@ class CharacterAvatarView @JvmOverloads constructor(
                 } else {
                     neutral
                 }
-                pose to alpha
+                Pair<Bitmap, Int>(pose, alpha)
             }
         }
     }
