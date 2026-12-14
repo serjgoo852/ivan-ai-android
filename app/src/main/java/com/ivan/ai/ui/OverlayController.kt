@@ -727,11 +727,13 @@ class OverlayController(private val context: Context) {
         val root = panelView as? android.view.ViewGroup ?: return
         val stage = root.findViewById<View>(R.id.avatarStage) ?: return
         val recycler = root.findViewById<RecyclerView>(R.id.chatRecyclerView) ?: return
+        val headerAvatar = root.findViewById<CharacterAvatarView>(R.id.headerAvatar)
         if (speakingLayoutExpanded == expanded && stage.visibility == if (expanded) View.VISIBLE else View.GONE) return
 
-        // Keep the full avatar stage visible while listening and speaking. Apply
-        // one immediate layout change; animated relayouts caused visible flicker.
+        // Show only one in-panel avatar at a time: the large stage replaces the
+        // small header portrait while listening/speaking, preventing duplicates.
         speakingLayoutExpanded = expanded
+        headerAvatar?.visibility = if (expanded) View.INVISIBLE else View.VISIBLE
         stage.visibility = if (expanded) View.VISIBLE else View.GONE
         val stageParams = stage.layoutParams as android.widget.LinearLayout.LayoutParams
         val chatParams = recycler.layoutParams as android.widget.LinearLayout.LayoutParams
