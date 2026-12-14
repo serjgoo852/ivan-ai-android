@@ -75,6 +75,7 @@ class ChatAdapter(
                 visibility = View.GONE
             }
         }
+        holder.messageText.visibility = if (message.type == ChatMessageType.IMAGE) View.GONE else View.VISIBLE
         holder.messageText.text = spannable
         holder.messageText.setTextIsSelectable(true)
         holder.repeatButton?.apply {
