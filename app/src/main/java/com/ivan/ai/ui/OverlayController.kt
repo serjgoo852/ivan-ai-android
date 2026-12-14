@@ -675,11 +675,12 @@ class OverlayController(private val context: Context) {
         else context.getString(R.string.sound_disabled)
 
     private fun modeButtonLabel(): String =
-        if (internetMode) context.getString(R.string.mode_internet)
+        if (internetMode) context.getString(R.string.mode_internet_test)
         else context.getString(R.string.mode_offline)
 
     private fun modeButtonDescription(): String =
-        if (internetMode) context.getString(R.string.mode_internet_description)
+        if (internetMode) context.getString(R.string.mode_internet_description) +
+            " Проверка активации не подключена: это тестовый режим, а не подтверждённая лицензия."
         else context.getString(R.string.mode_offline_description)
 
     private fun updateInternetButtonVisual(button: Button) {
