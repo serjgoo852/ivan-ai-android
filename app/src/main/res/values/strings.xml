@@ -48,6 +48,7 @@
     <string name="attachment_analysis_started">Выполняю локальный анализ файла. Подождите несколько секунд…</string>
     <string name="image_analysis_failed_notice">Фото добавлено в черновик, но локальный анализ не удался. Иван не будет угадывать его содержимое.</string>
     <string name="document_analysis_ready">Текст документа распознан и добавлен в черновик.</string>
+    <string name="attachment_privacy_notice">Для конфиденциальности вопрос с вложением обрабатывается локально: сетевой поиск и сохранение фактов из файла в долгосрочную память отключены.</string>
     <string name="voice_text_not_added_notice">Не удалось добавить распознанную речь в поле сообщения. Откройте чат и повторите диктовку.</string>
     <string name="microphone">МИКРОФОН</string>
     <string name="microphone_permission_denied">Для голосового ввода разрешите доступ к микрофону.</string>
