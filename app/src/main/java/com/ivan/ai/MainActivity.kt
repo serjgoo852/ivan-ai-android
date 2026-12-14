@@ -1,18 +1,24 @@
 package com.ivan.ai
 
-import android.content.Intent
-import android.net.Uri
-import android.os.Bundle
-import android.provider.Settings
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.OpenableColumns
+import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import com.ivan.ai.attachment.AttachmentContentExtractor
 import com.ivan.ai.databinding.ActivityMainBinding
 import com.ivan.ai.service.OverlayForegroundService
 import com.ivan.ai.service.OverlayImportContract
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
@@ -84,13 +90,67 @@ class MainActivity : AppCompatActivity() {
         runCatching {
             contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        val importIntent = Intent(this, OverlayForegroundService::class.java).apply {
+
+        if (isActivation) {
+            dispatchImportedUri(uri, isActivation = true)
+            return
+        }
+
+        val displayName = queryDisplayName(uri)
+        val mimeType = contentResolver.getType(uri).orEmpty()
+        if (!AttachmentContentExtractor.requiresPreprocessing(displayName, mimeType)) {
+            dispatchImportedUri(uri, isActivation = false)
+            return
+        }
+
+        Toast.makeText(this, R.string.attachment_analysis_started, Toast.LENGTH_LONG).show()
+        attachmentExecutor.execute {
+            val result = AttachmentContentExtractor.extract(
+                applicationContext,
+                uri,
+                displayName,
+                mimeType
+            )
+            mainHandler.post {
+                dispatchImportedUri(
+                    uri = uri,
+                    isActivation = false,
+                    analysisContext = result.context,
+                    analysisError = result.error
+                )
+            }
+        }
+    }
+
+    private fun dispatchImportedUri(
+        uri: Uri,
+        isActivation: Boolean,
+        analysisContext: String? = null,
+        analysisError: String? = null
+    ) {
+        val importIntent = Intent(applicationContext, OverlayForegroundService::class.java).apply {
             action = OverlayImportContract.ACTION_IMPORT_URI
             data = uri
             putExtra(OverlayImportContract.EXTRA_IS_ACTIVATION, isActivation)
+            putExtra(OverlayImportContract.EXTRA_ANALYSIS_CONTEXT, analysisContext)
+            putExtra(OverlayImportContract.EXTRA_ANALYSIS_ERROR, analysisError)
         }
-        ContextCompat.startForegroundService(this, importIntent)
+        runCatching {
+            ContextCompat.startForegroundService(applicationContext, importIntent)
+        }.onFailure {
+            Toast.makeText(
+                applicationContext,
+                getString(R.string.document_read_error, queryDisplayName(uri), it.message ?: "ошибка запуска"),
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
+
+    private fun queryDisplayName(uri: Uri): String = runCatching {
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: (uri.lastPathSegment ?: "файл")
 
     override fun onResume() {
         super.onResume()
@@ -108,5 +168,14 @@ class MainActivity : AppCompatActivity() {
             this,
             Intent(this, OverlayForegroundService::class.java)
         )
+    }
+
+    companion object {
+        private val mainHandler = Handler(Looper.getMainLooper())
+        private val attachmentExecutor = Executors.newSingleThreadExecutor { task ->
+            Thread(task, "Ivan-Attachment-Analysis").apply {
+                priority = Thread.NORM_PRIORITY - 1
+            }
+        }
     }
 }
