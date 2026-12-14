@@ -16,9 +16,10 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * Animates the approved avatar atlas as mutually exclusive, complete frames.
- * Each pose replaces the previous one; opaque faces/bodies are never layered,
- * which prevents duplicate eyes, mouths and limbs.
+ * Draws one complete approved atlas pose for each interaction state.
+ * Poses do not cycle: this avoids slideshow-like full-body changes and prevents
+ * opaque faces/bodies from being layered over one another. Subtle breathing
+ * remains continuous; articulated lip/hand motion requires segmented artwork.
  */
 class CharacterAvatarView @JvmOverloads constructor(
     context: Context,
@@ -117,21 +118,11 @@ class CharacterAvatarView @JvmOverloads constructor(
         return motionFrom + (motionTarget - motionFrom) * eased
     }
 
-    private fun activePose(now: Long): Bitmap? {
-        if (poseFrames.size < 9 || avatarState == AvatarState.IDLE) return null
-        val firstFrame = when (avatarState) {
-            AvatarState.LISTENING -> 0
-            AvatarState.THINKING -> 3
-            AvatarState.SPEAKING -> 6
-            AvatarState.IDLE -> return null
-        }
-        val interval = when (avatarState) {
-            AvatarState.LISTENING -> LISTENING_FRAME_MS
-            AvatarState.THINKING -> THINKING_FRAME_MS
-            AvatarState.SPEAKING -> SPEAKING_FRAME_MS
-            AvatarState.IDLE -> return null
-        }
-        val frame = firstFrame + ((now / interval) % 3L).toInt()
+    private fun activePose(): Bitmap? {
+        if (poseFrames.size < 9) return null
+        // One complete pose is selected per state. Never cycle through atlas
+        // cells: that produced a slideshow of unrelated body/face positions.
+        val frame = AvatarFrameSelector.frameIndexFor(avatarState) ?: return null
         return poseFrames.getOrNull(frame)
     }
 
@@ -139,7 +130,7 @@ class CharacterAvatarView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (width <= 0 || height <= 0) return
         val now = SystemClock.uptimeMillis()
-        val image = activePose(now) ?: portrait ?: return
+        val image = activePose() ?: portrait ?: return
         val inset = 2f * density
         val availableWidth = (width - inset * 2f).coerceAtLeast(1f)
         val availableHeight = (height - inset * 2f).coerceAtLeast(1f)
@@ -174,10 +165,7 @@ class CharacterAvatarView @JvmOverloads constructor(
         const val MIN_ANIMATED_SIZE_DP = 32f
         const val BREATH_PERIOD_MS = 3_800L
         const val STATE_TRANSITION_MS = 420L
-        const val INVALIDATION_TICK_MS = 100L
-        const val LISTENING_FRAME_MS = 620L
-        const val THINKING_FRAME_MS = 520L
-        const val SPEAKING_FRAME_MS = 190L
+        const val INVALIDATION_TICK_MS = 50L
         val frameLoader = Executors.newSingleThreadExecutor { task ->
             Thread(task, "Ivan-Avatar-Frames").apply { isDaemon = true }
         }
