@@ -23,7 +23,7 @@ object GemmaProvider {
     data class Snapshot(val status: Status, val error: String? = null)
 
     private const val CONTEXT_TOKENS = 2048
-    private const val MAX_OUTPUT_TOKENS = 256
+    private const val MAX_OUTPUT_TOKENS = 512
     private const val GENERATION_TIMEOUT_MS = 120_000L
     private const val CONTEXT_ROLLOVER_TOKENS = 1_350
     private const val RECENT_TURNS_TO_KEEP = 2
@@ -296,8 +296,33 @@ object GemmaProvider {
     }
 
     private fun statusCode(error: Throwable): Int? =
-        Regex("""(?i)status\s*code\s*:\s*(\d+)""")
-            .find(error.message.orEmpty())?.groupValues?.getOrNull(1)?.toIntOrNull()
+        generateSequence(error) { it.cause }
+            .mapNotNull { cause ->
+                Regex("""(?i)status\s*code\s*:\s*(\d+)""")
+                    .find(cause.message.orEmpty())?.groupValues?.getOrNull(1)?.toIntOrNull()
+            }.firstOrNull()
+
+    private fun errorDetail(error: Throwable): String {
+        val root = generateSequence(error) { it.cause }.last()
+        val code = statusCode(error)?.let { "statusCode=$it; " }.orEmpty()
+        val reason = root.message?.replace(Regex("""\s+"""), " ")?.take(180)
+            ?.takeIf { it.isNotBlank() } ?: root.javaClass.simpleName
+        return "$code${root.javaClass.simpleName}: $reason"
+    }
+
+    private fun finalizeGeneratedText(raw: String): String {
+        var text = raw.trim()
+        val openBracket = text.lastIndexOf('[')
+        if (openBracket >= 0 && text.indexOf(']', openBracket) < 0) {
+            text = text.substring(0, openBracket).trimEnd()
+        }
+        val unfinishedUrl = Regex("""\]\(https?://[^\s)]*$""").find(text)
+        if (unfinishedUrl != null) text = text.substring(0, unfinishedUrl.range.first).trimEnd()
+        if (text.endsWith("**") && text.windowed(2).count { it == "**" } % 2 != 0) text = text.dropLast(2).trimEnd()
+        if (text.endsWith("*") && !text.endsWith("**") && text.count { it == '*' } % 2 != 0) text = text.dropLast(1).trimEnd()
+        if (text.endsWith("~~") && text.windowed(2).count { it == "~~" } % 2 != 0) text = text.dropLast(2).trimEnd()
+        return text
+    }
 
     private fun startGeneration(
         activeConversation: Conversation,
@@ -323,8 +348,10 @@ object GemmaProvider {
                     activeGeneration = null
                     busy = false
                     val message = "Локальная генерация превысила лимит ожидания 120 секунд. Сеанс обновлён; повторите запрос."
+                    val partial = finalizeGeneratedText(output.toString())
+                    if (partial.length >= 24) rememberCompletedTurn(originalPrompt, partial)
                     setStatus(Status.READY)
-                    deliver(onComplete, null, message)
+                    deliver(onComplete, partial.takeIf { it.length >= 24 }, message)
                 }
             }
         }
@@ -346,7 +373,7 @@ object GemmaProvider {
                                 mainHandler.removeCallbacks(timeout)
                                 activeGeneration = null
                                 busy = false
-                                val answer = output.toString().trim()
+                                val answer = finalizeGeneratedText(output.toString())
                                 if (answer.isBlank()) {
                                     setStatus(Status.READY)
                                     deliver(onComplete, null, "Gemma вернула пустой ответ. Попробуйте переформулировать запрос.")
@@ -369,7 +396,8 @@ object GemmaProvider {
                                 busy = false
                                 Log.e("IvanGemma", "LiteRT-LM generation failed", error)
                                 val code = statusCode(error)
-                                val recovered = runCatching { resetConversationInternal() }.isSuccess
+                                Log.e("IvanGemma", "Generation error details: ${errorDetail(error)}")
+                                val recovered = runCatching { { resetConversationInternal() }.isSuccess
                                 if (code == 9 && retryAfterContextError && recovered &&
                                     requestEpoch == generationCancellationEpoch.get()
                                 ) {
@@ -384,8 +412,10 @@ object GemmaProvider {
                                     )
                                 } else {
                                     val message = userFacingError(error)
+                                    val partial = finalizeGeneratedText(output.toString())
+                                    if (partial.length >= 24) rememberCompletedTurn(originalPrompt, partial)
                                     setStatus(if (recovered) Status.READY else Status.ERROR, if (recovered) null else message)
-                                    deliver(onComplete, null, message)
+                                    deliver(onComplete, partial.takeIf { it.length >= 24 }, message)
                                 }
                             }
                         }
@@ -399,10 +429,13 @@ object GemmaProvider {
                 activeGeneration = null
                 busy = false
                 Log.e("IvanGemma", "LiteRT-LM failed to start generation", error)
+                Log.e("IvanGemma", "Generation start error details: ${errorDetail(error)}")
                 val recovered = runCatching { resetConversationInternal() }.isSuccess
                 val message = userFacingError(error)
+                val partial = finalizeGeneratedText(output.toString())
+                if (partial.length >= 24) rememberCompletedTurn(originalPrompt, partial)
                 setStatus(if (recovered) Status.READY else Status.ERROR, if (recovered) null else message)
-                deliver(onComplete, null, message)
+                deliver(onComplete, partial.takeIf { it.length >= 24 }, message)
             }
         }
     }
@@ -415,7 +448,7 @@ object GemmaProvider {
                 7 -> "Локальный движок Gemma отклонил операцию. Сеанс обновлён; повторите запрос."
                 9 -> "Локальный контекст Gemma достиг ограничения. Сеанс обновлён; запрос не потерян — повторите его."
                 13 -> "Внутренняя ошибка локального движка Gemma. Сеанс обновлён; повторите запрос."
-                else -> "Не удалось выполнить локальную генерацию Gemma. Сеанс восстановлен; повторите запрос."
+                else -> "Не удалось выполнить локальную генерацию Gemma (${errorDetail(error)}). Сеанс восстановлен; повторите запрос."
             }
         }
     }
