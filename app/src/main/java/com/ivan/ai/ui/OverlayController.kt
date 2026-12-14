@@ -21,6 +21,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
+import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.ivan.ai.R
@@ -226,7 +227,7 @@ class OverlayController(private val context: Context) {
         this.stopButton = stopButton
         stopButton.setOnClickListener { stopCurrentResponse() }
         val modeButton = view.findViewById<Button>(R.id.modeButton)
-        val adapter = ChatAdapter(chatMessages, ::openLink)
+        val adapter = ChatAdapter(chatMessages, ::openLink, ::submitUserText, ::replayAssistantSpeech)
 
         recyclerView.layoutManager = LinearLayoutManager(context)
         recyclerView.adapter = adapter
@@ -439,6 +440,18 @@ class OverlayController(private val context: Context) {
         }
         recycler?.let { if ((it.adapter?.itemCount ?: 0) > 0) it.scrollToPosition(it.adapter!!.itemCount - 1) }
         updateStopButtonVisibility()
+    }
+
+    private fun replayAssistantSpeech(text: String) {
+        if (!soundEnabled) {
+            Toast.makeText(
+                context,
+                "Озвучивание выключено. Включите звук в верхней части чата.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        voiceController.speak(text)
     }
 
     private fun stopCurrentResponse() {

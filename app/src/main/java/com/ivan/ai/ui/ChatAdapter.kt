@@ -9,6 +9,7 @@ import android.text.Spannable
 import android.text.SpannableString
 import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
+import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -21,7 +22,9 @@ import com.ivan.ai.text.LinkTextParser
 
 class ChatAdapter(
     private val messages: MutableList<ChatMessage> = mutableListOf(),
-    private val onLinkClick: ((String) -> Unit)? = null
+    private val onLinkClick: ((String) -> Unit)? = null,
+    private val onRepeatMessage: ((String) -> Unit)? = null,
+    private val onReplaySpeech: ((String) -> Unit)? = null
 ) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
 
     private var avatarState: AvatarState = AvatarState.IDLE
@@ -63,6 +66,15 @@ class ChatAdapter(
             }
         }
         holder.messageText.text = spannable
+        holder.messageText.setTextIsSelectable(true)
+        holder.repeatButton?.apply {
+            visibility = if (message.isFromUser && onRepeatMessage != null) View.VISIBLE else View.GONE
+            setOnClickListener { onRepeatMessage?.invoke(message.content) }
+        }
+        holder.replaySpeechButton?.apply {
+            visibility = if (!message.isFromUser && onReplaySpeech != null) View.VISIBLE else View.GONE
+            setOnClickListener { onReplaySpeech?.invoke(message.content) }
+        }
         holder.messageText.movementMethod =
             if (onLinkClick != null && parsedText.links.isNotEmpty()) {
                 LinkMovementMethod.getInstance()
@@ -151,6 +163,8 @@ class ChatAdapter(
         val messageText: TextView = itemView.findViewById(R.id.messageText)
         val messageRow: LinearLayout? = itemView.findViewById(R.id.messageRow)
         val messageAvatar: CharacterAvatarView? = replaceAvatarPlaceholder(itemView)
+        val repeatButton: Button? = itemView.findViewById(R.id.repeatMessageButton)
+        val replaySpeechButton: Button? = itemView.findViewById(R.id.replaySpeechButton)
 
         companion object {
             private fun replaceAvatarPlaceholder(itemView: View): CharacterAvatarView? {

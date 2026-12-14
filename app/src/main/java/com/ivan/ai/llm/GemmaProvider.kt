@@ -79,7 +79,7 @@ object GemmaProvider {
 """
 
     private val executor = Executors.newSingleThreadExecutor { task ->
-        Thread(task, "Gemma-LiteRT-CPU").apply { priority = Thread.NORM_PRIORITY - 1 }
+        Thread(task, "Gemma-LiteRT-CPU").apply { priority = Thread.NORM_PRIORITY }
     }
     private val mainHandler = Handler(Looper.getMainLooper())
     @Volatile private var snapshot = Snapshot(Status.NOT_DOWNLOADED)

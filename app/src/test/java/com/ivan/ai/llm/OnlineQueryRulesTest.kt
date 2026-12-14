@@ -27,6 +27,8 @@ class OnlineQueryRulesTest {
     @Test fun recognizesBareFsspLinkAndGovernmentDomains() {
         assertTrue(OnlineQueryRules.isLinkRequest("Ссылку фссп"))
         assertEquals("[ФССП России](https://fssp.gov.ru/)", OnlineQueryRules.officialSiteLink("Ссылку фссп"))
+        assertEquals("[ФССП России](https://fssp.gov.ru/)", OnlineQueryRules.officialSiteLink("Ссылку Федеральная служба судебных приставов"))
+        assertNull(OnlineQueryRules.officialSiteLink("Ссылку федеральная служба по строительному надзору"))
         assertEquals("[Госуслуги](https://gosuslugi.ru/)", OnlineQueryRules.officialSiteLink("Ссылку на Госуслуги"))
         assertEquals("[ФНС России](https://nalog.gov.ru/)", OnlineQueryRules.officialSiteLink("Ссылку ФНС"))
         assertEquals("[Социальный фонд России](https://sfr.gov.ru/)", OnlineQueryRules.officialSiteLink("Ссылку СФР"))
@@ -34,8 +36,17 @@ class OnlineQueryRulesTest {
 
     @Test fun classifiesShortPlaceBasedServiceQueriesAsContactSearches() {
         assertTrue(OnlineQueryRules.isContactRequest("цирк в Хабаровском крае"))
+        assertTrue(OnlineQueryRules.isContactRequest("цирк в хабаровском крае"))
         assertTrue(OnlineQueryRules.isContactRequest("скорая помощь в Находке"))
+        assertTrue(OnlineQueryRules.isContactRequest("скорая медицинская помощь в находке"))
+        assertTrue(OnlineQueryRules.isContactRequest("телефон скорой помощи в Находке"))
         assertFalse(OnlineQueryRules.isContactRequest("погода в Находке"))
+        assertEquals("Хабаровский край, Россия", OnlineQueryRules.contactPlace("цирк в Хабаровском крае"))
+        assertEquals("Хабаровский край, Россия", OnlineQueryRules.contactPlace("цирк в хабаровском крае"))
+        assertEquals("Находка, Приморский край, Россия", OnlineQueryRules.contactPlace("скорая помощь в Находке"))
+        assertTrue(OnlineQueryRules.officialLocalContactContext("скорая помощь в Находке")!!.contains("103"))
+        assertTrue(OnlineQueryRules.officialLocalContactContext("скорая помощь в Находке")!!.contains("mchs.gov.ru"))
+        assertTrue(OnlineQueryRules.officialLocalContactContext("цирк в Хабаровском крае")!!.contains("+7 (962) 223-88-83"))
     }
 
     @Test fun recognizesLinkRequestsForVkAndOdnoklassniki() {

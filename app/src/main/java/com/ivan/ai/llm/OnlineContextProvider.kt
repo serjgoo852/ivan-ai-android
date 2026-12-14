@@ -343,11 +343,15 @@ object OnlineContextProvider {
             return "ОФИЦИАЛЬНАЯ ССЫЛКА (домен закреплён по названию сервиса):\n" +
                 officialLink + "\nВыдай эту ссылку пользователю без поиска альтернативных доменов."
         }
+        val officialVillageContact = if (contactRequest) officialVillageFsspContactContext(prompt) else ""
+        if (officialVillageContact.isNotBlank()) return officialVillageContact
+        val officialLocalContact = if (contactRequest) {
+            OnlineQueryRules.officialLocalContactContext(prompt).orEmpty()
+        } else ""
+        if (officialLocalContact.isNotBlank()) return officialLocalContact
         val query = (if (linkRequest) OnlineQueryRules.linkSearchQuery(prompt)
             else buildSearchQuery(prompt, contactRequest)).take(360)
         if (query.isBlank()) return "Поиск не выполнен: пустой запрос."
-        val officialVillageContact = officialVillageFsspContactContext(prompt)
-        if (contactRequest && officialVillageContact.isNotBlank()) return officialVillageContact
         val searchQueries = if (contactRequest &&
             prompt.contains("Владимиро-Александров", ignoreCase = true)
         ) listOf(
@@ -575,24 +579,8 @@ object OnlineContextProvider {
         return found.take(10).joinToString("\n")
     }
 
-    private fun extractContactPlace(prompt: String): String? {
-        if (Regex("""(?iu)владимиро[- ]александровск""").containsMatchIn(prompt)) {
-            return "село Владимиро-Александровское, Партизанский район, Приморский край, Россия"
-        }
-        if (Regex("""(?iu)хабаровск(?:ий|ом)?\\s+край|хабаровск(?:ий)?""").containsMatchIn(prompt)) {
-            return "Хабаровский край, Россия"
-        }
-        if (Regex("""(?iu)находк""").containsMatchIn(prompt)) {
-            return "Находка, Приморский край, Россия"
-        }
-        val match = Regex(
-            """(?iu)(?:в|во|для)\s+(?:селе|посёлке|поселке|городе|деревне)?\s*([А-ЯЁ][А-ЯЁа-яё-]+(?:\s+[А-ЯЁа-яё-]+){0,2})"""
-        ).findAll(prompt).lastOrNull()?.groupValues?.get(1)
-        return match?.let { it + ", Приморский край, Россия" }
-    }
-
     private fun openStreetMapContactContext(prompt: String, shouldCancel: () -> Boolean): String {
-        val place = extractContactPlace(prompt) ?: return ""
+        val place = OnlineQueryRules.contactPlace(prompt) ?: return ""
         val encoded = URLEncoder.encode(place, "UTF-8")
         val geoArray = org.json.JSONArray(
             requestText(

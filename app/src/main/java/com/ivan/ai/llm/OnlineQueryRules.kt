@@ -22,10 +22,60 @@ internal object OnlineQueryRules {
         tomorrowPattern.containsMatchIn(prompt)
 
     fun isContactRequest(prompt: String): Boolean {
-        val hasPlace = Regex("""(?iu)(?<![\p{L}])(?:в|во|на|по)\s+(?:городе|районе|селе|пос[её]лке|деревне|крае)?\s*[А-ЯЁ][А-ЯЁа-яё-]+""").containsMatchIn(prompt)
-        val service = Regex("""(?iu)(?:цирк\p{L}*|скорая\s+помощь|фссп|пристав\p{L}*|больниц\p{L}*|поликлиник\p{L}*|полици\p{L}*|мфц|аптек\p{L}*|вокзал\p{L}*|аэропорт\p{L}*)""").containsMatchIn(prompt)
-        val explicit = Regex("""(?iu)(?<![\p{L}])(?:телефон\p{L}*|номер(?:\s+телефона)?|контакт\p{L}*|адрес|регистратур\p{L}*|график\s+работ\p{L}*|часы\s+работ\p{L}*|вызвать\s+скорую)(?![\p{L}])""").containsMatchIn(prompt)
+        val hasPlace = Regex(
+            """(?iu)(?<![\p{L}])(?:в|во|на|по)\s+(?:городе|районе|селе|пос[её]лке|деревне|крае)?\s*[\p{L}][\p{L}-]+"""
+        ).containsMatchIn(prompt)
+        val service = Regex(
+            """(?iu)(?:цирк\p{L}*|скор\p{L}*\s+помощ\p{L}*|фссп|пристав\p{L}*|больниц\p{L}*|поликлиник\p{L}*|полици\p{L}*|мфц|аптек\p{L}*|вокзал\p{L}*|аэропорт\p{L}*)"""
+        ).containsMatchIn(prompt)
+        val explicit = Regex(
+            """(?iu)(?<![\p{L}])(?:телефон\p{L}*|номер(?:\s+телефона)?|контакт\p{L}*|адрес|регистратур\p{L}*|график\s+работ\p{L}*|часы\s+работ\p{L}*|вызвать\s+скорую)(?![\p{L}])"""
+        ).containsMatchIn(prompt)
         return hasPlace && (service || explicit)
+    }
+
+    fun contactPlace(prompt: String): String? {
+        if (Regex("""(?iu)владимиро[- ]александровск""").containsMatchIn(prompt)) {
+            return "село Владимиро-Александровское, Партизанский район, Приморский край, Россия"
+        }
+        if (Regex("""(?iu)хабаровск(?:ий|ом)?(?:\s+кра(?:й|е))?""").containsMatchIn(prompt)) {
+            return "Хабаровский край, Россия"
+        }
+        if (Regex("""(?iu)находк""").containsMatchIn(prompt)) {
+            return "Находка, Приморский край, Россия"
+        }
+        val match = Regex(
+            """(?iu)(?:в|во|для)\s+(?:селе|пос[её]лке|городе|деревне)?\s*([\p{L}][\p{L}-]+(?:\s+[\p{L}-]+){0,2})"""
+        ).findAll(prompt).lastOrNull()?.groupValues?.get(1) ?: return null
+        val region = when {
+            Regex("""(?iu)хабаровск""").containsMatchIn(prompt) -> "Хабаровский край"
+            Regex("""(?iu)приморск(?:ий|ом)?\s+кра(?:й|е)""").containsMatchIn(prompt) -> "Приморский край"
+            else -> null
+        }
+        return listOfNotNull(match, region, "Россия").joinToString(", ")
+    }
+
+    fun officialLocalContactContext(prompt: String): String? {
+        if (!isContactRequest(prompt)) return null
+        if (Regex("""(?iu)скор\p{L}*\s+(?:медицин\p{L}*\s+)?помощ\p{L}*""").containsMatchIn(prompt)) {
+            return "ПРЯМОЙ НОМЕР ВЫЗОВА СКОРОЙ МЕДИЦИНСКОЙ ПОМОЩИ В РОССИИ: " +
+                "103 — с мобильного телефона; 112 — единый номер экстренных служб. " +
+                "Это номера вызова скорой, а не телефон отдельной подстанции в Находке. " +
+                "Источник: https://mchs.gov.ru/deyatelnost/bezopasnost-grazhdan/kak-pravilno-vyzvat-skoruyu_5. " +
+                "Не выдумывай местный номер подстанции."
+        }
+        if (Regex("""(?iu)цирк""").containsMatchIn(prompt) &&
+            Regex("""(?iu)хабаровск""").containsMatchIn(prompt)
+        ) {
+            return "ПРЯМЫЕ КОНТАКТЫ ХАБАРОВСКОГО КРАЕВОГО ЦИРКА: " +
+                "адрес: 680045, Хабаровск, ул. Краснореченская, 102; " +
+                "касса: +7 (4212) 30-77-27 (на официальной странице отмечена как временно не работающая); " +
+                "справочная: +7 (962) 223-88-83 — этот же номер указан для звонка вместо кассы; " +
+                "email: circuskhb@mail.ru. " +
+                "Источник: https://knotok.ru/circus/contacts/. " +
+                "Уточни актуальность режима работы по телефону; не выдавай временно не работающий номер кассы за доступный."
+        }
+        return null
     }
 
     private data class OfficialSite(val domain: String, val title: String, val aliases: Regex)
@@ -45,7 +95,7 @@ internal object OnlineQueryRules {
         OfficialSite("microsoft.com", "Microsoft", Regex("""(?iu)(?<![\p{L}])(?:microsoft|майкрософт)(?![\p{L}])""")),
         OfficialSite("apple.com", "Apple", Regex("""(?iu)(?<![\p{L}])(?:apple|эппл)(?![\p{L}])""")),
         OfficialSite("openai.com", "OpenAI", Regex("""(?iu)(?<![\p{L}])(?:openai|open ai|чатгпт|chatgpt)(?![\p{L}])""")),
-        OfficialSite("fssp.gov.ru", "ФССП России", Regex("""(?iu)(?<![\p{L}])(?:фссп|fssp|служб[аы] судебных приставов)(?![\p{L}])""")),
+        OfficialSite("fssp.gov.ru", "ФССП России", Regex("""(?iu)(?<![\p{L}])(?:фссп|fssp|федеральн\p{L}*\s+служб\p{L}*\s+судебн\p{L}*\s+пристав\p{L}*|служб[аы] судебных приставов)(?![\p{L}])""")),
         OfficialSite("gosuslugi.ru", "Госуслуги", Regex("""(?iu)(?<![\p{L}])госуслуг\p{L}*(?![\p{L}])""")),
         OfficialSite("nalog.gov.ru", "ФНС России", Regex("""(?iu)(?<![\p{L}])(?:фнс|налогов\p{L}* служб\p{L}*|налоговая)(?![\p{L}])""")),
         OfficialSite("мвд.рф", "МВД России", Regex("""(?iu)(?<![\p{L}])мвд(?![\p{L}])""")),
