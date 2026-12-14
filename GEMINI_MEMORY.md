@@ -1,3 +1,5 @@
+- Реализация аватара и документации зафиксирована в кодовом commit 2d3f115d805e8e458c2c00e6cf576186a5fe7a9ad7ba755712b0c16ab822bb6c (родитель 17b1d00d5051414feef8b947dfc891a59187b765d99e967ca65d9e43bd18d48f).
+- GitHub Actions на итоговом code commit: Android Debug Build #353 SUCCESS (run 49282527693); Online Context JVM Tests #100 SUCCESS (run 49282527857). Android debug APK был собран и загружен CI, но пользователю не предлагался и на Huawei не устанавливался.
 ## 2026-12-14 — Gemma Evaluation #40: итог и ограничения аватара
 
 - Gemma 4 E2B IT CPU Evaluation #40 завершился с FAILURE: 119 PASS / 62 FAIL из 181 ответов; ERROR=0, NOT RUN=0. Run: https://github.com/serjgoo852/ivan-ai-android/actions/runs/49275754118.

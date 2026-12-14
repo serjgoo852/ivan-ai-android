@@ -1,14 +1,14 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Последний кодовый коммит:** `7c55a95ce641737f758fef3d90fb546e9f118f14b4e76558b47c148e1330bc3f`; latest docs-only commit: `b9b15801cd4c73187a3e7b4c9120a3e4ef4fa95d0c19a187681083e611bb3a5f`.
+- **Последний кодовый коммит:** `2d3f115d805e8e458c2c00e6cf576186a5fe7a9ad7ba755712b0c16ab822bb6c` (аватар + фиксация #40).
 - **Модель приложения:** Gemma 4 E4B IT; модель и GemmaModelStore не менялись.
 - **Последняя задача:** официальные контакты ФССП/цирка/скорой; копирование, повтор вопроса и повторная озвучка; порядок кнопок; CPU scheduling.
 - **Контакты:** ФССП → `fssp.gov.ru`; Хабаровский цирк — официальный контактный источник; скорая — 103/112, не выдавать их за номер местной подстанции.
 - **Чат:** Send → Microphone → Stop; текст выделяется/копируется; у вопроса есть «Повторить», у ответа — «Слушать».
 - **Gemma runtime:** контекст 2048; output cap 384; timeout 120000 ms; CPU executor normal priority; очистка оборванных Markdown-ссылок сохранена.
-- **Android Debug Build #351:** SUCCESS; artifact ID `16748620119`; APK не устанавливался и не предлагался.
-- **Online Context JVM Tests #98:** SUCCESS.
+- **Android Debug Build #353:** SUCCESS; run `49282527693`; APK не предлагался для установки.
+- **Online Context JVM Tests #100:** SUCCESS; run `49282527857`.
 - **Live Data Evaluation #44:** SUCCESS.
 - **Evaluation Rules Python Tests #7:** SUCCESS.
 - **Gemma 4 E2B IT CPU Evaluation #40:** FAILURE — 119 PASS / 62 FAIL из 181; ERROR=0, NOT RUN=0. Конфиг 2048/384/120000 мс; 2/2 Markdown-ссылки PASS; обрывы на 384 токенах, все 10 заданий на ударения FAIL. Это Linux CPU E2B, не Huawei E4B benchmark.
