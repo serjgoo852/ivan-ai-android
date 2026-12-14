@@ -53,4 +53,21 @@
     <string name="avatar_state_listening">Слушаю</string>
     <string name="avatar_state_thinking">Думаю</string>
     <string name="avatar_state_speaking">Говорю</string>
+    <string name="settings_short">НАСТР.</string>
+    <string name="import_file">Загрузить файл</string>
+    <string name="activation_choose_file">Файл активации</string>
+    <string name="activation_status_default">Не активировано. Проверка лицензии будет подключена после появления генератора ключей.</string>
+    <string name="activation_file_pending">Файл загружен: %1$s. Проверка ожидает генератора ключей. Активация не подтверждена.</string>
+    <string name="activation_test_mode_notice">Тестовый режим: проверка активации ещё не подключена. Включение интернета не означает активацию.</string>
+    <string name="activation_not_verified_notice">Файл сохранён как кандидат на активацию. Подпись и лицензия пока не проверяются.</string>
+    <string name="pitch_label">Тон голоса (0,75–1,25)</string>
+    <string name="pitch_reset">Сброс</string>
+    <string name="pitch_preview">Проверить голос</string>
+    <string name="pitch_preview_text">Привет! Проверяем высоту моего голоса.</string>
+    <string name="stop_overlay_completely">Выключить оверлей</string>
+    <string name="file_picker_unavailable">Не удалось открыть выбор файла.</string>
+    <string name="image_preview_only_notice">Изображение показано в чате. Анализ изображения моделью пока не поддерживается.</string>
+    <string name="unsupported_document_format">Файл %1$s не читается. Поддерживаются TXT, MD, CSV, JSON, XML, HTML и LOG.</string>
+    <string name="imported_document_prompt">Прочитай и проанализируй документ «%1$s». Содержимое:\n%2$s</string>
+    <string name="document_read_error">Не удалось прочитать «%1$s»: %2$s.</string>
 </resources>
