@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - "app/src/main/**"
+      - "app/src/test/**"
+      - ".github/workflows/android-debug.yml"
       - "!app/src/main/java/com/ivan/ai/ui/TtsPronunciationNormalizer.kt"
       - "!app/src/main/java/com/ivan/ai/llm/OnlineContextProvider.kt"
       - "app/build.gradle.kts"
@@ -23,6 +25,8 @@ on:
       - main
     paths:
       - "app/src/main/**"
+      - "app/src/test/**"
+      - ".github/workflows/android-debug.yml"
       - "!app/src/main/java/com/ivan/ai/ui/TtsPronunciationNormalizer.kt"
       - "!app/src/main/java/com/ivan/ai/llm/OnlineContextProvider.kt"
       - "app/build.gradle.kts"
