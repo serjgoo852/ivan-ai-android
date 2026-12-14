@@ -83,8 +83,7 @@ class CharacterAvatarView @JvmOverloads constructor(
 
     private fun updateAnimationLifecycle() {
         val shouldAnimate = isAttachedToWindow &&
-            windowVisibility == VISIBLE &&
-            visibility == VISIBLE &&
+            isShown &&
             width >= MIN_ANIMATED_SIZE_DP * density &&
             height >= MIN_ANIMATED_SIZE_DP * density
         if (shouldAnimate) startAnimation() else stopAnimation()
