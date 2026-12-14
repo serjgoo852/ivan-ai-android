@@ -595,7 +595,7 @@ class OverlayController(private val context: Context) {
         }
         (panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.adapter as? ChatAdapter)
             ?.setAvatarState(state)
-        setSpeakingLayoutExpanded(state == AvatarState.SPEAKING)
+        setSpeakingLayoutExpanded(state == AvatarState.SPEAKING || state == AvatarState.LISTENING)
     }
 
     private fun setSpeakingLayoutExpanded(expanded: Boolean) {
@@ -604,8 +604,8 @@ class OverlayController(private val context: Context) {
         val recycler = root.findViewById<RecyclerView>(R.id.chatRecyclerView) ?: return
         if (speakingLayoutExpanded == expanded && stage.visibility == if (expanded) View.VISIBLE else View.GONE) return
 
-        // Apply the single speaking-state layout change immediately; animated
-        // relayouts caused visible flicker on the compact floating panel.
+        // Keep the full avatar stage visible while listening and speaking. Apply
+        // one immediate layout change; animated relayouts caused visible flicker.
         speakingLayoutExpanded = expanded
         stage.visibility = if (expanded) View.VISIBLE else View.GONE
         val stageParams = stage.layoutParams as android.widget.LinearLayout.LayoutParams

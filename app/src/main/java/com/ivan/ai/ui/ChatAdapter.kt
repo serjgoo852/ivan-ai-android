@@ -172,7 +172,10 @@ class ChatAdapter(
                 if (placeholder is CharacterAvatarView) return placeholder
                 val parent = placeholder.parent as? ViewGroup ?: return null
                 val index = parent.indexOfChild(placeholder)
-                val params = placeholder.layoutParams
+                val params = placeholder.layoutParams.apply {
+                    width = (48f * itemView.resources.displayMetrics.density).toInt()
+                    height = (48f * itemView.resources.displayMetrics.density).toInt()
+                }
                 val avatar = CharacterAvatarView(itemView.context).apply {
                     id = R.id.messageAvatar
                     contentDescription = itemView.context.getString(R.string.avatar_description)

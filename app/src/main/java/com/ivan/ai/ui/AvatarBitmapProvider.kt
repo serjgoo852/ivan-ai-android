@@ -6,9 +6,9 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 
 /**
- * Runtime layers extracted only from the approved project atlas.
- * The white-hoodie portrait is the permanent body/base; the 3x3 cells are
- * used only as transparent facial-feature and gesture layers.
+ * Complete, mutually exclusive pose frames extracted from the approved atlas.
+ * Each frame contains its own face and body and replaces the previous frame;
+ * never composite these opaque poses over the white-hoodie portrait.
  */
 internal object AvatarBitmapProvider {
     private const val ASSET_NAME = "f057f76e-3300-4d03-8aeb-c550385ad345.png"
@@ -86,8 +86,8 @@ internal object AvatarBitmapProvider {
 
     /**
      * Remove the pale-blue cell background and recolor only dark neutral fabric
-     * pixels in the lower torso. This creates transparent component layers while
-     * keeping the same teenager's face, hair, skin and hand gestures intact.
+     * pixels in the lower torso. The result remains one complete transparent-
+     * background pose image, including its own face, torso and hand gesture.
      */
     private fun prepareLayer(bitmap: Bitmap) {
         val width = bitmap.width

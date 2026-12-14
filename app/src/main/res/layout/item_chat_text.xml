@@ -10,8 +10,8 @@
 
     <ImageView
         android:id="@+id/messageAvatar"
-        android:layout_width="34dp"
-        android:layout_height="34dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_marginEnd="6dp"
         android:contentDescription="@string/avatar_description"
         android:scaleType="centerCrop" />

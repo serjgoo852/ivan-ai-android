@@ -21,6 +21,6 @@ internal object TtsTextSanitizer {
         text = text.replace(Regex("[ \\t\\x0B\\f]+"), " ")
         text = text.replace(Regex(" *\\n *"), "\n")
         text = text.replace(Regex("\\n{3,}"), "\n\n")
-        return text.trim()
+        return TtsPhoneNumberFormatter.format(text.trim())
     }
 }
