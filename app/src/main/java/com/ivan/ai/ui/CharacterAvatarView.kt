@@ -22,9 +22,10 @@ import kotlin.math.sin
  * portrait: that duplicates facial features and causes alignment jumps.
  * Articulated parts require separately prepared transparent assets and pivots.
  *
- * Until those assets exist, motion is limited to subtle breathing. Every
- * avatar view uses the same monotonic clock, so attach/rebind cannot restart
- * the animation at a different phase. No face/body rotation or positional drift.
+ * Until those assets exist, all movement is applied to the single complete
+ * portrait: subtle breathing, a small vertical bob and a minimal whole-image
+ * tilt. Every view shares the same monotonic phase; no facial/body layers are
+ * created and no individual features or hands are moved independently.
  */
 class CharacterAvatarView @JvmOverloads constructor(
     context: Context,
@@ -131,20 +132,46 @@ class CharacterAvatarView @JvmOverloads constructor(
         )
 
         val now = SystemClock.uptimeMillis()
-        val phase = (now % BREATH_PERIOD_MS).toFloat() / BREATH_PERIOD_MS
-        val cycle = phase * (2f * PI).toFloat()
-        val breathing = 1f + sin(cycle) * motionAmplitudeAt(now)
+        val breathPhase = (now % BREATH_PERIOD_MS).toFloat() / BREATH_PERIOD_MS
+        val breathCycle = breathPhase * (2f * PI).toFloat()
+        val breathing = 1f + sin(breathCycle) * motionAmplitudeAt(now)
+
+        val elapsedSeconds = now / 1_000f
+        val frequency = when (avatarState) {
+            AvatarState.IDLE -> 0.20f
+            AvatarState.LISTENING -> 0.34f
+            AvatarState.THINKING -> 0.46f
+            AvatarState.SPEAKING -> 0.85f
+        }
+        val motionCycle = elapsedSeconds * (2f * PI.toFloat()) * frequency
+        val bobDp = when (avatarState) {
+            AvatarState.IDLE -> 0.12f
+            AvatarState.LISTENING -> 0.45f
+            AvatarState.THINKING -> 0.25f
+            AvatarState.SPEAKING -> 0.65f
+        }
+        val tiltDegrees = when (avatarState) {
+            AvatarState.IDLE -> 0.025f
+            AvatarState.LISTENING -> 0.08f
+            AvatarState.THINKING -> 0.05f
+            AvatarState.SPEAKING -> 0.10f
+        }
+        val bob = sin(motionCycle) * bobDp * density
+        val tilt = sin(motionCycle * 0.5f) * tiltDegrees
+
         val saveCount = canvas.save()
+        canvas.translate(0f, bob)
+        canvas.rotate(tilt, destination.centerX(), destination.centerY())
         canvas.scale(breathing, breathing, destination.centerX(), destination.centerY())
         canvas.drawBitmap(image, null, destination, bitmapPaint)
         canvas.restoreToCount(saveCount)
     }
 
     private fun motionAmplitudeFor(state: AvatarState): Float = when (state) {
-        AvatarState.IDLE -> 0.0022f
-        AvatarState.LISTENING -> 0.0026f
-        AvatarState.THINKING -> 0.0018f
-        AvatarState.SPEAKING -> 0.0034f
+        AvatarState.IDLE -> 0.0050f
+        AvatarState.LISTENING -> 0.0075f
+        AvatarState.THINKING -> 0.0045f
+        AvatarState.SPEAKING -> 0.0090f
     }
 
     private companion object {
