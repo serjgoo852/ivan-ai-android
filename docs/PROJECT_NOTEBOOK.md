@@ -1,17 +1,34 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Последний кодовый коммит:** `060dadc03beb82134cebb6258b2d2f0b3517d04d41ce337a25f2c21a603e629a`.
+- **Текущий проверенный кодовый HEAD:** `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54`.
+- **Приложение:** package `com.ivan.ai`; versionName `0.1.0`; minSdk 26; targetSdk 34.
 - **Модель:** Gemma 4 E4B IT; контекст 2048; output cap 384; timeout 120000 мс.
-- **Аватар:** целые кадры атласа по состояниям LISTENING/THINKING/SPEAKING; большая сцена открывается при прослушивании и речи; 48 dp в сообщениях.
-- **Ограничение аватара:** кадры заменяют друг друга, не накладываются; точная артикуляция и суставные движения ограничены исходным атласом; нужен Huawei visual check.
-- **TTS:** российские телефонные номера озвучиваются отдельными цифрами в группах; история и оригинальный текст не изменяются.
-- **Online Context JVM Tests #102:** SUCCESS; run `49287414122`.
-- **Android Debug Build #354:** SUCCESS; run `49287414046`; APK artifact не скачивался и не устанавливался.
-- **Gemma Evaluation #40:** 119 PASS / 62 FAIL; ERROR=0; NOT RUN=0; конфиг 2048/384/120000 мс; это Linux CPU E2B, не Huawei E4B benchmark.
-- **Huawei device check:** новая анимация и TTS ещё требуют ручной проверки.
-- **Защищено:** Manifest/permissions, chat persistence, memory store, VoiceController lifecycle, GemmaProvider/prompt/runtime, Huawei settings.
+- **STT:** локальный Vosk RU; не требует GMS и сети.
+- **Аватар:** цельные кадры поз без наложения лиц/рук; настоящая артикуляция и отдельная анимация рук отсутствуют.
+- **Аватар — риск:** первый `getFrames()` вызывается из `onDraw()`; декодирование atlas может идти на UI-потоке; Huawei profiling pending.
+- **Файлы:** txt/md/csv/json/xml/html/htm/log; UTF-8, максимум 4 KiB; prompt context максимум 1800 символов.
+- **Фото:** только preview; пиксели не передаются Gemma; OCR/vision не реализованы. PDF/DOCX не поддерживаются этим импортом.
+- **TTS pitch:** диапазон 0.75–1.25; default 1.0.
+- **Android Debug Build #381:** SUCCESS; run `49304592758`; artifact `16760372926`.
+- **Online Context JVM Tests #135:** SUCCESS; run `49304592787`.
+- **APK:** SHA-256 `ca259a9ee46ee28e368d2795d3912d36ee811598888acc1c220e5ddde138fd32`; собран из source HEAD `69ca99c0`.
+- **Gemma Evaluation #40:** 119 PASS / 62 FAIL; Linux CPU E2B, не Huawei E4B benchmark.
+- **Huawei device check:** установка и ручная проверка ещё не выполнялись.
+- **Защищено:** Manifest/permissions, chat persistence, memory store, Vosk/STT lifecycle, GemmaProvider/prompt/runtime и Huawei settings.
 
+## 2026-12-15 — Повторный аудит main и APK
+
+- Актуальная ветка: `main`; проверенный исходный HEAD: `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54` (`Correct speaking pose timing integer arithmetic`). После предыдущей журнальной базы `060dadc0` в main вошли 32 коммита: импорт файлов из overlay через MainActivity/OpenDocument, текстовый контекст вложений, превью изображений, ограничение импортированного текста, настройки overlay, обозначение online-режима как тестового, TTS pitch, переработка анимации целых поз и исправления Kotlin-типов/тайминга.
+- Повторно прочитаны все пять обязательных журналов. До этой записи их последняя зафиксированная кодовая база была `060dadc0`; быстрый старт и журналы не отражали последующие изменения. Текущий кодовый HEAD подтверждён через GitHub branch API.
+- Avatar: IDLE рисует утверждённый портрет; LISTENING/THINKING/SPEAKING используют отдельные полные кадры atlas. В `CharacterAvatarView.onDraw()` вызывается `AvatarBitmapProvider.getFrames()`; при первом вызове декодирование atlas и пиксельная обработка происходят синхронно на UI-потоке. Это статический риск возможной задержки первого кадра, не подтверждённый замером на Huawei. Отдельная артикуляция губ и независимая суставная анимация рук не реализованы.
+- Attachments: поддерживаемые текстовые расширения — txt/md/csv/json/xml/html/htm/log; чтение UTF-8 ограничено 4 KiB, объединённый prompt context — 1,800 символов. PDF/DOCX не поддерживаются этим путём. Для изображений добавляется preview в чат, но `AttachmentPromptContext.image()` явно сообщает модели, что пиксели не переданы; OCR/vision-анализ не реализован. Файл активации сохраняется как ожидающий URI/status, фактическая проверка активации не выполняется.
+- TTS pitch: диапазон 0.75–1.25, default 1.0; добавлены setter/preview/settings. Локальный Vosk остаётся offline STT.
+- GitHub CI на точном main HEAD: Android Debug Build #381 / run `49304592758` — SUCCESS; Online Context JVM Tests #135 / run `49304592787` — SUCCESS. Build job прошёл проверку persistent signing secrets, JVM unit tests, assembleDebug и upload artifact.
+- APK artifact `16760372926`, source SHA `69ca99c0...`, SHA-256 ZIP `758930ab9d147c93c7512004882d12b871bc283ff49eeeea74da6b663d1ed3ef`. Извлечён `app-debug.apk`, размер 145,471,021 bytes; APK ZIP integrity test PASS; SHA-256 APK `ca259a9ee46ee28e368d2795d3912d36ee811598888acc1c220e5ddde138fd32`. Package `com.ivan.ai`, versionName `0.1.0`, minSdk 26, targetSdk 34. Artifact доступен до 2026-12-21.
+- Gemma Evaluation #40 остаётся отдельным FAILURE: 119 PASS / 62 FAIL из 181 на Linux CPU с E2B; это не Huawei benchmark для встроенной E4B. Нового зелёного Gemma quality run не найдено.
+- Huawei installation/device verification не выполнялись. CI подтверждает сборку и JVM tests, но не поведение на устройстве. Проверить overlay/IME, offline Vosk, TTS pitch, аватарные состояния, импорт текстового файла и image preview. Не считать image recognition готовым.
+- В рамках этого аудита application source, Manifest, permissions, workflow и runtime settings не менялись; изменяется только документация. APK соответствует исходному main HEAD `69ca99c0...`, а не последующему docs-only commit.
 
 
 ## 2026-12-13 — OnlineContextProviderTest: исправление сохранения фактов и контактов

@@ -1,3 +1,13 @@
+## 2026-12-15 — Сверка журналов, актуальной main и APK для Huawei
+
+- Прочитаны GEMINI_MEMORY.md и четыре журнала в docs; выявлено отставание записей от последующих 32 коммитов main после `060dadc0`.
+- Зафиксировано актуальное состояние: main HEAD `69ca99c0`; последние изменения включают импорт текстовых вложений/изображений, preview, настройки TTS pitch и переработку аватарных поз.
+- Подтверждено ограничение: изображения только показываются в чате, пиксели не передаются Gemma; текстовый импорт ограничен 4 KiB и 1800 символами контекста; PDF/DOCX не поддерживаются.
+- Аватар рисует взаимоисключающие полные кадры; lipsync и независимая анимация рук не реализованы. Обнаружен статический риск декодирования atlas из onDraw на UI-потоке.
+- На точном main HEAD Android Debug Build #381 и Online Context JVM Tests #135 завершились SUCCESS.
+- APK artifact `16760372926` извлечён; ZIP/APK integrity проверены; SHA-256 APK: `ca259a9ee46ee28e368d2795d3912d36ee811598888acc1c220e5ddde138fd32`.
+- Установка и ручная проверка на Huawei остаются следующим этапом. Никакие application source/Manifest/permissions/workflow/runtime файлы в этом аудите не менялись.
+
 ## 2026-12-14 — Official contacts, chat replay controls and CPU generation
 
 - Baseline branch was `main`; current application changes were validated through code commit `5c1f869c` and follow-up classifier commit `117193d3`. Additional evaluation/workflow alignment commits: `bb4716f9`, `89f880a5`, `56726e86`. The branch also received subsequent runtime/UI refinements (`d8dcf6d2` and `7a69d056`); final footer-order correction is `7c55a95c`.

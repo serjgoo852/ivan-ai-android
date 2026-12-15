@@ -1,5 +1,31 @@
 # ERROR PREVENTION REGISTER — Ivan AI Android
 
+
+## A-140 — Image attachment preview is not visual understanding
+
+- Imported image messages show a preview only. `AttachmentPromptContext.image()` explicitly tells Gemma that image pixels were not supplied.
+- Do not claim OCR, image recognition, or visual analysis until a real image-capable pipeline is implemented and tested. Keep preview-only status explicit.
+- Status: confirmed in main HEAD `69ca99c0`; vision/OCR not implemented.
+
+## A-141 — Text import is bounded and format-specific
+
+- Supported text extensions: txt/md/csv/json/xml/html/htm/log; UTF-8 read limit 4 KiB; combined prompt attachment context limit 1,800 characters.
+- PDF/DOCX and other unsupported formats must not be described as readable. Test empty, malformed UTF-8, oversize, and unsupported files separately.
+- Status: confirmed in `OverlayController.kt` and `AttachmentPromptContext.kt` at `69ca99c0`.
+
+## A-142 — Avatar atlas decoding must not silently run on the UI thread
+
+- `CharacterAvatarView.onDraw()` calls `AvatarBitmapProvider.getFrames()`; the first cache fill decodes the atlas and processes frame pixels synchronously.
+- Profile first LISTENING/THINKING/SPEAKING transition on Huawei. If frame-time stalls are observed, preload/cache frames off the UI thread in a separately authorized, narrowly scoped change.
+- Do not layer opaque whole-face/body frames; exactly one complete pose must be drawn at a time.
+- Status: static risk identified; no device profiling or code change performed in this audit.
+
+## A-143 — Build evidence must match the exact source SHA
+
+- Before sharing an APK, verify the artifact workflow run, source SHA, successful test/build/upload steps, archive integrity and APK hash.
+- Main HEAD `69ca99c0`: Android Debug Build #381 SUCCESS; artifact `16760372926`; extracted APK SHA-256 `ca259a9ee46ee28e368d2795d3912d36ee811598888acc1c220e5ddde138fd32`.
+- CI does not replace Huawei installation and runtime checks.
+
 | ID | Риск / ранее обнаруженная ошибка | Предотвращение / проверка | Статус |
 |---|---|---|---|
 | A-001 | GitHub Actions checkout падал: couldn't find remote ref <commit SHA> | Checkout должен использовать существующую ветку main; Git SHA-256 формат настраивается до checkout. Проверять run logs при падении до Gradle. | Исправлено в workflow |
