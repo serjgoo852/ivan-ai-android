@@ -15,11 +15,17 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * Draws exactly one complete approved avatar image at a time.
+ * Renders one approved, complete light-hoodie portrait.
  *
- * The atlas contains separate full-character poses, not detachable facial or
- * hand layers. State changes therefore replace the whole pose; images are
- * never composited, cross-faded, or drawn on top of one another.
+ * The source atlas contains opaque complete poses, not isolated transparent
+ * eye, mouth, arm or hand sprites. Never composite atlas cells over this
+ * portrait: that duplicates facial features and causes alignment jumps.
+ * Articulated parts require separately prepared transparent assets and pivots.
+ *
+ * Until those assets exist, all movement is applied to the single complete
+ * portrait: subtle breathing, a small vertical bob and a minimal whole-image
+ * tilt. Every view shares the same monotonic phase; no facial/body layers are
+ * created and no individual features or hands are moved independently.
  */
 class CharacterAvatarView @JvmOverloads constructor(
     context: Context,
@@ -42,6 +48,7 @@ class CharacterAvatarView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val destination = RectF()
+
     private var animator: ValueAnimator? = null
     private var motionFrom = motionAmplitudeFor(AvatarState.IDLE)
     private var motionTarget = motionFrom
@@ -103,69 +110,18 @@ class CharacterAvatarView @JvmOverloads constructor(
         return motionFrom + (motionTarget - motionFrom) * eased
     }
 
-    /**
-     * Speaking alternates two complete atlas poses: mouth-open and neutral.
-     * Each pose fades only to/from transparency before the next one is drawn.
-     * There is never a frame where two faces or two sets of hands overlap.
-     */
-    private fun imageForCurrentState(now: Long): Pair<Bitmap, Int>? {
-        val fallback = portrait ?: return null
-        if (avatarState == AvatarState.IDLE) return Pair<Bitmap, Int>(fallback, 255)
-
-        val poses = AvatarBitmapProvider.getFrames(context)
-        val neutral = poses.getOrNull(NEUTRAL_POSE_INDEX) ?: return Pair<Bitmap, Int>(fallback, 255)
-
-        return when (avatarState) {
-            AvatarState.IDLE -> Pair<Bitmap, Int>(fallback, 255)
-            AvatarState.LISTENING -> Pair<Bitmap, Int>(neutral, 255)
-            AvatarState.THINKING -> Pair<Bitmap, Int>(
-                poses.getOrNull(THINKING_POSE_INDEX) ?: neutral,
-                255
-            )
-            AvatarState.SPEAKING -> {
-                val segment = (now % SPEAKING_CYCLE_MS).toInt()
-                val openPose = segment < SPEAKING_SEGMENT_MS
-                val local = segment % SPEAKING_SEGMENT_MS
-                val alpha: Int = when {
-                    local < SPEAKING_FADE_MS ->
-                        (local * 255 / SPEAKING_FADE_MS).coerceIn(0, 255)
-                    local >= SPEAKING_SEGMENT_MS - SPEAKING_FADE_MS ->
-                        ((SPEAKING_SEGMENT_MS - local) * 255 / SPEAKING_FADE_MS).coerceIn(0, 255)
-                    else -> 255
-                }
-                val pose = if (openPose) {
-                    poses.getOrNull(SPEAKING_OPEN_POSE_INDEX) ?: neutral
-                } else {
-                    neutral
-                }
-                Pair<Bitmap, Int>(pose, alpha)
-            }
-        }
-    }
-
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        val image = portrait ?: return
         if (width <= 0 || height <= 0) return
 
-        val now = SystemClock.uptimeMillis()
-        val selected = imageForCurrentState(now) ?: return
-        val image = selected.first
-        val poseAlpha = selected.second
-        val isAtlasPose = avatarState != AvatarState.IDLE && image !== portrait
-        val inset = if (isAtlasPose) 5f * density else 2f * density
+        val inset = 2f * density
         val availableWidth = (width - inset * 2f).coerceAtLeast(1f)
         val availableHeight = (height - inset * 2f).coerceAtLeast(1f)
-
-        // Use the same scale basis for every atlas cell. Different cell widths
-        // must not make the character jump in size when the pose changes.
-        val scale = if (isAtlasPose) {
-            minOf(
-                availableWidth / ATLAS_CELL_MAX_WIDTH,
-                availableHeight / ATLAS_CELL_MAX_HEIGHT
-            )
-        } else {
-            minOf(availableWidth / image.width, availableHeight / image.height)
-        }
+        val scale = minOf(
+            availableWidth / image.width,
+            availableHeight / image.height
+        )
         val drawWidth = image.width * scale
         val drawHeight = image.height * scale
         destination.set(
@@ -175,61 +131,53 @@ class CharacterAvatarView @JvmOverloads constructor(
             (height + drawHeight) / 2f
         )
 
-        val phase = (now % BREATH_PERIOD_MS).toFloat() / BREATH_PERIOD_MS
-        val cycle = phase * (2f * PI).toFloat()
-        val breathing = 1f + sin(cycle) * motionAmplitudeAt(now)
+        val now = SystemClock.uptimeMillis()
+        val breathPhase = (now % BREATH_PERIOD_MS).toFloat() / BREATH_PERIOD_MS
+        val breathCycle = breathPhase * (2f * PI).toFloat()
+        val breathing = 1f + sin(breathCycle) * motionAmplitudeAt(now)
+
         val elapsedSeconds = now / 1_000f
-        val motionFrequency = when (avatarState) {
-            AvatarState.IDLE -> 0.22f
-            AvatarState.LISTENING -> 0.38f
-            AvatarState.THINKING -> 0.52f
-            AvatarState.SPEAKING -> 1.05f
-        }
-        val motionCycle = elapsedSeconds * (2f * PI.toFloat()) * motionFrequency
-        val bobAmplitudeDp = when (avatarState) {
-            AvatarState.IDLE -> 0.12f
-            AvatarState.LISTENING -> 0.55f
-            AvatarState.THINKING -> 0.30f
+        val frequency = when (avatarState) {
+            AvatarState.IDLE -> 0.20f
+            AvatarState.LISTENING -> 0.34f
+            AvatarState.THINKING -> 0.46f
             AvatarState.SPEAKING -> 0.85f
         }
-        val tiltAmplitude = when (avatarState) {
-            AvatarState.IDLE -> 0.04f
-            AvatarState.LISTENING -> 0.18f
-            AvatarState.THINKING -> 0.10f
-            AvatarState.SPEAKING -> 0.16f
+        val motionCycle = elapsedSeconds * (2f * PI.toFloat()) * frequency
+        val bobDp = when (avatarState) {
+            AvatarState.IDLE -> 0.12f
+            AvatarState.LISTENING -> 0.45f
+            AvatarState.THINKING -> 0.25f
+            AvatarState.SPEAKING -> 0.65f
         }
-        val bob = sin(motionCycle) * bobAmplitudeDp * density
-        val tilt = sin(motionCycle * 0.5f) * tiltAmplitude
+        val tiltDegrees = when (avatarState) {
+            AvatarState.IDLE -> 0.025f
+            AvatarState.LISTENING -> 0.08f
+            AvatarState.THINKING -> 0.05f
+            AvatarState.SPEAKING -> 0.10f
+        }
+        val bob = sin(motionCycle) * bobDp * density
+        val tilt = sin(motionCycle * 0.5f) * tiltDegrees
+
         val saveCount = canvas.save()
         canvas.translate(0f, bob)
         canvas.rotate(tilt, destination.centerX(), destination.centerY())
         canvas.scale(breathing, breathing, destination.centerX(), destination.centerY())
-        bitmapPaint.alpha = poseAlpha
-        // Exactly one complete bitmap is drawn in this pass.
         canvas.drawBitmap(image, null, destination, bitmapPaint)
-        bitmapPaint.alpha = 255
         canvas.restoreToCount(saveCount)
     }
 
     private fun motionAmplitudeFor(state: AvatarState): Float = when (state) {
-        AvatarState.IDLE -> 0.008f
-        AvatarState.LISTENING -> 0.011f
-        AvatarState.THINKING -> 0.009f
-        AvatarState.SPEAKING -> 0.013f
+        AvatarState.IDLE -> 0.0050f
+        AvatarState.LISTENING -> 0.0075f
+        AvatarState.THINKING -> 0.0045f
+        AvatarState.SPEAKING -> 0.0090f
     }
 
     private companion object {
         const val MIN_ANIMATED_SIZE_DP = 32f
-        const val BREATH_PERIOD_MS = 3_800L
+        const val BREATH_PERIOD_MS = 6_800L
         const val STATE_TRANSITION_MS = 420L
         const val INVALIDATION_TICK_MS = 50L
-        const val NEUTRAL_POSE_INDEX = 4
-        const val THINKING_POSE_INDEX = 2
-        const val SPEAKING_OPEN_POSE_INDEX = 3
-        const val ATLAS_CELL_MAX_WIDTH = 245f
-        const val ATLAS_CELL_MAX_HEIGHT = 317f
-        const val SPEAKING_FADE_MS = 90
-        const val SPEAKING_SEGMENT_MS = 900
-        const val SPEAKING_CYCLE_MS = SPEAKING_SEGMENT_MS * 2L
     }
 }

@@ -1642,3 +1642,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Files changed: `CharacterAvatarView.kt`, `AvatarBitmapProvider.kt`, `ChatAdapter.kt`, `OverlayController.kt`, `item_chat_text.xml`, `TtsPhoneNumberFormatter.kt`, `TtsTextSanitizer.kt`, and `TtsPhoneNumberFormatterTest.kt`. No Manifest, permissions, VoiceController lifecycle, chat persistence, memory, GemmaProvider, prompt, or workflow files changed.
 - CI: Android Debug Build #354 (run 49287414046): SUCCESS, including debug APK build and artifact upload. Online Context JVM Tests #102 (run 49287414122): SUCCESS, including TtsPhoneNumberFormatterTest.
 - No Huawei device-side visual/audio verification was performed. APK artifact was built/uploaded by CI but was not downloaded, installed or offered for installation.
+
+
+## 2026-12-15 — Avatar: безопасная анимация без композитинга
+
+- Ветка `fix/avatar-single-portrait-safe-motion`, базовая ветка `main`; изменены только `CharacterAvatarView.kt` и `AvatarBitmapProvider.kt`.
+- Причина: в текущей реализации были включены переключения непрозрачных полных поз atlas. Хотя кадры рисовались по одному, такая схема меняла лицо/руки целиком и противоречила A-011.
+- Исправление: один утверждённый портрет, центрированное дыхание, очень небольшое вертикальное покачивание и минимальный наклон всего портрета; амплитуда плавно меняется между состояниями. Общая фаза от `SystemClock.uptimeMillis()`; invalidation 50 мс; остановка при скрытии/отсоединении/малой View.
+- Удалён API `getFrames()` и обработка atlas-клеток, чтобы их нельзя было случайно наложить на портрет. Исходный PNG и остальные подсистемы не тронуты.
+- Рот/глаза/руки отдельно не анимируются: подходящих прозрачных слоёв с pivot points нет. Android CI и Huawei Nova 12s ещё не проверены для этой ветки.
