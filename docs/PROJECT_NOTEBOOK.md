@@ -3,7 +3,7 @@
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **Текущий проверенный кодовый HEAD:** `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54`.
 - **Последний docs HEAD перед записью 16.12:** `2228c8a6bfde5be6ec52bbcb3c8bbac173feaa72dc0fd0e124d6bc7c1bbc801e`.
-- **Передача Gemini:** `docs/GEMINI_HANDOFF_2026-12-16.md` (подготовить/проверить отдельный файл для скачивания).
+- **Передача Gemini:** `docs/GEMINI_HANDOFF_2026-12-16.md` — создан, commit `e0a72c8a`; готов к передаче Gemini.
 - **Приложение:** package `com.ivan.ai`; versionName `0.1.0`; minSdk 26; targetSdk 34.
 - **Модель:** Gemma 4 E4B IT; контекст 2048; output cap 384; timeout 120000 мс.
 - **STT:** локальный Vosk RU; не требует GMS и сети.
@@ -736,3 +736,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Защищённые зоны: AndroidManifest.xml/permissions; UI/IME/клавиатура; chat/history и submit/persistence; микрофон/STT/Vosk lifecycle; TTS/VoiceController lifecycle/autosend; LocalMemoryStore.kt и ivan_memory.enc; GemmaProvider.kt, production prompt и runtime parameters; аватарный исходник; Huawei-specific settings; workflow и raw Run #28. Любое расширение области работ требует явного согласования.
 - Следующий этап после передачи Gemini: read-only аудит аватара и исходного PNG; предложить реализуемую архитектуру слоёв/масок/pivot points/lipsync, оценить риски двойных контуров и артефактов; только после согласования узко менять разрешённые файлы. Никаких APK/коммитов приложения до согласования конкретной реализации.
 - Эта запись фиксирует запрос и текущую точку остановки; она не утверждает, что Gemini уже подключён, что файл передачи уже создан/передан, или что аватар уже оживлён.
+
+
+## 2026-12-16 — Уточнение: Gemini handoff создан
+
+- Создан отдельный документ передачи контекста: `docs/GEMINI_HANDOFF_2026-12-16.md`; commit `e0a72c8a8eb3b13dd6345f048431ad87b9f4cad846b9ecf2f01f2581c0060c54`.
+- Документ содержит цель проекта, проверенные SHA/CI, реальное состояние аватара, требования пользователя, ограничения исходного PNG, защищённые зоны, порядок работы и конкретное read-only задание для Gemini.
+- Пять основных журналов дополнены записью от 16.12.2026. Исходники приложения, Manifest, permissions, workflow и runtime не изменялись; выполнены только документальные изменения.
+- Файл находится в GitHub и предназначен для скачивания/передачи Gemini. Само подключение Gemini и фактическая передача документа ещё не подтверждены.
