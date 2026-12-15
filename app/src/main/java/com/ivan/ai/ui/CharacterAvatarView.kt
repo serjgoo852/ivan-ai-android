@@ -16,8 +16,8 @@ import com.ivan.ai.model.AvatarState
  * Draws the approved left portrait as one continuous image.
  *
  * The approved source is a flattened portrait, not a set of independently
- * masked body parts. Until clean transparent assets exist, drawing one image
- * is the only safe way to avoid doubled faces, hands and body contours.
+ * masked body parts. Until clean transparent body/mouth masks exist, drawing
+ * one image is the only safe way to avoid doubled faces, hands and contours.
  */
 class CharacterAvatarView @JvmOverloads constructor(
     context: Context,
@@ -44,6 +44,16 @@ class CharacterAvatarView @JvmOverloads constructor(
     private var motionFrom = motionAmplitudeFor(AvatarState.IDLE)
     private var motionTarget = motionFrom
     private var transitionStartedAt = SystemClock.uptimeMillis()
+
+    /**
+     * Latest speech envelope for a future validated mouth layer.
+     * It is not composited onto the flattened portrait.
+     */
+    internal var speechPoseForLayer = AvatarLayerRenderer.SpeechPose(
+        phaseRadians = 0f,
+        mouthOpen = 0f
+    )
+        private set
 
     init {
         // Asset decoding and crop/copy happen on AvatarBitmapProvider's worker.
@@ -131,12 +141,18 @@ class CharacterAvatarView @JvmOverloads constructor(
         )
 
         val now = SystemClock.uptimeMillis()
+        val speaking = avatarState == AvatarState.SPEAKING
         val motion = AvatarLayerRenderer.calculateMotion(
             state = avatarState,
             nowMs = now,
             density = density,
-            breathingAmplitude = motionAmplitudeAt(now)
+            breathingAmplitude = motionAmplitudeAt(now),
+            speaking = speaking
         )
+        // Prepared for a future independently masked mouth layer only.
+        // Do not paint this envelope over the current RGB portrait.
+        speechPoseForLayer = motion.speechPose
+
         val pivot = AvatarLayerRenderer.layers().single().pivot
         val pivotX = destination.left + destination.width() * pivot.x
         val pivotY = destination.top + destination.height() * pivot.y
