@@ -69,6 +69,74 @@ class AvatarLayerRendererTest {
     }
 
     @Test
+    fun stateTransitionStartsAtOldProfileAndEndsAtNewProfile() {
+        val atStart = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 0f,
+            nowMs = 1_250L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val oldState = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 1_250L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val atEnd = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 1f,
+            nowMs = 1_250L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val newState = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            nowMs = 1_250L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+
+        assertEquals(oldState.translationY, atStart.translationY, 0.0001f)
+        assertEquals(oldState.rotationDegrees, atStart.rotationDegrees, 0.0001f)
+        assertEquals(newState.translationY, atEnd.translationY, 0.0001f)
+        assertEquals(newState.rotationDegrees, atEnd.rotationDegrees, 0.0001f)
+    }
+
+    @Test
+    fun intermediateStateTransitionDoesNotJumpOutsideEndpointProfiles() {
+        val oldState = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 900L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val newState = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.THINKING,
+            nowMs = 900L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val middle = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.THINKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 0.5f,
+            nowMs = 900L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+
+        assertTrue(
+            middle.translationY >= minOf(oldState.translationY, newState.translationY) - 0.0001f
+        )
+        assertTrue(
+            middle.translationY <= maxOf(oldState.translationY, newState.translationY) + 0.0001f
+        )
+    }
+
+    @Test
     fun speechPoseIsSilentWhenSpeakingSignalIsFalse() {
         val pose = AvatarLayerRenderer.calculateSpeechPose(
             nowMs = 137L,

@@ -9,13 +9,9 @@ import kotlin.math.sin
 /**
  * Pure transform/layout calculations for the avatar renderer.
  *
- * The current source supports one full-portrait layer only. Layer metadata is
- * explicit so future genuinely transparent assets can be added without
- * accidentally drawing the same semantic part twice.
- *
- * Speech pose is calculated independently of bitmap drawing. It is deliberately
- * not painted over the flattened face until a clean mouth mask and reconstructed
- * background are available.
+ * The approved source is one flattened portrait. State profiles therefore
+ * animate the complete portrait continuously; semantic body parts are not
+ * fabricated or independently overdrawn.
  */
 internal object AvatarLayerRenderer {
     enum class Part { PORTRAIT }
@@ -38,7 +34,7 @@ internal object AvatarLayerRenderer {
     data class SpeechPose(
         /** Wrapped oscillator phase in radians; zero while not speaking. */
         val phaseRadians: Float,
-        /** Smooth normalized mouth-opening envelope in [0, 1]. Not drawn yet. */
+        /** Smooth normalized mouth-opening envelope in [0, 1]. Data only. */
         val mouthOpen: Float
     )
 
@@ -47,6 +43,12 @@ internal object AvatarLayerRenderer {
         val rotationDegrees: Float,
         val scale: Float,
         val speechPose: SpeechPose
+    )
+
+    private data class MotionProfile(
+        val frequency: Float,
+        val bobAmplitudeDp: Float,
+        val tiltAmplitude: Float
     )
 
     private val baseLayers = listOf(
@@ -62,11 +64,6 @@ internal object AvatarLayerRenderer {
     fun hasNoDuplicateParts(layers: List<Layer>): Boolean =
         layers.map { it.part }.distinct().size == layers.size
 
-    /**
-     * The single portrait covers the complete normalized canvas. This avoids
-     * internal seams/gaps by construction; it does not claim that future
-     * independently cut-out layers are seam-free.
-     */
     fun hasContinuousCoverage(layers: List<Layer>): Boolean {
         if (layers.size != 1) return false
         val bounds = layers.single().bounds
@@ -82,9 +79,8 @@ internal object AvatarLayerRenderer {
     }
 
     /**
-     * Produces a speech-synchronous oscillator pose from the already available
-     * speaking boolean. No bitmap, mask, path or pixel work is performed here.
-     * The returned mouth envelope is data only until a validated mouth mask exists.
+     * Speech-synchronous oscillator. It performs scalar math only: no bitmap,
+     * mask, path or pixel work. The envelope is not drawn on the RGB portrait.
      */
     fun calculateSpeechPose(nowMs: Long, speaking: Boolean): SpeechPose {
         if (!speaking) return SpeechPose(phaseRadians = 0f, mouthOpen = 0f)
@@ -95,45 +91,82 @@ internal object AvatarLayerRenderer {
         return SpeechPose(phaseRadians = phase, mouthOpen = opening.coerceIn(0f, 1f))
     }
 
+    /**
+     * Interpolates the old and new state profiles with smoothstep. Defaults
+     * preserve the original single-state call behavior for existing callers.
+     */
     fun calculateMotion(
         state: AvatarState,
         nowMs: Long,
         density: Float,
         breathingAmplitude: Float,
-        speaking: Boolean = state == AvatarState.SPEAKING
+        speaking: Boolean = state == AvatarState.SPEAKING,
+        fromState: AvatarState = state,
+        transitionProgress: Float = 1f
     ): Motion {
+        val progress = smoothStep(transitionProgress.coerceIn(0f, 1f))
+        val oldProfile = profile(fromState)
+        val newProfile = profile(state)
+        val frequency = lerp(oldProfile.frequency, newProfile.frequency, progress)
+        val bobAmplitudeDp = lerp(
+            oldProfile.bobAmplitudeDp,
+            newProfile.bobAmplitudeDp,
+            progress
+        )
+        val tiltAmplitude = lerp(
+            oldProfile.tiltAmplitude,
+            newProfile.tiltAmplitude,
+            progress
+        )
+
         val elapsedSeconds = nowMs / 1_000f
-        val frequency = when (state) {
-            AvatarState.IDLE -> 0.22f
-            AvatarState.LISTENING -> 0.38f
-            AvatarState.THINKING -> 0.52f
-            AvatarState.SPEAKING -> 1.05f
-        }
-        val bobAmplitudeDp = when (state) {
-            AvatarState.IDLE -> 0.12f
-            AvatarState.LISTENING -> 0.55f
-            AvatarState.THINKING -> 0.30f
-            AvatarState.SPEAKING -> 0.85f
-        }
-        val tiltAmplitude = when (state) {
-            AvatarState.IDLE -> 0.04f
-            AvatarState.LISTENING -> 0.18f
-            AvatarState.THINKING -> 0.10f
-            AvatarState.SPEAKING -> 0.16f
-        }
         val cycle = elapsedSeconds * (2f * PI.toFloat()) * frequency
         val breathing = 1f + sin(
             (nowMs % BREATH_PERIOD_MS).toFloat() / BREATH_PERIOD_MS *
                 (2f * PI.toFloat())
         ) * breathingAmplitude
 
+        val rawSpeechPose = calculateSpeechPose(nowMs, speaking)
+        val speechBlend = if (speaking && fromState != state) progress else 1f
+        val speechPose = rawSpeechPose.copy(
+            mouthOpen = rawSpeechPose.mouthOpen * speechBlend
+        )
+
         return Motion(
             translationY = sin(cycle) * bobAmplitudeDp * density,
             rotationDegrees = sin(cycle * 0.5f) * tiltAmplitude,
             scale = breathing,
-            speechPose = calculateSpeechPose(nowMs, speaking)
+            speechPose = speechPose
         )
     }
+
+    private fun profile(state: AvatarState): MotionProfile = when (state) {
+        AvatarState.IDLE -> MotionProfile(
+            frequency = 0.22f,
+            bobAmplitudeDp = 0.12f,
+            tiltAmplitude = 0.04f
+        )
+        AvatarState.LISTENING -> MotionProfile(
+            frequency = 0.38f,
+            bobAmplitudeDp = 0.55f,
+            tiltAmplitude = 0.18f
+        )
+        AvatarState.THINKING -> MotionProfile(
+            frequency = 0.52f,
+            bobAmplitudeDp = 0.30f,
+            tiltAmplitude = 0.10f
+        )
+        AvatarState.SPEAKING -> MotionProfile(
+            frequency = 1.05f,
+            bobAmplitudeDp = 0.85f,
+            tiltAmplitude = 0.16f
+        )
+    }
+
+    private fun lerp(start: Float, end: Float, fraction: Float): Float =
+        start + (end - start) * fraction
+
+    private fun smoothStep(value: Float): Float = value * value * (3f - 2f * value)
 
     private const val BREATH_PERIOD_MS = 3_800L
     private const val SPEECH_PERIOD_MS = 260L

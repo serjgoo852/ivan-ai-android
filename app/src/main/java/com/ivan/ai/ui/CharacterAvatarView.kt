@@ -13,11 +13,10 @@ import android.view.animation.LinearInterpolator
 import com.ivan.ai.model.AvatarState
 
 /**
- * Draws the approved left portrait as one continuous image.
+ * Draws the approved portrait as one continuous image.
  *
- * The approved source is a flattened portrait, not a set of independently
- * masked body parts. Until clean transparent body/mouth masks exist, drawing
- * one image is the only safe way to avoid doubled faces, hands and contours.
+ * State-specific movement is interpolated over time. The source remains a
+ * flattened portrait, so no artificial facial/body cut-outs are composited.
  */
 class CharacterAvatarView @JvmOverloads constructor(
     context: Context,
@@ -30,6 +29,7 @@ class CharacterAvatarView @JvmOverloads constructor(
             if (field == value) return
             val now = SystemClock.uptimeMillis()
             motionFrom = motionAmplitudeAt(now)
+            motionFromState = field
             field = value
             motionTarget = motionAmplitudeFor(value)
             transitionStartedAt = now
@@ -43,12 +43,10 @@ class CharacterAvatarView @JvmOverloads constructor(
     private var animator: ValueAnimator? = null
     private var motionFrom = motionAmplitudeFor(AvatarState.IDLE)
     private var motionTarget = motionFrom
+    private var motionFromState = AvatarState.IDLE
     private var transitionStartedAt = SystemClock.uptimeMillis()
 
-    /**
-     * Latest speech envelope for a future validated mouth layer.
-     * It is not composited onto the flattened portrait.
-     */
+    /** Latest speech envelope for a future validated mouth layer; never drawn here. */
     internal var speechPoseForLayer = AvatarLayerRenderer.SpeechPose(
         phaseRadians = 0f,
         mouthOpen = 0f
@@ -112,9 +110,11 @@ class CharacterAvatarView @JvmOverloads constructor(
         animator = null
     }
 
+    private fun transitionProgressAt(now: Long): Float =
+        ((now - transitionStartedAt).toFloat() / STATE_TRANSITION_MS).coerceIn(0f, 1f)
+
     private fun motionAmplitudeAt(now: Long): Float {
-        val progress = ((now - transitionStartedAt).toFloat() / STATE_TRANSITION_MS)
-            .coerceIn(0f, 1f)
+        val progress = transitionProgressAt(now)
         val eased = progress * progress * (3f - 2f * progress)
         return motionFrom + (motionTarget - motionFrom) * eased
     }
@@ -147,10 +147,12 @@ class CharacterAvatarView @JvmOverloads constructor(
             nowMs = now,
             density = density,
             breathingAmplitude = motionAmplitudeAt(now),
-            speaking = speaking
+            speaking = speaking,
+            fromState = motionFromState,
+            transitionProgress = transitionProgressAt(now)
         )
-        // Prepared for a future independently masked mouth layer only.
-        // Do not paint this envelope over the current RGB portrait.
+        // Speech phase is retained for a future independently masked mouth.
+        // Never paint a mouth over the flattened RGB portrait.
         speechPoseForLayer = motion.speechPose
 
         val pivot = AvatarLayerRenderer.layers().single().pivot
@@ -160,8 +162,8 @@ class CharacterAvatarView @JvmOverloads constructor(
         canvas.translate(0f, motion.translationY)
         canvas.rotate(motion.rotationDegrees, pivotX, pivotY)
         canvas.scale(motion.scale, motion.scale, pivotX, pivotY)
-        // Exactly one full portrait is rendered: no atlas pose switching,
-        // alpha cross-fades, or duplicate facial/body layers.
+        // One continuous portrait only: no atlas switching, cross-fades or
+        // duplicate facial/body layers. All expensive asset work stays off draw.
         canvas.drawBitmap(image, null, destination, bitmapPaint)
         canvas.restoreToCount(saveCount)
     }
