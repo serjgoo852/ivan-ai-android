@@ -2,6 +2,8 @@ package com.ivan.ai.ui
 
 import com.ivan.ai.model.AvatarState
 import kotlin.math.PI
+import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.sin
 
 /**
@@ -10,6 +12,10 @@ import kotlin.math.sin
  * The current source supports one full-portrait layer only. Layer metadata is
  * explicit so future genuinely transparent assets can be added without
  * accidentally drawing the same semantic part twice.
+ *
+ * Speech pose is calculated independently of bitmap drawing. It is deliberately
+ * not painted over the flattened face until a clean mouth mask and reconstructed
+ * background are available.
  */
 internal object AvatarLayerRenderer {
     enum class Part { PORTRAIT }
@@ -29,10 +35,18 @@ internal object AvatarLayerRenderer {
         val pivot: Pivot
     )
 
+    data class SpeechPose(
+        /** Wrapped oscillator phase in radians; zero while not speaking. */
+        val phaseRadians: Float,
+        /** Smooth normalized mouth-opening envelope in [0, 1]. Not drawn yet. */
+        val mouthOpen: Float
+    )
+
     data class Motion(
         val translationY: Float,
         val rotationDegrees: Float,
-        val scale: Float
+        val scale: Float,
+        val speechPose: SpeechPose
     )
 
     private val baseLayers = listOf(
@@ -67,11 +81,26 @@ internal object AvatarLayerRenderer {
             layer.pivot.x in 0f..1f && layer.pivot.y in 0f..1f
     }
 
+    /**
+     * Produces a speech-synchronous oscillator pose from the already available
+     * speaking boolean. No bitmap, mask, path or pixel work is performed here.
+     * The returned mouth envelope is data only until a validated mouth mask exists.
+     */
+    fun calculateSpeechPose(nowMs: Long, speaking: Boolean): SpeechPose {
+        if (!speaking) return SpeechPose(phaseRadians = 0f, mouthOpen = 0f)
+
+        val phase = ((nowMs % SPEECH_PERIOD_MS).toFloat() / SPEECH_PERIOD_MS) *
+            (2f * PI.toFloat())
+        val opening = max(0f, sin(phase)).pow(SPEECH_OPENING_EASE)
+        return SpeechPose(phaseRadians = phase, mouthOpen = opening.coerceIn(0f, 1f))
+    }
+
     fun calculateMotion(
         state: AvatarState,
         nowMs: Long,
         density: Float,
-        breathingAmplitude: Float
+        breathingAmplitude: Float,
+        speaking: Boolean = state == AvatarState.SPEAKING
     ): Motion {
         val elapsedSeconds = nowMs / 1_000f
         val frequency = when (state) {
@@ -101,9 +130,12 @@ internal object AvatarLayerRenderer {
         return Motion(
             translationY = sin(cycle) * bobAmplitudeDp * density,
             rotationDegrees = sin(cycle * 0.5f) * tiltAmplitude,
-            scale = breathing
+            scale = breathing,
+            speechPose = calculateSpeechPose(nowMs, speaking)
         )
     }
 
     private const val BREATH_PERIOD_MS = 3_800L
+    private const val SPEECH_PERIOD_MS = 260L
+    private const val SPEECH_OPENING_EASE = 1.6f
 }
