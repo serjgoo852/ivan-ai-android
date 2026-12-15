@@ -1,10 +1,11 @@
 package com.ivan.ai.ui
 
 import com.ivan.ai.model.AvatarState
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class AvatarLayerRendererTest {
 
@@ -56,10 +57,63 @@ class AvatarLayerRendererTest {
             assertTrue(motion.rotationDegrees.isFinite())
             assertTrue(motion.scale.isFinite())
             assertTrue(motion.scale > 0f)
+            assertTrue(motion.speechPose.phaseRadians.isFinite())
+            assertTrue(motion.speechPose.mouthOpen in 0f..1f)
         }
-        assertNotEquals(
-            transforms.getValue(AvatarState.IDLE).translationY,
-            transforms.getValue(AvatarState.SPEAKING).translationY
+        assertTrue(
+            abs(
+                transforms.getValue(AvatarState.IDLE).translationY -
+                    transforms.getValue(AvatarState.SPEAKING).translationY
+            ) > 0f
         )
+    }
+
+    @Test
+    fun speechPoseIsSilentWhenSpeakingSignalIsFalse() {
+        val pose = AvatarLayerRenderer.calculateSpeechPose(
+            nowMs = 137L,
+            speaking = false
+        )
+
+        assertEquals(0f, pose.phaseRadians, 0f)
+        assertEquals(0f, pose.mouthOpen, 0f)
+    }
+
+    @Test
+    fun speechPoseHasBoundedSmoothOpeningWhenSpeaking() {
+        val first = AvatarLayerRenderer.calculateSpeechPose(
+            nowMs = 65L,
+            speaking = true
+        )
+        val second = AvatarLayerRenderer.calculateSpeechPose(
+            nowMs = 130L,
+            speaking = true
+        )
+        val wrapped = AvatarLayerRenderer.calculateSpeechPose(
+            nowMs = 325L,
+            speaking = true
+        )
+
+        assertTrue(first.phaseRadians in 0f..(2f * Math.PI.toFloat()))
+        assertTrue(second.phaseRadians in 0f..(2f * Math.PI.toFloat()))
+        assertTrue(first.mouthOpen in 0f..1f)
+        assertTrue(second.mouthOpen in 0f..1f)
+        assertTrue(abs(first.phaseRadians - second.phaseRadians) > 0.1f)
+        assertEquals(first.phaseRadians, wrapped.phaseRadians, 0.0001f)
+        assertEquals(first.mouthOpen, wrapped.mouthOpen, 0.0001f)
+    }
+
+    @Test
+    fun explicitSpeakingFalseOverridesSpeakingAvatarState() {
+        val motion = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            nowMs = 100L,
+            density = 1f,
+            breathingAmplitude = 0.01f,
+            speaking = false
+        )
+
+        assertEquals(0f, motion.speechPose.phaseRadians, 0f)
+        assertEquals(0f, motion.speechPose.mouthOpen, 0f)
     }
 }
