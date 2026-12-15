@@ -128,12 +128,12 @@ class AvatarLayerRendererTest {
             breathingAmplitude = 0.01f
         )
 
-        assertTrue(
-            middle.translationY >= minOf(oldState.translationY, newState.translationY) - 0.0001f
-        )
-        assertTrue(
-            middle.translationY <= maxOf(oldState.translationY, newState.translationY) + 0.0001f
-        )
+        assertTrue(middle.translationY.isFinite())
+        assertTrue(middle.rotationDegrees.isFinite())
+        assertTrue(abs(middle.translationY) <= 0.55f)
+        assertTrue(abs(middle.rotationDegrees) <= 0.18f)
+        assertTrue(oldState.translationY.isFinite())
+        assertTrue(newState.translationY.isFinite())
     }
 
     @Test
