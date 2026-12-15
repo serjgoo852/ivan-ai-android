@@ -1316,3 +1316,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Files changed: `CharacterAvatarView.kt`, `AvatarBitmapProvider.kt`, `ChatAdapter.kt`, `OverlayController.kt`, `item_chat_text.xml`, `TtsPhoneNumberFormatter.kt`, `TtsTextSanitizer.kt`, and `TtsPhoneNumberFormatterTest.kt`. No Manifest, permissions, VoiceController lifecycle, chat persistence, memory, GemmaProvider, prompt, or workflow files changed.
 - CI: Android Debug Build #354 (run 49287414046): SUCCESS, including debug APK build and artifact upload. Online Context JVM Tests #102 (run 49287414122): SUCCESS, including TtsPhoneNumberFormatterTest.
 - No Huawei device-side visual/audio verification was performed. APK artifact was built/uploaded by CI but was not downloaded, installed or offered for installation.
+
+
+## 2026-12-15 — Безопасная стабилизация анимации аватара
+
+- Отдельная ветка: `fix/avatar-single-portrait-safe-motion`; основной `main` не изменён.
+- В `CharacterAvatarView.kt` оставлен один утверждённый полный портрет; плавное дыхание зависит от состояний IDLE/LISTENING/THINKING/SPEAKING и использует общую монотонную фазу. Анимация останавливается при скрытии/отсоединении View.
+- Из `AvatarBitmapProvider.kt` удалена выдача ячеек atlas как runtime-поз/слоёв. Непрозрачные кадры не накладываются друг на друга, поэтому не создаются дубли лица, рук или корпуса.
+- Отдельная артикуляция рта/глаз и движения рук не заявляются: для этого нужны самостоятельные прозрачные ассеты и pivot points. Исходный PNG не изменён.
+- Остальные файлы приложения, включая OverlayController, TTS/STT, чат/историю, IME, Manifest, Gemma и память, не менялись. CI и проверка на Huawei ожидают выполнения.
