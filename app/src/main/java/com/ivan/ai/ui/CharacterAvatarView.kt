@@ -137,19 +137,13 @@ class CharacterAvatarView @JvmOverloads constructor(
             density = density,
             breathingAmplitude = motionAmplitudeAt(now)
         )
+        val pivot = AvatarLayerRenderer.layers().single().pivot
+        val pivotX = destination.left + destination.width() * pivot.x
+        val pivotY = destination.top + destination.height() * pivot.y
         val saveCount = canvas.save()
         canvas.translate(0f, motion.translationY)
-        canvas.rotate(
-            motion.rotationDegrees,
-            destination.centerX(),
-            destination.centerY()
-        )
-        canvas.scale(
-            motion.scale,
-            motion.scale,
-            destination.centerX(),
-            destination.centerY()
-        )
+        canvas.rotate(motion.rotationDegrees, pivotX, pivotY)
+        canvas.scale(motion.scale, motion.scale, pivotX, pivotY)
         // Exactly one full portrait is rendered: no atlas pose switching,
         // alpha cross-fades, or duplicate facial/body layers.
         canvas.drawBitmap(image, null, destination, bitmapPaint)
