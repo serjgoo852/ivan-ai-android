@@ -10,6 +10,7 @@ import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -71,6 +72,12 @@ class OverlayController(private val context: Context) {
         },
         onDiagnosticChanged = { _ -> },
         onSpeechStateChanged = { speaking ->
+            val previousState = avatarState
+            Log.i(TAG_AVATAR_DIAGNOSTICS,
+                "SPEECH_CALLBACK speaking=$speaking stateBefore=$previousState " +
+                    "panelPresent=\${panelView != null} panelAttached=$panelAttached " +
+                    "handlePresent=\${handleView != null} handleAttached=$handleAttached"
+            )
             isSpeechPlaying = speaking
             if (speaking) {
                 stateResetRunnable?.let(handler::removeCallbacks)
@@ -81,6 +88,9 @@ class OverlayController(private val context: Context) {
             } else if (avatarState == AvatarState.SPEAKING) {
                 updateAvatarState(AvatarState.IDLE)
             }
+            Log.i(TAG_AVATAR_DIAGNOSTICS,
+                "SPEECH_CALLBACK_APPLIED speaking=$speaking stateAfter=$avatarState"
+            )
             updateStopButtonVisibility()
         }
     )
@@ -707,6 +717,12 @@ class OverlayController(private val context: Context) {
     }
 
     private fun updateAvatarState(state: AvatarState) {
+        val previousState = avatarState
+        Log.i(TAG_AVATAR_DIAGNOSTICS,
+            "STATE_CHANGE requested=$state previous=$previousState " +
+                "panelPresent=\${panelView != null} panelAttached=$panelAttached " +
+                "handlePresent=\${handleView != null} handleAttached=$handleAttached"
+        )
         avatarState = state
         preferences.edit().putString(KEY_AVATAR_STATE, state.name).apply()
         handleView?.findViewById<CharacterAvatarView>(R.id.handleAvatar)?.avatarState = state
@@ -721,6 +737,12 @@ class OverlayController(private val context: Context) {
         (panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.adapter as? ChatAdapter)
             ?.setAvatarState(state)
         setSpeakingLayoutExpanded(state == AvatarState.SPEAKING || state == AvatarState.LISTENING)
+        Log.i(TAG_AVATAR_DIAGNOSTICS,
+            "STATE_APPLIED state=$avatarState label=\${panelView?.findViewById<TextView>(R.id.avatarStateLabel)?.text} " +
+                "headerShown=\${panelView?.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.isShown} " +
+                "speakingShown=\${panelView?.findViewById<CharacterAvatarView>(R.id.speakingAvatar)?.isShown} " +
+                "handleShown=\${handleView?.findViewById<CharacterAvatarView>(R.id.handleAvatar)?.isShown}"
+        )
     }
 
     private fun setSpeakingLayoutExpanded(expanded: Boolean) {
@@ -823,6 +845,7 @@ class OverlayController(private val context: Context) {
         (value * context.resources.displayMetrics.density).toInt()
 
     companion object {
+        private const val TAG_AVATAR_DIAGNOSTICS = "IvanAvatarDiag"
         private const val PREFERENCES_NAME = "ivan_overlay_preferences"
         private const val KEY_HANDLE_LEFT = "handle_left"
         private const val KEY_HANDLE_Y = "handle_y"
