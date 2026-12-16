@@ -3,8 +3,10 @@ package com.ivan.ai.llm
 import android.content.Context
 import java.io.File
 import java.security.MessageDigest
+import android.util.Log
 
 object GemmaModelStore {
+    private const val TAG = "GemmaModelStore"
     const val MODEL_FILE_NAME = "gemma-4-E2B-it.litertlm"
     const val MODEL_SIZE_BYTES = 2_588_147_712L
     const val MODEL_SHA256 = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c"
@@ -54,6 +56,7 @@ object GemmaModelStore {
     @Synchronized
     fun isValid(file: File): Boolean {
         if (!file.isFile) {
+            Log.e(TAG, "Model validation failed: file is missing or not regular: " + file.absolutePath)
             clearHashCache(file)
             return false
         }
@@ -61,6 +64,7 @@ object GemmaModelStore {
         val initialLength = file.length()
         val initialModified = file.lastModified()
         if (initialLength != MODEL_SIZE_BYTES || initialModified <= 0L) {
+            Log.e(TAG, "Model size/metadata validation failed: actualBytes=" + initialLength + " expectedBytes=" + MODEL_SIZE_BYTES + " lastModified=" + initialModified)
             clearHashCache(file)
             return false
         }
@@ -81,6 +85,7 @@ object GemmaModelStore {
         }
 
         val actualHash = runCatching { sha256(file) }.getOrElse {
+            Log.e(TAG, "Unable to calculate model SHA-256", it)
             clearHashCache(file)
             return false
         }
@@ -88,6 +93,7 @@ object GemmaModelStore {
             file.length() == initialLength &&
             file.lastModified() == initialModified
         if (!unchanged) {
+            Log.e(TAG, "Model file changed during SHA-256 validation")
             clearHashCache(file)
             return false
         }
@@ -97,6 +103,7 @@ object GemmaModelStore {
             return true
         }
 
+        Log.e(TAG, "Model SHA-256 mismatch: actual=" + actualHash + " expected=" + MODEL_SHA256)
         clearHashCache(file)
         return false
     }
