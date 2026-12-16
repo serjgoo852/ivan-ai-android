@@ -138,10 +138,21 @@ internal object AvatarLayerRenderer {
         val speechPose = rawSpeechPose.copy(
             mouthOpen = rawSpeechPose.mouthOpen * speechBlend
         )
+        // Keep the outgoing speaking profile continuous without exposing a
+        // speech pose after the speaking signal has stopped.
+        val speechTiltPose = if (
+            !speaking && fromState == AvatarState.SPEAKING && state != AvatarState.SPEAKING
+        ) {
+            calculateSpeechPose(nowMs, speaking = true).let { outgoingPose ->
+                outgoingPose.copy(mouthOpen = outgoingPose.mouthOpen * (1f - progress))
+            }
+        } else {
+            speechPose
+        }
         // A tiny whole-portrait counter-sway follows the speech envelope;
         // it does not draw or synthesize facial features on the flattened image.
-        val speechTilt = sin(speechPose.phaseRadians * 2f) *
-            SPEECH_TILT_DEGREES * speechPose.mouthOpen
+        val speechTilt = sin(speechTiltPose.phaseRadians * 2f) *
+            SPEECH_TILT_DEGREES * speechTiltPose.mouthOpen
 
         val breathingDisplacement = (breathing - 1f) * BREATHING_DISPLACEMENT_DP * safeDensity
 

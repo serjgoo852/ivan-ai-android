@@ -492,6 +492,68 @@ class AvatarLayerRendererTest {
     }
 
     @Test
+    fun stoppingSpeechFadesWholePortraitCounterSwayAtTransitionBoundary() {
+        val nowMs = 32L
+        val speakingEndpoint = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val idleEndpoint = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val transitionStart = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            fromState = AvatarState.SPEAKING,
+            transitionProgress = 0f,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f,
+            speaking = false
+        )
+        val transitionMiddle = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            fromState = AvatarState.SPEAKING,
+            transitionProgress = 0.5f,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f,
+            speaking = false
+        )
+        val transitionEnd = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            fromState = AvatarState.SPEAKING,
+            transitionProgress = 1f,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f,
+            speaking = false
+        )
+
+        assertEquals(
+            speakingEndpoint.rotationDegrees,
+            transitionStart.rotationDegrees,
+            0.0001f
+        )
+        assertEquals(
+            idleEndpoint.rotationDegrees,
+            transitionEnd.rotationDegrees,
+            0.0001f
+        )
+        assertTrue(
+            abs(transitionMiddle.rotationDegrees - idleEndpoint.rotationDegrees) <=
+                abs(speakingEndpoint.rotationDegrees - idleEndpoint.rotationDegrees)
+        )
+        assertEquals(0f, transitionStart.speechPose.mouthOpen, 0f)
+        assertEquals(0f, transitionMiddle.speechPose.mouthOpen, 0f)
+        assertEquals(0f, transitionEnd.speechPose.mouthOpen, 0f)
+    }
+
+    @Test
     fun stoppingSpeechKeepsSpeechPoseSilentThroughoutSpeakingToIdleTransition() {
         listOf(0f, 0.5f, 1f).forEach { progress ->
             val motion = AvatarLayerRenderer.calculateMotion(
