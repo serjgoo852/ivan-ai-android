@@ -1,17 +1,17 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий проверенный кодовый HEAD:** `14611b7a3982ec7c4f8ea05ea02e21c72832186602eea2e91af679343fa36be9`.
-- **CI:** Online Context JVM Tests #226 SUCCESS; Android Debug Build #460 SUCCESS.
-- **APK artifact:** `ivan-ai-android-debug`, ID `16957741570`; expires 2026-12-23 02:59:55 UTC.
-- **Последний коммит:** `14611b7a` — плавное затухание речевого микровращения при выходе из SPEAKING.
-- **Аватар:** цельный утверждённый портрет; микродвижение всего изображения. Независимые lipsync/глаза/руки не реализованы.
-- **Следующий шаг:** при необходимости установить artifact #16957741570 и проверить на Huawei; не делать новые правки без отдельной задачи.
-- **Модель:** Gemma 4 E4B IT; context 2048; output cap 384; timeout 120000 мс.
+- **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`.
+- **Main HEAD:** `c2042786fc9e5c7e3f8d56979afc62671328e7f404f6fe41435147bfd4ff8f28`; два последних коммита — пустой add/delete временного файла, итоговое дерево его не содержит.
+- **Текущая работа:** `feature/ivan-ai-branding-launch-icon-2026-12-17-v2`; PR ещё не открыт; в main изменения не слиты.
+- **UI:** экран загрузки и системное уведомление используют название «Иван AI»; техническое имя Gemma убрано из пользовательских статусов.
+- **Иконка:** новый adaptive/round adaptive vector launcher icon; Manifest меняется только через android:icon и android:roundIcon.
+- **Модель:** Gemma 4 E4B IT остаётся прежней; модельный файл, URL, SHA-256, параметры LiteRT-LM и runtime не менялись.
+- **Приложение:** package `com.ivan.ai`; versionName `0.1.0`; minSdk 26; targetSdk 34.
+- **Аватар:** утверждённый исходник и анимация чата не менялись.
 - **STT:** локальный Vosk RU; offline.
-- **Защищено:** Manifest/permissions, UI/IME, chat/history, voice/STT/TTS lifecycle, memory, GemmaProvider/prompt/runtime, Huawei settings, workflow, raw Run #28.
-- **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`; актуальная передача: `docs/SESSION_HANDOFF_2026-12-16_AVATAR-CI.md`.
-
+- **CI/APK по этой задаче:** не запускались / не собирался; Huawei device check не выполнялся.
+- **Защищено:** permissions, chat/history, voice/STT/TTS lifecycle, memory, GemmaProvider/prompt/runtime, Huawei settings, workflows и raw Run #28.
+- **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`; актуальная запись ниже.
 
 ## 2026-12-15 — Повторный аудит main и APK
 
@@ -755,3 +755,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Следующий шаг: сообщить пользователю, что CI #226 и #460 зелёные; при необходимости дать artifact #16957741570 для ручной установки и проверки на Huawei. Перед любыми дальнейшими правками сначала проверить фактический main HEAD и журналы. Не делать новую кодовую правку без отдельной задачи.
 - Защищённые зоны и правила остаются прежними: не менять Manifest/permissions, UI/IME/клавиатуру, chat/history/persistence, submitUserText/persistChatMessages, Vosk/STT/mic, VoiceController/TTS lifecycle/autosend, LocalMemoryStore/ivan_memory.enc, GemmaProvider/prompt/runtime, Huawei settings, workflow и raw Run #28 без отдельного разрешения. Исходный портрет не заменять. Не накладывать полные кадры atlas друг на друга, не имитировать независимые прозрачные слои.
 - Для этой записи меняется только документация. Изменений в защищённых зонах не производилось.
+
+
+## 2026-12-17 — Иван AI: пользовательские надписи загрузки и launcher icon (feature branch)
+
+- **База:** ветка создана от актуального `main` HEAD `c2042786fc9e5c7e3f8d56979afc62671328e7f404f6fe41435147bfd4ff8f28`; кодовая база приложения соответствует проверенному коммиту `14611b7a3982ec7c4f8ea05ea02e21c72832186602eea2e91af679343fa36be9`. Рабочая ветка: `feature/ivan-ai-branding-launch-icon-2026-12-17-v2`; в main ничего из этой задачи не слито.
+- **Надписи:** экран управления модулем и состояния загрузки/инициализации/готовности показывают бренд «Иван AI» и нейтральное «локальный модуль», а не техническое имя Gemma. Заголовок системного DownloadManager notification также использует `app_name`. Внутренний файл модели, URL, SHA-256, runtime, context/output limits и timeout не менялись.
+- **Launcher icon:** placeholder заменён векторным образом (белый силуэт помощника, бирюзовые circuit-акценты, тёмно-синий фон); добавлены adaptive и round adaptive icon resources; в Manifest добавлены только `android:icon` и `android:roundIcon`. Permissions и остальные компоненты Manifest не менялись. Аватар чата и его исходник не менялись.
+- **Проверка:** статически перечитаны `ModelActivity.kt`, `strings.xml`, `AndroidManifest.xml`, `colors.xml` и launcher resources. GitHub CI/build не запускались; APK не собирался; установка и визуальная проверка на Huawei не выполнялись.
+- **Main:** в ходе предыдущей попытки был создан и сразу удалён пустой временный файл на `main` (два коммита add/delete); итоговое дерево `main` не содержит этого файла. Эти два коммита не откатывались и не переписывались. Рабочая ветка v2 создана от актуального main HEAD, чтобы не оставаться позади основной ветки.
+- **Дальше:** проверить XML/resources и точный diff; затем при отдельном разрешении запустить CI и собрать APK. Не сливать PR в `main` без прямого согласия пользователя.
