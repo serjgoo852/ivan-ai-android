@@ -83,6 +83,25 @@ class AvatarLayerRendererTest {
     }
 
     @Test
+    fun negativeDensityAndBreathingAmplitudeAreTreatedAsZero() {
+        val zeroInputs = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            nowMs = 475L,
+            density = 0f,
+            breathingAmplitude = 0f
+        )
+        val negativeInputs = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            nowMs = 475L,
+            density = -1f,
+            breathingAmplitude = -0.5f
+        )
+
+        assertEquals(zeroInputs.translationY, negativeInputs.translationY, 0f)
+        assertEquals(zeroInputs.scale, negativeInputs.scale, 0f)
+    }
+
+    @Test
     fun stateTransitionStartsAtOldProfileAndEndsAtNewProfile() {
         val atStart = AvatarLayerRenderer.calculateMotion(
             state = AvatarState.SPEAKING,

@@ -106,7 +106,7 @@ internal object AvatarLayerRenderer {
     ): Motion {
         val progress = smoothStep(normalizeTransitionProgress(transitionProgress))
         val safeDensity = density.takeIf { it.isFinite() && it >= 0f } ?: 0f
-        val safeBreathingAmplitude = breathingAmplitude.takeIf { it.isFinite() } ?: 0f
+        val safeBreathingAmplitude = breathingAmplitude.takeIf { it.isFinite() && it >= 0f } ?: 0f
         val oldProfile = profile(fromState)
         val newProfile = profile(state)
         val frequency = lerp(oldProfile.frequency, newProfile.frequency, progress)
