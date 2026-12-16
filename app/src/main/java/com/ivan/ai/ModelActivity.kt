@@ -111,7 +111,7 @@ class ModelActivity : AppCompatActivity() {
                 error("Не удалось заменить предыдущий файл модели.")
             }
             val request = DownloadManager.Request(Uri.parse(GemmaModelStore.MODEL_URL))
-                .setTitle("Gemma 4 E4B IT")
+                .setTitle(getString(R.string.app_name))
                 .setDescription("Загрузка модели Ivan AI через Wi-Fi или мобильную сеть")
                 .setAllowedNetworkTypes(
                     DownloadManager.Request.NETWORK_WIFI or DownloadManager.Request.NETWORK_MOBILE
