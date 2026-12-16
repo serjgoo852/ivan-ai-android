@@ -75,8 +75,8 @@ class OverlayController(private val context: Context) {
             val previousState = avatarState
             Log.i(TAG_AVATAR_DIAGNOSTICS,
                 "SPEECH_CALLBACK speaking=$speaking stateBefore=$previousState " +
-                    "panelPresent=\${panelView != null} panelAttached=$panelAttached " +
-                    "handlePresent=\${handleView != null} handleAttached=$handleAttached"
+                    "panelPresent=${panelView != null} panelAttached=$panelAttached " +
+                    "handlePresent=${handleView != null} handleAttached=$handleAttached"
             )
             isSpeechPlaying = speaking
             if (speaking) {
@@ -720,8 +720,8 @@ class OverlayController(private val context: Context) {
         val previousState = avatarState
         Log.i(TAG_AVATAR_DIAGNOSTICS,
             "STATE_CHANGE requested=$state previous=$previousState " +
-                "panelPresent=\${panelView != null} panelAttached=$panelAttached " +
-                "handlePresent=\${handleView != null} handleAttached=$handleAttached"
+                "panelPresent=${panelView != null} panelAttached=$panelAttached " +
+                "handlePresent=${handleView != null} handleAttached=$handleAttached"
         )
         avatarState = state
         preferences.edit().putString(KEY_AVATAR_STATE, state.name).apply()
@@ -738,10 +738,10 @@ class OverlayController(private val context: Context) {
             ?.setAvatarState(state)
         setSpeakingLayoutExpanded(state == AvatarState.SPEAKING || state == AvatarState.LISTENING)
         Log.i(TAG_AVATAR_DIAGNOSTICS,
-            "STATE_APPLIED state=$avatarState label=\${panelView?.findViewById<TextView>(R.id.avatarStateLabel)?.text} " +
-                "headerShown=\${panelView?.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.isShown} " +
-                "speakingShown=\${panelView?.findViewById<CharacterAvatarView>(R.id.speakingAvatar)?.isShown} " +
-                "handleShown=\${handleView?.findViewById<CharacterAvatarView>(R.id.handleAvatar)?.isShown}"
+            "STATE_APPLIED state=$avatarState label=${panelView?.findViewById<TextView>(R.id.avatarStateLabel)?.text} " +
+                "headerShown=${panelView?.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.isShown} " +
+                "speakingShown=${panelView?.findViewById<CharacterAvatarView>(R.id.speakingAvatar)?.isShown} " +
+                "handleShown=${handleView?.findViewById<CharacterAvatarView>(R.id.handleAvatar)?.isShown}"
         )
     }
 
