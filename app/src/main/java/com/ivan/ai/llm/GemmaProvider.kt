@@ -101,7 +101,9 @@ object GemmaProvider {
             try {
                 val nextMemoryContext = additionalContext?.trim().orEmpty()
                 val memoryBytes = nextMemoryContext.toByteArray(Charsets.UTF_8).size
-                val hasUserNameMemory = Regex("""(?iu)^\\s*-\\s*Пользователя\\s+зовут\\s+.+$""", RegexOption.MULTILINE).containsMatchIn(nextMemoryContext)
+                val memoryFile = File(context.noBackupFilesDir, "ivan_memory.enc")
+                Log.i("IvanGemma", "MEMORY_FILE_STATUS: exists=${memoryFile.isFile}; bytes=${if (memoryFile.isFile) memoryFile.length() else 0}")
+                val hasUserNameMemory = Regex("""(?iu)^\s*-\s*Пользователя\s+зовут\s+.+$""", RegexOption.MULTILINE).containsMatchIn(nextMemoryContext)
                 Log.i("IvanGemma", "MEMORY_CONTEXT_RECEIVED: present=${nextMemoryContext.isNotBlank()}; bytes=$memoryBytes; user_name=$hasUserNameMemory")
                 if (activeMemoryContext != nextMemoryContext) {
                     activeMemoryContext = nextMemoryContext
