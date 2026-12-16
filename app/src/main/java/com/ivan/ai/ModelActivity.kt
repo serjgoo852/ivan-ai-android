@@ -107,6 +107,7 @@ class ModelActivity : AppCompatActivity() {
             return
         }
         try {
+            GemmaModelStore.invalidateHashCache(modelFile)
             if (modelFile.exists() && !modelFile.delete()) {
                 error("Не удалось заменить предыдущий файл модели.")
             }
