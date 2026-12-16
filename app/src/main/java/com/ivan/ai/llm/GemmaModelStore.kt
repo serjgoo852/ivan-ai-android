@@ -19,6 +19,13 @@ object GemmaModelStore {
     const val MIN_FREE_BYTES = MODEL_SIZE_BYTES + 1_000_000_000L
     private const val HASH_CACHE_SUFFIX = ".sha256.cache"
 
+    @Synchronized
+    fun invalidateHashCache(file: File) {
+        val cacheFile = File(file.parentFile, file.name + HASH_CACHE_SUFFIX)
+        cacheFile.delete()
+        File(cacheFile.parentFile, cacheFile.name + ".tmp").delete()
+    }
+
     fun modelFile(context: Context): File {
         val root = context.getExternalFilesDir(null) ?: context.filesDir
         val directory = File(root, "models")
