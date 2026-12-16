@@ -54,8 +54,7 @@ class AvatarLayerRendererTest {
         }
         transforms.values.forEach { motion ->
             assertTrue(motion.translationX.isFinite())
-            assertTrue(motion.translationX.isFinite())
-        assertTrue(motion.translationY.isFinite())
+            assertTrue(motion.translationY.isFinite())
             assertTrue(motion.rotationDegrees.isFinite())
             assertTrue(motion.scale.isFinite())
             assertTrue(motion.scale > 0f)
@@ -79,6 +78,7 @@ class AvatarLayerRendererTest {
             breathingAmplitude = Float.POSITIVE_INFINITY
         )
 
+        assertTrue(motion.translationX.isFinite())
         assertTrue(motion.translationY.isFinite())
         assertTrue(motion.rotationDegrees.isFinite())
         assertTrue(motion.scale.isFinite())
