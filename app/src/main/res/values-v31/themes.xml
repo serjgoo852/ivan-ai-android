@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.IvanAI">
+    <style name="Theme.IvanAI" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowSplashScreenBackground">@color/ivan_icon_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_placeholder</item>
         <item name="android:windowSplashScreenAnimationDuration">450</item>
