@@ -37,6 +37,8 @@ class MemoryEntryPolicyTest {
     @Test
     fun retrievalQueriesSelectTheExpectedMemoryCategory() {
         assertEquals("home_internet", MemoryEntryPolicy.categoryForQuery("Какой у меня домашний интернет?"))
+        assertEquals("home_internet", MemoryEntryPolicy.categoryForQuery("Какой у меня Wi-Fi?"))
+        assertEquals("home_internet", MemoryEntryPolicy.categoryForQuery("Какой у меня вайфай?"))
         assertEquals("phone", MemoryEntryPolicy.categoryForQuery("Какой у меня телефон?"))
         assertEquals("pet", MemoryEntryPolicy.categoryForQuery("Как зовут мою собаку?"))
         assertEquals("user_name", MemoryEntryPolicy.categoryForQuery("Как меня зовут?"))
