@@ -27,7 +27,7 @@
     <string name="model_not_available">Файл Gemma не найден. Загрузите модель на экране «Модель».</string>
     <string name="model_generation_failed">Не удалось получить ответ от Gemma. Откройте экран «Модель» и проверьте состояние.</string>
     <string name="model_ready_toast">Модель Gemma готова.</string>
-    <string name="stage_one_note">Локальная Gemma 4 E4B загружается отдельно на экране «Модель». После загрузки ответы формируются на устройстве.</string>
+    <string name="stage_one_note">Локальная Gemma 4 E2B загружается отдельно на экране «Модель». После загрузки ответы формируются на устройстве.</string>
     <string name="notification_channel_name">Иван AI — боковая панель</string>
     <string name="notification_title">Иван AI работает</string>
     <string name="notification_text">Нажмите, чтобы открыть настройки приложения.</string>
