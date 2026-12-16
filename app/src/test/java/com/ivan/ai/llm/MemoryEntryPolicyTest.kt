@@ -17,10 +17,10 @@ class MemoryEntryPolicyTest {
     }
 
     @Test
-    fun exactRepeatedExplicitFactCanBeUpdatedWithoutReplacingOtherFacts() {
+    fun homeInternetFactCanBeUpdatedInItsSingletonCategory() {
         val saved = "Домашний интернет: провайдер example"
         assertTrue(MemoryEntryPolicy.shouldReplaceExplicitEntry(saved, "home_internet", saved, "home_internet"))
-        assertFalse(
+        assertTrue(
             MemoryEntryPolicy.shouldReplaceExplicitEntry(
                 saved,
                 "home_internet",
