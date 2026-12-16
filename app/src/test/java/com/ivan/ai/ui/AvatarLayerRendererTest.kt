@@ -359,4 +359,52 @@ class AvatarLayerRendererTest {
         assertEquals(atEnd.rotationDegrees, aboveEnd.rotationDegrees, 0.0001f)
     }
 
+
+    @Test
+    fun speakingTransitionClampsSpeechEnvelopeOutsideUnitRange() {
+        val atStart = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 0f,
+            nowMs = 65L,
+            density = 1f,
+            breathingAmplitude = 0.01f,
+            speaking = true
+        )
+        val belowStart = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = -2f,
+            nowMs = 65L,
+            density = 1f,
+            breathingAmplitude = 0.01f,
+            speaking = true
+        )
+        val atEnd = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 1f,
+            nowMs = 65L,
+            density = 1f,
+            breathingAmplitude = 0.01f,
+            speaking = true
+        )
+        val aboveEnd = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 3f,
+            nowMs = 65L,
+            density = 1f,
+            breathingAmplitude = 0.01f,
+            speaking = true
+        )
+
+        assertEquals(0f, atStart.speechPose.mouthOpen, 0.0001f)
+        assertEquals(atStart.speechPose.mouthOpen, belowStart.speechPose.mouthOpen, 0.0001f)
+        assertEquals(1f, atEnd.speechPose.mouthOpen, 0.0001f)
+        assertEquals(atEnd.speechPose.mouthOpen, aboveEnd.speechPose.mouthOpen, 0.0001f)
+        assertEquals(atStart.speechPose.phaseRadians, belowStart.speechPose.phaseRadians, 0f)
+        assertEquals(atEnd.speechPose.phaseRadians, aboveEnd.speechPose.phaseRadians, 0f)
+    }
+
 }
