@@ -170,14 +170,7 @@ object LocalMemoryStore {
         return runCatching {
             val entries = readEntries(context)
             if (entries.isEmpty()) return ""
-            val normalizedPrompt = prompt.lowercase().replace("ё", "е")
-            val specialCategory = when {
-                listOf("как меня зовут", "мое имя", "моё имя").any(normalizedPrompt::contains) -> "user_name"
-                listOf("как зовут мою собаку", "как зовут моего пса", "как зовут моего кота").any(normalizedPrompt::contains) -> "pet"
-                listOf("домашний интернет", "домашнего интернета", "какой у меня интернет", "мой интернет", "провайдер").any(normalizedPrompt::contains) -> "home_internet"
-                listOf("мой номер телефона", "какой у меня телефон", "какой мой номер").any(normalizedPrompt::contains) -> "phone"
-                else -> ""
-            }
+            val specialCategory = MemoryEntryPolicy.categoryForQuery(prompt)
             val queryTokens = tokens(prompt)
             val ranked = entries.map { entry ->
                 val entryTokens = tokens(entry.text)
