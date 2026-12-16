@@ -431,4 +431,69 @@ class AvatarLayerRendererTest {
         }
     }
 
+
+    @Test
+    fun everyStateTransitionMatchesBothEndpointProfiles() {
+        val nowMs = 2_350L
+        val states = AvatarState.values()
+
+        states.forEach { fromState ->
+            states.forEach { toState ->
+                val oldEndpoint = AvatarLayerRenderer.calculateMotion(
+                    state = fromState,
+                    nowMs = nowMs,
+                    density = 1f,
+                    breathingAmplitude = 0.01f
+                )
+                val newEndpoint = AvatarLayerRenderer.calculateMotion(
+                    state = toState,
+                    nowMs = nowMs,
+                    density = 1f,
+                    breathingAmplitude = 0.01f
+                )
+                val transitionStart = AvatarLayerRenderer.calculateMotion(
+                    state = toState,
+                    fromState = fromState,
+                    transitionProgress = 0f,
+                    nowMs = nowMs,
+                    density = 1f,
+                    breathingAmplitude = 0.01f
+                )
+                val transitionEnd = AvatarLayerRenderer.calculateMotion(
+                    state = toState,
+                    fromState = fromState,
+                    transitionProgress = 1f,
+                    nowMs = nowMs,
+                    density = 1f,
+                    breathingAmplitude = 0.01f
+                )
+
+                assertEquals(
+                    "translationY at start: $fromState -> $toState",
+                    oldEndpoint.translationY,
+                    transitionStart.translationY,
+                    0.0001f
+                )
+                assertEquals(
+                    "rotation at start: $fromState -> $toState",
+                    oldEndpoint.rotationDegrees,
+                    transitionStart.rotationDegrees,
+                    0.0001f
+                )
+                assertEquals(
+                    "translationY at end: $fromState -> $toState",
+                    newEndpoint.translationY,
+                    transitionEnd.translationY,
+                    0.0001f
+                )
+                assertEquals(
+                    "rotation at end: $fromState -> $toState",
+                    newEndpoint.rotationDegrees,
+                    transitionEnd.rotationDegrees,
+                    0.0001f
+                )
+            }
+        }
+    }
+
 }
