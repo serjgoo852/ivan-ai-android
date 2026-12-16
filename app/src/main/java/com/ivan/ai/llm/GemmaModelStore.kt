@@ -10,11 +10,6 @@ object GemmaModelStore {
     const val MODEL_SHA256 = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c"
     const val MODEL_URL = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/6e5c4f1e395deb959c494953478fa5cec4b8008f/gemma-4-E2B-it.litertlm"
 
-    // Previous Gemma 4 E4B IT configuration (rollback reference):
-    // const val MODEL_FILE_NAME = "gemma-4-E4B-it.litertlm"
-    // const val MODEL_SIZE_BYTES = 3_659_530_240L
-    // const val MODEL_SHA256 = "0b2a8980ce155fd97673d8e820b4d29d9c7d99b8fa6806f425d969b145bd52e0"
-    // const val MODEL_URL = "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/28299f30ee4d43294517a4ac93abd6163412f07f/gemma-4-E4B-it.litertlm"
 
     const val MIN_FREE_BYTES = MODEL_SIZE_BYTES + 1_000_000_000L
     private const val HASH_CACHE_SUFFIX = ".sha256.cache"
