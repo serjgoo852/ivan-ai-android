@@ -1080,3 +1080,22 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Следующий шаг: сообщить пользователю, что CI #226 и #460 зелёные; при необходимости дать artifact #16957741570 для ручной установки и проверки на Huawei. Перед любыми дальнейшими правками сначала проверить фактический main HEAD и журналы. Не делать новую кодовую правку без отдельной задачи.
 - Защищённые зоны и правила остаются прежними: не менять Manifest/permissions, UI/IME/клавиатуру, chat/history/persistence, submitUserText/persistChatMessages, Vosk/STT/mic, VoiceController/TTS lifecycle/autosend, LocalMemoryStore/ivan_memory.enc, GemmaProvider/prompt/runtime, Huawei settings, workflow и raw Run #28 без отдельного разрешения. Исходный портрет не заменять. Не накладывать полные кадры atlas друг на друга, не имитировать независимые прозрачные слои.
 - Для этой записи меняется только документация. Изменений в защищённых зонах не производилось.
+
+
+## 2026-12-16 — Защита записей локальной памяти от перезаписи
+
+- База аудита: `main` HEAD `b5c4987af36e47e2078949ebca22edc4517d5d86cf3c3c6a6c41de74f8b3ee41`; работа изолирована в `fix/memory-entry-preservation-2026-12-16`.
+- Подтверждён дефект: `handleExplicitCommand()` заменял любую запись с совпадающей непустой категорией. Два разных телефонных факта оба имели категорию `phone`, поэтому второй мог затереть первый.
+- Исправление: точный дубль обновляется; категории `user_name`, `pet` и `home_internet` остаются одиночными профильно-фактовыми категориями и обновляются без дублей; разные факты категории `phone` и прочие многозначные записи сохраняются отдельно. Добавлена категория `home_internet` для домашнего интернета/Wi‑Fi и выделен чистый `MemoryEntryPolicy` для тестирования.
+- Добавлены JVM-регрессии: два телефонных факта не совпадают для замены; точный повтор распознаётся; домашний интернет/Wi‑Fi получает отдельную категорию; категории имени и питомца сохраняются.
+- Не менялись `GemmaProvider.kt`, production prompt, параметры модели, `ivan_memory.enc`, `OverlayController`, чат/история, UI/IME, микрофон/STT/Vosk, TTS/voice lifecycle, Manifest/permissions, аватар и workflow. Существующая пользовательская память не читается/не модифицируется из инструмента.
+- Домашний интернет, отсутствующий в перечне, восстановить автоматически нельзя: текущий патч предотвращает перезапись и улучшает категоризацию будущей явной записи, но не восстанавливает неизвестное содержимое старой записи.
+- CI и сборка на момент записи: NOT RUN. Установка на Huawei и полный Gemma inference не выполнялись.
+
+
+## 2026-12-17 — CI artifact and safe handoff
+- Symptom/root cause already documented above: broad category equality caused distinct phone facts to overwrite; home Wi-Fi lacked a dedicated category/query route.
+- Prevention patch remains isolated in PR #12. New unit tests and Android debug build both passed in GitHub Actions.
+- Do not interpret CI success as proof of device behavior: Huawei installation and real local-memory tests remain pending.
+- Do not merge PR or modify main without explicit user authorization. Do not claim recovery of old encrypted-memory contents; ask user to re-enter missing home-internet information.
+- Artifact expires 2026-12-23; use the workflow run page recorded in WORK_LOG / PROJECT_NOTEBOOK.

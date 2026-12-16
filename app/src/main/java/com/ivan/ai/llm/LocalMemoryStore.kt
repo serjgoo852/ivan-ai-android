@@ -51,9 +51,15 @@ object LocalMemoryStore {
                 val entries = readEntries(context)
                 val now = System.currentTimeMillis()
                 val category = categoryOf(normalized)
+                // Only exact duplicates or known single-value profile categories
+                // may be updated. Multi-value categories (especially phone) coexist.
                 val existing = entries.indexOfFirst {
-                    it.text.equals(normalized, ignoreCase = true) ||
-                        (category.isNotBlank() && it.category == category)
+                    MemoryEntryPolicy.shouldReplaceExplicitEntry(
+                        it.text,
+                        it.category,
+                        normalized,
+                        category
+                    )
                 }
                 if (existing >= 0) {
                     entries[existing] = entries[existing].copy(
@@ -169,13 +175,7 @@ object LocalMemoryStore {
         return runCatching {
             val entries = readEntries(context)
             if (entries.isEmpty()) return ""
-            val normalizedPrompt = prompt.lowercase().replace("ё", "е")
-            val specialCategory = when {
-                listOf("как меня зовут", "мое имя", "моё имя").any(normalizedPrompt::contains) -> "user_name"
-                listOf("как зовут мою собаку", "как зовут моего пса", "как зовут моего кота").any(normalizedPrompt::contains) -> "pet"
-                listOf("мой номер телефона", "какой у меня телефон").any(normalizedPrompt::contains) -> "phone"
-                else -> ""
-            }
+            val specialCategory = MemoryEntryPolicy.categoryForQuery(prompt)
             val queryTokens = tokens(prompt)
             val ranked = entries.map { entry ->
                 val entryTokens = tokens(entry.text)
@@ -216,17 +216,7 @@ object LocalMemoryStore {
         return if (ending == null) value else value.removeSuffix(ending)
     }
 
-    private fun categoryOf(value: String): String {
-        val text = value.lowercase().replace("ё", "е")
-        return when {
-            listOf("собак", "пес", "кошк", "кот").any(text::contains) -> "pet"
-            listOf("телефон", "номер", "мобильн").any(text::contains) -> "phone"
-            listOf("меня зовут", "мое имя", "моё имя").any(text::contains) -> "user_name"
-            listOf("адрес", "живу в").any(text::contains) -> "address"
-            listOf("день рождения", "родился", "родилась").any(text::contains) -> "birthday"
-            else -> ""
-        }
-    }
+    private fun categoryOf(value: String): String = MemoryEntryPolicy.categoryOf(value)
 
     private fun readEntries(context: Context): MutableList<Entry> {
         val file = File(context.noBackupFilesDir, FILE_NAME)
