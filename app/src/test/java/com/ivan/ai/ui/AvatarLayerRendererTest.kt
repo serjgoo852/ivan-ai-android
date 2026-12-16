@@ -259,4 +259,22 @@ class AvatarLayerRendererTest {
         assertEquals(halfway.speechPose.phaseRadians, atEnd.speechPose.phaseRadians, 0f)
     }
 
+    @Test
+    fun stoppingSpeechKeepsSpeechPoseSilentThroughoutSpeakingToIdleTransition() {
+        listOf(0f, 0.5f, 1f).forEach { progress ->
+            val motion = AvatarLayerRenderer.calculateMotion(
+                state = AvatarState.IDLE,
+                fromState = AvatarState.SPEAKING,
+                transitionProgress = progress,
+                nowMs = 130L,
+                density = 1f,
+                breathingAmplitude = 0.01f,
+                speaking = false
+            )
+
+            assertEquals(0f, motion.speechPose.phaseRadians, 0f)
+            assertEquals(0f, motion.speechPose.mouthOpen, 0f)
+        }
+    }
+
 }
