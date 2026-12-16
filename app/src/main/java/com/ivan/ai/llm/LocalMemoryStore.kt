@@ -188,6 +188,9 @@ object LocalMemoryStore {
                 return ""
             }
             val normalizedPrompt = prompt.lowercase().replace("ё", "е")
+            // For a name question, only the explicitly categorized user-name
+            // entry is relevant; unrelated memories must not displace it.
+            val candidateEntries = if (nameQuestion) entries.filter { it.category == "user_name" } else entries
             val specialCategory = when {
                 nameQuestion -> "user_name"
                 listOf("как зовут мою собаку", "как зовут моего пса", "как зовут моего кота").any(normalizedPrompt::contains) -> "pet"
@@ -195,7 +198,7 @@ object LocalMemoryStore {
                 else -> ""
             }
             val queryTokens = tokens(prompt)
-            val ranked = entries.map { entry ->
+            val ranked = candidateEntries.map { entry ->
                 val entryTokens = tokens(entry.text)
                 val score = queryTokens.count(entryTokens::contains) +
                     if (specialCategory.isNotBlank() && entry.category == specialCategory) 10 else 0
