@@ -1457,3 +1457,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Не менялись `GemmaProvider.kt`, production prompt, параметры модели, `ivan_memory.enc`, `OverlayController`, чат/история, UI/IME, микрофон/STT/Vosk, TTS/voice lifecycle, Manifest/permissions, аватар и workflow. Существующая пользовательская память не читается/не модифицируется из инструмента.
 - Домашний интернет, отсутствующий в перечне, восстановить автоматически нельзя: текущий патч предотвращает перезапись и улучшает категоризацию будущей явной записи, но не восстанавливает неизвестное содержимое старой записи.
 - CI и сборка на момент записи: NOT RUN. Установка на Huawei и полный Gemma inference не выполнялись.
+
+
+## 2026-12-17 — Conversation outcome: memory fix ready for device test
+- User asked for status; live GitHub check-runs showed both memory JVM tests and Android debug APK assembly SUCCESS for PR #12 head `8317cd8`.
+- Supplied Actions artifact page: https://github.com/serjgoo852/ivan-ai-android/actions/runs/49794432882 (artifact `ivan-ai-android-debug`, ID `16996522745`).
+- Explained extraction/install steps and four checks: separate public/personal phone records, home internet retrieval, full remembered-facts listing, and no overwrites.
+- Explicit caveat: absent old home-internet fact cannot be reconstructed from code; re-enter it if missing.
+- PR remains unmerged; main verified unchanged. Waiting for user’s on-device results.
