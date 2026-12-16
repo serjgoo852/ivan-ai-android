@@ -8,6 +8,17 @@ internal object MemoryEntryPolicy {
     fun isSameExplicitEntry(existingText: String, normalizedText: String): Boolean =
         existingText.equals(normalizedText, ignoreCase = true)
 
+    fun categoryForQuery(prompt: String): String {
+        val normalized = prompt.lowercase().replace("ё", "е")
+        return when {
+            listOf("как меня зовут", "мое имя", "моё имя").any(normalized::contains) -> "user_name"
+            listOf("как зовут мою собаку", "как зовут моего пса", "как зовут моего кота").any(normalized::contains) -> "pet"
+            listOf("домашний интернет", "домашнего интернета", "какой у меня интернет", "мой интернет", "провайдер").any(normalized::contains) -> "home_internet"
+            listOf("мой номер телефона", "какой у меня телефон", "какой мой номер").any(normalized::contains) -> "phone"
+            else -> ""
+        }
+    }
+
     fun categoryOf(value: String): String {
         val text = value.lowercase().replace("ё", "е")
         return when {
