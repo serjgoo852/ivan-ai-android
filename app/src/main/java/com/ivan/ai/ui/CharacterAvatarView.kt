@@ -37,7 +37,7 @@ class CharacterAvatarView @JvmOverloads constructor(
             transitionStartedAt = now
             Log.i(TAG_AVATAR_DIAGNOSTICS,
                 "STATE_VIEW id=$id old=$previous new=$value attached=$isAttachedToWindow " +
-                    "shown=$isShown size=\${width}x$height animatorRunning=\${animator?.isStarted == true}"
+                    "shown=$isShown size=${width}x$height animatorRunning=${animator?.isStarted == true}"
             )
             postInvalidateOnAnimation()
         }
@@ -100,8 +100,8 @@ class CharacterAvatarView @JvmOverloads constructor(
             width >= MIN_ANIMATED_SIZE_DP * density &&
             height >= MIN_ANIMATED_SIZE_DP * density
         if (shouldAnimate) startAnimation() else stopAnimation()
-        val signature = "attached=$isAttachedToWindow shown=$isShown size=\${width}x$height " +
-            "shouldAnimate=$shouldAnimate animatorRunning=\${animator?.isStarted == true}"
+        val signature = "attached=$isAttachedToWindow shown=$isShown size=${width}x$height " +
+            "shouldAnimate=$shouldAnimate animatorRunning=${animator?.isStarted == true}"
         if (signature != lastLifecycleDiagnostic) {
             lastLifecycleDiagnostic = signature
             Log.i(TAG_AVATAR_DIAGNOSTICS, "LIFECYCLE_VIEW id=$id $signature")
@@ -180,10 +180,10 @@ class CharacterAvatarView @JvmOverloads constructor(
         if (now - lastDrawDiagnosticAt >= DRAW_DIAGNOSTIC_INTERVAL_MS) {
             lastDrawDiagnosticAt = now
             Log.i(TAG_AVATAR_DIAGNOSTICS,
-                "DRAW_VIEW id=$id state=$avatarState size=\${width}x$height " +
-                    "translationX=\${motion.translationX} translationY=\${motion.translationY} " +
-                    "rotationDegrees=\${motion.rotationDegrees} scale=\${motion.scale} " +
-                    "animatorRunning=\${animator?.isStarted == true}"
+                "DRAW_VIEW id=$id state=$avatarState size=${width}x$height " +
+                    "translationX=${motion.translationX} translationY=${motion.translationY} " +
+                    "rotationDegrees=${motion.rotationDegrees} scale=${motion.scale} " +
+                    "animatorRunning=${animator?.isStarted == true}"
             )
         }
         // One continuous portrait only: no atlas switching, cross-fades or
