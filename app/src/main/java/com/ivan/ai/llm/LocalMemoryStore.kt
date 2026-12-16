@@ -51,10 +51,15 @@ object LocalMemoryStore {
                 val entries = readEntries(context)
                 val now = System.currentTimeMillis()
                 val category = categoryOf(normalized)
-                // Explicit saves must not replace another fact merely because it
-                // shares a broad category (for example, a second phone number).
+                // Only exact duplicates or known single-value profile categories
+                // may be updated. Multi-value categories (especially phone) coexist.
                 val existing = entries.indexOfFirst {
-                    MemoryEntryPolicy.isSameExplicitEntry(it.text, normalized)
+                    MemoryEntryPolicy.shouldReplaceExplicitEntry(
+                        it.text,
+                        it.category,
+                        normalized,
+                        category
+                    )
                 }
                 if (existing >= 0) {
                     entries[existing] = entries[existing].copy(
