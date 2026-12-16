@@ -765,4 +765,33 @@ class AvatarLayerRendererTest {
         }
     }
 
+    @Test
+    fun speechAddsTinySmoothCounterSwayToWholePortraitOnlyWhileSpeaking() {
+        fun motion(nowMs: Long, speaking: Boolean) =
+            AvatarLayerRenderer.calculateMotion(
+                state = AvatarState.SPEAKING,
+                nowMs = nowMs,
+                density = 1f,
+                breathingAmplitude = 0.01f,
+                speaking = speaking
+            )
+
+        val firstHalf = motion(32L, speaking = true)
+        val secondHalf = motion(98L, speaking = true)
+        val silentFirstHalf = motion(32L, speaking = false)
+        val silentSecondHalf = motion(98L, speaking = false)
+        val nearbyA = motion(31L, speaking = true)
+        val nearbyB = motion(32L, speaking = true)
+
+        val firstSpeechTilt = firstHalf.rotationDegrees - silentFirstHalf.rotationDegrees
+        val secondSpeechTilt = secondHalf.rotationDegrees - silentSecondHalf.rotationDegrees
+        assertTrue(firstSpeechTilt > 0f)
+        assertTrue(secondSpeechTilt < 0f)
+        assertTrue(abs(firstSpeechTilt) <= 0.012f)
+        assertTrue(abs(secondSpeechTilt) <= 0.012f)
+        assertTrue(abs(nearbyB.rotationDegrees - nearbyA.rotationDegrees) < 0.002f)
+        assertEquals(0f, silentFirstHalf.speechPose.mouthOpen, 0f)
+        assertEquals(0f, silentSecondHalf.speechPose.mouthOpen, 0f)
+    }
+
 }

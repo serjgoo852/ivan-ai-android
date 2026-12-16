@@ -138,13 +138,17 @@ internal object AvatarLayerRenderer {
         val speechPose = rawSpeechPose.copy(
             mouthOpen = rawSpeechPose.mouthOpen * speechBlend
         )
+        // A tiny whole-portrait counter-sway follows the speech envelope;
+        // it does not draw or synthesize facial features on the flattened image.
+        val speechTilt = sin(speechPose.phaseRadians * 2f) *
+            SPEECH_TILT_DEGREES * speechPose.mouthOpen
 
         val breathingDisplacement = (breathing - 1f) * BREATHING_DISPLACEMENT_DP * safeDensity
 
         return Motion(
             translationX = breathingSwayX,
             translationY = sin(cycle) * bobAmplitudeDp * safeDensity + breathingDisplacement,
-            rotationDegrees = sin(cycle * 0.5f) * tiltAmplitude + breathingTilt,
+            rotationDegrees = sin(cycle * 0.5f) * tiltAmplitude + breathingTilt + speechTilt,
             scale = breathing,
             speechPose = speechPose
         )
@@ -188,5 +192,6 @@ internal object AvatarLayerRenderer {
     private const val REFERENCE_BREATHING_AMPLITUDE = 0.01f
     private const val BREATH_PERIOD_MS = 3_800L
     private const val SPEECH_PERIOD_MS = 260L
+    private const val SPEECH_TILT_DEGREES = 0.012f
     private const val SPEECH_OPENING_EASE = 1.6f
 }
