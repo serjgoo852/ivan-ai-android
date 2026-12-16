@@ -42,4 +42,12 @@ class MemoryEntryPolicyTest {
         assertEquals("user_name", MemoryEntryPolicy.categoryOf("Меня зовут Сергей"))
         assertEquals("pet", MemoryEntryPolicy.categoryOf("Мою собаку зовут Чача"))
     }
+    @Test
+    fun retrievalQueriesSelectTheExpectedMemoryCategory() {
+        assertEquals("home_internet", MemoryEntryPolicy.categoryForQuery("Какой у меня домашний интернет?"))
+        assertEquals("phone", MemoryEntryPolicy.categoryForQuery("Какой у меня телефон?"))
+        assertEquals("pet", MemoryEntryPolicy.categoryForQuery("Как зовут мою собаку?"))
+        assertEquals("user_name", MemoryEntryPolicy.categoryForQuery("Как меня зовут?"))
+    }
+
 }
