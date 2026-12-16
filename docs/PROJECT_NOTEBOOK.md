@@ -1,23 +1,17 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий проверенный кодовый HEAD:** `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54`.
-- **Последний docs HEAD перед записью 16.12:** `2228c8a6bfde5be6ec52bbcb3c8bbac173feaa72dc0fd0e124d6bc7c1bbc801e`.
-- **Передача Gemini:** `docs/GEMINI_HANDOFF_2026-12-16.md` — создан, commit `e0a72c8a`; готов к передаче Gemini.
-- **Приложение:** package `com.ivan.ai`; versionName `0.1.0`; minSdk 26; targetSdk 34.
-- **Модель:** Gemma 4 E4B IT; контекст 2048; output cap 384; timeout 120000 мс.
-- **STT:** локальный Vosk RU; не требует GMS и сети.
-- **Аватар:** цельные кадры поз без наложения лиц/рук; настоящая артикуляция и отдельная анимация рук отсутствуют.
-- **Аватар — риск:** первый `getFrames()` вызывается из `onDraw()`; декодирование atlas может идти на UI-потоке; Huawei profiling pending.
-- **Файлы:** txt/md/csv/json/xml/html/htm/log; UTF-8, максимум 4 KiB; prompt context максимум 1800 символов.
-- **Фото:** только preview; пиксели не передаются Gemma; OCR/vision не реализованы. PDF/DOCX не поддерживаются этим импортом.
-- **TTS pitch:** диапазон 0.75–1.25; default 1.0.
-- **Android Debug Build #381:** SUCCESS; run `49304592758`; artifact `16760372926`.
-- **Online Context JVM Tests #135:** SUCCESS; run `49304592787`.
-- **APK:** SHA-256 `ca259a9ee46ee28e368d2795d3912d36ee811598888acc1c220e5ddde138fd32`; собран из source HEAD `69ca99c0`.
-- **Gemma Evaluation #40:** 119 PASS / 62 FAIL; Linux CPU E2B, не Huawei E4B benchmark.
-- **Huawei device check:** установка и ручная проверка ещё не выполнялись.
-- **Защищено:** Manifest/permissions, chat persistence, memory store, Vosk/STT lifecycle, GemmaProvider/prompt/runtime и Huawei settings.
+- **Текущий проверенный кодовый HEAD:** `14611b7a3982ec7c4f8ea05ea02e21c72832186602eea2e91af679343fa36be9`.
+- **CI:** Online Context JVM Tests #226 SUCCESS; Android Debug Build #460 SUCCESS.
+- **APK artifact:** `ivan-ai-android-debug`, ID `16957741570`; expires 2026-12-23 02:59:55 UTC.
+- **Последний коммит:** `14611b7a` — плавное затухание речевого микровращения при выходе из SPEAKING.
+- **Аватар:** цельный утверждённый портрет; микродвижение всего изображения. Независимые lipsync/глаза/руки не реализованы.
+- **Следующий шаг:** при необходимости установить artifact #16957741570 и проверить на Huawei; не делать новые правки без отдельной задачи.
+- **Модель:** Gemma 4 E4B IT; context 2048; output cap 384; timeout 120000 мс.
+- **STT:** локальный Vosk RU; offline.
+- **Защищено:** Manifest/permissions, UI/IME, chat/history, voice/STT/TTS lifecycle, memory, GemmaProvider/prompt/runtime, Huawei settings, workflow, raw Run #28.
+- **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`; актуальная передача: `docs/SESSION_HANDOFF_2026-12-16_AVATAR-CI.md`.
+
 
 ## 2026-12-15 — Повторный аудит main и APK
 
@@ -744,3 +738,20 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Документ содержит цель проекта, проверенные SHA/CI, реальное состояние аватара, требования пользователя, ограничения исходного PNG, защищённые зоны, порядок работы и конкретное read-only задание для Gemini.
 - Пять основных журналов дополнены записью от 16.12.2026. Исходники приложения, Manifest, permissions, workflow и runtime не изменялись; выполнены только документальные изменения.
 - Файл находится в GitHub и предназначен для скачивания/передачи Gemini. Само подключение Gemini и фактическая передача документа ещё не подтверждены.
+
+## 2026-12-16 — Avatar renderer: исправление перехода SPEAKING → другие состояния; CI подтверждён
+
+- Проверенная ветка: `main`. Базовый и проверенный кодовый HEAD: `14611b7a3982ec7c4f8ea05ea02e21c72832186602eea2e91af679343fa36be9` (`Preserve speech sway across avatar state transitions`). Этот SHA уже содержит исправление; ниже зафиксированы его причина и результаты CI.
+- Предыдущая неуспешная база: `f7422e34...`. На ней Online Context JVM Tests #225 (run `49705083535`) и Android Debug Build #459 (run `49705083196`) завершились `completed / failure`. Оба лога указали на один тест `AvatarLayerRendererTest.everyStateTransitionMatchesBothEndpointProfiles`, assertion в `AvatarLayerRendererTest.kt:709`: rotation at start.
+- Причина: при переходе из `SPEAKING` в другое состояние флаг `speaking` уже становился false, и речевое микровращение исчезало на первом кадре перехода. Начальный endpoint поэтому не совпадал с конечным профилем SPEAKING.
+- Исправление в `AvatarLayerRenderer.kt`: при выходе из SPEAKING сохраняется исходная речевая поза `calculateSpeechPose(nowMs, speaking = true)`; её микровращение плавно затухает по `(1f - progress)`. На progress=0 сохраняется SPEAKING endpoint, на progress=1 речевое микровращение равно нулю. Публичный `speechPose` при выключенном сигнале речи остаётся silent; отдельная отрисовка рта не добавлена.
+- Регрессионный тест в `AvatarLayerRendererTest.kt`: `stoppingSpeechFadesWholePortraitCounterSwayAtTransitionBoundary()`; проверяет совпадение начального/конечного rotation, промежуточное затухание и нулевой mouthOpen. Существующий тест silent speech pose сохранён.
+- Файлы кодового коммита `14611b7a...` (только два разрешённых файла): `app/src/main/java/com/ivan/ai/ui/AvatarLayerRenderer.kt`; `app/src/test/java/com/ivan/ai/ui/AvatarLayerRendererTest.kt`. Этот журнальный коммит не меняет эти исходники.
+- Повторные CI на точном HEAD `14611b7a...` завершились успешно:
+  - Online Context JVM Tests #226 — `completed / success`, run `49706070787`; job `Online context rules unit tests (no APK)` — success. [Actions](https://github.com/serjgoo852/ivan-ai-android/actions/runs/49706070787).
+  - Android Debug Build #460 — `completed / success`, run `49706070905`; job `Assemble Android debug APK` — success. Успешны JVM unit tests, debug APK build и upload. [Actions](https://github.com/serjgoo852/ivan-ai-android/actions/runs/49706070905).
+  - Загруженный artifact: `ivan-ai-android-debug`, ID `16957741570`, размер 89,972,190 bytes, expires `2026-12-23T02:59:55Z`. Это CI artifact; установка и визуальная проверка на Huawei не подтверждены.
+- Текущая граница результата: CI green подтверждает прохождение соответствующих JVM tests и сборку/загрузку debug APK. Не утверждать, что губы, глаза или руки стали независимо анимироваться: источник остаётся цельным портретом; текущая система обеспечивает только расчёт/плавное затухание микродвижения всего портрета. Реальный lipsync и суставная послойная анимация не реализованы.
+- Следующий шаг: сообщить пользователю, что CI #226 и #460 зелёные; при необходимости дать artifact #16957741570 для ручной установки и проверки на Huawei. Перед любыми дальнейшими правками сначала проверить фактический main HEAD и журналы. Не делать новую кодовую правку без отдельной задачи.
+- Защищённые зоны и правила остаются прежними: не менять Manifest/permissions, UI/IME/клавиатуру, chat/history/persistence, submitUserText/persistChatMessages, Vosk/STT/mic, VoiceController/TTS lifecycle/autosend, LocalMemoryStore/ivan_memory.enc, GemmaProvider/prompt/runtime, Huawei settings, workflow и raw Run #28 без отдельного разрешения. Исходный портрет не заменять. Не накладывать полные кадры atlas друг на друга, не имитировать независимые прозрачные слои.
+- Для этой записи меняется только документация. Изменений в защищённых зонах не производилось.
