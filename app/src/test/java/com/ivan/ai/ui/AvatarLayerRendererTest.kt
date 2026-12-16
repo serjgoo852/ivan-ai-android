@@ -180,6 +180,55 @@ class AvatarLayerRendererTest {
     }
 
     @Test
+    fun breathingAddsSubtleSmoothRotationInPhaseWithVerticalDisplacement() {
+        val rising = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 950L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val falling = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 2_850L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val risingWithoutBreathing = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 950L,
+            density = 1f,
+            breathingAmplitude = 0f
+        )
+        val fallingWithoutBreathing = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 2_850L,
+            density = 1f,
+            breathingAmplitude = 0f
+        )
+        val nearbyA = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 949L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val nearbyB = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 950L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+
+        val risingTilt = rising.rotationDegrees - risingWithoutBreathing.rotationDegrees
+        val fallingTilt = falling.rotationDegrees - fallingWithoutBreathing.rotationDegrees
+        assertTrue(risingTilt > 0f)
+        assertTrue(fallingTilt < 0f)
+        assertEquals(0.025f, risingTilt, 0.0001f)
+        assertEquals(-0.025f, fallingTilt, 0.0001f)
+        assertTrue(abs(nearbyB.rotationDegrees - nearbyA.rotationDegrees) < 0.001f)
+        assertTrue(abs(risingTilt) <= 0.025f)
+    }
+
+    @Test
     fun stateTransitionStartsAtOldProfileAndEndsAtNewProfile() {
         val atStart = AvatarLayerRenderer.calculateMotion(
             state = AvatarState.SPEAKING,

@@ -130,6 +130,8 @@ internal object AvatarLayerRenderer {
         val breathing = 1f + sin(breathingPhase) * safeBreathingAmplitude
         val breathingSwayX = cos(breathingPhase) * BREATHING_SWAY_DP * safeDensity *
             (safeBreathingAmplitude / REFERENCE_BREATHING_AMPLITUDE).coerceIn(0f, 1f)
+        val breathingTilt = sin(breathingPhase) * BREATHING_TILT_DEGREES *
+            (safeBreathingAmplitude / REFERENCE_BREATHING_AMPLITUDE).coerceIn(0f, 1f)
 
         val rawSpeechPose = calculateSpeechPose(nowMs, speaking)
         val speechBlend = if (speaking && fromState != state) progress else 1f
@@ -142,7 +144,7 @@ internal object AvatarLayerRenderer {
         return Motion(
             translationX = breathingSwayX,
             translationY = sin(cycle) * bobAmplitudeDp * safeDensity + breathingDisplacement,
-            rotationDegrees = sin(cycle * 0.5f) * tiltAmplitude,
+            rotationDegrees = sin(cycle * 0.5f) * tiltAmplitude + breathingTilt,
             scale = breathing,
             speechPose = speechPose
         )
@@ -182,6 +184,7 @@ internal object AvatarLayerRenderer {
 
     private const val BREATHING_DISPLACEMENT_DP = 0.35f
     private const val BREATHING_SWAY_DP = 0.10f
+    private const val BREATHING_TILT_DEGREES = 0.025f
     private const val REFERENCE_BREATHING_AMPLITUDE = 0.01f
     private const val BREATH_PERIOD_MS = 3_800L
     private const val SPEECH_PERIOD_MS = 260L
