@@ -5,8 +5,18 @@ package com.ivan.ai.llm
  * Kept independent of Android storage so the replacement rules can be unit-tested.
  */
 internal object MemoryEntryPolicy {
-    fun isSameExplicitEntry(existingText: String, normalizedText: String): Boolean =
-        existingText.equals(normalizedText, ignoreCase = true)
+    fun shouldReplaceExplicitEntry(
+        existingText: String,
+        existingCategory: String,
+        normalizedText: String,
+        newCategory: String
+    ): Boolean {
+        if (existingText.equals(normalizedText, ignoreCase = true)) return true
+        // These are single-value profile facts in the current memory model.
+        // Broad categories such as "phone" must never collapse distinct entries.
+        return newCategory in setOf("user_name", "pet", "home_internet") &&
+            existingCategory == newCategory
+    }
 
     fun categoryForQuery(prompt: String): String {
         val normalized = prompt.lowercase().replace("ё", "е")
