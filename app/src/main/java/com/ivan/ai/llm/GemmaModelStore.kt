@@ -55,7 +55,7 @@ object GemmaModelStore {
      * Controlled downloads invalidate the cache before replacing the model. Any failed
      * validation also clears it, so a later attempt cannot reuse a result from a failed
      * or partial file. Metadata is checked again immediately before accepting a cache hit.
-         */
+     */
     @Synchronized
     fun isValid(file: File): Boolean {
         if (!file.isFile) {
