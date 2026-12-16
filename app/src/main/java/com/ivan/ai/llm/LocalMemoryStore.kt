@@ -51,9 +51,10 @@ object LocalMemoryStore {
                 val entries = readEntries(context)
                 val now = System.currentTimeMillis()
                 val category = categoryOf(normalized)
+                // Explicit saves must not replace another fact merely because it
+                // shares a broad category (for example, a second phone number).
                 val existing = entries.indexOfFirst {
-                    it.text.equals(normalized, ignoreCase = true) ||
-                        (category.isNotBlank() && it.category == category)
+                    MemoryEntryPolicy.isSameExplicitEntry(it.text, normalized)
                 }
                 if (existing >= 0) {
                     entries[existing] = entries[existing].copy(
@@ -173,7 +174,8 @@ object LocalMemoryStore {
             val specialCategory = when {
                 listOf("как меня зовут", "мое имя", "моё имя").any(normalizedPrompt::contains) -> "user_name"
                 listOf("как зовут мою собаку", "как зовут моего пса", "как зовут моего кота").any(normalizedPrompt::contains) -> "pet"
-                listOf("мой номер телефона", "какой у меня телефон").any(normalizedPrompt::contains) -> "phone"
+                listOf("домашний интернет", "домашнего интернета", "какой у меня интернет", "мой интернет", "провайдер").any(normalizedPrompt::contains) -> "home_internet"
+                listOf("мой номер телефона", "какой у меня телефон", "какой мой номер").any(normalizedPrompt::contains) -> "phone"
                 else -> ""
             }
             val queryTokens = tokens(prompt)
@@ -216,17 +218,7 @@ object LocalMemoryStore {
         return if (ending == null) value else value.removeSuffix(ending)
     }
 
-    private fun categoryOf(value: String): String {
-        val text = value.lowercase().replace("ё", "е")
-        return when {
-            listOf("собак", "пес", "кошк", "кот").any(text::contains) -> "pet"
-            listOf("телефон", "номер", "мобильн").any(text::contains) -> "phone"
-            listOf("меня зовут", "мое имя", "моё имя").any(text::contains) -> "user_name"
-            listOf("адрес", "живу в").any(text::contains) -> "address"
-            listOf("день рождения", "родился", "родилась").any(text::contains) -> "birthday"
-            else -> ""
-        }
-    }
+    private fun categoryOf(value: String): String = MemoryEntryPolicy.categoryOf(value)
 
     private fun readEntries(context: Context): MutableList<Entry> {
         val file = File(context.noBackupFilesDir, FILE_NAME)
