@@ -1091,3 +1091,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Не менялись `GemmaProvider.kt`, production prompt, параметры модели, `ivan_memory.enc`, `OverlayController`, чат/история, UI/IME, микрофон/STT/Vosk, TTS/voice lifecycle, Manifest/permissions, аватар и workflow. Существующая пользовательская память не читается/не модифицируется из инструмента.
 - Домашний интернет, отсутствующий в перечне, восстановить автоматически нельзя: текущий патч предотвращает перезапись и улучшает категоризацию будущей явной записи, но не восстанавливает неизвестное содержимое старой записи.
 - CI и сборка на момент записи: NOT RUN. Установка на Huawei и полный Gemma inference не выполнялись.
+
+
+## 2026-12-17 — CI artifact and safe handoff
+- Symptom/root cause already documented above: broad category equality caused distinct phone facts to overwrite; home Wi-Fi lacked a dedicated category/query route.
+- Prevention patch remains isolated in PR #12. New unit tests and Android debug build both passed in GitHub Actions.
+- Do not interpret CI success as proof of device behavior: Huawei installation and real local-memory tests remain pending.
+- Do not merge PR or modify main without explicit user authorization. Do not claim recovery of old encrypted-memory contents; ask user to re-enter missing home-internet information.
+- Artifact expires 2026-12-23; use the workflow run page recorded in WORK_LOG / PROJECT_NOTEBOOK.
