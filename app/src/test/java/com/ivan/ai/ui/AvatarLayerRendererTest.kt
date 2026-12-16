@@ -407,4 +407,28 @@ class AvatarLayerRendererTest {
         assertEquals(atEnd.speechPose.phaseRadians, aboveEnd.speechPose.phaseRadians, 0f)
     }
 
+
+    @Test
+    fun stateTransitionDoesNotChangeBreathingScale() {
+        val nowMs = 1_900L
+        val expectedScale = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        ).scale
+
+        listOf(-1f, 0f, 0.25f, 0.5f, 0.75f, 1f, 2f).forEach { progress ->
+            val motion = AvatarLayerRenderer.calculateMotion(
+                state = AvatarState.SPEAKING,
+                fromState = AvatarState.LISTENING,
+                transitionProgress = progress,
+                nowMs = nowMs,
+                density = 1f,
+                breathingAmplitude = 0.01f
+            )
+            assertEquals(expectedScale, motion.scale, 0f)
+        }
+    }
+
 }
