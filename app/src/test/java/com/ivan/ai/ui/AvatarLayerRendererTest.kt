@@ -177,6 +177,49 @@ class AvatarLayerRendererTest {
         assertEquals(newEndpoint.rotationDegrees, aboveRange.rotationDegrees, 0.0001f)
     }
 
+
+    @Test
+    fun transitionProgressClampsInfiniteValuesToEndpointProfiles() {
+        val nowMs = 1_100L
+        val atStart = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 0f,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val belowStart = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = Float.NEGATIVE_INFINITY,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val atEnd = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 1f,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val aboveEnd = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = Float.POSITIVE_INFINITY,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+
+        assertEquals(atStart.translationY, belowStart.translationY, 0.0001f)
+        assertEquals(atStart.rotationDegrees, belowStart.rotationDegrees, 0.0001f)
+        assertEquals(atEnd.translationY, aboveEnd.translationY, 0.0001f)
+        assertEquals(atEnd.rotationDegrees, aboveEnd.rotationDegrees, 0.0001f)
+    }
+
     @Test
     fun speechPoseIsSilentWhenSpeakingSignalIsFalse() {
         val pose = AvatarLayerRenderer.calculateSpeechPose(
