@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.os.SystemClock
 import android.util.AttributeSet
+import android.util.Log
 import android.view.View
 import android.view.animation.LinearInterpolator
 import com.ivan.ai.model.AvatarState
@@ -27,12 +28,17 @@ class CharacterAvatarView @JvmOverloads constructor(
     var avatarState: AvatarState = AvatarState.IDLE
         set(value) {
             if (field == value) return
+            val previous = field
             val now = SystemClock.uptimeMillis()
             motionFrom = motionAmplitudeAt(now)
             motionFromState = field
             field = value
             motionTarget = motionAmplitudeFor(value)
             transitionStartedAt = now
+            Log.i(TAG_AVATAR_DIAGNOSTICS,
+                "STATE_VIEW id=$id old=$previous new=$value attached=$isAttachedToWindow " +
+                    "shown=$isShown size=\${width}x$height animatorRunning=\${animator?.isStarted == true}"
+            )
             postInvalidateOnAnimation()
         }
 
@@ -45,6 +51,8 @@ class CharacterAvatarView @JvmOverloads constructor(
     private var motionTarget = motionFrom
     private var motionFromState = AvatarState.IDLE
     private var transitionStartedAt = SystemClock.uptimeMillis()
+    private var lastLifecycleDiagnostic: String? = null
+    private var lastDrawDiagnosticAt = 0L
 
     /** Latest speech envelope for a future validated mouth layer; never drawn here. */
     internal var speechPoseForLayer = AvatarLayerRenderer.SpeechPose(
@@ -92,6 +100,12 @@ class CharacterAvatarView @JvmOverloads constructor(
             width >= MIN_ANIMATED_SIZE_DP * density &&
             height >= MIN_ANIMATED_SIZE_DP * density
         if (shouldAnimate) startAnimation() else stopAnimation()
+        val signature = "attached=$isAttachedToWindow shown=$isShown size=\${width}x$height " +
+            "shouldAnimate=$shouldAnimate animatorRunning=\${animator?.isStarted == true}"
+        if (signature != lastLifecycleDiagnostic) {
+            lastLifecycleDiagnostic = signature
+            Log.i(TAG_AVATAR_DIAGNOSTICS, "LIFECYCLE_VIEW id=$id $signature")
+        }
     }
 
     private fun startAnimation() {
@@ -163,6 +177,15 @@ class CharacterAvatarView @JvmOverloads constructor(
         canvas.translate(motion.translationX, motion.translationY)
         canvas.rotate(motion.rotationDegrees, pivotX, pivotY)
         canvas.scale(motion.scale, motion.scale, pivotX, pivotY)
+        if (now - lastDrawDiagnosticAt >= DRAW_DIAGNOSTIC_INTERVAL_MS) {
+            lastDrawDiagnosticAt = now
+            Log.i(TAG_AVATAR_DIAGNOSTICS,
+                "DRAW_VIEW id=$id state=$avatarState size=\${width}x$height " +
+                    "translationX=\${motion.translationX} translationY=\${motion.translationY} " +
+                    "rotationDegrees=\${motion.rotationDegrees} scale=\${motion.scale} " +
+                    "animatorRunning=\${animator?.isStarted == true}"
+            )
+        }
         // One continuous portrait only: no atlas switching, cross-fades or
         // duplicate facial/body layers. All expensive asset work stays off draw.
         canvas.drawBitmap(image, null, destination, bitmapPaint)
@@ -177,6 +200,8 @@ class CharacterAvatarView @JvmOverloads constructor(
     }
 
     private companion object {
+        const val TAG_AVATAR_DIAGNOSTICS = "IvanAvatarDiag"
+        const val DRAW_DIAGNOSTIC_INTERVAL_MS = 1_000L
         const val MIN_ANIMATED_SIZE_DP = 32f
         const val STATE_TRANSITION_MS = 420L
         const val INVALIDATION_TICK_MS = 50L
