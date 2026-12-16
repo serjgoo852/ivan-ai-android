@@ -166,8 +166,8 @@ object LocalMemoryStore {
 
     internal fun isUserNameQuestion(prompt: String): Boolean {
         val normalized = prompt.lowercase().replace("ё", "е")
-            .replace(Regex("""[^\\p{L}\\p{N}\\s]"""), " ")
-            .replace(Regex("""\\s+"""), " ")
+            .replace(Regex("""[^\p{L}\p{N}\s]"""), " ")
+            .replace(Regex("""\s+"""), " ")
         val phrases = listOf(
             "как меня зовут", "как зовут меня", "как зовут пользователя", "как зовут юзера",
             "какое у меня имя", "какое мое имя", "какое имя я называл", "какое имя я называла",

@@ -261,11 +261,11 @@ object GemmaProvider {
 
     private fun systemInstructionContents(): Contents {
         val memory = truncateUtf8Tail(activeMemoryContext, MAX_MEMORY_CONTEXT_BYTES)
-        val hasUserNameMemory = Regex("""(?iu)^\\s*-\\s*Пользователя\\s+зовут\\s+.+$""", RegexOption.MULTILINE).containsMatchIn(memory)
+        val hasUserNameMemory = Regex("""(?iu)^\s*-\s*Пользователя\s+зовут\s+.+$""", RegexOption.MULTILINE).containsMatchIn(memory)
         val memoryInstruction = if (hasUserNameMemory) {
-            "\\n\\nПРИОРИТЕТ ИМЕНИ: в сохранённой личной памяти прямо указано имя пользователя. Если пользователь спрашивает, как его зовут, какое у него имя или как зовут пользователя, отвечай именно сохранённым именем. Не говори, что имя неизвестно, и не проси назвать его повторно. Не изменяй и не додумывай сохранённое имя."
+            "\n\nПРИОРИТЕТ ИМЕНИ: в сохранённой личной памяти прямо указано имя пользователя. Если пользователь спрашивает, как его зовут, какое у него имя или как зовут пользователя, отвечай именно сохранённым именем. Не говори, что имя неизвестно, и не проси назвать его повторно. Не изменяй и не додумывай сохранённое имя."
         } else ""
-        val instruction = if (memory.isBlank()) SYSTEM_PROMPT else "$SYSTEM_PROMPT\\n\\n$memory$memoryInstruction"
+        val instruction = if (memory.isBlank()) SYSTEM_PROMPT else "$SYSTEM_PROMPT\n\n$memory$memoryInstruction"
         Log.i("IvanGemma", "MEMORY_SYSTEM_INSTRUCTION_UPDATED: present=${memory.isNotBlank()}; bytes=${memory.toByteArray(Charsets.UTF_8).size}; user_name=$hasUserNameMemory")
         return Contents.of(instruction)
     }
