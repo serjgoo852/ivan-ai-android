@@ -225,4 +225,38 @@ class AvatarLayerRendererTest {
         assertEquals(0f, motion.speechPose.phaseRadians, 0f)
         assertEquals(0f, motion.speechPose.mouthOpen, 0f)
     }
+    @Test
+    fun speakingTransitionFadesSpeechEnvelopeFromIdleToFull() {
+        val atStart = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 0f,
+            nowMs = 65L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val halfway = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 0.5f,
+            nowMs = 65L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val atEnd = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 1f,
+            nowMs = 65L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+
+        assertEquals(0f, atStart.speechPose.mouthOpen, 0.0001f)
+        assertEquals(0.5f, halfway.speechPose.mouthOpen, 0.0001f)
+        assertEquals(1f, atEnd.speechPose.mouthOpen, 0.0001f)
+        assertEquals(atStart.speechPose.phaseRadians, halfway.speechPose.phaseRadians, 0f)
+        assertEquals(halfway.speechPose.phaseRadians, atEnd.speechPose.phaseRadians, 0f)
+    }
+
 }
