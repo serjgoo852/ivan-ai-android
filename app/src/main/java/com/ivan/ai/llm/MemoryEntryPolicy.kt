@@ -1,0 +1,24 @@
+package com.ivan.ai.llm
+
+/**
+ * Pure policies for categorizing and matching explicit local-memory entries.
+ * Kept independent of Android storage so the replacement rules can be unit-tested.
+ */
+internal object MemoryEntryPolicy {
+    fun isSameExplicitEntry(existingText: String, normalizedText: String): Boolean =
+        existingText.equals(normalizedText, ignoreCase = true)
+
+    fun categoryOf(value: String): String {
+        val text = value.lowercase().replace("ё", "е")
+        return when {
+            Regex("""домашн\p{L}*\s+интернет|интернет\s+домашн\p{L}*|wi-?fi|вайфай""")
+                .containsMatchIn(text) -> "home_internet"
+            listOf("собак", "пес", "кошк", "кот").any(text::contains) -> "pet"
+            listOf("телефон", "номер", "мобильн").any(text::contains) -> "phone"
+            listOf("меня зовут", "мое имя", "моё имя").any(text::contains) -> "user_name"
+            listOf("адрес", "живу в").any(text::contains) -> "address"
+            listOf("день рождения", "родился", "родилась").any(text::contains) -> "birthday"
+            else -> ""
+        }
+    }
+}
