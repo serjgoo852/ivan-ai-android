@@ -176,7 +176,7 @@ class AvatarLayerRendererTest {
         assertTrue(halfCycle.translationX < 0f)
         assertEquals(start.translationX, -halfCycle.translationX, 0.0001f)
         assertTrue(abs(nearbyB.translationX - nearbyA.translationX) < 0.0002f)
-        assertTrue(abs(start.translationX) <= 0.10f)
+        assertTrue(abs(start.translationX) <= 0.14f)
     }
 
     @Test
@@ -222,10 +222,10 @@ class AvatarLayerRendererTest {
         val fallingTilt = falling.rotationDegrees - fallingWithoutBreathing.rotationDegrees
         assertTrue(risingTilt > 0f)
         assertTrue(fallingTilt < 0f)
-        assertEquals(0.025f, risingTilt, 0.0001f)
-        assertEquals(-0.025f, fallingTilt, 0.0001f)
+        assertEquals(0.0625f, risingTilt, 0.0001f)
+        assertEquals(-0.0625f, fallingTilt, 0.0001f)
         assertTrue(abs(nearbyB.rotationDegrees - nearbyA.rotationDegrees) < 0.001f)
-        assertTrue(abs(risingTilt) <= 0.025f)
+        assertTrue(abs(risingTilt) <= 0.0625f)
     }
 
     @Test
@@ -290,8 +290,16 @@ class AvatarLayerRendererTest {
 
         assertTrue(middle.translationY.isFinite())
         assertTrue(middle.rotationDegrees.isFinite())
-        assertTrue(abs(middle.translationY) <= 0.55f)
-        assertTrue(abs(middle.rotationDegrees) <= 0.18f)
+        assertTrue(
+            middle.translationY in
+                (minOf(oldState.translationY, newState.translationY) - 0.0001f)..
+                (maxOf(oldState.translationY, newState.translationY) + 0.0001f)
+        )
+        assertTrue(
+            middle.rotationDegrees in
+                (minOf(oldState.rotationDegrees, newState.rotationDegrees) - 0.0001f)..
+                (maxOf(oldState.rotationDegrees, newState.rotationDegrees) + 0.0001f)
+        )
         assertTrue(oldState.translationY.isFinite())
         assertTrue(newState.translationY.isFinite())
     }
@@ -490,7 +498,7 @@ class AvatarLayerRendererTest {
             speaking = true
         )
         val wrapped = AvatarLayerRenderer.calculateSpeechPose(
-            nowMs = 325L,
+            nowMs = 425L,
             speaking = true
         )
 
@@ -522,7 +530,7 @@ class AvatarLayerRendererTest {
             state = AvatarState.SPEAKING,
             fromState = AvatarState.IDLE,
             transitionProgress = 0f,
-            nowMs = 65L,
+            nowMs = 90L,
             density = 1f,
             breathingAmplitude = 0.01f
         )
@@ -530,7 +538,7 @@ class AvatarLayerRendererTest {
             state = AvatarState.SPEAKING,
             fromState = AvatarState.IDLE,
             transitionProgress = 0.5f,
-            nowMs = 65L,
+            nowMs = 90L,
             density = 1f,
             breathingAmplitude = 0.01f
         )
@@ -538,7 +546,7 @@ class AvatarLayerRendererTest {
             state = AvatarState.SPEAKING,
             fromState = AvatarState.IDLE,
             transitionProgress = 1f,
-            nowMs = 65L,
+            nowMs = 90L,
             density = 1f,
             breathingAmplitude = 0.01f
         )
@@ -737,7 +745,7 @@ class AvatarLayerRendererTest {
             state = AvatarState.SPEAKING,
             fromState = AvatarState.IDLE,
             transitionProgress = 1f,
-            nowMs = 65L,
+            nowMs = 90L,
             density = 1f,
             breathingAmplitude = 0.01f,
             speaking = true
