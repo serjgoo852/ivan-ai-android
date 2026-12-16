@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="navy_900">#12345A</color>
+    <color name="ivan_icon_background">#06295A</color>
     <color name="blue_700">#1769C2</color>
     <color name="blue_500">#2689F2</color>
     <color name="blue_200">#B9DDFB</color>
