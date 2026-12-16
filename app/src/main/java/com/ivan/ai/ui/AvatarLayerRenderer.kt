@@ -2,6 +2,7 @@ package com.ivan.ai.ui
 
 import com.ivan.ai.model.AvatarState
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
@@ -39,6 +40,7 @@ internal object AvatarLayerRenderer {
     )
 
     data class Motion(
+        val translationX: Float,
         val translationY: Float,
         val rotationDegrees: Float,
         val scale: Float,
@@ -123,10 +125,11 @@ internal object AvatarLayerRenderer {
 
         val elapsedSeconds = nowMs / 1_000f
         val cycle = elapsedSeconds * (2f * PI.toFloat()) * frequency
-        val breathing = 1f + sin(
-            (nowMs % BREATH_PERIOD_MS).toFloat() / BREATH_PERIOD_MS *
-                (2f * PI.toFloat())
-        ) * safeBreathingAmplitude
+        val breathingPhase = (nowMs % BREATH_PERIOD_MS).toFloat() / BREATH_PERIOD_MS *
+            (2f * PI.toFloat())
+        val breathing = 1f + sin(breathingPhase) * safeBreathingAmplitude
+        val breathingSwayX = cos(breathingPhase) * BREATHING_SWAY_DP * safeDensity *
+            (safeBreathingAmplitude / REFERENCE_BREATHING_AMPLITUDE).coerceIn(0f, 1f)
 
         val rawSpeechPose = calculateSpeechPose(nowMs, speaking)
         val speechBlend = if (speaking && fromState != state) progress else 1f
@@ -137,6 +140,7 @@ internal object AvatarLayerRenderer {
         val breathingDisplacement = (breathing - 1f) * BREATHING_DISPLACEMENT_DP * safeDensity
 
         return Motion(
+            translationX = breathingSwayX,
             translationY = sin(cycle) * bobAmplitudeDp * safeDensity + breathingDisplacement,
             rotationDegrees = sin(cycle * 0.5f) * tiltAmplitude,
             scale = breathing,
@@ -177,6 +181,8 @@ internal object AvatarLayerRenderer {
     private fun smoothStep(value: Float): Float = value * value * (3f - 2f * value)
 
     private const val BREATHING_DISPLACEMENT_DP = 0.35f
+    private const val BREATHING_SWAY_DP = 0.10f
+    private const val REFERENCE_BREATHING_AMPLITUDE = 0.01f
     private const val BREATH_PERIOD_MS = 3_800L
     private const val SPEECH_PERIOD_MS = 260L
     private const val SPEECH_OPENING_EASE = 1.6f

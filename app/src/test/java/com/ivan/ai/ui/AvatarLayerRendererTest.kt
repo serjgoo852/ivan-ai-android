@@ -53,7 +53,9 @@ class AvatarLayerRendererTest {
             )
         }
         transforms.values.forEach { motion ->
-            assertTrue(motion.translationY.isFinite())
+            assertTrue(motion.translationX.isFinite())
+            assertTrue(motion.translationX.isFinite())
+        assertTrue(motion.translationY.isFinite())
             assertTrue(motion.rotationDegrees.isFinite())
             assertTrue(motion.scale.isFinite())
             assertTrue(motion.scale > 0f)
@@ -97,6 +99,7 @@ class AvatarLayerRendererTest {
             breathingAmplitude = -0.5f
         )
 
+        assertEquals(zeroInputs.translationX, negativeInputs.translationX, 0f)
         assertEquals(zeroInputs.translationY, negativeInputs.translationY, 0f)
         assertEquals(zeroInputs.scale, negativeInputs.scale, 0f)
     }
@@ -133,6 +136,47 @@ class AvatarLayerRendererTest {
         assertTrue(risingBreathOffset > 0f)
         assertTrue(fallingBreathOffset < 0f)
         assertEquals(risingBreathOffset, -fallingBreathOffset, 0.0001f)
+    }
+
+    @Test
+    fun breathingAddsSmoothHorizontalSwayInQuadratureWithVerticalCycle() {
+        val start = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 0L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val quarterCycle = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 950L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val halfCycle = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 1_900L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val nearbyA = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 100L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val nearbyB = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 101L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+
+        assertTrue(start.translationX > 0f)
+        assertTrue(quarterCycle.translationX in -0.0001f..0.0001f)
+        assertTrue(halfCycle.translationX < 0f)
+        assertEquals(start.translationX, -halfCycle.translationX, 0.0001f)
+        assertTrue(abs(nearbyB.translationX - nearbyA.translationX) < 0.0002f)
+        assertTrue(abs(start.translationX) <= 0.10f)
     }
 
     @Test

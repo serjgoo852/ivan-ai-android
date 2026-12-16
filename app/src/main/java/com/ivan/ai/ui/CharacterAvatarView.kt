@@ -159,7 +159,7 @@ class CharacterAvatarView @JvmOverloads constructor(
         val pivotX = destination.left + destination.width() * pivot.x
         val pivotY = destination.top + destination.height() * pivot.y
         val saveCount = canvas.save()
-        canvas.translate(0f, motion.translationY)
+        canvas.translate(motion.translationX, motion.translationY)
         canvas.rotate(motion.rotationDegrees, pivotX, pivotY)
         canvas.scale(motion.scale, motion.scale, pivotX, pivotY)
         // One continuous portrait only: no atlas switching, cross-fades or
