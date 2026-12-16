@@ -496,4 +496,41 @@ class AvatarLayerRendererTest {
         }
     }
 
+
+    @Test
+    fun breathingScaleIsInvariantAcrossEveryStateTransition() {
+        val nowMs = 2_650L
+        val states = AvatarState.values()
+        val progressValues = listOf(-1f, 0f, 0.25f, 0.5f, 0.75f, 1f, 2f)
+
+        states.forEach { fromState ->
+            states.forEach { toState ->
+                val expectedScale = AvatarLayerRenderer.calculateMotion(
+                    state = toState,
+                    nowMs = nowMs,
+                    density = 1f,
+                    breathingAmplitude = 0.01f
+                ).scale
+
+                progressValues.forEach { progress ->
+                    val motion = AvatarLayerRenderer.calculateMotion(
+                        state = toState,
+                        fromState = fromState,
+                        transitionProgress = progress,
+                        nowMs = nowMs,
+                        density = 1f,
+                        breathingAmplitude = 0.01f
+                    )
+
+                    assertEquals(
+                        "scale for $fromState -> $toState at progress $progress",
+                        expectedScale,
+                        motion.scale,
+                        0f
+                    )
+                }
+            }
+        }
+    }
+
 }
