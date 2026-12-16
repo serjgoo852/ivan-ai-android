@@ -166,6 +166,8 @@ object LocalMemoryStore {
 
     internal fun isUserNameQuestion(prompt: String): Boolean {
         val normalized = prompt.lowercase().replace("ё", "е")
+            .replace(Regex("""[^\\p{L}\\p{N}\\s]"""), " ")
+            .replace(Regex("""\\s+"""), " ")
         val phrases = listOf(
             "как меня зовут", "как зовут меня", "как зовут пользователя", "как зовут юзера",
             "какое у меня имя", "какое мое имя", "какое имя я называл", "какое имя я называла",
@@ -182,7 +184,7 @@ object LocalMemoryStore {
             val entries = readEntries(context)
             val nameQuestion = isUserNameQuestion(prompt)
             if (entries.isEmpty()) {
-                Log.i(TAG, "MEMORY_CONTEXT_EMPTY: reason=no_entries; category=${if (nameQuestion) "user_name" else "none"}; entries=0; bytes=0")
+                Log.i(TAG, "MEMORY_CONTEXT_EMPTY: reason=no_entries; category=${if (nameQuestion) "user_name" else "none"}; entries=0; stored_entries=0; bytes=0")
                 return ""
             }
             val normalizedPrompt = prompt.lowercase().replace("ё", "е")
@@ -200,7 +202,7 @@ object LocalMemoryStore {
                 entry to score
             }.filter { it.second > 0 }.sortedByDescending { it.second }.take(8)
             if (ranked.isEmpty()) {
-                Log.i(TAG, "MEMORY_CONTEXT_EMPTY: reason=no_matching_entries; category=${specialCategory.ifBlank { "none" }}; entries=0; bytes=0")
+                Log.i(TAG, "MEMORY_CONTEXT_EMPTY: reason=no_matching_entries; category=${specialCategory.ifBlank { "none" }}; entries=0; stored_entries=${entries.size}; bytes=0")
                 return ""
             }
             val contextText = buildString {
