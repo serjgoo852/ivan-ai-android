@@ -134,8 +134,10 @@ internal object AvatarLayerRenderer {
             mouthOpen = rawSpeechPose.mouthOpen * speechBlend
         )
 
+        val breathingDisplacement = (breathing - 1f) * BREATHING_DISPLACEMENT_DP * safeDensity
+
         return Motion(
-            translationY = sin(cycle) * bobAmplitudeDp * safeDensity,
+            translationY = sin(cycle) * bobAmplitudeDp * safeDensity + breathingDisplacement,
             rotationDegrees = sin(cycle * 0.5f) * tiltAmplitude,
             scale = breathing,
             speechPose = speechPose
@@ -174,6 +176,7 @@ internal object AvatarLayerRenderer {
 
     private fun smoothStep(value: Float): Float = value * value * (3f - 2f * value)
 
+    private const val BREATHING_DISPLACEMENT_DP = 0.35f
     private const val BREATH_PERIOD_MS = 3_800L
     private const val SPEECH_PERIOD_MS = 260L
     private const val SPEECH_OPENING_EASE = 1.6f

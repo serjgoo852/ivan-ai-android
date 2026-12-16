@@ -102,6 +102,40 @@ class AvatarLayerRendererTest {
     }
 
     @Test
+    fun breathingAddsSmoothVerticalDisplacementInPhaseWithScale() {
+        val rising = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 950L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val falling = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 2_850L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val risingWithoutBreathing = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 950L,
+            density = 1f,
+            breathingAmplitude = 0f
+        )
+        val fallingWithoutBreathing = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            nowMs = 2_850L,
+            density = 1f,
+            breathingAmplitude = 0f
+        )
+
+        val risingBreathOffset = rising.translationY - risingWithoutBreathing.translationY
+        val fallingBreathOffset = falling.translationY - fallingWithoutBreathing.translationY
+        assertTrue(risingBreathOffset > 0f)
+        assertTrue(fallingBreathOffset < 0f)
+        assertEquals(risingBreathOffset, -fallingBreathOffset, 0.0001f)
+    }
+
+    @Test
     fun stateTransitionStartsAtOldProfileAndEndsAtNewProfile() {
         val atStart = AvatarLayerRenderer.calculateMotion(
             state = AvatarState.SPEAKING,
