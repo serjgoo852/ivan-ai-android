@@ -69,6 +69,20 @@ class AvatarLayerRendererTest {
     }
 
     @Test
+    fun nonFiniteDensityAndBreathingAmplitudeCannotProduceNonFiniteMotion() {
+        val motion = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            nowMs = 1_250L,
+            density = Float.NaN,
+            breathingAmplitude = Float.POSITIVE_INFINITY
+        )
+
+        assertTrue(motion.translationY.isFinite())
+        assertTrue(motion.rotationDegrees.isFinite())
+        assertTrue(motion.scale.isFinite())
+    }
+
+    @Test
     fun stateTransitionStartsAtOldProfileAndEndsAtNewProfile() {
         val atStart = AvatarLayerRenderer.calculateMotion(
             state = AvatarState.SPEAKING,

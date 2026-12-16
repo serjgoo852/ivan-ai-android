@@ -105,6 +105,8 @@ internal object AvatarLayerRenderer {
         transitionProgress: Float = 1f
     ): Motion {
         val progress = smoothStep(normalizeTransitionProgress(transitionProgress))
+        val safeDensity = density.takeIf { it.isFinite() && it >= 0f } ?: 0f
+        val safeBreathingAmplitude = breathingAmplitude.takeIf { it.isFinite() } ?: 0f
         val oldProfile = profile(fromState)
         val newProfile = profile(state)
         val frequency = lerp(oldProfile.frequency, newProfile.frequency, progress)
@@ -124,7 +126,7 @@ internal object AvatarLayerRenderer {
         val breathing = 1f + sin(
             (nowMs % BREATH_PERIOD_MS).toFloat() / BREATH_PERIOD_MS *
                 (2f * PI.toFloat())
-        ) * breathingAmplitude
+        ) * safeBreathingAmplitude
 
         val rawSpeechPose = calculateSpeechPose(nowMs, speaking)
         val speechBlend = if (speaking && fromState != state) progress else 1f
@@ -133,7 +135,7 @@ internal object AvatarLayerRenderer {
         )
 
         return Motion(
-            translationY = sin(cycle) * bobAmplitudeDp * density,
+            translationY = sin(cycle) * bobAmplitudeDp * safeDensity,
             rotationDegrees = sin(cycle * 0.5f) * tiltAmplitude,
             scale = breathing,
             speechPose = speechPose
