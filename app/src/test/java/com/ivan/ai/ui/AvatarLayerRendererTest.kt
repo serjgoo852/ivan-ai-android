@@ -176,7 +176,7 @@ class AvatarLayerRendererTest {
         assertTrue(halfCycle.translationX < 0f)
         assertEquals(start.translationX, -halfCycle.translationX, 0.0001f)
         assertTrue(abs(nearbyB.translationX - nearbyA.translationX) < 0.0002f)
-        assertTrue(abs(start.translationX) <= 0.10f)
+        assertTrue(abs(start.translationX) <= 0.14f)
     }
 
     @Test
@@ -222,10 +222,10 @@ class AvatarLayerRendererTest {
         val fallingTilt = falling.rotationDegrees - fallingWithoutBreathing.rotationDegrees
         assertTrue(risingTilt > 0f)
         assertTrue(fallingTilt < 0f)
-        assertEquals(0.025f, risingTilt, 0.0001f)
-        assertEquals(-0.025f, fallingTilt, 0.0001f)
+        assertEquals(0.0625f, risingTilt, 0.0001f)
+        assertEquals(-0.0625f, fallingTilt, 0.0001f)
         assertTrue(abs(nearbyB.rotationDegrees - nearbyA.rotationDegrees) < 0.001f)
-        assertTrue(abs(risingTilt) <= 0.025f)
+        assertTrue(abs(risingTilt) <= 0.0625f)
     }
 
     @Test
@@ -290,8 +290,16 @@ class AvatarLayerRendererTest {
 
         assertTrue(middle.translationY.isFinite())
         assertTrue(middle.rotationDegrees.isFinite())
-        assertTrue(abs(middle.translationY) <= 0.55f)
-        assertTrue(abs(middle.rotationDegrees) <= 0.18f)
+        assertTrue(
+            middle.translationY in
+                (minOf(oldState.translationY, newState.translationY) - 0.0001f)..
+                (maxOf(oldState.translationY, newState.translationY) + 0.0001f)
+        )
+        assertTrue(
+            middle.rotationDegrees in
+                (minOf(oldState.rotationDegrees, newState.rotationDegrees) - 0.0001f)..
+                (maxOf(oldState.rotationDegrees, newState.rotationDegrees) + 0.0001f)
+        )
         assertTrue(oldState.translationY.isFinite())
         assertTrue(newState.translationY.isFinite())
     }
@@ -409,6 +417,65 @@ class AvatarLayerRendererTest {
         )
     }
 
+
+    @Test
+    fun stateProfilesAreNoticeableAndRemainWithinSafeTransformBounds() {
+        val breathingAmplitudes = mapOf(
+            AvatarState.IDLE to 0.006f,
+            AvatarState.LISTENING to 0.010f,
+            AvatarState.THINKING to 0.012f,
+            AvatarState.SPEAKING to 0.016f
+        )
+        val peakVerticalMotion = mutableMapOf<AvatarState, Float>()
+
+        AvatarState.values().forEach { state ->
+            var peakY = 0f
+            for (nowMs in 0L..6_000L step 20L) {
+                val motion = AvatarLayerRenderer.calculateMotion(
+                    state = state,
+                    nowMs = nowMs,
+                    density = 1f,
+                    breathingAmplitude = breathingAmplitudes.getValue(state)
+                )
+                peakY = maxOf(peakY, abs(motion.translationY))
+                assertTrue("X bound for $state at $nowMs", abs(motion.translationX) <= 0.2201f)
+                assertTrue("Y bound for $state at $nowMs", abs(motion.translationY) <= 2.251f)
+                assertTrue("rotation bound for $state at $nowMs", abs(motion.rotationDegrees) <= 0.671f)
+                assertTrue("scale lower bound for $state at $nowMs", motion.scale >= 0.984f)
+                assertTrue("scale upper bound for $state at $nowMs", motion.scale <= 1.016f)
+            }
+            peakVerticalMotion[state] = peakY
+        }
+
+        assertTrue("IDLE remains subtle", peakVerticalMotion.getValue(AvatarState.IDLE) < 0.60f)
+        assertTrue("THINKING is visibly stronger than IDLE",
+            peakVerticalMotion.getValue(AvatarState.THINKING) > 1.00f)
+        assertTrue("SPEAKING is visibly stronger than THINKING",
+            peakVerticalMotion.getValue(AvatarState.SPEAKING) > 1.50f)
+    }
+
+    @Test
+    fun finiteBreathingAmplitudeIsClampedToPortraitSafeMaximum() {
+        val maximum = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            nowMs = 875L,
+            density = 1f,
+            breathingAmplitude = 0.016f
+        )
+        val excessive = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            nowMs = 875L,
+            density = 1f,
+            breathingAmplitude = 10f
+        )
+
+        assertEquals(maximum.translationX, excessive.translationX, 0f)
+        assertEquals(maximum.translationY, excessive.translationY, 0f)
+        assertEquals(maximum.rotationDegrees, excessive.rotationDegrees, 0f)
+        assertEquals(maximum.scale, excessive.scale, 0f)
+    }
+
+
     @Test
     fun speechPoseIsSilentWhenSpeakingSignalIsFalse() {
         val pose = AvatarLayerRenderer.calculateSpeechPose(
@@ -431,7 +498,7 @@ class AvatarLayerRendererTest {
             speaking = true
         )
         val wrapped = AvatarLayerRenderer.calculateSpeechPose(
-            nowMs = 325L,
+            nowMs = 425L,
             speaking = true
         )
 
@@ -463,7 +530,7 @@ class AvatarLayerRendererTest {
             state = AvatarState.SPEAKING,
             fromState = AvatarState.IDLE,
             transitionProgress = 0f,
-            nowMs = 65L,
+            nowMs = 90L,
             density = 1f,
             breathingAmplitude = 0.01f
         )
@@ -471,7 +538,7 @@ class AvatarLayerRendererTest {
             state = AvatarState.SPEAKING,
             fromState = AvatarState.IDLE,
             transitionProgress = 0.5f,
-            nowMs = 65L,
+            nowMs = 90L,
             density = 1f,
             breathingAmplitude = 0.01f
         )
@@ -479,7 +546,7 @@ class AvatarLayerRendererTest {
             state = AvatarState.SPEAKING,
             fromState = AvatarState.IDLE,
             transitionProgress = 1f,
-            nowMs = 65L,
+            nowMs = 90L,
             density = 1f,
             breathingAmplitude = 0.01f
         )
@@ -678,7 +745,7 @@ class AvatarLayerRendererTest {
             state = AvatarState.SPEAKING,
             fromState = AvatarState.IDLE,
             transitionProgress = 1f,
-            nowMs = 65L,
+            nowMs = 90L,
             density = 1f,
             breathingAmplitude = 0.01f,
             speaking = true
@@ -687,7 +754,7 @@ class AvatarLayerRendererTest {
             state = AvatarState.SPEAKING,
             fromState = AvatarState.IDLE,
             transitionProgress = 3f,
-            nowMs = 65L,
+            nowMs = 90L,
             density = 1f,
             breathingAmplitude = 0.01f,
             speaking = true
@@ -828,7 +895,7 @@ class AvatarLayerRendererTest {
     }
 
     @Test
-    fun speechAddsTinySmoothCounterSwayToWholePortraitOnlyWhileSpeaking() {
+    fun speechAddsBoundedSmoothCounterSwayToWholePortraitOnlyWhileSpeaking() {
         fun motion(nowMs: Long, speaking: Boolean) =
             AvatarLayerRenderer.calculateMotion(
                 state = AvatarState.SPEAKING,
@@ -838,10 +905,10 @@ class AvatarLayerRendererTest {
                 speaking = speaking
             )
 
-        val firstHalf = motion(32L, speaking = true)
-        val secondHalf = motion(98L, speaking = true)
-        val silentFirstHalf = motion(32L, speaking = false)
-        val silentSecondHalf = motion(98L, speaking = false)
+        val firstHalf = motion(45L, speaking = true)
+        val secondHalf = motion(135L, speaking = true)
+        val silentFirstHalf = motion(45L, speaking = false)
+        val silentSecondHalf = motion(135L, speaking = false)
         val nearbyA = motion(31L, speaking = true)
         val nearbyB = motion(32L, speaking = true)
 
@@ -849,9 +916,9 @@ class AvatarLayerRendererTest {
         val secondSpeechTilt = secondHalf.rotationDegrees - silentSecondHalf.rotationDegrees
         assertTrue(firstSpeechTilt > 0f)
         assertTrue(secondSpeechTilt < 0f)
-        assertTrue(abs(firstSpeechTilt) <= 0.012f)
-        assertTrue(abs(secondSpeechTilt) <= 0.012f)
-        assertTrue(abs(nearbyB.rotationDegrees - nearbyA.rotationDegrees) < 0.002f)
+        assertTrue(abs(firstSpeechTilt) <= 0.12f)
+        assertTrue(abs(secondSpeechTilt) <= 0.12f)
+        assertTrue(abs(nearbyB.rotationDegrees - nearbyA.rotationDegrees) < 0.005f)
         assertEquals(0f, silentFirstHalf.speechPose.mouthOpen, 0f)
         assertEquals(0f, silentSecondHalf.speechPose.mouthOpen, 0f)
     }

@@ -108,7 +108,8 @@ internal object AvatarLayerRenderer {
     ): Motion {
         val progress = smoothStep(normalizeTransitionProgress(transitionProgress))
         val safeDensity = density.takeIf { it.isFinite() && it >= 0f } ?: 0f
-        val safeBreathingAmplitude = breathingAmplitude.takeIf { it.isFinite() && it >= 0f } ?: 0f
+        val safeBreathingAmplitude = (breathingAmplitude.takeIf { it.isFinite() && it >= 0f } ?: 0f)
+            .coerceAtMost(MAX_BREATHING_AMPLITUDE)
         val oldProfile = profile(fromState)
         val newProfile = profile(state)
         val frequency = lerp(oldProfile.frequency, newProfile.frequency, progress)
@@ -167,9 +168,9 @@ internal object AvatarLayerRenderer {
 
     private fun profile(state: AvatarState): MotionProfile = when (state) {
         AvatarState.IDLE -> MotionProfile(
-            frequency = 0.22f,
-            bobAmplitudeDp = 0.12f,
-            tiltAmplitude = 0.04f
+            frequency = 0.18f,
+            bobAmplitudeDp = 0.20f,
+            tiltAmplitude = 0.08f
         )
         AvatarState.LISTENING -> MotionProfile(
             frequency = 0.38f,
@@ -177,14 +178,14 @@ internal object AvatarLayerRenderer {
             tiltAmplitude = 0.18f
         )
         AvatarState.THINKING -> MotionProfile(
-            frequency = 0.52f,
-            bobAmplitudeDp = 0.30f,
-            tiltAmplitude = 0.10f
+            frequency = 0.40f,
+            bobAmplitudeDp = 1.10f,
+            tiltAmplitude = 0.32f
         )
         AvatarState.SPEAKING -> MotionProfile(
-            frequency = 1.05f,
-            bobAmplitudeDp = 0.85f,
-            tiltAmplitude = 0.16f
+            frequency = 0.78f,
+            bobAmplitudeDp = 1.70f,
+            tiltAmplitude = 0.45f
         )
     }
 
@@ -197,12 +198,13 @@ internal object AvatarLayerRenderer {
 
     private fun smoothStep(value: Float): Float = value * value * (3f - 2f * value)
 
-    private const val BREATHING_DISPLACEMENT_DP = 0.35f
-    private const val BREATHING_SWAY_DP = 0.10f
-    private const val BREATHING_TILT_DEGREES = 0.025f
-    private const val REFERENCE_BREATHING_AMPLITUDE = 0.01f
+    private const val BREATHING_DISPLACEMENT_DP = 0.55f
+    private const val BREATHING_SWAY_DP = 0.22f
+    private const val BREATHING_TILT_DEGREES = 0.10f
+    private const val REFERENCE_BREATHING_AMPLITUDE = 0.016f
+    private const val MAX_BREATHING_AMPLITUDE = 0.016f
     private const val BREATH_PERIOD_MS = 3_800L
-    private const val SPEECH_PERIOD_MS = 260L
-    private const val SPEECH_TILT_DEGREES = 0.012f
+    private const val SPEECH_PERIOD_MS = 360L
+    private const val SPEECH_TILT_DEGREES = 0.12f
     private const val SPEECH_OPENING_EASE = 1.6f
 }

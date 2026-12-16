@@ -124,7 +124,8 @@ class CharacterAvatarView @JvmOverloads constructor(
         if (width <= 0 || height <= 0) return
         val image = portrait ?: return
 
-        val inset = 2f * density
+        // Reserve enough edge room for the bounded portrait sway and scale.
+        val inset = 4f * density
         val availableWidth = (width - inset * 2f).coerceAtLeast(1f)
         val availableHeight = (height - inset * 2f).coerceAtLeast(1f)
         val scale = minOf(
@@ -169,10 +170,10 @@ class CharacterAvatarView @JvmOverloads constructor(
     }
 
     private fun motionAmplitudeFor(state: AvatarState): Float = when (state) {
-        AvatarState.IDLE -> 0.008f
-        AvatarState.LISTENING -> 0.011f
-        AvatarState.THINKING -> 0.009f
-        AvatarState.SPEAKING -> 0.013f
+        AvatarState.IDLE -> 0.006f
+        AvatarState.LISTENING -> 0.010f
+        AvatarState.THINKING -> 0.012f
+        AvatarState.SPEAKING -> 0.016f
     }
 
     private companion object {
