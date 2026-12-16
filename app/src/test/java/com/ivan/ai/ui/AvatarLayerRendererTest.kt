@@ -754,7 +754,7 @@ class AvatarLayerRendererTest {
             state = AvatarState.SPEAKING,
             fromState = AvatarState.IDLE,
             transitionProgress = 3f,
-            nowMs = 65L,
+            nowMs = 90L,
             density = 1f,
             breathingAmplitude = 0.01f,
             speaking = true
