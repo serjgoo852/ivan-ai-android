@@ -1,3 +1,6 @@
+internal fun containsUserNameMemory(context: String): Boolean =
+    Regex("""(?iu)^\s*-\s*Пользователя\s+зовут\s+.+$""", RegexOption.MULTILINE).containsMatchIn(context)
+
 package com.ivan.ai.llm
 
 import android.content.Context
@@ -103,7 +106,7 @@ object GemmaProvider {
                 val memoryBytes = nextMemoryContext.toByteArray(Charsets.UTF_8).size
                 val memoryFile = File(context.noBackupFilesDir, "ivan_memory.enc")
                 Log.i("IvanGemma", "MEMORY_FILE_STATUS: exists=${memoryFile.isFile}; bytes=${if (memoryFile.isFile) memoryFile.length() else 0}")
-                val hasUserNameMemory = Regex("""(?iu)^\s*-\s*Пользователя\s+зовут\s+.+$""", RegexOption.MULTILINE).containsMatchIn(nextMemoryContext)
+                val hasUserNameMemory = containsUserNameMemory(nextMemoryContext)
                 Log.i("IvanGemma", "MEMORY_CONTEXT_RECEIVED: present=${nextMemoryContext.isNotBlank()}; bytes=$memoryBytes; user_name=$hasUserNameMemory")
                 if (activeMemoryContext != nextMemoryContext) {
                     activeMemoryContext = nextMemoryContext
@@ -263,7 +266,7 @@ object GemmaProvider {
 
     private fun systemInstructionContents(): Contents {
         val memory = truncateUtf8Tail(activeMemoryContext, MAX_MEMORY_CONTEXT_BYTES)
-        val hasUserNameMemory = Regex("""(?iu)^\s*-\s*Пользователя\s+зовут\s+.+$""", RegexOption.MULTILINE).containsMatchIn(memory)
+        val hasUserNameMemory = containsUserNameMemory(memory)
         val memoryInstruction = if (hasUserNameMemory) {
             "\n\nПРИОРИТЕТ ИМЕНИ: в сохранённой личной памяти прямо указано имя пользователя. Если пользователь спрашивает, как его зовут, какое у него имя или как зовут пользователя, отвечай именно сохранённым именем. Не говори, что имя неизвестно, и не проси назвать его повторно. Не изменяй и не додумывай сохранённое имя."
         } else ""
