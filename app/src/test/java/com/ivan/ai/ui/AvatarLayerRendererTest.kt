@@ -221,6 +221,35 @@ class AvatarLayerRendererTest {
     }
 
     @Test
+    fun transitionProgressNaNUsesTargetEndpointProfile() {
+        val nowMs = 65L
+        val targetEndpoint = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 1f,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val invalidProgress = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = Float.NaN,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+
+        assertEquals(targetEndpoint.translationY, invalidProgress.translationY, 0.0001f)
+        assertEquals(targetEndpoint.rotationDegrees, invalidProgress.rotationDegrees, 0.0001f)
+        assertEquals(
+            targetEndpoint.speechPose.mouthOpen,
+            invalidProgress.speechPose.mouthOpen,
+            0.0001f
+        )
+    }
+
+    @Test
     fun speechPoseIsSilentWhenSpeakingSignalIsFalse() {
         val pose = AvatarLayerRenderer.calculateSpeechPose(
             nowMs = 137L,

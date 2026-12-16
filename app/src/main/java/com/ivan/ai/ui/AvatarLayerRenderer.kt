@@ -104,7 +104,7 @@ internal object AvatarLayerRenderer {
         fromState: AvatarState = state,
         transitionProgress: Float = 1f
     ): Motion {
-        val progress = smoothStep(transitionProgress.coerceIn(0f, 1f))
+        val progress = smoothStep(normalizeTransitionProgress(transitionProgress))
         val oldProfile = profile(fromState)
         val newProfile = profile(state)
         val frequency = lerp(oldProfile.frequency, newProfile.frequency, progress)
@@ -162,6 +162,10 @@ internal object AvatarLayerRenderer {
             tiltAmplitude = 0.16f
         )
     }
+
+    /** NaN means the transition clock is invalid; settle on the target profile. */
+    private fun normalizeTransitionProgress(value: Float): Float =
+        if (value.isNaN()) 1f else value.coerceIn(0f, 1f)
 
     private fun lerp(start: Float, end: Float, fraction: Float): Float =
         start + (end - start) * fraction
