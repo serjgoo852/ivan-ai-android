@@ -8,7 +8,7 @@
     <string name="stop_overlay">Остановить панель</string>
     <string name="manage_model">Управление Иван AI</string>
     <string name="model_screen_title">Иван AI</string>
-    <string name="model_size_label">Размер локального модуля: 3,66 ГБ</string>
+    <string name="model_size_label">Размер локального модуля: 2,59 ГБ</string>
     <string name="model_free_space">Свободное место: %1$s</string>
     <string name="model_status_not_downloaded">Локальный модуль ещё не загружен</string>
     <string name="model_status_downloading">Загрузка Ивана AI…</string>
