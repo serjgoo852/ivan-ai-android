@@ -137,6 +137,47 @@ class AvatarLayerRendererTest {
     }
 
     @Test
+    fun transitionProgressIsClampedAtBothBoundaries() {
+        val oldEndpoint = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.IDLE,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 0f,
+            nowMs = 1_100L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val belowRange = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = -10f,
+            nowMs = 1_100L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val newEndpoint = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 1f,
+            nowMs = 1_100L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val aboveRange = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.SPEAKING,
+            fromState = AvatarState.IDLE,
+            transitionProgress = 10f,
+            nowMs = 1_100L,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+
+        assertEquals(oldEndpoint.translationY, belowRange.translationY, 0.0001f)
+        assertEquals(oldEndpoint.rotationDegrees, belowRange.rotationDegrees, 0.0001f)
+        assertEquals(newEndpoint.translationY, aboveRange.translationY, 0.0001f)
+        assertEquals(newEndpoint.rotationDegrees, aboveRange.rotationDegrees, 0.0001f)
+    }
+
+    @Test
     fun speechPoseIsSilentWhenSpeakingSignalIsFalse() {
         val pose = AvatarLayerRenderer.calculateSpeechPose(
             nowMs = 137L,
