@@ -13,17 +13,19 @@ class MemoryEntryPolicyTest {
 
         assertEquals("phone", MemoryEntryPolicy.categoryOf(home))
         assertEquals("phone", MemoryEntryPolicy.categoryOf(personal))
-        assertFalse(MemoryEntryPolicy.isSameExplicitEntry(home, personal))
+        assertFalse(MemoryEntryPolicy.shouldReplaceExplicitEntry(home, "phone", personal, "phone"))
     }
 
     @Test
     fun exactRepeatedExplicitFactCanBeUpdatedWithoutReplacingOtherFacts() {
         val saved = "Домашний интернет: провайдер example"
-        assertTrue(MemoryEntryPolicy.isSameExplicitEntry(saved, saved))
+        assertTrue(MemoryEntryPolicy.shouldReplaceExplicitEntry(saved, "home_internet", saved, "home_internet"))
         assertFalse(
-            MemoryEntryPolicy.isSameExplicitEntry(
+            MemoryEntryPolicy.shouldReplaceExplicitEntry(
                 saved,
-                "Домашний интернет: другой провайдер"
+                "home_internet",
+                "Домашний интернет: другой провайдер",
+                "home_internet"
             )
         )
     }
@@ -48,6 +50,30 @@ class MemoryEntryPolicyTest {
         assertEquals("phone", MemoryEntryPolicy.categoryForQuery("Какой у меня телефон?"))
         assertEquals("pet", MemoryEntryPolicy.categoryForQuery("Как зовут мою собаку?"))
         assertEquals("user_name", MemoryEntryPolicy.categoryForQuery("Как меня зовут?"))
+    }
+
+    @Test
+    fun singletonProfileFactsCanBeUpdatedWithoutCreatingDuplicates() {
+        assertTrue(
+            MemoryEntryPolicy.shouldReplaceExplicitEntry(
+                "Собаку пользователя зовут Чача.",
+                "pet",
+                "Мою собаку зовут Чача",
+                "pet"
+            )
+        )
+    }
+
+    @Test
+    fun distinctPhoneFactsAreNeverCollapsedByCategory() {
+        assertFalse(
+            MemoryEntryPolicy.shouldReplaceExplicitEntry(
+                "Публичный номер: 7 900 111-22-33",
+                "phone",
+                "Личный номер: 7 900 444-55-66",
+                "phone"
+            )
+        )
     }
 
 }
