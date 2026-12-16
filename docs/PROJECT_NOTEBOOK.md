@@ -1,23 +1,17 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий проверенный кодовый HEAD:** `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54`.
-- **Последний docs HEAD перед записью 16.12:** `2228c8a6bfde5be6ec52bbcb3c8bbac173feaa72dc0fd0e124d6bc7c1bbc801e`.
-- **Передача Gemini:** `docs/GEMINI_HANDOFF_2026-12-16.md` — создан, commit `e0a72c8a`; готов к передаче Gemini.
+- **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`.
+- **Main HEAD:** `c2042786fc9e5c7e3f8d56979afc62671328e7f404f6fe41435147bfd4ff8f28`; два последних коммита — пустой add/delete временного файла, итоговое дерево не содержит его.
+- **Текущая работа:** `feature/ivan-ai-branding-launch-icon-2026-12-17`; PR ещё не открыт; в main изменения не слиты.
+- **UI:** экран загрузки и системное уведомление используют название «Иван AI»; техническое имя Gemma убрано из пользовательских статусов.
+- **Иконка:** новый adaptive/round adaptive vector launcher icon; Manifest меняется только через android:icon и android:roundIcon.
+- **Модель:** Gemma 4 E4B IT остаётся прежней; модельный файл, URL, SHA-256, параметры LiteRT-LM и runtime не менялись.
 - **Приложение:** package `com.ivan.ai`; versionName `0.1.0`; minSdk 26; targetSdk 34.
-- **Модель:** Gemma 4 E4B IT; контекст 2048; output cap 384; timeout 120000 мс.
-- **STT:** локальный Vosk RU; не требует GMS и сети.
-- **Аватар:** цельные кадры поз без наложения лиц/рук; настоящая артикуляция и отдельная анимация рук отсутствуют.
-- **Аватар — риск:** первый `getFrames()` вызывается из `onDraw()`; декодирование atlas может идти на UI-потоке; Huawei profiling pending.
-- **Файлы:** txt/md/csv/json/xml/html/htm/log; UTF-8, максимум 4 KiB; prompt context максимум 1800 символов.
-- **Фото:** только preview; пиксели не передаются Gemma; OCR/vision не реализованы. PDF/DOCX не поддерживаются этим импортом.
-- **TTS pitch:** диапазон 0.75–1.25; default 1.0.
-- **Android Debug Build #381:** SUCCESS; run `49304592758`; artifact `16760372926`.
-- **Online Context JVM Tests #135:** SUCCESS; run `49304592787`.
-- **APK:** SHA-256 `ca259a9ee46ee28e368d2795d3912d36ee811598888acc1c220e5ddde138fd32`; собран из source HEAD `69ca99c0`.
-- **Gemma Evaluation #40:** 119 PASS / 62 FAIL; Linux CPU E2B, не Huawei E4B benchmark.
-- **Huawei device check:** установка и ручная проверка ещё не выполнялись.
-- **Защищено:** Manifest/permissions, chat persistence, memory store, Vosk/STT lifecycle, GemmaProvider/prompt/runtime и Huawei settings.
+- **Аватар:** утверждённый исходник и анимация чата не менялись.
+- **STT:** локальный Vosk RU; offline.
+- **CI/APK по этой задаче:** не запускались / не собирался; Huawei device check не выполнялся.
+- **Защищено:** permissions, chat/history, voice/STT/TTS lifecycle, memory, GemmaProvider/prompt/runtime, Huawei settings, workflows и raw Run #28.
+- **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`; актуальная запись ниже.
 
 ## 2026-12-15 — Повторный аудит main и APK
 
@@ -744,3 +738,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Документ содержит цель проекта, проверенные SHA/CI, реальное состояние аватара, требования пользователя, ограничения исходного PNG, защищённые зоны, порядок работы и конкретное read-only задание для Gemini.
 - Пять основных журналов дополнены записью от 16.12.2026. Исходники приложения, Manifest, permissions, workflow и runtime не изменялись; выполнены только документальные изменения.
 - Файл находится в GitHub и предназначен для скачивания/передачи Gemini. Само подключение Gemini и фактическая передача документа ещё не подтверждены.
+
+
+## 2026-12-17 — Иван AI: пользовательские надписи загрузки и launcher icon (feature branch)
+
+- **База:** работа начата от проверенного кодового коммита `14611b7a3982ec7c4f8ea05ea02e21c72832186602eea2e91af679343fa36be9`; отдельная ветка `feature/ivan-ai-branding-launch-icon-2026-12-17`. Изменения не слиты в `main`.
+- **Надписи:** экран управления модулем и состояния загрузки/инициализации/готовности теперь показывают бренд «Иван AI» и нейтральное «локальный модуль», а не техническое имя Gemma. Заголовок системного DownloadManager notification также использует `app_name`. Внутренний файл модели, URL, SHA-256, runtime, context/output limits и timeout не менялись.
+- **Launcher icon:** заменён placeholder на векторный образ (белый силуэт помощника, бирюзовые circuit-акценты, тёмно-синий фон); добавлены adaptive и round adaptive icon resources; в Manifest добавлены только `android:icon` и `android:roundIcon`. Permissions и остальные компоненты Manifest не менялись. Аватар чата и его исходник не менялись.
+- **Проверка:** статически перечитаны `ModelActivity.kt`, `strings.xml`, `AndroidManifest.xml`, `colors.xml` и launcher resources. GitHub CI/build не запускались; APK не собирался; установка и визуальная проверка на Huawei не выполнялись.
+- **Main:** во время работы по ошибке был создан и сразу удалён пустой временный файл на `main` (два коммита add/delete); итоговое дерево `main` не содержит этого файла. Эти два коммита не откатывались и не переписывались. Все рабочие изменения задачи находятся только в feature branch.
+- **Дальше:** проверить XML/resources и точный diff; затем при отдельном разрешении запустить CI и собрать APK. Не сливать PR в `main` без прямого согласия пользователя.
