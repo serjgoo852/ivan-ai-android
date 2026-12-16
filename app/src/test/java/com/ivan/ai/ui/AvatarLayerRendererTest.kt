@@ -277,4 +277,43 @@ class AvatarLayerRendererTest {
         }
     }
 
+
+    @Test
+    fun listeningToThinkingTransitionMatchesBothEndpointProfiles() {
+        val nowMs = 1_475L
+        val oldEndpoint = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.LISTENING,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val newEndpoint = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.THINKING,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val transitionStart = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.THINKING,
+            fromState = AvatarState.LISTENING,
+            transitionProgress = 0f,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+        val transitionEnd = AvatarLayerRenderer.calculateMotion(
+            state = AvatarState.THINKING,
+            fromState = AvatarState.LISTENING,
+            transitionProgress = 1f,
+            nowMs = nowMs,
+            density = 1f,
+            breathingAmplitude = 0.01f
+        )
+
+        assertEquals(oldEndpoint.translationY, transitionStart.translationY, 0.0001f)
+        assertEquals(oldEndpoint.rotationDegrees, transitionStart.rotationDegrees, 0.0001f)
+        assertEquals(newEndpoint.translationY, transitionEnd.translationY, 0.0001f)
+        assertEquals(newEndpoint.rotationDegrees, transitionEnd.rotationDegrees, 0.0001f)
+    }
+
 }
