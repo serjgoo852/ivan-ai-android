@@ -23,7 +23,7 @@ internal object MemoryEntryPolicy {
         return when {
             listOf("как меня зовут", "мое имя", "моё имя").any(normalized::contains) -> "user_name"
             listOf("как зовут мою собаку", "как зовут моего пса", "как зовут моего кота").any(normalized::contains) -> "pet"
-            listOf("домашний интернет", "домашнего интернета", "какой у меня интернет", "мой интернет", "провайдер").any(normalized::contains) -> "home_internet"
+            listOf("домашний интернет", "домашнего интернета", "какой у меня интернет", "мой интернет", "провайдер", "wi-fi", "wifi", "вайфай", "вай-фай", "вай фай").any(normalized::contains) -> "home_internet"
             listOf("мой номер телефона", "какой у меня телефон", "какой мой номер").any(normalized::contains) -> "phone"
             else -> ""
         }
