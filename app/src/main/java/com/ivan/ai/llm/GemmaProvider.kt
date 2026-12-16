@@ -1,6 +1,3 @@
-internal fun containsUserNameMemory(context: String): Boolean =
-    Regex("""(?iu)^\s*-\s*Пользователя\s+зовут\s+.+$""", RegexOption.MULTILINE).containsMatchIn(context)
-
 package com.ivan.ai.llm
 
 import android.content.Context
@@ -20,6 +17,9 @@ import java.util.ArrayDeque
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+
+internal fun containsUserNameMemory(context: String): Boolean =
+    Regex("""(?iu)^\s*-\s*Пользователя\s+зовут\s+.+$""", RegexOption.MULTILINE).containsMatchIn(context)
 
 object GemmaProvider {
     enum class Status { NOT_DOWNLOADED, INITIALIZING, READY, ERROR }
