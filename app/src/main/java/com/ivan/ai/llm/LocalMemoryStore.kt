@@ -404,7 +404,7 @@ object LocalMemoryStore {
         val petName = Regex(
             """(?iu)\b(?:мою\s+собаку\s+зовут|моя\s+собака\s+по\s+кличке|собаку\s+зовут|моего\s+пса\s+зовут|пса\s+зовут|my\s+(?:dog|cat|pet)\s+(?:is\s+(?:called|named)|named)|my\s+(?:dog|cat|pet)'s\s+name\s+is)\s+([\p{L}][\p{L}'-]{1,30})"""
         ).find(normalized)?.groupValues?.get(1)
-        val phoneNumber = extractPersonalPhoneNumber(normalized)
+        val phoneNumber = extractPersonalPhoneNumber(normalized).takeIf { hasPersonalPhoneIntent(normalized) }
         return buildList {
             userName?.let { add("Пользователя зовут $it." to "user_name") }
             petName?.let { add("Питомца пользователя зовут $it." to "pet") }
@@ -445,7 +445,7 @@ object LocalMemoryStore {
     }
 
     private fun isEnglishPrompt(prompt: String): Boolean =
-        Regex("""(?iu)\b(?:what|show|remember|my|me|please|save|store|i|the)\b""").containsMatchIn(prompt)
+        Regex("""(?iu)\b(?:what|show|remember|my|me|please|save|store|new|phone|mobile|number|i|the)\b""").containsMatchIn(prompt)
 
     @Synchronized
     fun captureConversationalFacts(context: Context, prompt: String): PhoneCaptureOutcome? {
