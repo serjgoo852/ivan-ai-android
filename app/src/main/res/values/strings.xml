@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Иван AI</string>
-    <string name="main_subtitle">Мобильный помощник для Android и Huawei</string>
+    <string name="main_subtitle">Твой персональный ИИ-помощник</string>
     <string name="overlay_permission_required">Для работы плавающей панели необходимо разрешение «Поверх других окон».</string>
     <string name="overlay_permission_granted">Разрешение для плавающей панели предоставлено.</string>
-    <string name="start_overlay">Запустить боковую панель</string>
-    <string name="stop_overlay">Остановить панель</string>
-    <string name="manage_model">Управление моделью Gemma</string>
+    <string name="start_overlay">▶  Запустить боковую панель</string>
+    <string name="stop_overlay">⏸  Приостановить боковую панель</string>
+    <string name="manage_model">✦  Загрузить Gemma</string>
     <string name="model_screen_title">Модель Gemma 4 E2B IT</string>
     <string name="model_size_label">Размер модели: 2,59 ГБ</string>
     <string name="model_free_space">Свободное место: %1$s</string>
@@ -27,7 +27,7 @@
     <string name="model_not_available">Файл Gemma не найден. Загрузите модель на экране «Модель».</string>
     <string name="model_generation_failed">Не удалось получить ответ от Gemma. Откройте экран «Модель» и проверьте состояние.</string>
     <string name="model_ready_toast">Модель Gemma готова.</string>
-    <string name="stage_one_note">Локальная Gemma 4 E2B загружается отдельно на экране «Модель». После загрузки ответы формируются на устройстве.</string>
+    <string name="stage_one_note">Gemma 4 E2B работает прямо на устройстве. После загрузки модели ответы можно получать без постоянного подключения к интернету.</string>
     <string name="notification_channel_name">Иван AI — боковая панель</string>
     <string name="notification_title">Иван AI работает</string>
     <string name="notification_text">Нажмите, чтобы открыть настройки приложения.</string>
@@ -74,4 +74,8 @@
     <string name="unsupported_document_format">Файл %1$s не читается. Поддерживаются TXT, MD, CSV, JSON, XML, HTML и LOG.</string>
     <string name="imported_document_prompt">Прочитай и проанализируй документ «%1$s». Содержимое:\n%2$s</string>
     <string name="document_read_error">Не удалось прочитать «%1$s»: %2$s.</string>
+    <string name="main_brand_badge">ПЕРСОНАЛЬНЫЙ ИНТЕЛЛЕКТ</string>
+    <string name="main_status_heading">СОСТОЯНИЕ БОКОВОЙ ПАНЕЛИ</string>
+    <string name="main_actions_heading">УПРАВЛЕНИЕ</string>
+    <string name="main_info_heading">УМНЫЙ ПОМОЩНИК ВСЕГДА РЯДОМ</string>
 </resources>
