@@ -1,9 +1,19 @@
 name: Ivan Nightly Regression Cycle
 
 on:
+  # Push only when this workflow itself changes: initial validation starts
+  # automatically, while journal commits cannot recursively start another run.
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/nightly-regression.yml"
   schedule:
-    # GitHub cron is UTC. Finland winter: 22:00, 01:00 and 04:00.
-    - cron: "0 20,23,2 * * *"
+    # Separate entries make github.event.schedule match the Gemma condition.
+    # Finland winter: 22:00, 01:00 and 04:00 local time.
+    - cron: "0 20 * * *"
+    - cron: "0 23 * * *"
+    - cron: "0 2 * * *"
   workflow_dispatch:
 
 permissions:
@@ -179,6 +189,7 @@ jobs:
           rubric_findings=$(grep -E 'FAIL:|ERROR:|FAILED' nightly-logs/evaluator-tests.log 2>/dev/null | tail -8 | tr '\n' ' ' || true)
           live_findings=$(grep '\[FAIL\]' nightly-logs/live-data.log 2>/dev/null | tail -8 | tr '\n' ' ' || true)
           gemma_findings=$(grep -E 'FAIL|ERROR|NOT RUN' nightly-logs/gemma-inference.log 2>/dev/null | tail -8 | tr '\n' ' ' || true)
+          gemma_setup_findings=$(grep -E 'model_bytes=|Pinned Gemma|missing|mismatch|Error|ERROR' nightly-logs/gemma-setup.log 2>/dev/null | tail -8 | tr '\\n' ' ' || true)
           report="## Nightly regression $GITHUB_RUN_ID — $timestamp
 
           - Source SHA tested: $tested_sha; branch: main; trigger: $GITHUB_EVENT_NAME.
@@ -190,6 +201,7 @@ jobs:
           - Rubric failure detail: ${rubric_findings:-none}.
           - Live-data failure detail: ${live_findings:-none}.
           - Gemma failure detail: ${gemma_findings:-none}.
+          - Gemma model setup detail: ${gemma_setup_findings:-none}.
           - Run details and raw logs: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID; artifacts are attached to this run.
           - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
           - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
