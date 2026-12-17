@@ -474,6 +474,7 @@ object LocalMemoryStore {
                 Log.i(TAG, "MEMORY_PHONE_VERIFIED: digits=$expectedDigits; entries=${verified.size}")
                 PhoneCaptureOutcome(saved = true, response = acknowledgement)
             } else {
+                writeEntries(context, entries)
                 Log.i(TAG, "MEMORY_AUTO_CAPTURED: categories=${facts.joinToString { it.second }}; entries=${entries.size}")
                 null
             }
