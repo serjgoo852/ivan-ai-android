@@ -2,9 +2,9 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **База локализации:** PR #16 в `main`; русский/English, 112 совпадающих строковых ключей.
-- **CI main:** Android Debug Build #555 / run `50022747881` — SUCCESS; Online Context JVM Tests #330 / run `50022747947` — SUCCESS.
+- **CI main:** Android Debug Build #559 / run `50034380501` — SUCCESS; Online Context JVM Tests #336 / run `50034380678` — SUCCESS.
 - **Последний code commit:** `ec24c01cdadeb8fb455fea8f086e7e6ce4be23150432821de1d659c9881eaf5b` — подключение релевантного чтения и исправления произвольных заметок; docs-only commit следует за ним.
-- **APK main:** artifact `17101630438`; ZIP SHA-256 `f208f67994d0e2961c461015aae8991f22a4317f98d951428a5956487698c0aa`; APK SHA-256 `ca41e2af5a4912f8027b5fd70e69b374da96bbd42b1516b07fc9489850dc02f3`; доступен до 2026-12-24.
+- **APK main:** artifact `17105782282`; ZIP SHA-256 `4df4f7d8238b6a638709f48cbb2eea15da03ae477eb3bc04455f47346cc18112`; APK SHA-256 `85180bc167b1f55724cd2578feab938e084b1339708549a11656d668188e9888`; доступен до 2026-12-24 10:44:50 UTC.
 - **Локализация:** русский/English; 112 ключей совпадают. В `values-en` единственное кириллическое значение — намеренная кнопка `Русский`.
 - **Live update:** сразу обновляются главный экран, экран модели при открытии, вся активная боковая панель, handle, подписи элементов чата и уведомление. Текст истории/ответов не переписывается.
 - **Иконка:** пользовательский исходник `docs/screenshots/Без имени.webp` (1024×1024); не изменять.
