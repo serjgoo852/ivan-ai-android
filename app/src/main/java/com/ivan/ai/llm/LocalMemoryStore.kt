@@ -449,9 +449,9 @@ object LocalMemoryStore {
 
     @Synchronized
     fun captureConversationalFacts(context: Context, prompt: String): PhoneCaptureOutcome? {
-        val facts = conversationalFacts(prompt)
-        val phoneNumber = extractPersonalPhoneNumber(prompt)
         val phoneIntent = hasPersonalPhoneIntent(prompt)
+        val phoneNumber = extractPersonalPhoneNumber(prompt).takeIf { phoneIntent }
+        val facts = conversationalFacts(prompt)
         if (phoneIntent && phoneNumber == null) {
             return PhoneCaptureOutcome(
                 saved = false,
