@@ -160,8 +160,8 @@ object LocalMemoryStore {
 
     internal fun isPetNameQuestion(prompt: String): Boolean {
         val normalized = prompt.lowercase().replace("ё", "е")
-        val pet = Regex("""(?iu)\b(?:собак\w*|пс\w*|щен\w*|кот\w*|кошк\w*|питом\w*|dog|dogs|cat|cats|pet|pets)\b""").containsMatchIn(normalized)
-        val name = Regex("""(?iu)\b(?:имя|кличк\w*|зовут|name|called|named)\b""").containsMatchIn(normalized)
+        val pet = Regex("""(?iu)\b(?:собак[\p{L}\p{N}_]*|пс[\p{L}\p{N}_]*|щен[\p{L}\p{N}_]*|кот[\p{L}\p{N}_]*|кошк[\p{L}\p{N}_]*|питом[\p{L}\p{N}_]*|dog|dogs|cat|cats|pet|pets)\b""").containsMatchIn(normalized)
+        val name = Regex("""(?iu)\b(?:имя|кличк[\p{L}\p{N}_]*|зовут|name|called|named)\b""").containsMatchIn(normalized)
         return pet && name
     }
 
