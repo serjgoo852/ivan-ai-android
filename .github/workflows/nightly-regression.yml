@@ -107,7 +107,7 @@ jobs:
         if: github.event_name != 'schedule' || github.event.schedule == '0 20 * * *'
         uses: actions/cache@v4
         with:
-          path: ${ runner.temp }/ivan-gemma-model
+          path: ${{ runner.temp }}/ivan-gemma-model
           key: ivan-gemma-4-e2b-litertlm-181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c
 
       - name: Run real Gemma CPU quality and response-time evaluation
@@ -154,14 +154,14 @@ jobs:
       - name: Record metrics in all five project journals
         if: always()
         env:
-          JVM_STATUS: ${ steps.jvm.outputs.status || 'NOT_RUN' }
-          JVM_MS: ${ steps.jvm.outputs.duration_ms || '0' }
-          RUBRIC_STATUS: ${ steps.rubric.outputs.status || 'NOT_RUN' }
-          RUBRIC_MS: ${ steps.rubric.outputs.duration_ms || '0' }
-          LIVE_STATUS: ${ steps.live.outputs.status || 'NOT_RUN' }
-          LIVE_MS: ${ steps.live.outputs.duration_ms || '0' }
-          GEMMA_STATUS: ${ steps.gemma.outputs.status || 'SKIPPED' }
-          GEMMA_MS: ${ steps.gemma.outputs.duration_ms || '0' }
+          JVM_STATUS: ${{ steps.jvm.outputs.status || 'NOT_RUN' }}
+          JVM_MS: ${{ steps.jvm.outputs.duration_ms || '0' }}
+          RUBRIC_STATUS: ${{ steps.rubric.outputs.status || 'NOT_RUN' }}
+          RUBRIC_MS: ${{ steps.rubric.outputs.duration_ms || '0' }}
+          LIVE_STATUS: ${{ steps.live.outputs.status || 'NOT_RUN' }}
+          LIVE_MS: ${{ steps.live.outputs.duration_ms || '0' }}
+          GEMMA_STATUS: ${{ steps.gemma.outputs.status || 'SKIPPED' }}
+          GEMMA_MS: ${{ steps.gemma.outputs.duration_ms || '0' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -217,7 +217,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ivan-nightly-regression-${ github.run_number }
+          name: ivan-nightly-regression-${{ github.run_number }}
           path: |
             nightly-results/
             nightly-logs/
@@ -228,9 +228,9 @@ jobs:
       - name: Fail run if any executed suite failed
         if: always()
         env:
-          JVM_STATUS: ${ steps.jvm.outputs.status || 'NOT_RUN' }
-          RUBRIC_STATUS: ${ steps.rubric.outputs.status || 'NOT_RUN' }
-          LIVE_STATUS: ${ steps.live.outputs.status || 'NOT_RUN' }
-          GEMMA_STATUS: ${ steps.gemma.outputs.status || 'SKIPPED' }
+          JVM_STATUS: ${{ steps.jvm.outputs.status || 'NOT_RUN' }}
+          RUBRIC_STATUS: ${{ steps.rubric.outputs.status || 'NOT_RUN' }}
+          LIVE_STATUS: ${{ steps.live.outputs.status || 'NOT_RUN' }}
+          GEMMA_STATUS: ${{ steps.gemma.outputs.status || 'SKIPPED' }}
         run: |
           [[ "$JVM_STATUS" == "PASS" && "$RUBRIC_STATUS" == "PASS" && "$LIVE_STATUS" == "PASS" && ( "$GEMMA_STATUS" == "PASS" || "$GEMMA_STATUS" == "SKIPPED" ) ]]
