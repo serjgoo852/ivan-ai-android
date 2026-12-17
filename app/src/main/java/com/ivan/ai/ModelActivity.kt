@@ -49,6 +49,10 @@ class ModelActivity : AppCompatActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(7, 24, 57)
@@ -84,7 +88,7 @@ class ModelActivity : AppCompatActivity() {
         // The supplied 9:16 artwork has a baked-in illustrative 75% progress card.
         // Crop before that card so only DownloadManager can display real progress.
         val source = BitmapFactory.decodeResource(resources, R.drawable.ivan_loading_hero)
-            ?: error("Не удалось открыть заставку Иван AI.")
+            ?: error(getString(R.string.model_hero_error))
         val cropHeight = (source.height * 0.67f).toInt().coerceIn(1, source.height)
         val cleanHero = android.graphics.Bitmap.createBitmap(source, 0, 0, source.width, cropHeight)
         heroImage = ImageView(this).apply {
@@ -92,7 +96,7 @@ class ModelActivity : AppCompatActivity() {
             scaleType = ImageView.ScaleType.FIT_CENTER
             adjustViewBounds = true
             setMaxHeight(dp(460))
-            contentDescription = "Заставка Иван AI"
+            contentDescription = getString(R.string.model_hero_description)
         }
         content.addView(heroImage, LinearLayout.LayoutParams(-1, -2))
         source.recycle()
@@ -143,7 +147,7 @@ class ModelActivity : AppCompatActivity() {
         content.addView(statusCard, spaced())
 
         primaryButton = Button(this).apply {
-            text = "Загрузить Ивана AI"
+            text = getString(R.string.model_download_button)
             setTextColor(Color.WHITE)
             backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(17, 151, 158))
             setOnClickListener {
@@ -158,7 +162,7 @@ class ModelActivity : AppCompatActivity() {
         })
 
         content.addView(TextView(this).apply {
-            text = "Ваш личный помощник всегда рядом"
+            text = getString(R.string.model_footer)
             textSize = 14f
             setTextColor(Color.rgb(179, 205, 235))
             gravity = Gravity.CENTER
@@ -197,18 +201,18 @@ class ModelActivity : AppCompatActivity() {
         }
         val parent = modelFile.parentFile
         if (parent == null || (!parent.exists() && !parent.mkdirs())) {
-            screenMessage = "Не удалось подготовить каталог для модели."
+            screenMessage = getString(R.string.model_directory_error)
             renderState()
             return
         }
         try {
             GemmaModelStore.invalidateHashCache(modelFile)
             if (modelFile.exists() && !modelFile.delete()) {
-                error("Не удалось заменить предыдущий файл модели.")
+                error(getString(R.string.model_replace_error))
             }
             val request = DownloadManager.Request(Uri.parse(GemmaModelStore.MODEL_URL))
-                .setTitle("Иван AI")
-                .setDescription("Загрузка компонентов Ивана AI")
+                .setTitle(getString(R.string.app_name))
+                .setDescription(getString(R.string.model_download_notification))
                 .setAllowedNetworkTypes(
                     DownloadManager.Request.NETWORK_WIFI or DownloadManager.Request.NETWORK_MOBILE
                 )
@@ -221,7 +225,7 @@ class ModelActivity : AppCompatActivity() {
             downloadId = downloadManager.enqueue(request)
             getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
                 .putLong(KEY_DOWNLOAD_ID, downloadId).apply()
-            screenMessage = "Загрузка Ивана AI…"
+            screenMessage = getString(R.string.model_download_started)
             polling = true
             loadingSpinner.visibility = View.GONE
             progressBar.visibility = View.VISIBLE
@@ -229,7 +233,7 @@ class ModelActivity : AppCompatActivity() {
             handler.post(pollRunnable)
             renderState()
         } catch (error: Exception) {
-            screenMessage = "Не удалось запустить DownloadManager: ${error.message ?: "ошибка"}"
+            screenMessage = getString(R.string.model_download_start_error, error.message ?: getString(R.string.generic_error))
             renderState()
         }
     }
@@ -265,9 +269,9 @@ class ModelActivity : AppCompatActivity() {
                         progressText.text = getString(R.string.model_wifi_wait)
                     }
                     screenMessage = if (status == DownloadManager.STATUS_PAUSED) {
-                        "DownloadManager ожидает подключения к сети или возобновления передачи."
+                        getString(R.string.model_waiting_for_network)
                     } else {
-                        "Загрузка Ивана AI…"
+                        getString(R.string.model_download_started)
                     }
                     renderState()
                 }
@@ -308,7 +312,7 @@ class ModelActivity : AppCompatActivity() {
         screenMessage = getString(R.string.model_status_initializing)
         loadingSpinner.visibility = View.VISIBLE
         progressBar.visibility = View.GONE
-        progressText.text = "Проверка размера и SHA-256, затем запуск LiteRT-LM…"
+        progressText.text = getString(R.string.model_verification_progress)
         renderState()
         GemmaProvider.initialize(this, modelFile) { ok, error ->
             screenMessage = if (ok) getString(R.string.model_ready_toast) else error
@@ -324,10 +328,10 @@ class ModelActivity : AppCompatActivity() {
         val initializing = state.status == GemmaProvider.Status.INITIALIZING ||
             screenMessage == getString(R.string.model_status_initializing)
         statusText.text = screenMessage ?: when (state.status) {
-            GemmaProvider.Status.NOT_DOWNLOADED -> "Загрузка Ивана AI"
-            GemmaProvider.Status.INITIALIZING -> "Подготовка Ивана AI к работе"
-            GemmaProvider.Status.READY -> "Иван AI готов к работе"
-            GemmaProvider.Status.ERROR -> "Не удалось запустить Ивана AI: ${state.error ?: "ошибка"}"
+            GemmaProvider.Status.NOT_DOWNLOADED -> getString(R.string.model_status_not_downloaded)
+            GemmaProvider.Status.INITIALIZING -> getString(R.string.model_status_initializing)
+            GemmaProvider.Status.READY -> getString(R.string.model_status_ready)
+            GemmaProvider.Status.ERROR -> getString(R.string.model_status_error, state.error ?: getString(R.string.generic_error))
         }
 
         // Download: real DownloadManager progress only. Verification/initialization:
@@ -335,15 +339,15 @@ class ModelActivity : AppCompatActivity() {
         loadingSpinner.visibility = if (initializing) View.VISIBLE else View.GONE
         primaryButton.visibility = if (polling || initializing) View.GONE else View.VISIBLE
         primaryButton.text = when {
-            state.status == GemmaProvider.Status.READY -> "Продолжить"
-            modelFile.isFile -> "Повторить проверку"
-            else -> "Загрузить Ивана AI"
+            state.status == GemmaProvider.Status.READY -> getString(R.string.model_continue)
+            modelFile.isFile -> getString(R.string.model_retry_verification)
+            else -> getString(R.string.model_download_button)
         }
         when {
             polling -> progressBar.visibility = View.VISIBLE
             initializing -> progressBar.visibility = View.GONE
             state.status == GemmaProvider.Status.READY -> {
-                progressText.text = "Ваш помощник готов"
+                progressText.text = getString(R.string.model_ready_message)
                 progressBar.visibility = View.GONE
             }
             else -> progressBar.visibility = View.GONE
@@ -354,7 +358,7 @@ class ModelActivity : AppCompatActivity() {
         runCatching { StatFs(modelFile.parentFile?.path ?: filesDir.path).availableBytes }.getOrDefault(0L)
 
     private fun formatBytes(bytes: Long): String =
-        String.format(java.util.Locale.US, "%.2f ГБ", bytes / 1_000_000_000.0)
+        String.format(java.util.Locale.US, getString(R.string.model_gigabytes_format), bytes / 1_000_000_000.0)
 
     private fun addButton(parent: LinearLayout, label: String, action: () -> Unit) {
         parent.addView(Button(this).apply {

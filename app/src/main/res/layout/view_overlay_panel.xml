@@ -317,7 +317,7 @@
                 android:minHeight="0dp"
                 android:padding="2dp"
                 android:background="@drawable/bg_button_light"
-                android:text="СТОП"
+                android:text="@string/chat_stop_response"
                 android:textColor="@color/blue_700"
                 android:textSize="8sp"
                 android:singleLine="true"

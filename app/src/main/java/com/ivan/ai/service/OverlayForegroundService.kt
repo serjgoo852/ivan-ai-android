@@ -20,6 +20,10 @@ class OverlayForegroundService : Service() {
 
     private var overlayController: OverlayController? = null
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.ivan.ai.AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
