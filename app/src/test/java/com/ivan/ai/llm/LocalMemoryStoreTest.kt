@@ -346,11 +346,18 @@ class LocalMemoryStoreTest {
 
         val firstQuestion = "Мой номер"
         val secondQuestion = "Напиши мой номер телефона"
+        val thirdQuestion = "Мой номер телефона"
         assertTrue(LocalMemoryStore.isPhoneLookupQuestion(firstQuestion))
         assertTrue(LocalMemoryStore.isPhoneLookupQuestion(secondQuestion))
+        assertTrue(LocalMemoryStore.isPhoneLookupQuestion(thirdQuestion))
         assertFalse(LocalMemoryStore.isPhoneLookupQuestion(command))
-        assertTrue(LocalMemoryStore.phoneLookupResponseForEntries(persisted, firstQuestion)!!.contains("79841786999"))
-        assertTrue(LocalMemoryStore.phoneLookupResponseForEntries(persisted, secondQuestion)!!.contains("79841786999"))
+        assertFalse("The word 'number' in an ordinary note must not trigger phone lookup",
+            LocalMemoryStore.isPhoneLookupQuestion("The number in this note is 42"))
+        listOf(firstQuestion, secondQuestion, thirdQuestion).forEach { query ->
+            val response = requireNotNull(LocalMemoryStore.phoneLookupResponseForEntries(persisted, query))
+            assertTrue("Query '$query' must return the persisted number: $response", response.contains("79841786999"))
+            assertFalse(response.contains("не удалось надёжно распознать номер", ignoreCase = true))
+        }
     }
 
     @Test fun explicitPhoneSaveThenRussianLookupsReturnStoredNumber() {
