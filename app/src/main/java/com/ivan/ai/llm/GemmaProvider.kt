@@ -24,6 +24,9 @@ internal fun containsUserNameMemory(context: String): Boolean =
 internal fun containsPetMemory(context: String): Boolean =
     Regex("""(?iu)^\s*-\s*.*(?:собак\w*|пс\w*|щен\w*|кошк\w*|кот\w*|питом\w*|dog|dogs|cat|cats|pet|pets).*""", RegexOption.MULTILINE).containsMatchIn(context)
 
+internal fun containsCodeWordMemory(context: String): Boolean =
+    Regex("""(?iu)^\s*-\s*.*(?:кодовое\s+слово|code\s+word|keyword).*""", RegexOption.MULTILINE).containsMatchIn(context)
+
 internal fun containsPhoneMemory(context: String): Boolean =
     Regex("""(?iu)^\s*-\s*.*(?:номер\s+телефона|телефон|phone\s+number|mobile\s+number|telephone).*\d.*$""", RegexOption.MULTILINE).containsMatchIn(context)
 

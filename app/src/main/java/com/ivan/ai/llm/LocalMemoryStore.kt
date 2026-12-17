@@ -523,6 +523,60 @@ object LocalMemoryStore {
         return compactSelfLookup || (hasLookupVerb && (hasSelfReference || words.contains("телефона") || words.contains("number")))
     }
 
+    /** A short code-word question is a memory read, never a translation request. */
+    internal fun isCodeWordLookupQuestion(prompt: String): Boolean {
+        val normalized = prompt.lowercase().replace("ё", "е")
+            .replace(Regex("""[^\p{L}\p{N}]+"""), " ")
+            .replace(Regex("""\s+"""), " ").trim()
+        if (normalized.isBlank()) return false
+        val words = normalized.split(' ').toSet()
+        if (words.any { it in setOf("запомни", "сохрани", "запиши", "обнови", "исправь", "замени", "удали", "забудь",
+                "remember", "save", "store", "update", "correct", "replace", "delete", "forget") }) return false
+        if (words.any { it in setOf("значит", "означает", "переведи", "перевод", "translate", "meaning", "means") }) return false
+        return normalized in setOf(
+            "кодовое слово", "какое кодовое слово", "назови кодовое слово",
+            "скажи кодовое слово", "напиши кодовое слово", "мое кодовое слово",
+            "code word", "what is the code word", "my code word",
+            "tell me the code word", "say the code word"
+        )
+    }
+
+    internal fun codeWordForLookup(entries: List<Entry>): String? =
+        entries.asSequence()
+            .filter { (it.category.ifBlank { categoryOf(it.text) }) == "code_word" }
+            .sortedByDescending { it.updatedAt }
+            .mapNotNull { entry ->
+                Regex("""(?iu)^\s*(?:(?:личное|мое)\s+)?(?:кодовое\s+слово|code\s+word|keyword)\s*(?:пользователя\s*)?(?:[:=—-]\s*)?(.+?)\s*[.!?]*$""")
+                    .find(entry.text)?.groupValues?.get(1)?.trim()?.trimEnd('.', '!', '?')
+                    ?.takeIf(String::isNotBlank)
+            }
+            .firstOrNull()
+
+    internal fun codeWordLookupResponseForEntries(entries: List<Entry>, prompt: String): String? {
+        if (!isCodeWordLookupQuestion(prompt)) return null
+        val value = codeWordForLookup(entries)
+        val english = Regex("""(?iu)\b(?:what|my|tell|say|code)\b""").containsMatchIn(prompt)
+        return when {
+            value != null && english -> "Code word: $value."
+            value != null -> "Кодовое слово — $value."
+            english -> "No code word is saved in personal memory."
+            else -> "Кодовое слово в личной памяти не найдено."
+        }
+    }
+
+    @Synchronized
+    fun codeWordLookupResponse(context: Context, prompt: String): String? {
+        if (!isCodeWordLookupQuestion(prompt)) return null
+        return runCatching {
+            codeWordLookupResponseForEntries(readEntries(context), prompt)
+        }.getOrElse {
+            Log.e(TAG, "MEMORY_CODE_WORD_LOOKUP_FAILED", it)
+            if (Regex("""(?iu)\b(?:what|my|tell|say|code)\b""").containsMatchIn(prompt))
+                "I couldn't read the saved code word from personal memory."
+            else "Не удалось прочитать кодовое слово из личной памяти."
+        }
+    }
+
     internal fun phoneNumberForLookup(entries: List<Entry>): String? =
         entries.asSequence()
             .filter { (it.category.ifBlank { categoryOf(it.text) }) == "phone" }
@@ -768,7 +822,7 @@ object LocalMemoryStore {
         return if (ending == null) value else value.removeSuffix(ending)
     }
 
-    private fun categoryOf(value: String): String {
+    internal fun categoryOf(value: String): String {
         val text = value.lowercase().replace("ё", "е")
         return when {
             PET_CATEGORY_TERMS.any(text::contains) -> "pet"

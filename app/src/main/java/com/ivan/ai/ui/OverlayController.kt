@@ -581,15 +581,16 @@ class OverlayController(private val context: Context) {
         val preparationEpoch = requestPreparationEpoch.incrementAndGet()
         memoryPreparationExecutor.execute {
             val preparationStartedAt = SystemClock.elapsedRealtimeNanos()
-            // Resolve phone reads before generic memory commands or phone capture.
-            // A lookup must never be treated as an incomplete phone dictation.
-            val phoneLookupReply = LocalMemoryStore.phoneLookupResponse(context, prompt)
-            if (phoneLookupReply != null) {
-                Log.i("IvanPerf", "stage=phone_memory_lookup elapsed_ms=${(SystemClock.elapsedRealtimeNanos() - preparationStartedAt) / 1_000_000}")
+            // Resolve direct saved-fact lookups before generic memory commands or model generation.
+            // This prevents short memory questions from being interpreted as translation/rephrasing tasks.
+            val directMemoryLookupReply = LocalMemoryStore.codeWordLookupResponse(context, prompt)
+                ?: LocalMemoryStore.phoneLookupResponse(context, prompt)
+            if (directMemoryLookupReply != null) {
+                Log.i("IvanPerf", "stage=direct_memory_lookup elapsed_ms=${(SystemClock.elapsedRealtimeNanos() - preparationStartedAt) / 1_000_000}")
                 handler.post {
                     if (preparationEpoch != requestPreparationEpoch.get()) return@post
                     isGeneratingReply = false
-                    finishAssistantReply(phoneLookupReply)
+                    finishAssistantReply(directMemoryLookupReply)
                     updateStopButtonVisibility()
                 }
                 return@execute

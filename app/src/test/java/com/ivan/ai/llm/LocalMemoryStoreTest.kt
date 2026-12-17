@@ -515,4 +515,39 @@ class LocalMemoryStoreTest {
         assertTrue(LocalMemoryStore.isUserNameQuestion("What is my name?"))
         assertTrue(LocalMemoryStore.isUserNameQuestion("Do you remember my name?"))
     }
+    @Test fun explicitCodeWordSaveThenShortRussianLookupReturnsOnlySavedFact() {
+        val command = "Запомни кодовое слово мозг"
+        val payload = requireNotNull(LocalMemoryStore.parseExplicitRememberCommand(command))
+        assertEquals("кодовое слово мозг", payload)
+        val category = LocalMemoryStore.categoryOf(payload)
+        assertEquals("code_word", category)
+        val entries = LocalMemoryStore.upsertCategoryEntry(emptyList(), payload, category, 123456L)
+        assertEquals("мозг", LocalMemoryStore.codeWordForLookup(entries))
+        assertEquals("Кодовое слово — мозг.", LocalMemoryStore.codeWordLookupResponseForEntries(entries, "Кодовое слово"))
+        assertEquals("Кодовое слово — мозг.", LocalMemoryStore.codeWordLookupResponseForEntries(entries, "Назови кодовое слово"))
+        assertEquals(null, LocalMemoryStore.codeWordLookupResponseForEntries(entries, "Что означает кодовое слово?"))
+        assertEquals(null, LocalMemoryStore.codeWordLookupResponseForEntries(entries, command))
+    }
+
+    @Test fun codeWordLookupUsesNewestSavedValueAndDoesNotInventMissingValue() {
+        val entries = listOf(
+            LocalMemoryStore.Entry("old", "Кодовое слово — МАЯК.", "code_word", 1L, 1L),
+            LocalMemoryStore.Entry("new", "кодовое слово мозг", "code_word", 2L, 2L)
+        )
+        assertEquals("мозг", LocalMemoryStore.codeWordForLookup(entries))
+        assertEquals("Кодовое слово в личной памяти не найдено.",
+            LocalMemoryStore.codeWordLookupResponseForEntries(emptyList(), "Кодовое слово"))
+    }
+
+    @Test fun savedMemoryPromptBlockKeepsShortLookupAndRetrievedFactTogether() {
+        val prompt = appendRetrievedMemory(
+            "[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]\nКодовое слово",
+            "[ЛИЧНАЯ ПАМЯТЬ]\n- кодовое слово мозг"
+        )
+        assertTrue(prompt.contains("кодовое слово мозг"))
+        assertTrue(prompt.endsWith("Кодовое слово"))
+        assertTrue(LocalMemoryStore.isCodeWordLookupQuestion("Кодовое слово"))
+        assertFalse(LocalMemoryStore.isCodeWordLookupQuestion("Что означает кодовое слово?"))
+    }
+
 }
