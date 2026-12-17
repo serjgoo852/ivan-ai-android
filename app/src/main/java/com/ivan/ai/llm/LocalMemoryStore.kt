@@ -25,7 +25,23 @@ import javax.crypto.spec.GCMParameterSpec
 object LocalMemoryStore {
     private const val TAG = "IvanAI.Memory"
     private val TOKEN_PATTERN = Regex("""[\p{L}\p{N}]{2,}""")
-    private val TOKEN_STOP_WORDS = setOf("иван", "пожалуйста", "мой", "моя", "my", "me", "what", "is", "the", "you", "do", "name", "dog", "pet", "phone", "number", "remember", "please")
+    private val TOKEN_STOP_WORDS = setOf(
+        "иван", "пожалуйста", "скажи", "мне", "как", "какой", "какая", "какое", "забудь", "удали", "удалить", "сотри", "стереть", "запись", "факт", "старую", "старый", "неправильно", "записал", "перепиши", "исправь", "замени", "обнови",
+        "кто", "что", "это", "мой", "моя", "мое", "мою", "меня", "ты", "есть",
+        "зовут", "сейчас", "помнишь", "запомни", "про", "для", "из", "в", "на",
+        "заметка", "заметку", "заметки", "заметк", "запись", "про",
+        "the", "what", "who", "is", "my", "me", "do", "you", "about",
+        "i", "am", "im", "name", "called", "dog", "cat", "pet", "please", "remember",
+        "show", "know", "have", "that", "to", "of", "your", "are", "was", "it"
+    )
+    private val TOKEN_ENDINGS = listOf("иями", "ями", "ами", "ого", "ему", "ыми", "ими", "ую", "юю",
+        "ая", "яя", "ое", "ее", "ом", "ем", "ам", "ям", "ах", "ях", "ы", "и", "а", "я", "у", "ю", "е")
+    private val PET_CATEGORY_TERMS = listOf("собак", "пес", "пса", "щен", "кошк", "кот", "dog", "cat", "pet")
+    private val PHONE_CATEGORY_TERMS = listOf("телефон", "номер", "мобильн", "phone number", "phone", "mobile", "telephone", "number")
+    private val USER_NAME_CATEGORY_TERMS = listOf("меня зовут", "мое имя", "моё имя", "my name is", "i am ", "i'm ")
+    private val ADDRESS_CATEGORY_TERMS = listOf("адрес", "живу в", "address", "i live in")
+    private val CODE_WORD_CATEGORY_TERMS = listOf("кодовое слово", "code word", "keyword")
+    private val BIRTHDAY_CATEGORY_TERMS = listOf("день рождения", "родился", "родилась", "birthday", "born on")
     private val PERSONAL_PHONE_PATTERN = Regex("""(?iu)\b(?:мой|my)\s+(?:новый\s+|new\s+|mobile\s+)?(?:номер(?:\s+телефона)?|телефон|phone\s+number|mobile\s+number|phone)\s*(?:(?:теперь|сейчас|это|is|now)\s*)?(?:[:=—-]\s*)?(\+?\d[\d\s().-]{5,}\d)""")
     private val PHONE_ONLY_PATTERN = Regex("""^\s*\+?\d[\d\s().-]*\d\s*$""")
     private val PINNED_CATEGORY_ORDER = listOf("phone", "user_name", "pet", "code_word", "address", "birthday")
@@ -591,22 +607,20 @@ object LocalMemoryStore {
             .map { normalizeToken(it.value) }.filterNot(TOKEN_STOP_WORDS::contains).toSet()
     private fun normalizeToken(value: String): String {
         if (value.length < 5) return value
-        val endings = listOf("иями", "ями", "ами", "ого", "ему", "ыми", "ими", "ую", "юю",
-            "ая", "яя", "ое", "ее", "ом", "ем", "ам", "ям", "ах", "ях", "ы", "и", "а", "я", "у", "ю", "е")
-        val ending = endings.firstOrNull { value.endsWith(it) && value.length - it.length >= 3 }
+        val ending = TOKEN_ENDINGS.firstOrNull { value.endsWith(it) && value.length - it.length >= 3 }
         return if (ending == null) value else value.removeSuffix(ending)
     }
 
     private fun categoryOf(value: String): String {
         val text = value.lowercase().replace("ё", "е")
         return when {
-            listOf("собак", "пес", "пса", "щен", "кошк", "кот", "dog", "cat", "pet").any(text::contains) -> "pet"
-            listOf("телефон", "номер", "мобильн", "phone number", "phone", "mobile", "telephone", "number").any(text::contains) ||
+            PET_CATEGORY_TERMS.any(text::contains) -> "pet"
+            PHONE_CATEGORY_TERMS.any(text::contains) ||
                 (PHONE_ONLY_PATTERN.matches(text) && text.count(Char::isDigit) in 7..15) -> "phone"
-            listOf("меня зовут", "мое имя", "моё имя", "my name is", "i am ", "i'm ").any(text::contains) -> "user_name"
-            listOf("адрес", "живу в", "address", "i live in").any(text::contains) -> "address"
-            listOf("кодовое слово", "code word", "keyword").any(text::contains) -> "code_word"
-            listOf("день рождения", "родился", "родилась", "birthday", "born on").any(text::contains) -> "birthday"
+            USER_NAME_CATEGORY_TERMS.any(text::contains) -> "user_name"
+            ADDRESS_CATEGORY_TERMS.any(text::contains) -> "address"
+            CODE_WORD_CATEGORY_TERMS.any(text::contains) -> "code_word"
+            BIRTHDAY_CATEGORY_TERMS.any(text::contains) -> "birthday"
             else -> ""
         }
     }
