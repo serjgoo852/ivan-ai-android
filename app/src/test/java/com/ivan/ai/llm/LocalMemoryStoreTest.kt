@@ -291,8 +291,9 @@ class LocalMemoryStoreTest {
         val persisted = LocalMemoryStore.upsertCategoryEntry(legacy, fact.first, fact.second, 10L)
         assertTrue(LocalMemoryStore.hasExactlyOnePhoneEntry(persisted, LocalMemoryStore.phoneDigits(dictatedNumber)))
 
-        val acknowledgement = LocalMemoryStore.phoneCaptureResponse(dictated, dictatedNumber, saved = true)
-        assertTrue(acknowledgement.contains(dictatedNumber))
+        val acknowledgement = LocalMemoryStore.verifiedPhoneCaptureResponse(dictated, dictatedNumber, persisted)
+        assertTrue(acknowledgement != null)
+        assertTrue(acknowledgement!!.contains(dictatedNumber))
         assertFalse(acknowledgement.contains(oldNumber))
 
         val nextQuestion = LocalMemoryStore.buildRequestContextsForEntries(persisted, "Какой у меня номер телефона?")
@@ -308,14 +309,12 @@ class LocalMemoryStoreTest {
     @Test fun phoneCaptureDoesNotAcknowledgeWhenSpeechIntentHasNoRecognizedDigits() {
         val prompt = "Запомни мой новый номер телефона, он такой"
         assertTrue(LocalMemoryStore.hasPersonalPhoneIntent(prompt))
-        assertNull(LocalMemoryStore.extractPersonalPhoneNumber(prompt))
+        assertTrue(LocalMemoryStore.extractPersonalPhoneNumber(prompt) == null)
         assertEquals(
             "Не удалось надёжно распознать номер, поэтому я его не сохранял. Повторите номер, произнося цифры.",
-            LocalMemoryStore.phoneCaptureResponse(prompt, "", saved = false).let {
-                // The runtime capture path returns this explicit failure instead of asking Gemma to improvise.
-                it
-            }.takeIf { LocalMemoryStore.extractPersonalPhoneNumber(prompt) != null }
+            LocalMemoryStore.phoneCaptureFailureResponse(prompt)
         )
+        assertFalse(LocalMemoryStore.hasExactlyOnePhoneEntry(emptyList(), "79991234567"))
     }
 
     @Test fun personalPhoneExtractionWorksInRussianAndEnglish() {
