@@ -5,7 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.Manifest
@@ -20,6 +22,12 @@ class OverlayForegroundService : Service() {
 
     private var overlayController: OverlayController? = null
 
+    private val languageChangedReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: Intent?) {
+            overlayController?.refreshHandleLanguage()
+        }
+    }
+
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(com.ivan.ai.AppLanguage.wrap(newBase))
     }
@@ -28,6 +36,12 @@ class OverlayForegroundService : Service() {
         super.onCreate()
         createNotificationChannel()
         overlayController = OverlayController(this)
+        ContextCompat.registerReceiver(
+            this,
+            languageChangedReceiver,
+            IntentFilter(ACTION_LANGUAGE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -62,6 +76,7 @@ class OverlayForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        unregisterReceiver(languageChangedReceiver)
         overlayController?.destroy()
         overlayController = null
         super.onDestroy()
@@ -110,6 +125,7 @@ class OverlayForegroundService : Service() {
     }
 
     companion object {
+        const val ACTION_LANGUAGE_CHANGED = "com.ivan.ai.action.LANGUAGE_CHANGED"
         private const val CHANNEL_ID = "ivan_ai_overlay"
         private const val NOTIFICATION_ID = 1001
     }
