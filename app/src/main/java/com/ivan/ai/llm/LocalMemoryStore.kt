@@ -465,8 +465,8 @@ object LocalMemoryStore {
             facts.forEach { (fact, category) ->
                 entries = upsertCategoryEntry(entries, fact, category, now)
             }
-            writeEntries(context, entries)
             if (phoneNumber != null) {
+                writeAndVerifyPhoneEntries(context, entries, phoneDigits(phoneNumber))
                 val expectedDigits = phoneDigits(phoneNumber)
                 val verified = readEntries(context)
                 val acknowledgement = verifiedPhoneCaptureResponse(prompt, phoneNumber, verified)
@@ -536,6 +536,7 @@ object LocalMemoryStore {
             "Phone memory read-back verification failed."
         }
         Log.i(TAG, "MEMORY_PHONE_VERIFIED: digits=$expectedDigits; entries=${readBack.size}")
+        GemmaProvider.invalidatePersistentMemoryCache()
     }
 
     internal fun isUserNameQuestion(prompt: String): Boolean {
