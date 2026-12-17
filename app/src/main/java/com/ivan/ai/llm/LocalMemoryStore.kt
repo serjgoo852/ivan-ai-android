@@ -584,20 +584,9 @@ object LocalMemoryStore {
         }
     }
 
-    private fun tokens(value: String): Set<String> {
-        val stop = setOf(
-            "иван", "пожалуйста", "скажи", "мне", "как", "какой", "какая", "какое", "забудь", "удали", "удалить", "сотри", "стереть", "запись", "факт", "старую", "старый", "неправильно", "записал", "перепиши", "исправь", "замени", "обнови",
-            "кто", "что", "это", "мой", "моя", "мое", "мою", "меня", "ты", "есть",
-            "зовут", "сейчас", "помнишь", "запомни", "про", "для", "из", "в", "на",
-            "заметка", "заметку", "заметки", "заметк", "запись", "про",
-            "the", "what", "who", "is", "my", "me", "do", "you", "about",
-            "i", "am", "im", "name", "called", "dog", "cat", "pet", "please", "remember",
-            "show", "know", "have", "that", "to", "of", "your", "are", "was", "it"
-        )
-        return Regex("""[\p{L}\p{N}]{2,}""").findAll(value.lowercase().replace("ё", "е"))
-            .map { normalizeToken(it.value) }.filterNot(stop::contains).toSet()
-    }
-
+    private fun tokens(value: String): Set<String> =
+        TOKEN_PATTERN.findAll(value.lowercase().replace("ё", "е"))
+            .map { normalizeToken(it.value) }.filterNot(TOKEN_STOP_WORDS::contains).toSet()
     private fun normalizeToken(value: String): String {
         if (value.length < 5) return value
         val endings = listOf("иями", "ями", "ами", "ого", "ему", "ыми", "ими", "ую", "юю",
