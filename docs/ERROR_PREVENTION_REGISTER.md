@@ -1097,3 +1097,8 @@ CI подтверждает компиляцию и упаковку. Отобр
 - During DownloadManager activity, show only the real transferred/total bytes and percentage when the total is known; otherwise use an indeterminate progress bar without a numeric percentage. During SHA-256/size verification and initialization, show an indeterminate spinner without a percentage.
 - Launcher resources must use the approved square image in both legacy and adaptive/round icon resource paths; a vector placeholder silhouette is not an acceptable substitute.
 - Preserve GemmaModelStore integrity checks, GemmaProvider initialization, LocalMemoryStore/ivan_memory.enc and Keystore. CI success is not Huawei device-side visual confirmation.
+
+
+## 2026-12-17 — Verification result for A-144
+
+- Итоговая проверка на точном кодовом SHA `6080a674977eedfdb6302def16fcc76815d3a14c3b385d91a1493e3fe7df69f3`: Android Debug Build #518 / run `49972749442` — SUCCESS; persistent signing, JVM unit tests, assembleDebug и upload artifact — SUCCESS. Online Context JVM Tests #270 / run `49972749420` — SUCCESS. Artifact `ivan-ai-android-debug`, ID `17078308702`, размер 90,226,462 bytes, expires `2026-12-24T04:06:11Z`, ZIP digest `sha256:a07f36e5cde8a4199945beca3408ffd6a6134cb054670a62ee14841de076e371`. CI не заменяет визуальную проверку на Huawei.

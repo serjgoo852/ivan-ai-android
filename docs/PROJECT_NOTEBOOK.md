@@ -1,18 +1,18 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий проверенный кодовый HEAD:** `14611b7a3982ec7c4f8ea05ea02e21c72832186602eea2e91af679343fa36be9`.
-- **CI:** Online Context JVM Tests #226 SUCCESS; Android Debug Build #460 SUCCESS.
-- **APK artifact:** `ivan-ai-android-debug`, ID `16957741570`; expires 2026-12-23 02:59:55 UTC.
-- **Последний коммит:** `14611b7a` — плавное затухание речевого микровращения при выходе из SPEAKING.
-- **Аватар:** цельный утверждённый портрет; микродвижение всего изображения. Независимые lipsync/глаза/руки не реализованы.
-- **Следующий шаг:** при необходимости установить artifact #16957741570 и проверить на Huawei; не делать новые правки без отдельной задачи.
-- **Модель:** Gemma 4 E4B IT; context 2048; output cap 384; timeout 120000 мс.
-- **STT:** локальный Vosk RU; offline.
-- **Защищено:** Manifest/permissions, UI/IME, chat/history, voice/STT/TTS lifecycle, memory, GemmaProvider/prompt/runtime, Huawei settings, workflow, raw Run #28.
-- **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`; актуальная передача: `docs/SESSION_HANDOFF_2026-12-16_AVATAR-CI.md`.
-
-
+- **Проверенный кодовый SHA:** `6080a674977eedfdb6302def16fcc76815d3a14c3b385d91a1493e3fe7df69f3` (последующие docs-only записи не меняют код).
+- **Android Debug Build:** #518 / run `49972749442` — SUCCESS.
+- **Online Context JVM Tests:** #270 / run `49972749420` — SUCCESS.
+- **APK artifact:** `ivan-ai-android-debug`, ID `17078308702`, 90,226,462 bytes; доступен до 2026-12-24 04:06:11 UTC.
+- **Иконка:** квадратный пользовательский исходник `docs/screenshots/Без имени.webp` (1024×1024); legacy + adaptive + round.
+- **Заставка:** `docs/screenshots/Без имени 1.webp` (756×1344); верхняя часть без встроенного демонстрационного 75%.
+- **Прогресс:** только реальные данные DownloadManager; проверка SHA-256/размера и запуск — spinner без процентов.
+- **Модель:** Gemma 4 E2B IT; ожидаемый размер 2,588,147,712 bytes; URL закреплён на ревизии `6e5c4f1e395deb959c494953478fa5cec4b8008f`.
+- **Память:** формат `IVM1`, AES/GCM/NoPadding, Android Keystore; существующие пользовательские данные не менять.
+- **Защищено:** `GemmaModelStore.kt` и SHA-256/size validation, `GemmaProvider.kt`, `LocalMemoryStore.kt`, `ivan_memory.enc`, Keystore, runtime settings, permissions и все не относящиеся к задаче UI/voice/chat зоны.
+- **Следующий шаг:** установить APK на Huawei и визуально проверить ярлык, заставку, скачивание, проверку и запуск модели. CI не подтверждает поведение на устройстве.
+- **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
 ## 2026-12-15 — Повторный аудит main и APK
 
 - Актуальная ветка: `main`; проверенный исходный HEAD: `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54` (`Correct speaking pose timing integer arithmetic`). После предыдущей журнальной базы `060dadc0` в main вошли 32 коммита: импорт файлов из overlay через MainActivity/OpenDocument, текстовый контекст вложений, превью изображений, ограничение импортированного текста, настройки overlay, обозначение online-режима как тестового, TTS pitch, переработка анимации целых поз и исправления Kotlin-типов/тайминга.
@@ -773,4 +773,4 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Current correction uses the square user artwork for legacy and adaptive launcher resources and the vertical user artwork for the model screen. The baked-in illustrative 75% card is excluded from the displayed crop; only DownloadManager can show download percentages.
 - During download, the screen displays DownloadManager's real transferred/total byte progress and percentage when total size is known. During size/SHA-256 verification and model initialization, it displays an indeterminate spinner and no percentage. The contextual action button is hidden while these operations run.
 - `AndroidManifest.xml` was read and confirmed to already reference `@mipmap/ic_launcher` and `@mipmap/ic_launcher_round`; permissions are unchanged. `GemmaModelStore.kt`, SHA-256/size validation, `GemmaProvider.kt`, model parameters, `LocalMemoryStore.kt`, `ivan_memory.enc` and Android Keystore are outside the edit set.
-- CI status for this image correction is pending at this journal entry. Add the exact source SHA, Android Debug Build run, unit-test/build results and artifact after GitHub Actions completes. CI does not establish visual verification on Huawei.
+- Итоговая проверка на точном кодовом SHA `6080a674977eedfdb6302def16fcc76815d3a14c3b385d91a1493e3fe7df69f3`: Android Debug Build #518 / run `49972749442` — SUCCESS; persistent signing, JVM unit tests, assembleDebug и upload artifact — SUCCESS. Online Context JVM Tests #270 / run `49972749420` — SUCCESS. Artifact `ivan-ai-android-debug`, ID `17078308702`, размер 90,226,462 bytes, expires `2026-12-24T04:06:11Z`, ZIP digest `sha256:a07f36e5cde8a4199945beca3408ffd6a6134cb054670a62ee14841de076e371`. CI не заменяет визуальную проверку на Huawei.
