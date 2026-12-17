@@ -270,7 +270,7 @@ class OverlayController(private val context: Context) {
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
-        pitchResetButton.setOnClickListener { pitchSeekBar.progress = 25 }
+        pitchResetButton.setOnClickListener { pitchSeekBar.progress = TtsPitch.DEFAULT.times(100f).toInt() - TtsPitch.MIN_PROGRESS }
         pitchPreviewButton.setOnClickListener { voiceController.speak(context.getString(R.string.pitch_preview_text)) }
         stopOverlayButton.setOnClickListener {
             stopCurrentResponse()
