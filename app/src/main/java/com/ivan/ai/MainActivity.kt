@@ -33,11 +33,11 @@ class MainActivity : AppCompatActivity() {
             startOverlayService()
         }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun attachBaseContext(newBase: android.content.Context) {\n        super.attachBaseContext(AppLanguage.wrap(newBase))\n    }\n\n    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        handlePickerRequest(intent)
+        handlePickerRequest(intent)\n        updateLanguageButtons()
 
         binding.btnStartOverlay.setOnClickListener {
             if (Settings.canDrawOverlays(this)) {
@@ -103,7 +103,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun startOverlayService() {
+    private fun changeLanguage(language: String) {\n        if (AppLanguage.setLanguage(this, language)) recreate()\n    }\n\n    private fun updateLanguageButtons() {\n        val selected = AppLanguage.current(this)\n        binding.btnLanguageRussian.background = getDrawable(\n            if (selected == "ru") R.drawable.bg_main_button_start else R.drawable.bg_main_button_pause\n        )\n        binding.btnLanguageEnglish.background = getDrawable(\n            if (selected == "en") R.drawable.bg_main_button_start else R.drawable.bg_main_button_pause\n        )\n        binding.btnLanguageRussian.backgroundTintList = null\n        binding.btnLanguageEnglish.backgroundTintList = null\n    }\n\n    private fun startOverlayService() {
         ContextCompat.startForegroundService(
             this,
             Intent(this, OverlayForegroundService::class.java)
