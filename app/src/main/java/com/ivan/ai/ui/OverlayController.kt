@@ -556,7 +556,7 @@ class OverlayController(private val context: Context) {
                 textSize = 22f
                 gravity = Gravity.CENTER
                 setPadding(dp(8), 0, dp(8), 0)
-                contentDescription = localizedContext().getString(R.string.remove_attachment_accessibility)
+                contentDescription = attachment.displayName
                 setOnClickListener {
                     chatDraft.removeAttachment(index)
                     refreshDraftAttachments()

@@ -98,7 +98,7 @@ class ChatDraftTest {
         assertEquals("screenshot.png", staged.single().displayName)
         assertEquals(image, staged.single().message)
         assertTrue(draft.hasAttachments())
-        assertNull("Selection alone must not prepare a chat submission", null.takeIf { draft.canSubmit() })
+        assertTrue(draft.currentText().isEmpty())
 
         assertTrue(draft.removeAttachment(0))
         assertTrue(draft.stagedAttachments().isEmpty())
