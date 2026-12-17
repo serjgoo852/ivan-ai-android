@@ -330,6 +330,29 @@ class LocalMemoryStoreTest {
         }
     }
 
+    @Test fun exactPhoneSaveDialogReturnsSamePersistedNumberForBothLookupTurns() {
+        val command = "Запомни номер телефона 79841786999"
+        val payload = requireNotNull(LocalMemoryStore.parseExplicitRememberCommand(command))
+        assertEquals("номер телефона 79841786999", payload)
+        val phone = requireNotNull(LocalMemoryStore.extractPersonalPhoneNumber(payload))
+        assertEquals("79841786999", phone)
+
+        val persisted = LocalMemoryStore.upsertCategoryEntry(
+            emptyList(), "Номер телефона пользователя: $phone", "phone", 123456L
+        )
+        assertTrue(LocalMemoryStore.hasExactlyOnePhoneEntry(persisted, "79841786999"))
+        val acknowledgement = LocalMemoryStore.verifiedPhoneCaptureResponse(command, phone, persisted)
+        assertTrue(acknowledgement?.contains("79841786999") == true)
+
+        val firstQuestion = "Мой номер"
+        val secondQuestion = "Напиши мой номер телефона"
+        assertTrue(LocalMemoryStore.isPhoneLookupQuestion(firstQuestion))
+        assertTrue(LocalMemoryStore.isPhoneLookupQuestion(secondQuestion))
+        assertFalse(LocalMemoryStore.isPhoneLookupQuestion(command))
+        assertTrue(LocalMemoryStore.phoneLookupResponseForEntries(persisted, firstQuestion)!!.contains("79841786999"))
+        assertTrue(LocalMemoryStore.phoneLookupResponseForEntries(persisted, secondQuestion)!!.contains("79841786999"))
+    }
+
     @Test fun explicitPhoneSaveThenRussianLookupsReturnStoredNumber() {
         val explicitCommand = "Запомни номер телефона 79841786999"
         val rememberedPayload = LocalMemoryStore.parseExplicitRememberCommand(explicitCommand)
