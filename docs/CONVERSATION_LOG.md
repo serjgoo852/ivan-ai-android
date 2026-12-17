@@ -1589,3 +1589,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Первый расширенный CI: Android Debug Build #540 / run `50006072642` остановился на компиляции Kotlin с `Unresolved reference: panelTitle`. Online Context JVM Tests #309 / run `50006072733` также остановился на том же compile step; это не отдельная ошибка логики Online Context.
 - Причина: заголовок `@string/panel_title` в `view_overlay_panel.xml` не имел ID. Добавлен `android:id=@+id/panelTitle`.
 - После исправления выполнена сверка всех `R.id.*` ссылок, используемых в OverlayController, с handle/panel/chat layout: отсутствующих ID не осталось. Сборка и тесты должны быть повторены на новом commit.
+
+
+## 2026-12-17 — Итоговая проверка полной live-локализации
+
+- Исправлен найденный первым CI отсутствующий `R.id.panelTitle`: добавлен ID заголовку `@string/panel_title` в `view_overlay_panel.xml`. Дополнительно сверены все ID, используемые при обновлении панели, с layout-файлами — отсутствующих ID нет.
+- Итоговый Android Debug Build #541 / run `50006284882` — SUCCESS: JVM unit tests, `assembleDebug` и upload artifact прошли. Online Context JVM Tests #310 / run `50006285034` — SUCCESS.
+- Проверенный workflow artifact `17093701705`, имя `ivan-ai-android-debug`, размер ZIP 90,235,641 bytes, SHA-256 `1039d6c8acc0786ad4a7891ad867edbe55f8fefa931a8c1d8b80835c5ff965d0`, срок хранения до 2026-12-24 08:04:46 UTC. Извлечён `app-debug.apk` размером 145,829,618 bytes; ZIP integrity test PASS; SHA-256 APK `eaec730cbf54c0af3cef1325230ab56df598bb0d56ca1242a2404d4894cb99c9`.
+- Проверка ресурсов подтверждает 112 одинаковых ключей в `values` и `values-en`; единственное кириллическое значение в английском файле — намеренная опция `Русский`. Все 55 строковых ресурсов, используемых в обновлённых OverlayController/ChatAdapter/OverlayForegroundService, присутствуют в обоих наборах.
+- PR #17 содержит только согласованные изменения локализации, три layout ID и пять обязательных журналов; Manifest/permissions, модель/GemmaProvider/prompt, память, история/persistence, VoiceController/STT/Vosk/TTS lifecycle, avatar artwork/animation и workflow logic не изменялись.
+- CI подтверждает компиляцию, unit tests и упаковку APK. Установка и визуальная проверка RU → EN → RU на физическом Huawei ещё не выполнены; их нельзя считать подтверждёнными результатами.
