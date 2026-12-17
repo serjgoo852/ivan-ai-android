@@ -30,7 +30,7 @@
     <string name="notification_channel_name">Ivan AI — side panel</string>
     <string name="notification_title">Ivan AI is running</string>
     <string name="notification_text">Tap to open app settings.</string>
-    <string name="welcome_message">Hello! I'm Ivan. Install Gemma 4 E2B on the Model screen to generate replies.</string>
+    <string name="welcome_message">Hello! I\'m Ivan. Install Gemma 4 E2B on the Model screen to generate replies.</string>
     <string name="local_demo_reply">Message received. AI connection will be added in a later stage.</string>
     <string name="image_message_label">Image</string>
     <string name="web_message_label">Internet result</string>
@@ -66,7 +66,7 @@
     <string name="pitch_label">Voice pitch (0.50–1.50)</string>
     <string name="pitch_reset">Reset</string>
     <string name="pitch_preview">Preview voice</string>
-    <string name="pitch_preview_text">Hello! Let's check my voice pitch.</string>
+    <string name="pitch_preview_text">Hello! Let\'s check my voice pitch.</string>
     <string name="stop_overlay_completely">Turn off overlay</string>
     <string name="file_picker_unavailable">Could not open the file picker.</string>
     <string name="image_preview_only_notice">The image is attached and shown in chat. Gemma receives an attachment notice, not the image pixels; visual analysis is not supported yet.</string>
