@@ -208,7 +208,7 @@ class ModelActivity : AppCompatActivity() {
         try {
             GemmaModelStore.invalidateHashCache(modelFile)
             if (modelFile.exists() && !modelFile.delete()) {
-                error("Не удалось заменить предыдущий файл модели.")
+                error(getString(R.string.model_replace_error))
             }
             val request = DownloadManager.Request(Uri.parse(GemmaModelStore.MODEL_URL))
                 .setTitle(getString(R.string.app_name))
