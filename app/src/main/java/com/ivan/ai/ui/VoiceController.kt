@@ -10,6 +10,7 @@ import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import com.ivan.ai.R
 import org.json.JSONObject
 import org.vosk.Model
 import org.vosk.Recognizer
