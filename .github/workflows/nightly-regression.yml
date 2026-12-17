@@ -1,11 +1,6 @@
 name: Ivan Nightly Regression Cycle
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/nightly-regression.yml"
   schedule:
     # GitHub cron is UTC. Finland winter: 22:00, 01:00 and 04:00.
     - cron: "0 20,23,2 * * *"
@@ -16,7 +11,7 @@ permissions:
 
 concurrency:
   group: ivan-nightly-regression-main
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   nightly-regression:
