@@ -634,6 +634,18 @@ object LocalMemoryStore {
         return decodeEntries(file.readBytes())
     }
 
+    internal fun memoryContentRevision(bytes: ByteArray): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+        val hex = "0123456789abcdef"
+        val output = CharArray(digest.size * 2)
+        digest.forEachIndexed { index, byte ->
+            val value = byte.toInt() and 0xff
+            output[index * 2] = hex[value ushr 4]
+            output[index * 2 + 1] = hex[value and 0x0f]
+        }
+        return "sha256:" + String(output)
+    }
+
     private fun readEntriesWithRevision(context: Context): Pair<MutableList<Entry>, String> {
         val file = File(context.noBackupFilesDir, FILE_NAME)
         if (!file.exists()) {
@@ -641,9 +653,7 @@ object LocalMemoryStore {
             return mutableListOf<Entry>() to "missing"
         }
         val bytes = file.readBytes()
-        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-            .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
-        return decodeEntries(bytes) to "sha256:$digest"
+        return decodeEntries(bytes) to memoryContentRevision(bytes)
     }
 
     private fun decodeEntries(bytes: ByteArray): MutableList<Entry> {
