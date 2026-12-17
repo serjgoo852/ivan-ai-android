@@ -2178,3 +2178,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 ### Technical note
 
 - The explicit remember path now invalidates the Gemma session cache only after the non-phone write succeeds. Phone writes keep their existing verified-write/invalidation path; no duplicate invalidation was added there.
+
+
+### Дополнительная сверка исторических APK — конкретный кандидат для обоих скриншотов
+
+- Найден APK-кандидат `ivan-ai-android-debug`: artifact `17118902596`, run `50058542388`, source SHA `1e1a8df5aa5352250e80399d1635c50cd686e885eb63e10b64966fb770df0b73`, собран 2026-12-17 13:01:05 UTC; ZIP 90,260,072 bytes; SHA-256 `5ebd82a6fc2410a397e05a241ce81688e40c68e3b9c7f6c07faff9d2ba31e01c`.
+- В этом source SHA OverlayController вызывал `handleExplicitCommand`, затем `captureConversationalFacts`; отдельные `phoneLookupResponse`/`codeWordLookupResponse` в цепочке отсутствовали. В `captureConversationalFacts` ещё не было раннего guard `isPhoneLookupQuestion`; phone-intent без извлечённых цифр выдавал именно ошибку распознавания. Прямого code-word lookup также не было, поэтому «Кодовое слово» уходило в Gemma. Это совпадает с обоими наблюдаемыми симптомами и является наиболее вероятным кандидатом на APK со скриншотов, но факт установки этого артефакта на телефон не подтверждён.
+- После этой сборки добавлены: разделение phone lookup/capture в `eeccc5c` (13:13 UTC), улучшение русских формулировок в `3b783a6`, детерминированная классификация в `13d1cdb` (13:20 UTC), приоритет phone lookup в Overlay в `377d61e` (13:22 UTC), прямой code-word lookup в `ee261a4` (13:30 UTC). APK `02bab4b9` из run `50067951126` собран в 13:50 UTC и содержит оба прямых обработчика.
