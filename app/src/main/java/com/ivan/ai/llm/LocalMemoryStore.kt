@@ -135,7 +135,7 @@ object LocalMemoryStore {
             """(?iu)\b(?:меня\s+зовут|my\s+name\s+is)\s+([\p{L}][\p{L}'-]{1,30})"""
         ).find(normalized)?.groupValues?.get(1)
         val petName = Regex(
-            """(?iu)\b(?:мою\s+собаку\s+зовут|моя\s+собака\s+по\s+кличке|собаку\s+зовут|моего\s+пса\s+зовут|пса\s+зовут|my\s+(?:dog|cat|pet)\s+(?:is\s+called|named)|my\s+(?:dog|cat|pet)'s\s+name\s+is)\s+([\p{L}][\p{L}'-]{1,30})"""
+            """(?iu)\b(?:мою\s+собаку\s+зовут|моя\s+собака\s+по\s+кличке|собаку\s+зовут|моего\s+пса\s+зовут|пса\s+зовут|my\s+(?:dog|cat|pet)\s+(?:is\s+(?:called|named)|named)|my\s+(?:dog|cat|pet)'s\s+name\s+is)\s+([\p{L}][\p{L}'-]{1,30})"""
         ).find(normalized)?.groupValues?.get(1)
         return buildList {
             userName?.let { add("Пользователя зовут $it." to "user_name") }
