@@ -12,17 +12,17 @@ on:
       - "scripts/evaluation/test_gemma_evaluation_rules.py"
   schedule:
     # Separate entries make github.event.schedule match the Gemma condition.
-    # Finland winter: 22:00, 01:00 and 04:00 local time.
-    - cron: "0 20 * * *"
-    - cron: "0 23 * * *"
-    - cron: "0 2 * * *"
+    # User local UTC+10: 23:00, 02:00 and 05:00 local time.
+    - cron: "0 13 * * *"
+    - cron: "0 16 * * *"
+    - cron: "0 19 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: ivan-nightly-regression-main
+  group: ivan-nightly-regression-${{ github.event.schedule || github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -115,7 +115,7 @@ jobs:
           exit 0
 
       - name: Restore cached Gemma 4 E2B IT model
-        if: github.event_name != 'schedule' || github.event.schedule == '0 20 * * *'
+        if: github.event_name != 'schedule' || github.event.schedule == '0 16 * * *'
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ivan-gemma-model
@@ -123,7 +123,7 @@ jobs:
 
       - name: Run real Gemma CPU quality and response-time evaluation
         id: gemma
-        if: github.event_name != 'schedule' || github.event.schedule == '0 20 * * *'
+        if: github.event_name != 'schedule' || github.event.schedule == '0 16 * * *'
         continue-on-error: true
         shell: bash
         env:
@@ -198,7 +198,7 @@ jobs:
           - Android JVM suite (RU/EN, memory save/read/update/delete/deduplication, prompt and performance tests): $JVM_STATUS, $JVM_MS ms.
           - Python evaluation-rubric tests (language/logic/safety/scorer regressions): $RUBRIC_STATUS, $RUBRIC_MS ms.
           - Live data/source checks (weather, time, currency and contacts): $LIVE_STATUS, $LIVE_MS ms.
-          - Real Gemma 4 E2B IT CPU inference and response-time evaluation: $GEMMA_STATUS, $GEMMA_MS ms. Scheduled at 20:00 UTC once nightly; manual and initial runs include it.
+          - Real Gemma 4 E2B IT CPU inference and response-time evaluation: $GEMMA_STATUS, $GEMMA_MS ms. Scheduled at 16:00 UTC once nightly; manual and initial runs include it.
           - JVM failure detail: ${jvm_findings:-none}.
           - Rubric failure detail: ${rubric_findings:-none}.
           - Live-data failure detail: ${live_findings:-none}.
@@ -223,7 +223,7 @@ jobs:
           lines = [line for line in lines if not line.startswith("- **Ночные проверки:**")]
           for i, line in enumerate(lines):
               if line.startswith("- **Журналы:**"):
-                  lines.insert(i, "- **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 20:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.")
+                  lines.insert(i, "- **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.")
                   break
           p.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
           PY

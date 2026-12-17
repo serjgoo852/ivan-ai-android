@@ -17,7 +17,7 @@
 - **Защищено:** Manifest/permissions, GemmaProvider и модель/валидация, LocalMemoryStore/ivan_memory.enc/Keystore, чат/persistence, STT/Vosk/TTS lifecycle, avatar source/animation и workflow logic.
 - **Следующий шаг:** установить APK и проверить RU → EN → RU при открытой панели и видимом handle на Huawei. CI не заменяет проверку устройства.
 - **Последний ночной прогон:** #4 / run `50066666230`: JVM PASS (53.1 s), live data PASS (5.8 s), evaluator 106/107 PASS; Gemma inference не стартовал из-за unpinned model revision. Model revision pin и guardrail prompt исправлены; найдено и исправлено устаревшее ожидание evaluator 384 вместо защищённых 256 токенов.
-- **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 20:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
+- **Ночные проверки:** `.github/workflows/nightly-regression.yml`; cron 13:00/16:00/19:00 UTC = 23:00/02:00/05:00 local (UTC+10); Gemma CPU — 16:00 UTC; ручной `workflow_dispatch`; push по изменению workflow/evaluator; результаты — в пяти журналах.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
 ## 2026-12-15 — Повторный аудит main и APK
 
@@ -1161,3 +1161,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Run details and raw logs: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50068432281; artifacts are attached to this run.
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
+
+
+## 2026-12-17 — Привязка ночного расписания к фактическому локальному времени
+
+- Локальное время сверено с точным системным источником: UTC+10. Расписание приведено к ночным часам: 23:00, 02:00 и 05:00 local = 13:00, 16:00 и 19:00 UTC.
+- Полный Gemma CPU evaluation назначен на 02:00 local (16:00 UTC); два других цикла запускают Android JVM suite, Python evaluator и live-data checks. Первый push-run включает Gemma независимо от расписания.
+- Concurrency разделён по точному cron-событию (или run ID для ручного/push запуска): длинный Gemma run на 02:00 не блокирует независимые 23:00/05:00 циклы; `cancel-in-progress: false` сохранён.
+- Ночной прогон #5 / run [50068432281](https://github.com/serjgoo852/ivan-ai-android/actions/runs/50068432281): JVM PASS 50,588 ms; live-data PASS 5,853 ms; evaluator FAIL из-за устаревшего ожидания 384 вместо защищённых 256 токенов; Gemma model size/SHA-256 PASS, но inference остановился на таком же старом значении в Python harness. Исправление evaluator и `run_gemma_inference.py` на 256 зафиксировано в commit `89b5726a52a3da05d7de6129066713a8ec441feb24e8b6da1e267c6696ce9d1c`; следующий прогон должен подтвердить исправление.
+- Не менялись production-параметры Gemma: context 2048, output 256, timeout 120000 ms. Не менялись память `IVM1/AES-GCM/Keystore`, существующие записи, иконка, заставка и RU/EN.
