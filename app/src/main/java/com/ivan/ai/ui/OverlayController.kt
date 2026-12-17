@@ -28,6 +28,7 @@ import java.io.IOException
 import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.ivan.ai.AppLanguage
 import com.ivan.ai.R
 import com.ivan.ai.model.AvatarState
 import com.ivan.ai.model.ChatMessage
@@ -112,6 +113,11 @@ class OverlayController(private val context: Context) {
     init {
         voiceController.setPitch(pitchValue)
         restorePendingUiState()
+    }
+
+    fun refreshHandleLanguage() {
+        val label = handleView?.findViewById<TextView>(R.id.handleChatLabel) ?: return
+        label.text = AppLanguage.wrap(context).getString(R.string.handle_chat_label)
     }
 
     fun showHandle() {
