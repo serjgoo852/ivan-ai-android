@@ -2,9 +2,9 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **База локализации:** PR #16 в `main`; русский/English, 112 совпадающих строковых ключей.
-- **CI main:** Android Debug Build #564 / run `50040020029` — SUCCESS; Online Context JVM Tests #343 / run `50040019978` — SUCCESS.
-- **Последний code commit:** `3190bc36b056eeb198461a5566dc2080e1073a839b4f4b7d6d4571b8359e5d67` — оптимизация подготовки контекста и пути ответа.
-- **APK main:** artifact `17109040763`; ZIP SHA-256 `e91d1e0ad47e51aadaaf1894be2f3ab26fdd6cad2f9f602435d9bb30e9e4aad7`; APK SHA-256 `27d83de5b22e7eae275f09d2c298d66f51b6a70fd7fc40af54029f864c2274d0`; доступен до 2026-12-24 11:16:49 UTC.
+- **CI main:** Android Debug Build #611 / run `50173394036` — SUCCESS; Online Context JVM Tests #429 / run `50173394118` — SUCCESS.
+- **Последний production commit:** `7e0e144bce827c9221085e75ff7901d543d5ddd1e621b4fc077c811152bad160` — инвалидация кэша после сохранения заметок/facts. Последний main SHA: `3e3e2c340caa3d79f6dac4ec5b60701d894f6d0f8c2de1bd04a9d4591e4aa4b3`.
+- **APK main:** artifact `17171102873` (run `50173394036`, SHA `3e3e2c34`); 90,268,249 bytes; ZIP SHA-256 `3711711b3ac09310bc6b5e05f18702bdc976f84e4247dfef2f94aabab771ad05`; доступен до 2026-12-24 22:31:51 UTC. APK SHA отдельно не вычислялся.
 - **Локализация:** русский/English; 112 ключей совпадают. В `values-en` единственное кириллическое значение — намеренная кнопка `Русский`.
 - **Скорость контекста:** JVM benchmark 250 записей, RU median 18.83 → 7.85–10.88 ms; EN 7.05 → 3.48–5.66 ms. `IvanPerf` измеряет реальные этапы на устройстве; inference time Huawei ещё не измерен.
 - **Live update:** сразу обновляются главный экран, экран модели при открытии, вся активная боковая панель, handle, подписи элементов чата и уведомление. Текст истории/ответов не переписывается.
@@ -15,7 +15,7 @@
 - **Память:** ivan_memory.enc — лениво создаваемый блокнот во noBackupFilesDir, лимит 150 MiB (не preallocated); IVM1/AES-GCM/Keystore сохранены. Контекст по вопросу, лимит передачи Gemma 2,048 bytes.
 - **Память RU/EN:** исправлены парсинг имени/питомца и команды Remember/Запомни, выборка фактов и диагностика; формат IVM1/AES-GCM и Keystore alias сохранены.
 - **Защищено:** Manifest/permissions, GemmaProvider и модель/валидация, LocalMemoryStore/ivan_memory.enc/Keystore, чат/persistence, STT/Vosk/TTS lifecycle, avatar source/animation и workflow logic.
-- **Следующий шаг:** установить APK и проверить RU → EN → RU при открытой панели и видимом handle на Huawei. CI не заменяет проверку устройства.
+- **Следующий шаг:** установить artifact `17171102873` и проверить на Huawei: сохранение номера → «Мой номер»/«Напиши мой номер телефона»; сохранение «кодовое слово мозг» → «Кодовое слово». CI не заменяет проверку устройства.
 - **Последний ночной прогон:** #4 / run `50066666230`: JVM PASS (53.1 s), live data PASS (5.8 s), evaluator 106/107 PASS; Gemma inference не стартовал из-за unpinned model revision. Model revision pin и guardrail prompt исправлены; найдено и исправлено устаревшее ожидание evaluator 384 вместо защищённых 256 токенов.
 - **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
@@ -1221,3 +1221,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Run details and raw logs: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50146060251; artifacts are attached to this run.
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
+
+
+## 2026-12-17 — аудит памяти, сверка APK и инвалидация кэша
+
+- Исходная точка аудита: main `cf8dce22ac3c70c4247f419cb3c719c5909bc97896ac78b32323244cf178ad8f`. Сверка GitHub: `3190bc36b056eeb198461a5566dc2080e1073a839b4f4b7d6d4571b8359e5d67` — предок main; main опережал его на 90 коммитов.
+- Для `3190bc36` подтверждены Android Debug Build #564 / run `50040020029` SUCCESS и Online Context JVM Tests #343 / run `50040019978` SUCCESS. APK artifact `17109040763`, 90,258,510 bytes, ZIP SHA-256 `e91d1e0ad47e51aadaaf1894be2f3ab26fdd6cad2f9f602435d9bb30e9e4aad7`, expires 2026-12-24 11:16:49 UTC.
+- На `3190bc36` в OverlayController отсутствовали отдельные `codeWordLookupResponse` и `phoneLookupResponse`: короткие вопросы шли через общий обработчик памяти/Gemma. Более поздний APK `02bab4b978a2f28fcfb61af54b3196d32766d39fc1724f2963898c941090cc8b` (run `50067951126`, artifact `17124216338`) уже содержит прямой lookup перед `handleExplicitCommand` и `captureConversationalFacts`.
+- Точную установленную на телефоне версию по скриншотам установить нельзя: в них нет package/version/SHA APK. Следовательно, нельзя утверждать, что там был APK `3190bc36` или `02bab4b9`. При этом скриншот с длинным ответом по кодовому слову согласуется с ранним путём без прямого lookup. Текст ошибки распознавания номера создаётся только phone-capture веткой, если запрос не распознан как lookup и телефонный номер не извлечён. Для точных запросов `Мой номер` и `Напиши мой номер телефона` текущие JVM-проверки подтверждают lookup-классификацию; скриншот не доказывает сбой именно текущего кода.
+- Подтверждён реальный недостаток: в `handleExplicitCommand` после сохранения обычной заметки/категоризированного факта, включая code_word, выполнялся `writeEntries`, но не вызывался `GemmaProvider.invalidatePersistentMemoryCache()`. Ветка phone уже инвалидировала кэш через `writeAndVerifyPhoneEntries`.
+- Исправление в commit `7e0e144bce827c9221085e75ff7901d543d5ddd1e621b4fc077c811152bad160`: после успешной записи non-phone explicit fact кэш Gemma инвалидируется. IVM1, AES-GCM, IV/tag, Keystore alias/key, существующие записи и файл хранилища не менялись.
+- Тесты в `LocalMemoryStoreTest.kt`: номер `79841786999` возвращается для `Мой номер`, `Напиши мой номер телефона`, `Мой номер телефона`; обычная заметка с английским словом `number` не распознаётся как запрос номера. Проверка code_word подтверждает точный ответ `Кодовое слово — мозг.` без Markdown и пояснений.
+- Финальный main SHA: `3e3e2c340caa3d79f6dac4ec5b60701d894f6d0f8c2de1bd04a9d4591e4aa4b3`. Android Debug Build #611 / run `50173394036`: JVM unit tests PASS, APK build PASS, upload PASS; artifact `17171102873`, 90,268,249 bytes, ZIP SHA-256 `3711711b3ac09310bc6b5e05f18702bdc976f84e4247dfef2f94aabab771ad05`, expires 2026-12-24 22:31:51 UTC. Online Context JVM Tests #429 / run `50173394118`: SUCCESS.
+- Device verification remains pending: install artifact `17171102873` on Huawei and repeat the two save/read scenarios. JVM tests do not exercise Android Keystore/AES-GCM on the physical device. No edits to Manifest/permissions, UI/localization, Vosk/TTS, avatar, icon or splash.
