@@ -471,7 +471,7 @@ object LocalMemoryStore {
                 val verified = readEntries(context)
                 val acknowledgement = verifiedPhoneCaptureResponse(prompt, phoneNumber, verified)
                     ?: error("Phone memory read-back verification failed.")
-                Log.i(TAG, "MEMORY_PHONE_VERIFIED: digits=$expectedDigits; entries=${verified.size}")
+                Log.i(TAG, "MEMORY_PHONE_VERIFIED: digit_count=${expectedDigits.length}; entries=${verified.size}")
                 PhoneCaptureOutcome(saved = true, response = acknowledgement)
             } else {
                 writeEntries(context, entries)
@@ -536,7 +536,7 @@ object LocalMemoryStore {
         check(hasExactlyOnePhoneEntry(readBack, expectedDigits)) {
             "Phone memory read-back verification failed."
         }
-        Log.i(TAG, "MEMORY_PHONE_VERIFIED: digits=$expectedDigits; entries=${readBack.size}")
+        Log.i(TAG, "MEMORY_PHONE_VERIFIED: digit_count=${expectedDigits.length}; entries=${readBack.size}")
         GemmaProvider.invalidatePersistentMemoryCache()
     }
 
