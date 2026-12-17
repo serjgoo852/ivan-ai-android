@@ -36,8 +36,18 @@ internal fun appendRetrievedMemory(enrichedPrompt: String, memoryContext: String
     }
 }
 
-internal fun memoryRevisionChanged(activeRevision: String?, nextRevision: String?): Boolean =
-    activeRevision != nextRevision
+internal fun shouldResetMemorySession(
+    activeRevision: String?,
+    nextRevision: String?,
+    activeContext: String,
+    nextContext: String
+): Boolean {
+    if (nextRevision == null) return activeContext != nextContext
+    val revisionChanged = activeRevision != nextRevision
+    // On the first request, an empty notebook is already represented by the
+    // session created at model initialization; avoid rebuilding that same session.
+    return revisionChanged && (activeRevision != null || activeContext != nextContext)
+}
 
 object GemmaProvider {
     enum class Status { NOT_DOWNLOADED, INITIALIZING, READY, ERROR }
@@ -133,14 +143,15 @@ object GemmaProvider {
                 val hasUserNameMemory = containsUserNameMemory(nextMemoryContext)
                 Log.i("IvanGemma", "MEMORY_CONTEXT_RECEIVED: present=${nextMemoryContext.isNotBlank()}; bytes=$memoryBytes; user_name=$hasUserNameMemory")
                 val memoryStageStarted = System.nanoTime()
-                val shouldRefreshMemory = if (memoryRevision != null) {
-                    memoryRevisionChanged(activeMemoryRevision, memoryRevision)
-                } else {
-                    activeMemoryContext != nextMemoryContext
-                }
+                val shouldRefreshMemory = shouldResetMemorySession(
+                    activeMemoryRevision,
+                    memoryRevision,
+                    activeMemoryContext,
+                    nextMemoryContext
+                )
+                if (memoryRevision != null) activeMemoryRevision = memoryRevision
                 if (shouldRefreshMemory) {
                     activeMemoryContext = nextMemoryContext
-                    activeMemoryRevision = memoryRevision
                     if (recentHistory.isNotEmpty()) {
                         val removedTurns = recentHistory.size / 2
                         recentHistory.clear()

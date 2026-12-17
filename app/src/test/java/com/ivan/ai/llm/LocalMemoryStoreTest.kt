@@ -64,8 +64,10 @@ class LocalMemoryStoreTest {
     }
 
     @Test fun questionSpecificMemoryDoesNotRequireSessionResetWhenNotebookRevisionIsStable() {
-        assertFalse(memoryRevisionChanged("1700000000000:2048", "1700000000000:2048"))
-        assertTrue(memoryRevisionChanged("1700000000000:2048", "1700000000001:2048"))
+        assertFalse(shouldResetMemorySession(null, "missing:0", "", ""))
+        assertTrue(shouldResetMemorySession(null, "1700000000000:2048:1", "", "Сохранённое имя: Сергей"))
+        assertTrue(shouldResetMemorySession("1700000000000:2048:1", "1700000001:2048:2", "same", "same"))
+        assertFalse(shouldResetMemorySession("1700000000:2048:1", "1700000000:2048:1", "same", "same"))
         val enriched = "[ОНЛАЙН-КОНТЕКСТ]\nданные\n[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]\nWhere is my bicycle?"
         val result = appendRetrievedMemory(enriched, "Велосипед хранится в гараже.")
         assertTrue(result.indexOf("Велосипед хранится в гараже.") < result.indexOf("[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]"))
