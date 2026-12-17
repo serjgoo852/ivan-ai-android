@@ -1,17 +1,19 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **База локализации:** `4731af415ef10f9e903aa2f3ab8fe3929a9c2b7ca5680113106a1dff0faaefb2`; реализация в `feature/bilingual-ui-2026-12-17`.
-- **Android Debug Build:** локализация — CI ожидается после переноса в main; предыдущий #518 относится к более раннему коду.
-- **Online Context JVM Tests:** для локализации ожидается отдельное подтверждение CI.
-- **APK artifact:** новый артефакт локализации ещё не создан; не использовать старые APK как сборку этой версии.
-- **Иконка:** квадратный пользовательский исходник `docs/screenshots/Без имени.webp` (1024×1024); legacy + adaptive + round.
-- **Заставка:** `docs/screenshots/Без имени 1.webp` (756×1344); верхняя часть без встроенного демонстрационного 75%.
-- **Прогресс:** только реальные данные DownloadManager; проверка SHA-256/размера и запуск — spinner без процентов.
+- **HEAD локализации:** `f7ba7d2d8f23a2d41ae4959cbfa579a1efe3469d71c805e92bb8b3fc30772552`.
+- **Android Debug Build:** #535 / run `50001594150` — JVM unit tests, assembleDebug и upload artifact SUCCESS.
+- **Online Context JVM Tests:** #294 / run `50001594079` — SUCCESS.
+- **APK artifact:** `ivan-ai-android-debug`, ID `17091792468`, 90,235,893 bytes; ZIP SHA-256 `f9b6b9e19b4b788c5277fad149eecad9e3abbb6181ffc3e14e56a32d36dc939a`; доступен до 2026-12-24 07:33:38 UTC.
+- **Локализация:** русский/English, переключатель под тремя главными кнопками; 112 ключей полностью совпадают между `values` и `values-en`.
+- **Важно:** после смены языка перезапустить боковую панель, если она уже работала; существующие сообщения истории не переводятся.
+- **Иконка:** пользовательский исходник `docs/screenshots/Без имени.webp` (1024×1024); не изменять.
+- **Заставка:** `docs/screenshots/Без имени 1.webp` (756×1344); не изменять.
+- **Прогресс модели:** только реальные данные DownloadManager; проверка SHA-256/размера и запуск — spinner без процентов.
 - **Модель:** Gemma 4 E2B IT; ожидаемый размер 2,588,147,712 bytes; URL закреплён на ревизии `6e5c4f1e395deb959c494953478fa5cec4b8008f`.
-- **Память:** формат `IVM1`, AES/GCM/NoPadding, Android Keystore; существующие пользовательские данные не менять.
-- **Защищено:** `GemmaModelStore.kt` и SHA-256/size validation, `GemmaProvider.kt`, `LocalMemoryStore.kt`, `ivan_memory.enc`, Keystore, runtime settings, permissions и все не относящиеся к задаче UI/voice/chat зоны.
-- **Текущая задача:** русско-английская локализация. Переключатель расположен под тремя главными кнопками; CI и Huawei-проверка ожидаются.
+- **Память:** формат `IVM1`, AES/GCM/NoPadding, Android Keystore; пользовательские данные не менять.
+- **Защищено:** Manifest/permissions, GemmaProvider и модель/валидация, LocalMemoryStore/ivan_memory.enc/Keystore, чат/persistence, STT/Vosk/TTS lifecycle, avatar source/animation и workflow logic.
+- **Следующий шаг:** установить APK на Huawei и проверить переключение языка на главном экране, экране модели и боковой панели. CI не заменяет проверку устройства.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
 ## 2026-12-15 — Повторный аудит main и APK
 
@@ -869,4 +871,4 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Экран модели переведён на ресурсы вместо встроенных русских подписей; пользовательские сообщения об ошибках импорта/микрофона и accessibility descriptions в OverlayController переведены на ресурсы. Существующий текст истории чата намеренно не переписывается при смене языка. Две видимые ошибки запуска TTS также переведены через ресурсы; логика TTS/Vosk не менялась.
 - pitch_label синхронизирован с уже действующим диапазоном 0.50–1.50.
 - Защищённые зоны: Manifest/permissions, GemmaProvider и модель/валидация, LocalMemoryStore/ivan_memory.enc/Keystore, чат/история/persistence, STT/Vosk/TTS lifecycle, avatar source/animation и workflow logic не изменялись. В OverlayController изменены только пользовательские строковые литералы; обработка чата/голоса и layout/IME не менялись.
-- Первый CI прогон выявил только пропущенный import com.ivan.ai.R после перевода двух видимых TTS startup-сообщений; import добавлен отдельным исправлением в commit f7ba7d2d. Повторные Android Debug Build #535 и Online Context JVM Tests #294 выполняются. Проверка на физическом Huawei остаётся обязательной после установки APK. Смена языка пока не обещает автоматическое обновление уже запущенного экземпляра overlay-service до его следующего запуска.
+- Первый CI прогон выявил пропущенный import com.ivan.ai.R после перевода двух видимых TTS startup-сообщений; import добавлен отдельным исправлением в commit f7ba7d2d. Повторная проверка: Android Debug Build #535 / run 50001594150 — JVM tests SUCCESS, assembleDebug SUCCESS, APK upload SUCCESS; Online Context JVM Tests #294 / run 50001594079 — SUCCESS. APK artifact ID 17091792468, 90,235,893 bytes, ZIP SHA-256 f9b6b9e19b4b788c5277fad149eecad9e3abbb6181ffc3e14e56a32d36dc939a, expires 2026-12-24 07:33:38 UTC. Проверка на физическом Huawei остаётся обязательной после установки APK. Смена языка пока не обещает автоматическое обновление уже запущенного экземпляра overlay-service до его следующего запуска.
