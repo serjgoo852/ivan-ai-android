@@ -1,0 +1,236 @@
+name: Ivan Nightly Regression Cycle
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/nightly-regression.yml"
+  schedule:
+    # GitHub cron is UTC. Finland winter: 22:00, 01:00 and 04:00.
+    - cron: "0 20,23,2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ivan-nightly-regression-main
+  cancel-in-progress: false
+
+jobs:
+  nightly-regression:
+    name: RU/EN, memory, logic, live data and performance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Configure Git for SHA-256 repositories
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Prepare result folders
+        run: |
+          mkdir -p nightly-results nightly-logs evaluation-results
+          printf "Nightly regression run %s\n" "$GITHUB_RUN_ID" > nightly-results/run.txt
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run complete Android JVM regression suite
+        id: jvm
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          start=$(date +%s%3N)
+          gradle --no-daemon :app:testDebugUnitTest --console=plain 2>&1 | tee nightly-logs/jvm-tests.log
+          rc=$?
+          end=$(date +%s%3N)
+          duration=$((end-start))
+          if [[ $rc -eq 0 ]]; then status=PASS; else status=FAIL; fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "duration_ms=$duration" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Compile and run evaluation rubric tests
+        id: rubric
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          start=$(date +%s%3N)
+          python -m py_compile $(find scripts/evaluation -type f -name '*.py' -print) &&
+            python -m unittest discover -s scripts/evaluation -p "test_*.py" -v 2>&1 | tee nightly-logs/evaluator-tests.log
+          rc=$?
+          end=$(date +%s%3N)
+          duration=$((end-start))
+          if [[ $rc -eq 0 ]]; then status=PASS; else status=FAIL; fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "duration_ms=$duration" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Run live-data and external-source checks
+        id: live
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          start=$(date +%s%3N)
+          python scripts/evaluation/run_live_data_evaluation.py 2>&1 | tee nightly-logs/live-data.log
+          rc=$?
+          end=$(date +%s%3N)
+          duration=$((end-start))
+          if [[ $rc -eq 0 ]]; then status=PASS; else status=FAIL; fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "duration_ms=$duration" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Restore cached Gemma 4 E2B IT model
+        if: github.event_name != 'schedule' || github.event.schedule == '0 20 * * *'
+        uses: actions/cache@v4
+        with:
+          path: ${ runner.temp }/ivan-gemma-model
+          key: ivan-gemma-4-e2b-litertlm-181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c
+
+      - name: Run real Gemma CPU quality and response-time evaluation
+        id: gemma
+        if: github.event_name != 'schedule' || github.event.schedule == '0 20 * * *'
+        continue-on-error: true
+        shell: bash
+        env:
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+        run: |
+          set +e
+          start=$(date +%s%3N)
+          mkdir -p "$RUNNER_TEMP/ivan-gemma-model"
+          python -m pip install --upgrade pip > nightly-logs/gemma-setup.log 2>&1
+          rc=$?
+          if [[ $rc -eq 0 ]]; then
+            python -m pip install "litert-lm-api==0.18.0" "huggingface_hub[hf_xet]" >> nightly-logs/gemma-setup.log 2>&1
+            rc=$?
+          fi
+          model="$RUNNER_TEMP/ivan-gemma-model/gemma-4-E2B-it.litertlm"
+          if [[ $rc -eq 0 ]]; then
+            hf download litert-community/gemma-4-E2B-it-litert-lm gemma-4-E2B-it.litertlm --local-dir "$RUNNER_TEMP/ivan-gemma-model" >> nightly-logs/gemma-setup.log 2>&1
+            rc=$?
+          fi
+          if [[ $rc -eq 0 ]]; then
+            test -f "$model" && test "$(stat -c%s "$model")" = "2588147712"
+            rc=$?
+          fi
+          if [[ $rc -eq 0 ]]; then
+            echo "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c  $model" | sha256sum --check >> nightly-logs/gemma-setup.log 2>&1
+            rc=$?
+          fi
+          if [[ $rc -eq 0 ]]; then
+            python scripts/evaluation/run_gemma_inference.py --model "$model" 2>&1 | tee nightly-logs/gemma-inference.log
+            rc=$?
+          fi
+          end=$(date +%s%3N)
+          duration=$((end-start))
+          if [[ $rc -eq 0 ]]; then status=PASS; else status=FAIL; fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "duration_ms=$duration" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Record metrics in all five project journals
+        if: always()
+        env:
+          JVM_STATUS: ${ steps.jvm.outputs.status || 'NOT_RUN' }
+          JVM_MS: ${ steps.jvm.outputs.duration_ms || '0' }
+          RUBRIC_STATUS: ${ steps.rubric.outputs.status || 'NOT_RUN' }
+          RUBRIC_MS: ${ steps.rubric.outputs.duration_ms || '0' }
+          LIVE_STATUS: ${ steps.live.outputs.status || 'NOT_RUN' }
+          LIVE_MS: ${ steps.live.outputs.duration_ms || '0' }
+          GEMMA_STATUS: ${ steps.gemma.outputs.status || 'SKIPPED' }
+          GEMMA_MS: ${ steps.gemma.outputs.duration_ms || '0' }
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout -B main origin/main
+          tested_sha=$(git rev-parse HEAD)
+          timestamp=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
+          report="## Nightly regression $GITHUB_RUN_ID — $timestamp
+
+          - Source SHA tested: $tested_sha; branch: main; trigger: $GITHUB_EVENT_NAME.
+          - Android JVM suite (RU/EN, memory save/read/update/delete/deduplication, prompt and performance tests): $JVM_STATUS, $JVM_MS ms.
+          - Python evaluation-rubric tests (language/logic/safety/scorer regressions): $RUBRIC_STATUS, $RUBRIC_MS ms.
+          - Live data/source checks (weather, time, currency and contacts): $LIVE_STATUS, $LIVE_MS ms.
+          - Real Gemma 4 E2B IT CPU inference and response-time evaluation: $GEMMA_STATUS, $GEMMA_MS ms. Scheduled at 20:00 UTC once nightly; manual and initial runs include it.
+          - Run details and raw logs: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID; artifacts are attached to this run.
+          - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
+          - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
+          "
+
+          printf '%s\n' "$report" > nightly-results/nightly-summary.md
+
+          for file in GEMINI_MEMORY.md docs/PROJECT_NOTEBOOK.md docs/WORK_LOG.md docs/CONVERSATION_LOG.md docs/ERROR_PREVENTION_REGISTER.md; do
+            printf '\n\n%s\n' "$report" >> "$file"
+          done
+
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("docs/PROJECT_NOTEBOOK.md")
+          s = p.read_text(encoding="utf-8")
+          lines = s.splitlines()
+          lines = [line for line in lines if not line.startswith("- **Ночные проверки:**")]
+          for i, line in enumerate(lines):
+              if line.startswith("- **Журналы:**"):
+                  lines.insert(i, "- **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 20:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.")
+                  break
+          p.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add GEMINI_MEMORY.md docs/PROJECT_NOTEBOOK.md docs/WORK_LOG.md docs/CONVERSATION_LOG.md docs/ERROR_PREVENTION_REGISTER.md nightly-results/nightly-summary.md
+          if ! git diff --cached --quiet; then
+            git commit -m "nightly: record regression results $GITHUB_RUN_ID"
+            git push origin main
+          fi
+
+          {
+            echo "### Ivan AI nightly regression"
+            cat nightly-results/nightly-summary.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload nightly logs and raw evaluation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ivan-nightly-regression-${ github.run_number }
+          path: |
+            nightly-results/
+            nightly-logs/
+            evaluation-results/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Fail run if any executed suite failed
+        if: always()
+        env:
+          JVM_STATUS: ${ steps.jvm.outputs.status || 'NOT_RUN' }
+          RUBRIC_STATUS: ${ steps.rubric.outputs.status || 'NOT_RUN' }
+          LIVE_STATUS: ${ steps.live.outputs.status || 'NOT_RUN' }
+          GEMMA_STATUS: ${ steps.gemma.outputs.status || 'SKIPPED' }
+        run: |
+          [[ "$JVM_STATUS" == "PASS" && "$RUBRIC_STATUS" == "PASS" && "$LIVE_STATUS" == "PASS" && ( "$GEMMA_STATUS" == "PASS" || "$GEMMA_STATUS" == "SKIPPED" ) ]]
