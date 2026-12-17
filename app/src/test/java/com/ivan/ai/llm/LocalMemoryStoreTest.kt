@@ -307,6 +307,56 @@ class LocalMemoryStoreTest {
         assertFalse(englishQuestion.stableContext.contains(oldNumber))
     }
 
+    @Test fun phoneLookupQuestionsAreNotMisclassifiedAsPhoneCapture() {
+        listOf(
+            "Мой номер",
+            "Напиши мой номер телефона",
+            "Какой у меня номер",
+            "Какой у меня номер телефона?",
+            "Скажи мой телефон",
+            "What is my phone number?",
+            "Write my number",
+            "Tell me my phone number"
+        ).forEach { prompt ->
+            assertTrue("Expected phone lookup: $prompt", LocalMemoryStore.isPhoneLookupQuestion(prompt))
+        }
+        listOf(
+            "Запомни номер телефона 79841786999",
+            "Сохрани мой новый номер телефона 79841786999",
+            "Remember my phone number is 79841786999"
+        ).forEach { prompt ->
+            assertFalse("Save command must not be a lookup: $prompt", LocalMemoryStore.isPhoneLookupQuestion(prompt))
+        }
+    }
+
+    @Test fun explicitPhoneSaveThenRussianLookupsReturnStoredNumber() {
+        val number = "79841786999"
+        val entries = LocalMemoryStore.upsertCategoryEntry(
+            emptyList(), "Номер телефона пользователя: $number", "phone", 100L
+        )
+        assertTrue(LocalMemoryStore.hasExactlyOnePhoneEntry(entries, number))
+        assertEquals(number, LocalMemoryStore.phoneNumberForLookup(entries))
+
+        listOf("Мой номер", "Напиши мой номер телефона", "Какой у меня номер").forEach { query ->
+            assertTrue(LocalMemoryStore.isPhoneLookupQuestion(query))
+            val response = LocalMemoryStore.phoneLookupResponseForEntries(entries, query)
+            assertTrue("Query '$query' must return the saved number: $response", response?.contains(number) == true)
+        }
+    }
+
+    @Test fun phoneLookupReturnsLatestPhoneEntryAndDoesNotInventMissingNumber() {
+        val entries = listOf(
+            LocalMemoryStore.Entry("old", "Номер телефона пользователя: +7 900 111-22-33", "phone", 1L, 1L),
+            LocalMemoryStore.Entry("new", "Номер телефона пользователя: 79841786999", "phone", 2L, 2L)
+        )
+        assertEquals("79841786999", LocalMemoryStore.phoneNumberForLookup(entries))
+        assertEquals(null, LocalMemoryStore.phoneNumberForLookup(emptyList()))
+        assertEquals(
+            "В личной памяти сохранённый номер телефона не найден.",
+            LocalMemoryStore.phoneLookupResponseForEntries(emptyList(), "Мой номер")
+        )
+    }
+
     @Test fun phoneCaptureDoesNotAcknowledgeWhenSpeechIntentHasNoRecognizedDigits() {
         val prompt = "Запомни мой новый номер телефона, он такой"
         assertTrue(LocalMemoryStore.hasPersonalPhoneIntent(prompt))
