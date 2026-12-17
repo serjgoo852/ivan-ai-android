@@ -599,7 +599,8 @@ object LocalMemoryStore {
         val text = value.lowercase().replace("ё", "е")
         return when {
             listOf("собак", "пес", "пса", "щен", "кошк", "кот", "dog", "cat", "pet").any(text::contains) -> "pet"
-            listOf("телефон", "номер", "мобильн", "phone number", "phone", "mobile", "telephone", "number").any(text::contains) -> "phone"
+            listOf("телефон", "номер", "мобильн", "phone number", "phone", "mobile", "telephone", "number").any(text::contains) ||
+                (PHONE_ONLY_PATTERN.matches(text) && text.count(Char::isDigit) in 7..15) -> "phone"
             listOf("меня зовут", "мое имя", "моё имя", "my name is", "i am ", "i'm ").any(text::contains) -> "user_name"
             listOf("адрес", "живу в", "address", "i live in").any(text::contains) -> "address"
             listOf("кодовое слово", "code word", "keyword").any(text::contains) -> "code_word"
