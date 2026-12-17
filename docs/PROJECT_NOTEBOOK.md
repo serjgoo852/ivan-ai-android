@@ -3,7 +3,7 @@
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **База локализации:** PR #16 в `main`; русский/English, 112 совпадающих строковых ключей.
 - **CI:** Android Debug Build #541 / run `50006284882` — SUCCESS; Online Context JVM Tests #310 / run `50006285034` — SUCCESS. Первичный #540 поймал отсутствующий ID `panelTitle`; ID добавлен.
-- **Текущая ветка:** `fix/overlay-handle-language-refresh`; PR #17 — расширенная live-локализация, CI зелёный.
+- **main:** PR #17 merged as `cb17da6b61cc5a5d905a94d49fa7ef7d8dd4b8d100d49601debb77db10dc0b8e`; полная live-локализация включена.
 - **APK:** artifact `17093701705`; ZIP SHA-256 `1039d6c8acc0786ad4a7891ad867edbe55f8fefa931a8c1d8b80835c5ff965d0`; APK SHA-256 `eaec730cbf54c0af3cef1325230ab56df598bb0d56ca1242a2404d4894cb99c9`; доступен до 2026-12-24.
 - **Локализация:** русский/English; 112 ключей совпадают. В `values-en` единственное кириллическое значение — намеренная кнопка `Русский`.
 - **Live update:** сразу обновляются главный экран, экран модели при открытии, вся активная боковая панель, handle, подписи элементов чата и уведомление. Текст истории/ответов не переписывается.
