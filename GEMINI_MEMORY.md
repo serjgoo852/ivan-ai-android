@@ -1420,3 +1420,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - В `OverlayController.updateAvatarState` убрано только обновление состояния старого мини-аватара handle; анимация/состояние аватаров внутри панели и чата сохранены.
 - Launcher icon, splash/model loading, Gemma 4 E2B IT, DownloadManager, проверка размера/SHA-256, `ivan_memory.enc` (IVM1), Android Keystore и пользовательские данные не менялись.
 - Требуется CI Android Debug Build и JVM tests для нового коммита; затем проверить реальный handle на Huawei с перетаскиванием в обе стороны.
+
+
+## 2026-12-17 — Floating handle distinguished from app icon
+
+- По уточнению пользователя нижняя подпись плавающего handle должна отличать чат от самостоятельной иконки приложения.
+- В `view_overlay_handle.xml` сохранён тот же утверждённый квадратный арт, но уменьшен до 48dp и добавлена отдельная бирюзовая подпись `ЧАТ` непосредственно под ним. Надпись локализована ресурсом `@string/handle_chat_label`.
+- Габариты окна 64×76dp, touch/drag/snap/position persistence и открытие панели не менялись. Handle остаётся компактным; элементы помещаются внутри существующего окна.
+- Launcher icon и splash не менялись. Не тронуты Gemma 4 E2B IT, DownloadManager, размер/SHA-256, `ivan_memory.enc` (IVM1), Android Keystore и пользовательские данные.
+- Предыдущие проверки коммита `9431c070`: Android Debug Build #521 SUCCESS и Online Context JVM Tests #276 SUCCESS. Новые проверки для текущей подписи `ЧАТ` обязательны.

@@ -7,13 +7,26 @@
     android:focusable="true"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="4dp">
+    android:padding="3dp">
 
     <ImageView
         android:id="@+id/handleBrandIcon"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:contentDescription="@string/avatar_description"
         android:scaleType="fitCenter"
         android:src="@drawable/ivan_launcher_art" />
+
+    <TextView
+        android:id="@+id/handleChatLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:singleLine="true"
+        android:text="@string/handle_chat_label"
+        android:textColor="@color/teal_300"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.12" />
 </LinearLayout>
