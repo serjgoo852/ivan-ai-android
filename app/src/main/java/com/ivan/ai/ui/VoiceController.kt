@@ -82,10 +82,10 @@ class VoiceController(
                     override fun onError(utteranceId: String) = finishUtterance(utteranceId)
                     override fun onStop(utteranceId: String, interrupted: Boolean) = finishUtterance(utteranceId)
                 })
-                if (!ttsReady) showMessage("Русский голос TTS не найден. Проверьте движок озвучивания.")
+                if (!ttsReady) showMessage(context.getString(R.string.tts_voice_missing))
             } else {
                 ttsReady = false
-                showMessage("Не удалось запустить синтез речи.")
+                showMessage(context.getString(R.string.tts_start_failed))
             }
         }
     }
