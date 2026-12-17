@@ -546,6 +546,7 @@ class LocalMemoryStoreTest {
         )
         assertTrue(prompt.contains("кодовое слово мозг"))
         assertTrue(prompt.endsWith("Кодовое слово"))
+        assertTrue(containsCodeWordMemory("- кодовое слово мозг"))
         assertTrue(LocalMemoryStore.isCodeWordLookupQuestion("Кодовое слово"))
         assertFalse(LocalMemoryStore.isCodeWordLookupQuestion("Что означает кодовое слово?"))
     }
