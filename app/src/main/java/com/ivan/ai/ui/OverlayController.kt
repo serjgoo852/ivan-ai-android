@@ -28,6 +28,7 @@ import java.io.IOException
 import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.ivan.ai.AppLanguage
 import com.ivan.ai.R
 import com.ivan.ai.model.AvatarState
 import com.ivan.ai.model.ChatMessage
@@ -44,7 +45,6 @@ class OverlayController(private val context: Context) {
 
     private val windowManager =
         context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    private val inflater = LayoutInflater.from(context)
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
     private val handler = Handler(Looper.getMainLooper())
     private var microphoneButton: Button? = null
@@ -114,10 +114,47 @@ class OverlayController(private val context: Context) {
         restorePendingUiState()
     }
 
+    private fun localizedContext(): Context = AppLanguage.wrap(context)
+
+    fun refreshLanguage() {
+        val localized = localizedContext()
+        handleView?.findViewById<TextView>(R.id.handleChatLabel)?.text =
+            localized.getString(R.string.handle_chat_label)
+
+        val root = panelView ?: return
+        root.findViewById<TextView>(R.id.panelTitle)?.text = localized.getString(R.string.panel_title)
+        root.findViewById<TextView>(R.id.pitchLabel)?.text = localized.getString(R.string.pitch_label)
+        root.findViewById<TextView>(R.id.chatAccuracyWarning)?.text = localized.getString(R.string.chat_accuracy_warning)
+        root.findViewById<EditText>(R.id.chatInput)?.hint = localized.getString(R.string.chat_hint)
+        root.findViewById<Button>(R.id.soundButton)?.text = soundButtonLabel()
+        root.findViewById<Button>(R.id.settingsButton)?.text = localized.getString(R.string.settings_short)
+        root.findViewById<Button>(R.id.collapseButton)?.text = localized.getString(R.string.collapse_panel)
+        root.findViewById<Button>(R.id.activationFileButton)?.text = localized.getString(R.string.activation_choose_file)
+        root.findViewById<TextView>(R.id.activationStatus)?.text = activationStatusText()
+        root.findViewById<Button>(R.id.pitchResetButton)?.text = localized.getString(R.string.pitch_reset)
+        root.findViewById<Button>(R.id.pitchPreviewButton)?.text = localized.getString(R.string.pitch_preview)
+        root.findViewById<Button>(R.id.stopOverlayButton)?.text = localized.getString(R.string.stop_overlay_completely)
+        root.findViewById<Button>(R.id.microphoneButton)?.text = localized.getString(R.string.microphone)
+        root.findViewById<Button>(R.id.sendButton)?.text = localized.getString(R.string.send)
+        root.findViewById<Button>(R.id.importFileButton)?.text = localized.getString(R.string.import_file_short)
+        root.findViewById<Button>(R.id.stopButton)?.text = localized.getString(R.string.chat_stop_response)
+        root.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
+        root.findViewById<CharacterAvatarView>(R.id.speakingAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
+        root.findViewById<TextView>(R.id.avatarStateLabel)?.text = when (avatarState) {
+            AvatarState.IDLE -> localized.getString(R.string.avatar_state_idle)
+            AvatarState.LISTENING -> localized.getString(R.string.avatar_state_listening)
+            AvatarState.THINKING -> localized.getString(R.string.avatar_state_thinking)
+            AvatarState.SPEAKING -> localized.getString(R.string.avatar_state_speaking)
+        }
+        root.findViewById<Button>(R.id.modeButton)?.let(::updateInternetButtonVisual)
+        updateMicrophoneButtonVisual()
+        (root.findViewById<RecyclerView>(R.id.chatRecyclerView)?.adapter as? ChatAdapter)?.refreshLanguage()
+    }
+
     fun showHandle() {
         if (handleAttached) return
 
-        val view = inflater.inflate(R.layout.view_overlay_handle, null)
+        val view = LayoutInflater.from(localizedContext()).inflate(R.layout.view_overlay_handle, null)
         view.setOnClickListener { togglePanel() }
 
         val screenWidth = context.resources.displayMetrics.widthPixels
@@ -219,7 +256,7 @@ class OverlayController(private val context: Context) {
     private fun showPanel() {
         if (panelAttached) return
 
-        val view = inflater.inflate(R.layout.view_overlay_panel, null)
+        val view = LayoutInflater.from(localizedContext()).inflate(R.layout.view_overlay_panel, null)
         val recyclerView = view.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val input = view.findViewById<EditText>(R.id.chatInput)
         val sendButton = view.findViewById<Button>(R.id.sendButton)
@@ -271,7 +308,7 @@ class OverlayController(private val context: Context) {
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
         pitchResetButton.setOnClickListener { pitchSeekBar.progress = TtsPitch.DEFAULT.times(100f).toInt() - TtsPitch.MIN_PROGRESS }
-        pitchPreviewButton.setOnClickListener { voiceController.speak(context.getString(R.string.pitch_preview_text)) }
+        pitchPreviewButton.setOnClickListener { voiceController.speak(localizedContext().getString(R.string.pitch_preview_text)) }
         stopOverlayButton.setOnClickListener {
             stopCurrentResponse()
             context.stopService(Intent(context, com.ivan.ai.service.OverlayForegroundService::class.java))
@@ -286,7 +323,7 @@ class OverlayController(private val context: Context) {
             preferences.edit().putBoolean(KEY_ONLINE_SEARCH_ENABLED, internetMode).apply()
             updateInternetButtonVisual(modeButton)
             if (!internetMode) OnlineContextProvider.cancelActiveRequest()
-            else Toast.makeText(context, R.string.activation_test_mode_notice, Toast.LENGTH_LONG).show()
+            else Toast.makeText(localizedContext(), R.string.activation_test_mode_notice, Toast.LENGTH_LONG).show()
         }
         microphoneButton.setOnClickListener {
             voiceController.toggleListening()
@@ -377,18 +414,18 @@ class OverlayController(private val context: Context) {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         runCatching { context.startActivity(intent) }.onFailure {
-            Toast.makeText(context, R.string.file_picker_unavailable, Toast.LENGTH_LONG).show()
+            Toast.makeText(localizedContext(), R.string.file_picker_unavailable, Toast.LENGTH_LONG).show()
         }
     }
 
     fun importFile(uri: Uri, isActivation: Boolean) {
         val displayName = queryDisplayName(uri)
         if (isActivation) {
-            val status = context.getString(R.string.activation_file_pending, displayName)
+            val status = localizedContext().getString(R.string.activation_file_pending, displayName)
             preferences.edit().putString(KEY_ACTIVATION_FILE_URI, uri.toString())
                 .putString(KEY_ACTIVATION_STATUS, status).apply()
             panelView?.findViewById<TextView>(R.id.activationStatus)?.text = status
-            Toast.makeText(context, R.string.activation_not_verified_notice, Toast.LENGTH_LONG).show()
+            Toast.makeText(localizedContext(), R.string.activation_not_verified_notice, Toast.LENGTH_LONG).show()
             return
         }
         val mimeType = context.contentResolver.getType(uri).orEmpty()
@@ -396,11 +433,11 @@ class OverlayController(private val context: Context) {
         if (mimeType.startsWith("image/", ignoreCase = true) || extension in SUPPORTED_IMAGE_EXTENSIONS) {
             pendingAttachmentContexts += AttachmentPromptContext.image(displayName)
             appendImportedMessage(ChatMessage(uri.toString(), ChatMessageType.IMAGE, true))
-            Toast.makeText(context, R.string.image_preview_only_notice, Toast.LENGTH_LONG).show()
+            Toast.makeText(localizedContext(), R.string.image_preview_only_notice, Toast.LENGTH_LONG).show()
             return
         }
         if (extension !in SUPPORTED_TEXT_EXTENSIONS && mimeType !in SUPPORTED_TEXT_MIME_TYPES) {
-            appendImportedMessage(ChatMessage(context.getString(R.string.unsupported_document_format, displayName), isFromUser = true))
+            appendImportedMessage(ChatMessage(localizedContext().getString(R.string.unsupported_document_format, displayName), isFromUser = true))
             return
         }
         try {
@@ -412,19 +449,19 @@ class OverlayController(private val context: Context) {
                     val count = input.read(buffer)
                     if (count < 0) break
                     total += count
-                    if (total > MAX_IMPORTED_TEXT_BYTES) throw IOException(context.getString(R.string.file_too_large))
+                    if (total > MAX_IMPORTED_TEXT_BYTES) throw IOException(localizedContext().getString(R.string.file_too_large))
                     output.write(buffer, 0, count)
                 }
                 output.toByteArray()
-            } ?: throw IOException(context.getString(R.string.file_open_error))
+            } ?: throw IOException(localizedContext().getString(R.string.file_open_error))
             val text = String(bytes, Charsets.UTF_8).trim()
-            if (text.isBlank()) throw IOException(context.getString(R.string.file_empty_or_invalid))
+            if (text.isBlank()) throw IOException(localizedContext().getString(R.string.file_empty_or_invalid))
             pendingAttachmentContexts += AttachmentPromptContext.text(displayName, text)
             appendImportedMessage(
-                ChatMessage(context.getString(R.string.file_attached_for_next_question, displayName), isFromUser = true)
+                ChatMessage(localizedContext().getString(R.string.file_attached_for_next_question, displayName), isFromUser = true)
             )
         } catch (error: Exception) {
-            appendImportedMessage(ChatMessage(context.getString(R.string.document_read_error, displayName, error.message ?: context.getString(R.string.file_read_error)), isFromUser = true))
+            appendImportedMessage(ChatMessage(localizedContext().getString(R.string.document_read_error, displayName, error.message ?: localizedContext().getString(R.string.file_read_error)), isFromUser = true))
         }
     }
 
@@ -432,7 +469,7 @@ class OverlayController(private val context: Context) {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) cursor.getString(0) else null
         }
-    }.getOrNull()?.takeIf { it.isNotBlank() } ?: (uri.lastPathSegment ?: context.getString(R.string.file_unknown))
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: (uri.lastPathSegment ?: localizedContext().getString(R.string.file_unknown))
 
     private fun appendImportedMessage(message: ChatMessage) {
         val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
@@ -444,8 +481,14 @@ class OverlayController(private val context: Context) {
         persistChatMessages()
     }
 
-    private fun activationStatusText(): String = preferences.getString(KEY_ACTIVATION_STATUS, null)
-        ?: context.getString(R.string.activation_status_default)
+    private fun activationStatusText(): String {
+        val savedUri = preferences.getString(KEY_ACTIVATION_FILE_URI, null)
+        if (!savedUri.isNullOrBlank()) {
+            val displayName = queryDisplayName(Uri.parse(savedUri))
+            return localizedContext().getString(R.string.activation_file_pending, displayName)
+        }
+        return localizedContext().getString(R.string.activation_status_default)
+    }
 
     private fun pitchLabel(value: Float): String = String.format(java.util.Locale.US, "%.2f", value)
 
@@ -454,7 +497,7 @@ class OverlayController(private val context: Context) {
         val defaultBackground = microphoneButtonDefaultBackground ?: return
         if (microphoneUiState == VoiceUiState.IDLE) {
             button.background = defaultBackground
-            button.contentDescription = context.getString(R.string.microphone)
+            button.contentDescription = localizedContext().getString(R.string.microphone)
             return
         }
 
@@ -462,10 +505,10 @@ class OverlayController(private val context: Context) {
         val base = defaultBackground.constantState
             ?.newDrawable(context.resources)?.mutate() ?: defaultBackground
         val (fillColor, strokeColor, description) = when (microphoneUiState) {
-            VoiceUiState.STARTING -> Triple(0x66FFC247, android.graphics.Color.rgb(255, 194, 71), context.getString(R.string.microphone_starting))
-            VoiceUiState.STOPPING -> Triple(0x6699A3AD, android.graphics.Color.rgb(153, 163, 173), context.getString(R.string.microphone_stopping))
-            VoiceUiState.LISTENING -> Triple(0x553BFFF1, android.graphics.Color.rgb(57, 255, 20), context.getString(R.string.microphone_listening))
-            VoiceUiState.IDLE -> Triple(0x00000000, android.graphics.Color.TRANSPARENT, context.getString(R.string.microphone))
+            VoiceUiState.STARTING -> Triple(0x66FFC247, android.graphics.Color.rgb(255, 194, 71), localizedContext().getString(R.string.microphone_starting))
+            VoiceUiState.STOPPING -> Triple(0x6699A3AD, android.graphics.Color.rgb(153, 163, 173), localizedContext().getString(R.string.microphone_stopping))
+            VoiceUiState.LISTENING -> Triple(0x553BFFF1, android.graphics.Color.rgb(57, 255, 20), localizedContext().getString(R.string.microphone_listening))
+            VoiceUiState.IDLE -> Triple(0x00000000, android.graphics.Color.TRANSPARENT, localizedContext().getString(R.string.microphone))
         }
         val activeOutline = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
@@ -520,7 +563,7 @@ class OverlayController(private val context: Context) {
         pendingReplyAt = 0L
         preferences.edit().remove(KEY_PENDING_REPLY_AT).apply()
         if (prompt.isBlank()) {
-            finishAssistantReply(context.getString(R.string.model_generation_failed))
+            finishAssistantReply(localizedContext().getString(R.string.model_generation_failed))
             return
         }
         LocalMemoryStore.captureConversationalFacts(context, prompt)
@@ -540,7 +583,7 @@ class OverlayController(private val context: Context) {
         ) { answer, error ->
             isGeneratingReply = false
             if (answer != null || error != null) {
-                finishAssistantReply(answer?.takeIf { it.isNotBlank() } ?: error ?: context.getString(R.string.model_generation_failed))
+                finishAssistantReply(answer?.takeIf { it.isNotBlank() } ?: error ?: localizedContext().getString(R.string.model_generation_failed))
             }
             updateStopButtonVisibility()
         }
@@ -569,8 +612,8 @@ class OverlayController(private val context: Context) {
     private fun replayAssistantSpeech(text: String) {
         if (!soundEnabled) {
             Toast.makeText(
-                context,
-                context.getString(R.string.speech_disabled_notice),
+                localizedContext(),
+                localizedContext().getString(R.string.speech_disabled_notice),
                 Toast.LENGTH_SHORT
             ).show()
             return
@@ -629,7 +672,7 @@ class OverlayController(private val context: Context) {
     private fun loadChatMessages(): MutableList<ChatMessage> {
         val savedJson = preferences.getString(KEY_CHAT_MESSAGES, null)
         if (savedJson.isNullOrBlank()) {
-            return mutableListOf(ChatMessage(context.getString(R.string.welcome_message)))
+            return mutableListOf(ChatMessage(localizedContext().getString(R.string.welcome_message)))
         }
 
         return try {
@@ -649,12 +692,12 @@ class OverlayController(private val context: Context) {
                 )
             }
             if (restoredMessages.isEmpty()) {
-                mutableListOf(ChatMessage(context.getString(R.string.welcome_message)))
+                mutableListOf(ChatMessage(localizedContext().getString(R.string.welcome_message)))
             } else {
                 restoredMessages
             }
         } catch (_: Exception) {
-            mutableListOf(ChatMessage(context.getString(R.string.welcome_message)))
+            mutableListOf(ChatMessage(localizedContext().getString(R.string.welcome_message)))
         }
     }
 
@@ -678,17 +721,17 @@ class OverlayController(private val context: Context) {
     }
 
     private fun soundButtonLabel(): String =
-        if (soundEnabled) context.getString(R.string.sound_enabled)
-        else context.getString(R.string.sound_disabled)
+        if (soundEnabled) localizedContext().getString(R.string.sound_enabled)
+        else localizedContext().getString(R.string.sound_disabled)
 
     private fun modeButtonLabel(): String =
-        if (internetMode) context.getString(R.string.mode_internet_test)
-        else context.getString(R.string.mode_offline)
+        if (internetMode) localizedContext().getString(R.string.mode_internet_test)
+        else localizedContext().getString(R.string.mode_offline)
 
     private fun modeButtonDescription(): String =
-        if (internetMode) context.getString(R.string.mode_internet_description) +
-            " " + context.getString(R.string.mode_activation_test_description)
-        else context.getString(R.string.mode_offline_description)
+        if (internetMode) localizedContext().getString(R.string.mode_internet_description) +
+            " " + localizedContext().getString(R.string.mode_activation_test_description)
+        else localizedContext().getString(R.string.mode_offline_description)
 
     private fun updateInternetButtonVisual(button: Button) {
         button.text = modeButtonLabel()
@@ -712,10 +755,10 @@ class OverlayController(private val context: Context) {
         panelView?.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.avatarState = state
         panelView?.findViewById<CharacterAvatarView>(R.id.speakingAvatar)?.avatarState = state
         panelView?.findViewById<TextView>(R.id.avatarStateLabel)?.text = when (state) {
-            AvatarState.IDLE -> context.getString(R.string.avatar_state_idle)
-            AvatarState.LISTENING -> context.getString(R.string.avatar_state_listening)
-            AvatarState.THINKING -> context.getString(R.string.avatar_state_thinking)
-            AvatarState.SPEAKING -> context.getString(R.string.avatar_state_speaking)
+            AvatarState.IDLE -> localizedContext().getString(R.string.avatar_state_idle)
+            AvatarState.LISTENING -> localizedContext().getString(R.string.avatar_state_listening)
+            AvatarState.THINKING -> localizedContext().getString(R.string.avatar_state_thinking)
+            AvatarState.SPEAKING -> localizedContext().getString(R.string.avatar_state_speaking)
         }
         (panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.adapter as? ChatAdapter)
             ?.setAvatarState(state)

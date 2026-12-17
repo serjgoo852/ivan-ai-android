@@ -15,6 +15,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.ivan.ai.AppLanguage
 import com.ivan.ai.R
 import com.ivan.ai.model.AvatarState
 import com.ivan.ai.model.ChatMessage
@@ -44,12 +45,13 @@ class ChatAdapter(
             VIEW_TYPE_WEB -> R.layout.item_chat_web
             else -> R.layout.item_chat_text
         }
-        val view = LayoutInflater.from(parent.context).inflate(layoutId, parent, false)
+        val view = LayoutInflater.from(AppLanguage.wrap(parent.context)).inflate(layoutId, parent, false)
         return MessageViewHolder(view)
     }
 
     override fun onBindViewHolder(holder: MessageViewHolder, position: Int) {
         val message = messages[position]
+        val localized = AppLanguage.wrap(holder.itemView.context)
         val parsedText = LinkTextParser.parse(message.content)
         val spannable = SpannableString(parsedText.text)
         if (onLinkClick != null) {
@@ -66,6 +68,11 @@ class ChatAdapter(
                 )
             }
         }
+        holder.typeLabel?.text = when (message.type) {
+            ChatMessageType.TEXT -> ""
+            ChatMessageType.IMAGE -> localized.getString(R.string.image_message_label)
+            ChatMessageType.WEB -> localized.getString(R.string.web_message_label)
+        }
         holder.imagePreview?.apply {
             if (message.type == ChatMessageType.IMAGE) {
                 visibility = View.VISIBLE
@@ -79,10 +86,12 @@ class ChatAdapter(
         holder.messageText.text = spannable
         holder.messageText.setTextIsSelectable(true)
         holder.repeatButton?.apply {
+            text = localized.getString(R.string.chat_repeat)
             visibility = if (message.isFromUser && onRepeatMessage != null) View.VISIBLE else View.GONE
             setOnClickListener { onRepeatMessage?.invoke(message.content) }
         }
         holder.replaySpeechButton?.apply {
+            text = localized.getString(R.string.chat_listen)
             visibility = if (!message.isFromUser && onReplaySpeech != null) View.VISIBLE else View.GONE
             setOnClickListener { onReplaySpeech?.invoke(message.content) }
         }
@@ -153,7 +162,7 @@ class ChatAdapter(
             avatar.avatarState = avatarState
             holder.messageRow?.gravity = if (message.isFromUser) Gravity.END else Gravity.START
             avatar.contentDescription =
-                holder.itemView.context.getString(R.string.avatar_description)
+                localized.getString(R.string.avatar_description)
         }
     }
 
@@ -162,6 +171,10 @@ class ChatAdapter(
     fun addMessage(message: ChatMessage) {
         messages.add(message)
         notifyItemInserted(messages.lastIndex)
+    }
+
+    fun refreshLanguage() {
+        notifyDataSetChanged()
     }
 
     fun setAvatarState(state: AvatarState) {
@@ -173,6 +186,7 @@ class ChatAdapter(
     class MessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val messageText: TextView = itemView.findViewById(R.id.messageText)
         val imagePreview: ImageView? = itemView.findViewById(R.id.messageImage)
+        val typeLabel: TextView? = itemView.findViewById(R.id.messageTypeLabel)
         val messageRow: LinearLayout? = itemView.findViewById(R.id.messageRow)
         val messageAvatar: CharacterAvatarView? = replaceAvatarPlaceholder(itemView)
         val repeatButton: Button? = itemView.findViewById(R.id.repeatMessageButton)
@@ -190,7 +204,7 @@ class ChatAdapter(
                 }
                 val avatar = CharacterAvatarView(itemView.context).apply {
                     id = R.id.messageAvatar
-                    contentDescription = itemView.context.getString(R.string.avatar_description)
+                    contentDescription = AppLanguage.wrap(itemView.context).getString(R.string.avatar_description)
                 }
                 parent.removeViewAt(index)
                 parent.addView(avatar, index, params)

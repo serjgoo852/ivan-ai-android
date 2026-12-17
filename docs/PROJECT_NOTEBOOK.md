@@ -1,19 +1,19 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **HEAD локализации:** `f7ba7d2d8f23a2d41ae4959cbfa579a1efe3469d71c805e92bb8b3fc30772552`.
-- **Android Debug Build:** #535 / run `50001594150` — JVM unit tests, assembleDebug и upload artifact SUCCESS.
-- **Online Context JVM Tests:** #294 / run `50001594079` — SUCCESS.
-- **APK artifact:** `ivan-ai-android-debug`, ID `17091792468`, 90,235,893 bytes; ZIP SHA-256 `f9b6b9e19b4b788c5277fad149eecad9e3abbb6181ffc3e14e56a32d36dc939a`; доступен до 2026-12-24 07:33:38 UTC.
-- **Локализация:** русский/English, переключатель под тремя главными кнопками; 112 ключей полностью совпадают между `values` и `values-en`.
-- **Важно:** после смены языка перезапустить боковую панель, если она уже работала; существующие сообщения истории не переводятся.
+- **База локализации:** PR #16 в `main`; русский/English, 112 совпадающих строковых ключей.
+- **CI:** Android Debug Build #541 / run `50006284882` — SUCCESS; Online Context JVM Tests #310 / run `50006285034` — SUCCESS. Первичный #540 поймал отсутствующий ID `panelTitle`; ID добавлен.
+- **Текущая ветка:** `fix/overlay-handle-language-refresh`; PR #17 — расширенная live-локализация, CI зелёный.
+- **APK:** artifact `17093701705`; ZIP SHA-256 `1039d6c8acc0786ad4a7891ad867edbe55f8fefa931a8c1d8b80835c5ff965d0`; APK SHA-256 `eaec730cbf54c0af3cef1325230ab56df598bb0d56ca1242a2404d4894cb99c9`; доступен до 2026-12-24.
+- **Локализация:** русский/English; 112 ключей совпадают. В `values-en` единственное кириллическое значение — намеренная кнопка `Русский`.
+- **Live update:** сразу обновляются главный экран, экран модели при открытии, вся активная боковая панель, handle, подписи элементов чата и уведомление. Текст истории/ответов не переписывается.
 - **Иконка:** пользовательский исходник `docs/screenshots/Без имени.webp` (1024×1024); не изменять.
 - **Заставка:** `docs/screenshots/Без имени 1.webp` (756×1344); не изменять.
 - **Прогресс модели:** только реальные данные DownloadManager; проверка SHA-256/размера и запуск — spinner без процентов.
 - **Модель:** Gemma 4 E2B IT; ожидаемый размер 2,588,147,712 bytes; URL закреплён на ревизии `6e5c4f1e395deb959c494953478fa5cec4b8008f`.
 - **Память:** формат `IVM1`, AES/GCM/NoPadding, Android Keystore; пользовательские данные не менять.
 - **Защищено:** Manifest/permissions, GemmaProvider и модель/валидация, LocalMemoryStore/ivan_memory.enc/Keystore, чат/persistence, STT/Vosk/TTS lifecycle, avatar source/animation и workflow logic.
-- **Следующий шаг:** установить APK на Huawei и проверить переключение языка на главном экране, экране модели и боковой панели. CI не заменяет проверку устройства.
+- **Следующий шаг:** установить APK и проверить RU → EN → RU при открытой панели и видимом handle на Huawei. CI не заменяет проверку устройства.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
 ## 2026-12-15 — Повторный аудит main и APK
 
@@ -872,3 +872,41 @@ CI подтверждает компиляцию и упаковку. Отобр
 - pitch_label синхронизирован с уже действующим диапазоном 0.50–1.50.
 - Защищённые зоны: Manifest/permissions, GemmaProvider и модель/валидация, LocalMemoryStore/ivan_memory.enc/Keystore, чат/история/persistence, STT/Vosk/TTS lifecycle, avatar source/animation и workflow logic не изменялись. В OverlayController изменены только пользовательские строковые литералы; обработка чата/голоса и layout/IME не менялись.
 - Первый CI прогон выявил пропущенный import com.ivan.ai.R после перевода двух видимых TTS startup-сообщений; import добавлен отдельным исправлением в commit f7ba7d2d. Повторная проверка: Android Debug Build #535 / run 50001594150 — JVM tests SUCCESS, assembleDebug SUCCESS, APK upload SUCCESS; Online Context JVM Tests #294 / run 50001594079 — SUCCESS. APK artifact ID 17091792468, 90,235,893 bytes, ZIP SHA-256 f9b6b9e19b4b788c5277fad149eecad9e3abbb6181ffc3e14e56a32d36dc939a, expires 2026-12-24 07:33:38 UTC. Проверка на физическом Huawei остаётся обязательной после установки APK. Смена языка пока не обещает автоматическое обновление уже запущенного экземпляра overlay-service до его следующего запуска.
+
+
+## 2026-12-17 — Live localization of floating chat handle
+
+- По замечанию пользователя подпись «ЧАТ» на плавающем перемещаемом handle должна немедленно переключаться на «CHAT» при выборе English и обратно на «ЧАТ» при выборе Русский.
+- Причина: строковый ресурс `handle_chat_label` уже существовал в обоих наборах локалей, но активный OverlayForegroundService сохранял старый locale-aware Context после смены языка в MainActivity. Повторный запуск сервиса вручную был неудобен и мог прервать активный чат/голос.
+- Реализовано адресное обновление без перезапуска сервиса: MainActivity после успешного сохранения языка отправляет package-scoped broadcast; активный OverlayForegroundService принимает его через динамический NOT_EXPORTED receiver; OverlayController перечитывает только `R.string.handle_chat_label` через свежий `AppLanguage.wrap(context)` и обновляет существующий TextView.
+- Не менялись artwork/иконка/заставка, размер/позиционирование/перетаскивание/snap handle, открытие панели, чат/история, голос/STT/TTS, модель, Manifest/permissions и workflow logic. Если overlay-service не запущен, broadcast не запускает его и не меняет состояние сервиса.
+- Изменены только MainActivity.kt, OverlayForegroundService.kt и OverlayController.kt; ресурсные строки «ЧАТ»/«CHAT» уже были корректны и не переписывались. CI и сборка APK для этого исправления ожидаются; проверка на физическом Huawei остаётся обязательной.
+
+
+## 2026-12-17 — Полное live-обновление локали интерфейса
+
+- Пользователь подтвердил требование: русский интерфейс должен быть полностью русским, английский — полностью английским; при смене языка немедленно переключается также плавающий handle. Область задачи ограничена локализацией интерфейса.
+- Повторная сверка `values/strings.xml` и `values-en/strings.xml`: ровно 112 ключей в каждом файле, наборы ключей полностью совпадают. В английском файле единственное кириллическое значение — `language_russian = Русский` (название русской опции переключателя, намеренно не переводится).
+- Установленная причина неполного переключения: уже запущенный OverlayForegroundService и созданные им Views сохраняли старый locale-aware Context. Ранее исправлялась только подпись handle; видимые подписи открытой панели и элементы существующих строк чата оставались на прежнем языке.
+- Расширено адресное обновление по уже существующему package-scoped broadcast: OverlayController перечитывает текущую локаль и обновляет все видимые подписи/подсказки/описания панели, состояние аватара, режим интернета, микрофон, поле ввода, статусы и handle без перезапуска сервиса. Новые overlay Views создаются с актуальным locale Context.
+- ChatAdapter обновляет подписи Repeat/Listen, метки Image/Internet result и accessibility description для уже показанных и вновь создаваемых элементов; содержимое пользовательских и Gemma-сообщений не переводится и не переписывается. Статус ожидающей активации формируется заново из сохранённого URI и имени файла, а не из устаревшей русской/английской строки.
+- Foreground notification и имя notification channel обновляются на выбранном языке без остановки сервиса. Экран приложения и экран модели используют существующие локализованные ресурсы.
+- Изменены только OverlayController.kt, OverlayForegroundService.kt, ChatAdapter.kt и три layout-файла (добавлены ID локализуемых меток). MainActivity и механизм переключения не менялись. Не затрагивались Manifest/permissions, GemmaProvider/модель/prompt, LocalMemoryStore/ivan_memory.enc/Keystore, история/persistence и текст сообщений, VoiceController/STT/Vosk/TTS lifecycle, avatar artwork/animation и workflow logic.
+- Статический read-back выполнен после записи исходников. Android Debug Build и Online Context JVM Tests для итогового коммита ещё ожидаются; проверка на физическом Huawei обязательна после установки нового APK. Старый APK artifact PR17 не соответствует этому расширенному исправлению и для проверки не использовать.
+
+
+## 2026-12-17 — Исправление CI-ошибки ID заголовка панели
+
+- Первый расширенный CI: Android Debug Build #540 / run `50006072642` остановился на компиляции Kotlin с `Unresolved reference: panelTitle`. Online Context JVM Tests #309 / run `50006072733` также остановился на том же compile step; это не отдельная ошибка логики Online Context.
+- Причина: заголовок `@string/panel_title` в `view_overlay_panel.xml` не имел ID. Добавлен `android:id=@+id/panelTitle`.
+- После исправления выполнена сверка всех `R.id.*` ссылок, используемых в OverlayController, с handle/panel/chat layout: отсутствующих ID не осталось. Сборка и тесты должны быть повторены на новом commit.
+
+
+## 2026-12-17 — Итоговая проверка полной live-локализации
+
+- Исправлен найденный первым CI отсутствующий `R.id.panelTitle`: добавлен ID заголовку `@string/panel_title` в `view_overlay_panel.xml`. Дополнительно сверены все ID, используемые при обновлении панели, с layout-файлами — отсутствующих ID нет.
+- Итоговый Android Debug Build #541 / run `50006284882` — SUCCESS: JVM unit tests, `assembleDebug` и upload artifact прошли. Online Context JVM Tests #310 / run `50006285034` — SUCCESS.
+- Проверенный workflow artifact `17093701705`, имя `ivan-ai-android-debug`, размер ZIP 90,235,641 bytes, SHA-256 `1039d6c8acc0786ad4a7891ad867edbe55f8fefa931a8c1d8b80835c5ff965d0`, срок хранения до 2026-12-24 08:04:46 UTC. Извлечён `app-debug.apk` размером 145,829,618 bytes; ZIP integrity test PASS; SHA-256 APK `eaec730cbf54c0af3cef1325230ab56df598bb0d56ca1242a2404d4894cb99c9`.
+- Проверка ресурсов подтверждает 112 одинаковых ключей в `values` и `values-en`; единственное кириллическое значение в английском файле — намеренная опция `Русский`. Все 55 строковых ресурсов, используемых в обновлённых OverlayController/ChatAdapter/OverlayForegroundService, присутствуют в обоих наборах.
+- PR #17 содержит только согласованные изменения локализации, три layout ID и пять обязательных журналов; Manifest/permissions, модель/GemmaProvider/prompt, память, история/persistence, VoiceController/STT/Vosk/TTS lifecycle, avatar artwork/animation и workflow logic не изменялись.
+- CI подтверждает компиляцию, unit tests и упаковку APK. Установка и визуальная проверка RU → EN → RU на физическом Huawei ещё не выполнены; их нельзя считать подтверждёнными результатами.

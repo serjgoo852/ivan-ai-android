@@ -112,7 +112,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun changeLanguage(language: String) {
-        if (AppLanguage.setLanguage(this, language)) recreate()
+        if (AppLanguage.setLanguage(this, language)) {
+            sendBroadcast(Intent(OverlayForegroundService.ACTION_LANGUAGE_CHANGED).setPackage(packageName))
+            recreate()
+        }
     }
 
     private fun updateLanguageButtons() {
