@@ -364,6 +364,8 @@ class LocalMemoryStoreTest {
             emptyList(), "Номер телефона пользователя: $number", "phone", 100L
         )
         assertTrue(LocalMemoryStore.hasExactlyOnePhoneEntry(entries, number))
+        val acknowledgement = LocalMemoryStore.verifiedPhoneCaptureResponse(explicitCommand, number, entries)
+        assertTrue("Save acknowledgement must follow verified persistence", acknowledgement?.contains(number) == true)
         assertEquals(number, LocalMemoryStore.phoneNumberForLookup(entries))
 
         listOf("Мой номер", "Напиши мой номер телефона", "Какой у меня номер").forEach { query ->
