@@ -107,4 +107,7 @@
     <string name="speech_disabled_notice">Voice playback is off. Turn on sound at the top of the chat.</string>
     <string name="model_replace_error">Could not replace the previous model file.</string>
     <string name="file_read_error">read error</string>
+    <string name="chat_stop_response">STOP</string>
+    <string name="chat_repeat">Repeat</string>
+    <string name="chat_listen">Listen</string>
 </resources>
