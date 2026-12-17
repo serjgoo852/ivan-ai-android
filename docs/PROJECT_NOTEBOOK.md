@@ -2,9 +2,9 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **База локализации:** PR #16 в `main`; русский/English, 112 совпадающих строковых ключей.
-- **CI main:** Android Debug Build #548 / run `50006879595` — SUCCESS; Online Context JVM Tests #317 / run `50006879545` — SUCCESS. PR CI #541/#310 также SUCCESS.
-- **main:** PR #17 merged as `cb17da6b61cc5a5d905a94d49fa7ef7d8dd4b8d100d49601debb77db10dc0b8e`; полная live-локализация включена.
-- **APK main:** artifact `17093427921`; ZIP SHA-256 `e12f9e704138b30dac37c52c6e8110c8e2b97ca3d8fee57f8b6a3a09c023ebef`; APK SHA-256 `4d3511698a54d40cdae67495286ee4c6863dd89f3241ffab12e440a37bab05a2`; доступен до 2026-12-24.
+- **CI main:** Android Debug Build #555 / run `50022747881` — SUCCESS; Online Context JVM Tests #330 / run `50022747947` — SUCCESS.
+- **HEAD main:** `7e7cd82f8ac763ecbd735bae88cff83e85f824ce8e34dc934c69c1a65b22ccd8` — исправление обновления/удаления памяти; PR #17 ранее включил полную live-локализацию.
+- **APK main:** artifact `17101630438`; ZIP SHA-256 `f208f67994d0e2961c461015aae8991f22a4317f98d951428a5956487698c0aa`; APK SHA-256 `ca41e2af5a4912f8027b5fd70e69b374da96bbd42b1516b07fc9489850dc02f3`; доступен до 2026-12-24.
 - **Локализация:** русский/English; 112 ключей совпадают. В `values-en` единственное кириллическое значение — намеренная кнопка `Русский`.
 - **Live update:** сразу обновляются главный экран, экран модели при открытии, вся активная боковая панель, handle, подписи элементов чата и уведомление. Текст истории/ответов не переписывается.
 - **Иконка:** пользовательский исходник `docs/screenshots/Без имени.webp` (1024×1024); не изменять.
