@@ -37,7 +37,7 @@ object LocalMemoryStore {
     private val TOKEN_ENDINGS = listOf("иями", "ями", "ами", "ого", "ему", "ыми", "ими", "ую", "юю",
         "ая", "яя", "ое", "ее", "ом", "ем", "ам", "ям", "ах", "ях", "ы", "и", "а", "я", "у", "ю", "е")
     private val PET_CATEGORY_TERMS = listOf("собак", "пес", "пса", "щен", "кошк", "кот", "dog", "cat", "pet")
-    private val PHONE_CATEGORY_TERMS = listOf("телефон", "номер", "мобильн", "phone number", "phone", "mobile", "telephone", "number")
+    private val PHONE_CATEGORY_TERMS = listOf("номер телефона", "телефон", "мобильн", "phone number", "phone", "mobile", "telephone")
     private val USER_NAME_CATEGORY_TERMS = listOf("меня зовут", "мое имя", "моё имя", "my name is", "i am ", "i'm ")
     private val ADDRESS_CATEGORY_TERMS = listOf("адрес", "живу в", "address", "i live in")
     private val CODE_WORD_CATEGORY_TERMS = listOf("кодовое слово", "code word", "keyword")
