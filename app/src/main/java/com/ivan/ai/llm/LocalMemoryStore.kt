@@ -503,17 +503,24 @@ object LocalMemoryStore {
             .replace(Regex("""[^\p{L}\p{N}+]+"""), " ")
             .replace(Regex("""\s+"""), " ").trim()
         if (normalized.isBlank()) return false
-        val mutationIntent = Regex(
-            """(?iu)\b(?:запомни|сохрани|запиши|занеси|обнови|исправь|замени|удали|забудь|remember|save|store|update|replace|correct|delete|forget)\b"""
-        ).containsMatchIn(normalized)
+        val words = normalized.split(' ').filter(String::isNotBlank).toSet()
+        val mutationIntent = words.any {
+            it in setOf("запомни", "сохрани", "запиши", "занеси", "обнови", "исправь", "замени", "удали", "забудь",
+                "remember", "save", "store", "update", "replace", "correct", "delete", "forget")
+        }
         if (mutationIntent) return false
-        val phoneReference = Regex(
-            """(?iu)\b(?:мой|моя|мне|my|mine)\b.{0,45}\b(?:номер|телефон|phone|mobile|number)\b|\bу\s+меня\b.{0,45}\b(?:номер|телефон)\b|\b(?:номер\s+телефона|phone\s+number|mobile\s+number)\b"""
-        ).containsMatchIn(normalized)
-        val lookupVerb = Regex(
-            """(?iu)\b(?:напиши|скажи|покажи|назови|какой|какое|какая|узнай|what|write|tell|show|give|which|whats)\b"""
-        ).containsMatchIn(normalized)
-        return phoneReference && (lookupVerb || Regex("""(?iu)\b(?:мой|моя|my|mine)\b""").containsMatchIn(normalized))
+        val hasPhoneTerm = words.any { it in setOf("номер", "телефон", "phone", "mobile", "number", "telephone") }
+        if (!hasPhoneTerm) return false
+        val hasSelfReference = words.any { it in setOf("мой", "моя", "мне", "my", "mine") } ||
+            normalized.contains("у меня")
+        val hasLookupVerb = words.any {
+            it in setOf("напиши", "скажи", "покажи", "назови", "какой", "какое", "какая", "узнай",
+                "what", "write", "tell", "show", "give", "which", "whats")
+        }
+        val compactSelfLookup = normalized in setOf(
+            "мой номер", "мой номер телефона", "мой телефон", "my number", "my phone", "my phone number"
+        )
+        return compactSelfLookup || (hasLookupVerb && (hasSelfReference || words.contains("телефона") || words.contains("number")))
     }
 
     internal fun phoneNumberForLookup(entries: List<Entry>): String? =
