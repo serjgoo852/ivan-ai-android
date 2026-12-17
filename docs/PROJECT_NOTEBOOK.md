@@ -1267,6 +1267,6 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Успешный импорт изображения и поддерживаемого текстового файла теперь сохраняет контекст и preview-message в `ChatDraft`, не добавляя сообщение в историю и не запуская модель до нажатия «Отправить».
 - Кнопка «Отправить» и IME action используют одну точку `sendMessage → prepareSubmission → submitDraft`. Можно отправить текст, несколько вложений или вложения без текста; после подготовки черновик очищается. Ошибки/неподдерживаемые форматы по-прежнему выводятся сразу.
 - Новый `ChatDraft.kt` отделяет staging от подготовки отправки; добавлены JVM-тесты повтора, диктовки, файлов, фото, вложений без текста и пустого черновика.
-- Не менялись `VoiceController.kt` (только callback в Overlay), `MainActivity.kt`, `OverlayForegroundService.kt`, `ChatAdapter.kt`, layout, локализация, Manifest/permissions, IVM1/AES-GCM/Keystore, память, TTS/Vosk lifecycle, модель, аватар, иконка и заставка.
+- Не менялись `VoiceController.kt` (только callback в Overlay), `MainActivity.kt`, `OverlayForegroundService.kt`, `ChatAdapter.kt` (повтор только для TEXT, не для IMAGE), layout, локализация, Manifest/permissions, IVM1/AES-GCM/Keystore, память, TTS/Vosk lifecycle, модель, аватар, иконка и заставка.
 - Ограничение сохранено: изображение отображается как preview; пиксели изображения не передаются Gemma, OCR/vision не добавлены.
 - Статус: код и тесты подготовлены; Android Debug Build и Online Context JVM Tests ожидают CI после push. Huawei runtime test не выполнялся.

@@ -87,7 +87,7 @@ class ChatAdapter(
         holder.messageText.setTextIsSelectable(true)
         holder.repeatButton?.apply {
             text = localized.getString(R.string.chat_repeat)
-            visibility = if (message.isFromUser && onRepeatMessage != null) View.VISIBLE else View.GONE
+            visibility = if (message.isFromUser && message.type == ChatMessageType.TEXT && onRepeatMessage != null) View.VISIBLE else View.GONE
             setOnClickListener { onRepeatMessage?.invoke(message.content) }
         }
         holder.replaySpeechButton?.apply {
