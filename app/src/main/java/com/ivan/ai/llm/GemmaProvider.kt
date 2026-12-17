@@ -105,6 +105,25 @@ object GemmaProvider {
 
     fun currentSnapshot(): Snapshot = snapshot
 
+    /**
+     * A verified persistent-memory mutation invalidates both the cached system
+     * instruction and recent turns immediately, before the next user request.
+     */
+    fun invalidatePersistentMemoryCache() {
+        executor.execute {
+            val removedTurns = recentHistory.size / 2
+            recentHistory.clear()
+            activeMemoryContext = ""
+            activeMemoryRevision = null
+            if (!busy && conversation != null) {
+                runCatching { resetConversationInternal() }.onFailure {
+                    Log.w("IvanGemma", "MEMORY_CACHE_INVALIDATION_RESET_FAILED: ${it.javaClass.simpleName}")
+                }
+            }
+            Log.i("IvanGemma", "MEMORY_CACHE_INVALIDATED: reason=verified_persistent_memory_write; turns=$removedTurns; busy=$busy")
+        }
+    }
+
     fun initialize(context: Context, modelFile: File, onComplete: ((Boolean, String?) -> Unit)? = null) {
         executor.execute {
             try {
