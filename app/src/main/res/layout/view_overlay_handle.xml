@@ -7,20 +7,13 @@
     android:focusable="true"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="6dp">
+    android:padding="4dp">
 
-    <com.ivan.ai.ui.CharacterAvatarView
-        android:id="@+id/handleAvatar"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:contentDescription="@string/avatar_description" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="@string/avatar_short_name"
-        android:textColor="@color/white"
-        android:textSize="10sp"
-        android:textStyle="bold" />
+    <ImageView
+        android:id="@+id/handleBrandIcon"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:contentDescription="@string/avatar_description"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ivan_launcher_art" />
 </LinearLayout>

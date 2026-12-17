@@ -1409,3 +1409,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Исправление: добавлен отдельный монохромный белый ресурс уведомления `ic_notification_ivan.xml`; обе ссылки сервиса переведены на `R.drawable.ic_notification_ivan`. Ресурс не используется как launcher icon. Пазл не возвращается.
 - Launcher assets и safe-area inset 12% сохранены. Manifest, модель Gemma, загрузка/проверка SHA-256, DownloadManager, память `IVM1` и Android Keystore не менялись.
 - Повторные Android Debug Build и JVM tests должны подтвердить исправление; до их завершения APK не выдавать.
+
+
+## 2026-12-17 — Floating desktop handle branding
+
+- По подтверждению пользователя заменить внешний вид только плавающего перемещаемого handle, который перетаскивается к левому/правому краю рабочего стола и открывает overlay-панель.
+- В `view_overlay_handle.xml` прежний `CharacterAvatarView` и короткая подпись заменены на квадратный `ImageView` с уже утверждённым launcher-ассетом `@drawable/ivan_launcher_art` (тот же 1024×1024 webp); используется `fitCenter`, без обрезки и растяжения. Изображение иконки не дублируется и не перерисовывается.
+- Фон ручки приведён к брендингу launcher: глубокий кобальтовый/синий градиент, бирюзовая обводка, скруглённые углы.
+- Размер окна handle (64×76dp), touch listener, drag threshold, snap к ближайшему краю, сохранение стороны/позиции и открытие панели не менялись.
+- В `OverlayController.updateAvatarState` убрано только обновление состояния старого мини-аватара handle; анимация/состояние аватаров внутри панели и чата сохранены.
+- Launcher icon, splash/model loading, Gemma 4 E2B IT, DownloadManager, проверка размера/SHA-256, `ivan_memory.enc` (IVM1), Android Keystore и пользовательские данные не менялись.
+- Требуется CI Android Debug Build и JVM tests для нового коммита; затем проверить реальный handle на Huawei с перетаскиванием в обе стороны.

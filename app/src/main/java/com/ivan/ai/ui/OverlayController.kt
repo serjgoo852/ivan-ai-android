@@ -709,7 +709,6 @@ class OverlayController(private val context: Context) {
     private fun updateAvatarState(state: AvatarState) {
         avatarState = state
         preferences.edit().putString(KEY_AVATAR_STATE, state.name).apply()
-        handleView?.findViewById<CharacterAvatarView>(R.id.handleAvatar)?.avatarState = state
         panelView?.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.avatarState = state
         panelView?.findViewById<CharacterAvatarView>(R.id.speakingAvatar)?.avatarState = state
         panelView?.findViewById<TextView>(R.id.avatarStateLabel)?.text = when (state) {
