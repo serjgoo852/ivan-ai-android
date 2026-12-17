@@ -2,9 +2,9 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **База локализации:** PR #16 в `main`; русский/English, 112 совпадающих строковых ключей.
-- **CI:** Android Debug Build #541 / run `50006284882` — SUCCESS; Online Context JVM Tests #310 / run `50006285034` — SUCCESS. Первичный #540 поймал отсутствующий ID `panelTitle`; ID добавлен.
+- **CI main:** Android Debug Build #548 / run `50006879595` — SUCCESS; Online Context JVM Tests #317 / run `50006879545` — SUCCESS. PR CI #541/#310 также SUCCESS.
 - **main:** PR #17 merged as `cb17da6b61cc5a5d905a94d49fa7ef7d8dd4b8d100d49601debb77db10dc0b8e`; полная live-локализация включена.
-- **APK:** artifact `17093701705`; ZIP SHA-256 `1039d6c8acc0786ad4a7891ad867edbe55f8fefa931a8c1d8b80835c5ff965d0`; APK SHA-256 `eaec730cbf54c0af3cef1325230ab56df598bb0d56ca1242a2404d4894cb99c9`; доступен до 2026-12-24.
+- **APK main:** artifact `17093427921`; ZIP SHA-256 `e12f9e704138b30dac37c52c6e8110c8e2b97ca3d8fee57f8b6a3a09c023ebef`; APK SHA-256 `4d3511698a54d40cdae67495286ee4c6863dd89f3241ffab12e440a37bab05a2`; доступен до 2026-12-24.
 - **Локализация:** русский/English; 112 ключей совпадают. В `values-en` единственное кириллическое значение — намеренная кнопка `Русский`.
 - **Live update:** сразу обновляются главный экран, экран модели при открытии, вся активная боковая панель, handle, подписи элементов чата и уведомление. Текст истории/ответов не переписывается.
 - **Иконка:** пользовательский исходник `docs/screenshots/Без имени.webp` (1024×1024); не изменять.
@@ -910,3 +910,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Проверка ресурсов подтверждает 112 одинаковых ключей в `values` и `values-en`; единственное кириллическое значение в английском файле — намеренная опция `Русский`. Все 55 строковых ресурсов, используемых в обновлённых OverlayController/ChatAdapter/OverlayForegroundService, присутствуют в обоих наборах.
 - PR #17 содержит только согласованные изменения локализации, три layout ID и пять обязательных журналов; Manifest/permissions, модель/GemmaProvider/prompt, память, история/persistence, VoiceController/STT/Vosk/TTS lifecycle, avatar artwork/animation и workflow logic не изменялись.
 - CI подтверждает компиляцию, unit tests и упаковку APK. Установка и визуальная проверка RU → EN → RU на физическом Huawei ещё не выполнены; их нельзя считать подтверждёнными результатами.
+
+
+## 2026-12-17 — PR #17 merged to main; post-merge CI passed
+
+- PR #17 «Refresh the complete floating interface when language changes» merged into `main` with squash commit `cb17da6b61cc5a5d905a94d49fa7ef7d8dd4b8d100d49601debb77db10dc0b8e`.
+- Post-merge Android Debug Build #548 / run `50006879595` — SUCCESS: JVM unit tests, assembleDebug and artifact upload. Online Context JVM Tests #317 / run `50006879545` — SUCCESS.
+- Main-branch artifact `17093427921`, `ivan-ai-android-debug`, ZIP size 90,239,172 bytes, SHA-256 `e12f9e704138b30dac37c52c6e8110c8e2b97ca3d8fee57f8b6a3a09c023ebef`, expires 2026-12-24 08:08:28 UTC. Extracted `app-debug.apk` is 145,829,618 bytes; APK ZIP integrity PASS; APK SHA-256 `4d3511698a54d40cdae67495286ee4c6863dd89f3241ffab12e440a37bab05a2`.
+- The current `main` contains the complete locale refresh. RU/EN resource audit remains 112 matching keys; only the intentional language option label `Русский` is Cyrillic in `values-en`.
+- CI/build validation is complete. Physical Huawei installation and visual RU → EN → RU verification are still pending and must not be reported as completed.
