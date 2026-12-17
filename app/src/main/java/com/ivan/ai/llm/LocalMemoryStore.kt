@@ -448,7 +448,7 @@ object LocalMemoryStore {
         Regex("""(?iu)\b(?:what|show|remember|my|me|please|save|store|new|phone|mobile|number|i|the)\b""").containsMatchIn(prompt)
 
     @Synchronized
-    fun captureConversationalFacts(context: Context, prompt: String): PhoneCaptureOutcome? {
+    internal fun captureConversationalFacts(context: Context, prompt: String): PhoneCaptureOutcome? {
         val phoneIntent = hasPersonalPhoneIntent(prompt)
         val phoneNumber = extractPersonalPhoneNumber(prompt).takeIf { phoneIntent }
         val facts = conversationalFacts(prompt)
