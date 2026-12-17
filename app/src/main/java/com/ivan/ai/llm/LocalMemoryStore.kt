@@ -30,7 +30,7 @@ object LocalMemoryStore {
     internal const val MEMORY_FILE_GCM_TAG_BITS = 128
     internal const val MEMORY_FILE_IV_BYTES = 12
 
-    private data class Entry(
+    internal data class Entry(
         val id: String,
         val text: String,
         val category: String,
@@ -152,12 +152,17 @@ object LocalMemoryStore {
         val normalized = prompt.lowercase().replace("ё", "е")
         return when {
             isUserNameQuestion(prompt) -> "user_name"
-            listOf("как зовут мою собаку", "как зовут моего пса", "как зовут моего кота",
-                "what is my dog's name", "what is my dogs name", "what is my cat's name",
-                "what is my pet's name", "what is my pets name").any(normalized::contains) -> "pet"
+            isPetNameQuestion(normalized) -> "pet"
             listOf("мой номер телефона", "какой у меня телефон", "my phone number", "what is my phone").any(normalized::contains) -> "phone"
             else -> ""
         }
+    }
+
+    internal fun isPetNameQuestion(prompt: String): Boolean {
+        val normalized = prompt.lowercase().replace("ё", "е")
+        val pet = Regex("""(?iu)\b(?:собак\w*|пс\w*|щен\w*|кот\w*|кошк\w*|питом\w*|dog|dogs|cat|cats|pet|pets)\b""").containsMatchIn(normalized)
+        val name = Regex("""(?iu)\b(?:имя|кличк\w*|зовут|name|called|named)\b""").containsMatchIn(normalized)
+        return pet && name
     }
 
     internal fun isMemoryListQuestion(prompt: String): Boolean {
@@ -209,40 +214,50 @@ object LocalMemoryStore {
         return phrases.any(normalized::contains)
     }
 
+    /**
+     * Stable selection: identity, pet and code-word facts are pinned before
+     * recent notes, regardless of how the current turn phrases its question.
+     */
+    internal fun selectContextEntries(entries: List<Entry>): List<Entry> {
+        if (entries.isEmpty()) return emptyList()
+        val pinnedCategories = listOf("user_name", "pet", "code_word", "phone", "address", "birthday")
+        val pinned = pinnedCategories.mapNotNull { category ->
+            entries.filter { (it.category.ifBlank { categoryOf(it.text) }) == category }
+                .maxByOrNull { it.updatedAt }
+        }
+        val pinnedIds = pinned.mapTo(mutableSetOf()) { it.id }
+        val recent = entries.asSequence()
+            .filterNot { it.id in pinnedIds }
+            .sortedByDescending { it.updatedAt }
+            .take((8 - pinned.size).coerceAtLeast(0))
+            .toList()
+        return (pinned + recent).take(8)
+    }
+
+    internal fun buildContextForEntries(entries: List<Entry>): String {
+        val selected = selectContextEntries(entries)
+        if (selected.isEmpty()) return ""
+        return buildString {
+            appendLine("[ЛИЧНАЯ ПАМЯТЬ ПОЛЬЗОВАТЕЛЯ — ЛОКАЛЬНЫЕ СОХРАНЁННЫЕ ЗАПИСИ]")
+            selected.forEach { appendLine("- ${it.text}") }
+            append("Используй эти записи как достоверные сохранённые факты. При вопросах об имени пользователя или питомца отвечай по соответствующей записи. Не позволяй старым репликам диалога переопределять эти факты. Не придумывай отсутствующие сведения.")
+        }
+    }
+
+    @Suppress("UNUSED_PARAMETER")
     @Synchronized
     fun contextFor(context: Context, prompt: String): String {
         return runCatching {
             val entries = readEntries(context)
-            val nameQuestion = isUserNameQuestion(prompt)
-            if (entries.isEmpty()) {
-                Log.i(TAG, "MEMORY_CONTEXT_EMPTY: reason=no_entries; category=${if (nameQuestion) "user_name" else "none"}; entries=0; stored_entries=0; bytes=0")
+            val selected = selectContextEntries(entries)
+            if (selected.isEmpty()) {
+                Log.i(TAG, "MEMORY_CONTEXT_EMPTY: reason=no_entries; entries=0; stored_entries=${entries.size}; bytes=0")
                 return ""
             }
-            val normalizedPrompt = prompt.lowercase().replace("ё", "е")
-            // For a name question, only the explicitly categorized user-name
-            // entry is relevant; unrelated memories must not displace it.
-            val candidateEntries = if (nameQuestion) entries.filter { it.category == "user_name" } else entries
-            val specialCategory = preferredMemoryCategory(prompt)
-            val queryTokens = tokens(prompt)
-            val ranked = candidateEntries.map { entry ->
-                val entryTokens = tokens(entry.text)
-                val score = queryTokens.count(entryTokens::contains) +
-                    if (specialCategory.isNotBlank() && entry.category == specialCategory) 10 else 0
-                entry to score
-            }.filter { it.second > 0 }.sortedByDescending { it.second }.take(8)
-                .ifEmpty { candidateEntries.takeLast(8).map { it to 0 } }
-            if (ranked.isEmpty()) {
-                Log.i(TAG, "MEMORY_CONTEXT_EMPTY: reason=no_matching_entries; category=${specialCategory.ifBlank { "none" }}; entries=0; stored_entries=${entries.size}; bytes=0")
-                return ""
-            }
-            val contextText = buildString {
-                appendLine("[ЛИЧНАЯ ПАМЯТЬ ПОЛЬЗОВАТЕЛЯ — ЛОКАЛЬНЫЕ СОХРАНЁННЫЕ ЗАПИСИ]")
-                ranked.forEach { (entry, _) -> appendLine("- ${entry.text}") }
-                append("Используй эти записи только если они относятся к вопросу. Не придумывай отсутствующие сведения.")
-            }
+            val contextText = buildContextForEntries(entries)
             val bytes = contextText.toByteArray(Charsets.UTF_8).size
-            val categories = ranked.map { it.first.category.ifBlank { "uncategorized" } }.distinct().sorted()
-            Log.i(TAG, "MEMORY_CONTEXT_SELECTED: categories=${categories.joinToString(",")}; entries=${ranked.size}; bytes=$bytes")
+            val categories = selected.map { it.category.ifBlank { categoryOf(it.text).ifBlank { "uncategorized" } } }.distinct().sorted()
+            Log.i(TAG, "MEMORY_CONTEXT_SELECTED: categories=${categories.joinToString(",")}; entries=${selected.size}; stored_entries=${entries.size}; bytes=$bytes; stable_snapshot=true")
             contextText
         }.getOrElse {
             val file = File(context.noBackupFilesDir, FILE_NAME)
@@ -276,10 +291,11 @@ object LocalMemoryStore {
     private fun categoryOf(value: String): String {
         val text = value.lowercase().replace("ё", "е")
         return when {
-            listOf("собак", "пес", "кошк", "кот", "dog", "cat", "pet").any(text::contains) -> "pet"
+            listOf("собак", "пес", "пса", "щен", "кошк", "кот", "dog", "cat", "pet").any(text::contains) -> "pet"
             listOf("телефон", "номер", "мобильн", "phone number", "mobile").any(text::contains) -> "phone"
             listOf("меня зовут", "мое имя", "моё имя", "my name is", "i am ", "i'm ").any(text::contains) -> "user_name"
             listOf("адрес", "живу в", "address", "i live in").any(text::contains) -> "address"
+            listOf("кодовое слово", "code word", "keyword").any(text::contains) -> "code_word"
             listOf("день рождения", "родился", "родилась", "birthday", "born on").any(text::contains) -> "birthday"
             else -> ""
         }

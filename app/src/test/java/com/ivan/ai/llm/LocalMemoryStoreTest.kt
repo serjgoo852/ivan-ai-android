@@ -97,6 +97,49 @@ class LocalMemoryStoreTest {
         assertEquals("", LocalMemoryStore.preferredMemoryCategory("Расскажи анекдот"))
     }
 
+    @Test fun recognizesPetNameQuestionsAcrossDifferentPhrasings() {
+        listOf(
+            "Как зовут мою собаку?",
+            "А кличка моего пса какая?",
+            "Ты помнишь имя моего питомца?",
+            "What is my dog's name?",
+            "Do you remember my pet's name?"
+        ).forEach { assertEquals("pet", LocalMemoryStore.preferredMemoryCategory(it)) }
+        assertFalse(LocalMemoryStore.isPetNameQuestion("Расскажи о собаках"))
+    }
+
+    @Test fun pinnedPetMemorySurvivesCodeWordAndManyOtherFactsAndRepeatedQuestions() {
+        val facts = buildList {
+            add(LocalMemoryStore.Entry("pet", "Питомца пользователя зовут Рекс.", "pet", 1L, 1L))
+            add(LocalMemoryStore.Entry("name", "Пользователя зовут Сергей.", "user_name", 2L, 2L))
+            add(LocalMemoryStore.Entry("code", "Кодовое слово пользователя — СЕВЕР.", "code_word", 3L, 3L))
+            for (index in 1..14) add(LocalMemoryStore.Entry("fact-$index", "Дополнительный факт номер $index.", "", index + 3L, index + 3L))
+        }
+        val selected = LocalMemoryStore.selectContextEntries(facts)
+        val context = LocalMemoryStore.buildContextForEntries(facts)
+        assertTrue(selected.any { it.id == "pet" })
+        assertTrue(context.contains("Питомца пользователя зовут Рекс."))
+        assertTrue(context.contains("Кодовое слово пользователя — СЕВЕР."))
+        assertTrue(context.contains("Пользователя зовут Сергей."))
+        assertEquals(context, LocalMemoryStore.buildContextForEntries(facts))
+    }
+
+    @Test fun petFactRemainsInStableContextAfterUnrelatedFollowUpTurns() {
+        val facts = listOf(
+            LocalMemoryStore.Entry("pet", "Питомца пользователя зовут Бим.", "pet", 1L, 1L),
+            LocalMemoryStore.Entry("code", "Кодовое слово — МАЯК.", "code_word", 2L, 2L),
+            LocalMemoryStore.Entry("hobby", "Пользователь любит шахматы.", "", 3L, 3L)
+        )
+        val initial = LocalMemoryStore.buildContextForEntries(facts)
+        val afterCodeWordQuestion = LocalMemoryStore.buildContextForEntries(facts)
+        val afterSmallTalk = LocalMemoryStore.buildContextForEntries(facts)
+        val repeatedPetQuestion = LocalMemoryStore.buildContextForEntries(facts)
+        assertEquals(initial, afterCodeWordQuestion)
+        assertEquals(initial, afterSmallTalk)
+        assertEquals(initial, repeatedPetQuestion)
+        assertTrue(repeatedPetQuestion.contains("Питомца пользователя зовут Бим."))
+    }
+
     @Test fun recognizesEnglishNameQuestions() {
         assertTrue(LocalMemoryStore.isUserNameQuestion("What is my name?"))
         assertTrue(LocalMemoryStore.isUserNameQuestion("Do you remember my name?"))

@@ -19,6 +19,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 internal fun containsUserNameMemory(context: String): Boolean =
+
+internal fun containsPetMemory(context: String): Boolean =
+    Regex("""(?iu)^\s*-\s*.*(?:собак\w*|пс\w*|щен\w*|кошк\w*|кот\w*|питом\w*|dog|dogs|cat|cats|pet|pets).*""", RegexOption.MULTILINE).containsMatchIn(context)
     Regex("""(?iu)^\s*-\s*(?:Пользователя\s+зовут|(?:the\s+)?user'?s\s+name\s+is)\s+.+$""", RegexOption.MULTILINE).containsMatchIn(context)
 
 object GemmaProvider {
@@ -267,11 +270,17 @@ object GemmaProvider {
     private fun systemInstructionContents(): Contents {
         val memory = truncateUtf8Head(activeMemoryContext, MAX_MEMORY_CONTEXT_BYTES)
         val hasUserNameMemory = containsUserNameMemory(memory)
-        val memoryInstruction = if (hasUserNameMemory) {
-            "\n\nПРИОРИТЕТ ИМЕНИ: в сохранённой личной памяти прямо указано имя пользователя. Если пользователь спрашивает, как его зовут, какое у него имя или как зовут пользователя, отвечай именно сохранённым именем. Не говори, что имя неизвестно, и не проси назвать его повторно. Не изменяй и не додумывай сохранённое имя."
-        } else ""
-        val instruction = if (memory.isBlank()) SYSTEM_PROMPT else "$SYSTEM_PROMPT\n\n$memory$memoryInstruction"
-        Log.i("IvanGemma", "MEMORY_SYSTEM_INSTRUCTION_UPDATED: present=${memory.isNotBlank()}; bytes=${memory.toByteArray(Charsets.UTF_8).size}; user_name=$hasUserNameMemory")
+        val hasPetMemory = containsPetMemory(memory)
+        val memoryInstructions = buildString {
+            if (hasUserNameMemory) {
+                append("\n\nПРИОРИТЕТ ИМЕНИ: в сохранённой личной памяти прямо указано имя пользователя. Если пользователь спрашивает, как его зовут, какое у него имя или как зовут пользователя, отвечай именно сохранённым именем. Не говори, что имя неизвестно, и не проси назвать его повторно. Не изменяй и не додумывай сохранённое имя.")
+            }
+            if (hasPetMemory) {
+                append("\n\nПРИОРИТЕТ ПИТОМЦА: сохранённая личная память содержит сведения о питомце пользователя. Если пользователь спрашивает имя, кличку или сведения о своей собаке/питомце, найди соответствующую запись в памяти и отвечай по ней точно. Не заменяй её догадкой, не говори, что забыл, и не позволяй прежним ответам или другим репликам диалога переопределить сохранённую запись. Если в памяти несколько питомцев или нужной детали нет, уточни.")
+            }
+        }
+        val instruction = if (memory.isBlank()) SYSTEM_PROMPT else "$SYSTEM_PROMPT\n\n$memory$memoryInstructions"
+        Log.i("IvanGemma", "MEMORY_SYSTEM_INSTRUCTION_UPDATED: present=${memory.isNotBlank()}; bytes=${memory.toByteArray(Charsets.UTF_8).size}; user_name=$hasUserNameMemory; pet=$hasPetMemory")
         return Contents.of(instruction)
     }
 

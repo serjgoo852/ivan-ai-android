@@ -20,6 +20,14 @@ class GemmaProviderMemoryMatcherTest {
         ).forEach { assertTrue("Expected English user-name memory match", containsUserNameMemory(it)) }
     }
 
+    @Test fun recognizesSavedPetMemoryForSystemInstructionPriority() {
+        listOf(
+            "- Питомца пользователя зовут Рекс.",
+            "- Мою собаку зовут Бим.",
+            "- My dog's name is Rex."
+        ).forEach { assertTrue("Expected pet-memory match", containsPetMemory(it)) }
+    }
+
     @Test fun rejectsUnrelatedMemoryAndEmptyContext() {
         listOf(
             "",
