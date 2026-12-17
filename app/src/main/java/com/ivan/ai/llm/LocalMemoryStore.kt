@@ -251,6 +251,8 @@ object LocalMemoryStore {
                     writeAndVerifyPhoneEntries(context, updated, phoneDigits(storedText))
                 } else {
                     writeEntries(context, updated)
+                    // Explicit notes and categorized facts also change the session's trusted memory.
+                    GemmaProvider.invalidatePersistentMemoryCache()
                 }
                 clearPendingCorrection(context)
                 if (isEnglishPrompt(trimmed)) "Saved to personal memory: $normalized"
