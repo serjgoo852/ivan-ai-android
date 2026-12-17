@@ -449,6 +449,7 @@ object LocalMemoryStore {
 
     @Synchronized
     internal fun captureConversationalFacts(context: Context, prompt: String): PhoneCaptureOutcome? {
+        if (isPhoneLookupQuestion(prompt)) return null
         val phoneIntent = hasPersonalPhoneIntent(prompt)
         val phoneNumber = extractPersonalPhoneNumber(prompt).takeIf { phoneIntent }
         val facts = conversationalFacts(prompt)
@@ -492,6 +493,62 @@ object LocalMemoryStore {
 
     internal fun hasPersonalPhoneIntent(prompt: String): Boolean =
         PERSONAL_PHONE_INTENT_PATTERN.containsMatchIn(prompt)
+
+    /**
+     * A phone lookup is a read operation, not a failed phone-capture attempt.
+     * The capture-intent pattern also matches possessive questions like "Мой номер".
+     */
+    internal fun isPhoneLookupQuestion(prompt: String): Boolean {
+        val normalized = prompt.lowercase().replace("ё", "е")
+            .replace(Regex("""[^\p{L}\p{N}+]+"""), " ")
+            .replace(Regex("""\s+"""), " ").trim()
+        if (normalized.isBlank()) return false
+        val mutationIntent = Regex(
+            """(?iu)\b(?:запомни|сохрани|запиши|занеси|обнови|исправь|замени|удали|забудь|remember|save|store|update|replace|correct|delete|forget)\b"""
+        ).containsMatchIn(normalized)
+        if (mutationIntent) return false
+        val phoneReference = Regex(
+            """(?iu)\b(?:мой|моя|мне|my|mine)\b.{0,45}\b(?:номер|телефон|phone|mobile|number)\b|\b(?:номер\s+телефона|phone\s+number|mobile\s+number)\b"""
+        ).containsMatchIn(normalized)
+        val lookupVerb = Regex(
+            """(?iu)\b(?:напиши|скажи|покажи|назови|какой|какое|какая|узнай|what|write|tell|show|give|which|whats)\b"""
+        ).containsMatchIn(normalized)
+        return phoneReference && (lookupVerb || Regex("""(?iu)\b(?:мой|моя|my|mine)\b""").containsMatchIn(normalized))
+    }
+
+    internal fun phoneNumberForLookup(entries: List<Entry>): String? =
+        entries.asSequence()
+            .filter { (it.category.ifBlank { categoryOf(it.text) }) == "phone" }
+            .sortedByDescending { it.updatedAt }
+            .mapNotNull { entry ->
+                Regex("""\+?\d[\d\s().-]{5,}\d""").find(entry.text)?.value
+                    ?.replace(Regex("""\s+"""), " ")?.trim()
+                    ?.takeIf { phoneDigits(it).length in 7..15 }
+            }
+            .firstOrNull()
+
+    internal fun phoneLookupResponseForEntries(entries: List<Entry>, prompt: String): String? {
+        if (!isPhoneLookupQuestion(prompt)) return null
+        val number = phoneNumberForLookup(entries)
+        return when {
+            number != null && isEnglishPrompt(prompt) -> "Your saved phone number is: $number"
+            number != null -> "Твой сохранённый номер телефона: $number"
+            isEnglishPrompt(prompt) -> "I couldn't find a saved phone number in personal memory."
+            else -> "В личной памяти сохранённый номер телефона не найден."
+        }
+    }
+
+    @Synchronized
+    fun phoneLookupResponse(context: Context, prompt: String): String? {
+        if (!isPhoneLookupQuestion(prompt)) return null
+        return runCatching {
+            phoneLookupResponseForEntries(readEntries(context), prompt)
+        }.getOrElse {
+            Log.e(TAG, "MEMORY_PHONE_LOOKUP_FAILED", it)
+            if (isEnglishPrompt(prompt)) "I couldn't read the saved phone number from personal memory."
+            else "Не удалось прочитать сохранённый номер телефона из личной памяти."
+        }
+    }
 
     internal fun phoneDigits(value: String): String =
         value.filter(Char::isDigit)
