@@ -127,22 +127,6 @@ class MainActivity : AppCompatActivity() {
         binding.btnLanguageEnglish.backgroundTintList = null
     }
 
-    private fun changeLanguage(language: String) {
-        if (AppLanguage.setLanguage(this, language)) recreate()
-    }
-
-    private fun updateLanguageButtons() {
-        val selected = AppLanguage.current(this)
-        binding.btnLanguageRussian.background = getDrawable(
-            if (selected == "ru") R.drawable.bg_main_button_start else R.drawable.bg_main_button_pause
-        )
-        binding.btnLanguageEnglish.background = getDrawable(
-            if (selected == "en") R.drawable.bg_main_button_start else R.drawable.bg_main_button_pause
-        )
-        binding.btnLanguageRussian.backgroundTintList = null
-        binding.btnLanguageEnglish.backgroundTintList = null
-    }
-
     private fun startOverlayService() {
         ContextCompat.startForegroundService(
             this,
