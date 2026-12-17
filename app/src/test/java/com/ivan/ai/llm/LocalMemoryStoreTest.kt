@@ -140,6 +140,65 @@ class LocalMemoryStoreTest {
         assertTrue(repeatedPetQuestion.contains("Питомца пользователя зовут Бим."))
     }
 
+
+    @Test fun categoryUpdateReplacesOldValueAndRemovesLegacyDuplicates() {
+        val old = listOf(
+            LocalMemoryStore.Entry("phone-old", "Номер телефона: +7 900 111-22-33", "phone", 1L, 1L),
+            LocalMemoryStore.Entry("phone-duplicate", "Мой телефон +7 900 000-00-00", "phone", 2L, 2L),
+            LocalMemoryStore.Entry("pet", "Питомца пользователя зовут Рекс.", "pet", 3L, 3L)
+        )
+        val updated = LocalMemoryStore.upsertCategoryEntry(
+            old, "Номер телефона пользователя: +7 999 123-45-67", "phone", 10L
+        )
+        assertEquals(2, updated.size)
+        assertEquals("Номер телефона пользователя: +7 999 123-45-67", updated.single { it.category == "phone" }.text)
+        assertEquals(10L, updated.single { it.category == "phone" }.updatedAt)
+        assertEquals("Рекс", updated.single { it.category == "pet" }.text.substringAfter("зовут ").removeSuffix("."))
+        val context = LocalMemoryStore.buildContextForEntries(updated)
+        assertTrue(context.contains("+7 999 123-45-67"))
+        assertFalse(context.contains("+7 900 111-22-33"))
+        assertFalse(context.contains("+7 900 000-00-00"))
+    }
+
+    @Test fun deleteCommandsRecognizeRussianAndEnglishVariants() {
+        listOf(
+            "Забудь мой номер телефона",
+            "Удали номер телефона",
+            "Удали из памяти номер телефона",
+            "Сотри запись: номер телефона",
+            "Forget my phone number",
+            "Delete my phone number",
+            "Remove phone number"
+        ).forEach { prompt ->
+            assertTrue("Expected delete command: $prompt", !LocalMemoryStore.parseDeleteCommand(prompt).isNullOrBlank())
+        }
+    }
+
+    @Test fun deletingFactRemovesItFromSubsequentMemoryContext() {
+        val entries = listOf(
+            LocalMemoryStore.Entry("phone", "Номер телефона пользователя: +7 900 111-22-33", "phone", 1L, 1L),
+            LocalMemoryStore.Entry("pet", "Питомца пользователя зовут Бим.", "pet", 2L, 2L)
+        )
+        val (remaining, removed) = LocalMemoryStore.deleteMatchingEntries(entries, "номер телефона")
+        assertEquals(1, removed)
+        val contextAfterDelete = LocalMemoryStore.buildContextForEntries(remaining)
+        assertFalse(contextAfterDelete.contains("+7 900 111-22-33"))
+        assertTrue(contextAfterDelete.contains("Бим"))
+    }
+
+    @Test fun correctionWithoutNewValueDoesNotPretendToUpdate() {
+        assertTrue(LocalMemoryStore.isCorrectionIntent("Перепиши. Ты его неправильно записал, перепиши"))
+        assertTrue(LocalMemoryStore.isCorrectionIntent("Please correct that"))
+        assertEquals("phone" to "+7 999 123-45-67",
+            LocalMemoryStore.parseExplicitUpdateCommand("Исправь номер телефона на +7 999 123-45-67"))
+        assertEquals("phone" to "+7 999 123-45-67",
+            LocalMemoryStore.parseExplicitUpdateCommand("Replace phone number: +7 999 123-45-67"))
+        assertEquals("phone" to "+7 999 123-45-67",
+            LocalMemoryStore.parseExplicitUpdateCommand("Please correct phone number to +7 999 123-45-67"))
+        assertTrue(LocalMemoryStore.parseDeleteCommand("Please delete my phone number") != null)
+        assertEquals(null, LocalMemoryStore.parseExplicitUpdateCommand("Перепиши. Ты его неправильно записал, перепиши"))
+    }
+
     @Test fun recognizesEnglishNameQuestions() {
         assertTrue(LocalMemoryStore.isUserNameQuestion("What is my name?"))
         assertTrue(LocalMemoryStore.isUserNameQuestion("Do you remember my name?"))

@@ -41,35 +41,7 @@ object LocalMemoryStore {
     @Synchronized
     fun handleExplicitCommand(context: Context, prompt: String): String? {
         val trimmed = prompt.trim()
-        val remember = parseExplicitRememberCommand(trimmed)
-        if (!remember.isNullOrBlank()) {
-            val normalized = remember.removeSuffix(".").trim()
-            if (normalized.isBlank()) return "Что именно сохранить в памяти?"
-            return runCatching {
-                val entries = readEntries(context)
-                val now = System.currentTimeMillis()
-                val category = categoryOf(normalized)
-                val existing = entries.indexOfFirst {
-                    it.text.equals(normalized, ignoreCase = true) ||
-                        (category.isNotBlank() && it.category == category)
-                }
-                if (existing >= 0) {
-                    entries[existing] = entries[existing].copy(
-                        text = normalized,
-                        category = category,
-                        updatedAt = now
-                    )
-                } else {
-                    entries += Entry(UUID.randomUUID().toString(), normalized, category, now, now)
-                }
-                writeEntries(context, entries)
-                if (isEnglishPrompt(trimmed)) "Saved to personal memory: $normalized"
-                else "Записал в личную память: $normalized"
-            }.getOrElse {
-                Log.e(TAG, "MEMORY_WRITE_FAILED", it)
-                "Не удалось сохранить запись в личную память. Подробности сохранены в Logcat."
-            }
-        }
+        val normalizedPrompt = trimmed.lowercase().replace("ё", "е")
 
         val listRequest = isMemoryListQuestion(trimmed)
         if (listRequest) {
@@ -88,41 +60,223 @@ object LocalMemoryStore {
             }
         }
 
-        val clearAllPhrase = trimmed.lowercase().replace("ё", "е")
-        if (clearAllPhrase in setOf("подтверждаю очисти всю память", "подтверждаю удали всю память")) {
+        val clearAllPhrase = normalizedPrompt.replace(Regex("""[,.!?]"""), "").replace(Regex("""\s+"""), " ").trim()
+        if (clearAllPhrase in setOf("подтверждаю очисти всю память", "подтверждаю удали всю память", "подтверждаю сотри всю память")) {
             return runCatching {
                 writeEntries(context, emptyList())
+                clearPendingCorrection(context)
                 "Очистил всю личную память."
             }.getOrElse {
                 Log.e(TAG, "MEMORY_CLEAR_FAILED", it)
                 "Не удалось очистить личную память."
             }
         }
-        if (clearAllPhrase in setOf("очисти всю память", "удали всю память", "очисти память полностью")) {
+        if (clearAllPhrase in setOf("очисти всю память", "удали всю память", "очисти память полностью", "сотри всю память", "забудь всю память")) {
             return "Для защиты от случайного удаления подтверди командой: «подтверждаю, очисти всю память»."
         }
 
-        val forget = Regex(
-            """(?iu)^(?:иван[, ]*)?(?:забудь|удали из памяти|удали запись)\s*[,!:—-]*\s*(.+)$"""
-        ).find(trimmed)?.groupValues?.get(1)?.trim()
-        if (!forget.isNullOrBlank()) {
+        val deleteTarget = parseDeleteCommand(trimmed)
+        if (!deleteTarget.isNullOrBlank()) {
             return runCatching {
                 val entries = readEntries(context)
-                val queryTokens = tokens(forget)
-                val kept = entries.filterNot { entry ->
-                    val textTokens = tokens(entry.text)
-                    queryTokens.isNotEmpty() && queryTokens.any(textTokens::contains)
+                val (kept, removed) = deleteMatchingEntries(entries, deleteTarget)
+                if (removed > 0) {
+                    writeEntries(context, kept)
+                    clearPendingCorrection(context)
                 }
-                val removed = entries.size - kept.size
-                if (removed > 0) writeEntries(context, kept)
-                if (removed == 0) "Подходящую запись в личной памяти не нашёл."
+                if (removed == 0) "Подходящую запись в личной памяти не нашёл. Ничего не удалял."
                 else "Удалил из личной памяти записей: $removed."
             }.getOrElse {
                 Log.e(TAG, "MEMORY_DELETE_FAILED", it)
                 "Не удалось изменить личную память."
             }
         }
+
+        val update = parseExplicitUpdateCommand(trimmed)
+        if (update != null) {
+            val (category, rawValue) = update
+            val value = normalizeReplacementValue(rawValue, category)
+            if (category.isBlank() || value.isBlank()) {
+                return "Уточни, какую запись исправить, и пришли новое значение."
+            }
+            return runCatching {
+                val entries = readEntries(context)
+                val updated = upsertCategoryEntry(entries, formatFact(category, value), category, System.currentTimeMillis())
+                writeEntries(context, updated)
+                clearPendingCorrection(context)
+                "Исправил запись в личной памяти. Старое значение заменено новым."
+            }.getOrElse {
+                Log.e(TAG, "MEMORY_UPDATE_FAILED", it)
+                "Не удалось исправить запись в личной памяти."
+            }
+        }
+
+        val correctionIntent = isCorrectionIntent(trimmed)
+        if (correctionIntent) {
+            return runCatching {
+                val entries = readEntries(context)
+                val requestedCategory = categoryOf(trimmed)
+                val supported = setOf("phone", "pet", "user_name", "address", "birthday", "code_word")
+                val category = requestedCategory.takeIf { it.isNotBlank() }
+                    ?: entries.filter { (it.category.ifBlank { categoryOf(it.text) }) in supported }
+                        .maxByOrNull { it.updatedAt }
+                        ?.let { it.category.ifBlank { categoryOf(it.text) } }.orEmpty()
+                if (category.isBlank()) {
+                    "Уточни, какую запись исправить: номер телефона, имя, адрес или другой факт."
+                } else if (entries.none { (it.category.ifBlank { categoryOf(it.text) }) == category }) {
+                    "Записи для исправления не нашёл. Сначала сообщи, что нужно сохранить."
+                } else {
+                    pendingCorrectionPreferences(context).edit().putString(KEY_PENDING_CORRECTION_CATEGORY, category).apply()
+                    "Понял. Пришли правильное значение для записи «${categoryLabel(category)}» — я заменю старое."
+                }
+            }.getOrElse {
+                Log.e(TAG, "MEMORY_UPDATE_PREPARE_FAILED", it)
+                "Не удалось подготовить исправление записи."
+            }
+        }
+
+        val remember = parseExplicitRememberCommand(trimmed)
+        val pendingCategory = pendingCorrectionPreferences(context)
+            .getString(KEY_PENDING_CORRECTION_CATEGORY, null)
+        if (!pendingCategory.isNullOrBlank() && remember.isNullOrBlank()) {
+            return runCatching {
+                val value = normalizeReplacementValue(trimmed, pendingCategory)
+                if (value.isBlank() || (pendingCategory == "phone" && !value.any { it.isDigit() })) {
+                    "Пришли новое значение для записи «${categoryLabel(pendingCategory)}»."
+                } else {
+                    val entries = readEntries(context)
+                    val updated = upsertCategoryEntry(entries, formatFact(pendingCategory, value), pendingCategory, System.currentTimeMillis())
+                    writeEntries(context, updated)
+                    clearPendingCorrection(context)
+                    "Исправил запись в личной памяти. Старое значение заменено новым."
+                }
+            }.getOrElse {
+                Log.e(TAG, "MEMORY_UPDATE_FAILED", it)
+                "Не удалось исправить запись в личной памяти."
+            }
+        }
+
+        if (!remember.isNullOrBlank()) {
+            val normalized = remember.removeSuffix(".").trim()
+            if (normalized.isBlank()) return "Что именно сохранить в памяти?"
+            return runCatching {
+                val entries = readEntries(context)
+                val category = categoryOf(normalized)
+                val updated = if (category.isNotBlank()) {
+                    upsertCategoryEntry(entries, normalized, category, System.currentTimeMillis())
+                } else {
+                    val existing = entries.indexOfFirst { it.text.equals(normalized, ignoreCase = true) }
+                    if (existing >= 0) entries.toMutableList().also { it[existing] = it[existing].copy(text = normalized, updatedAt = System.currentTimeMillis()) }
+                    else entries + Entry(UUID.randomUUID().toString(), normalized, "", System.currentTimeMillis(), System.currentTimeMillis())
+                }
+                writeEntries(context, updated)
+                clearPendingCorrection(context)
+                if (isEnglishPrompt(trimmed)) "Saved to personal memory: $normalized"
+                else "Записал в личную память: $normalized"
+            }.getOrElse {
+                Log.e(TAG, "MEMORY_WRITE_FAILED", it)
+                "Не удалось сохранить запись в личную память. Подробности сохранены в Logcat."
+            }
+        }
         return null
+    }
+
+    private const val KEY_PENDING_CORRECTION_CATEGORY = "pending_correction_category"
+
+    private fun pendingCorrectionPreferences(context: Context) =
+        context.getSharedPreferences("ivan_memory_command_state", Context.MODE_PRIVATE)
+
+    private fun clearPendingCorrection(context: Context) {
+        pendingCorrectionPreferences(context).edit().remove(KEY_PENDING_CORRECTION_CATEGORY).apply()
+    }
+
+    internal fun isCorrectionIntent(prompt: String): Boolean =
+        Regex("""(?iu)^\s*(?:(?:иван|ivan)[, ]*)?(?:пожалуйста[, ]*|please[, ]*)?(?:перепиши|исправь|замени|обнови|rewrite|correct|replace|update)\b""")
+            .containsMatchIn(prompt)
+
+    internal fun parseExplicitUpdateCommand(prompt: String): Pair<String, String>? {
+        val match = Regex(
+            """(?iu)^\s*(?:(?:иван|ivan)[, ]*)?(?:пожалуйста[, ]*|please[, ]*)?(?:перепиши|исправь|замени|обнови|rewrite|correct|replace|update)\s+(.+?)(?:\s+на\s+|\s*:\s*|\s+—\s+|\s+to\s+)(.+)$"""
+        ).find(prompt.trim()) ?: return null
+        val category = categoryOf(match.groupValues[1])
+        return category to match.groupValues[2].trim()
+    }
+
+    internal fun parseDeleteCommand(prompt: String): String? =
+        Regex(
+            """(?iu)^\s*(?:(?:иван|ivan)[, ]*)?(?:пожалуйста[, ]*|please[, ]*)?(?:забудь|удали|удалить|сотри|стереть|delete|remove|forget|erase)(?:\s+(?:из памяти|из личной памяти|запись|запись из памяти|номер|факт))?\s*[,!:—-]*\s*(.+)$"""
+        ).find(prompt.trim())?.groupValues?.get(1)?.trim()?.takeIf(String::isNotBlank)
+
+    internal fun upsertCategoryEntry(entries: List<Entry>, text: String, category: String, now: Long): List<Entry> {
+        val matching = entries.filter { (it.category.ifBlank { categoryOf(it.text) }) == category }
+        val retained = matching.maxByOrNull { it.updatedAt }
+        val replacement = Entry(
+            id = retained?.id ?: UUID.randomUUID().toString(),
+            text = text,
+            category = category,
+            createdAt = retained?.createdAt ?: now,
+            updatedAt = now
+        )
+        return entries.filterNot { (it.category.ifBlank { categoryOf(it.text) }) == category } + replacement
+    }
+
+    internal fun deleteMatchingEntries(entries: List<Entry>, target: String): Pair<List<Entry>, Int> {
+        val category = categoryOf(target)
+        val queryTokens = tokens(target)
+        val kept = entries.filterNot { entry ->
+            val entryCategory = entry.category.ifBlank { categoryOf(entry.text) }
+            if (category.isNotBlank()) {
+                entryCategory == category
+            } else {
+                val entryTokens = tokens(entry.text)
+                target.isNotBlank() && (
+                    entry.text.contains(target, ignoreCase = true) ||
+                    (queryTokens.isNotEmpty() && entryTokens.containsAll(queryTokens))
+                )
+            }
+        }
+        return kept to (entries.size - kept.size)
+    }
+
+    private fun normalizeReplacementValue(raw: String, category: String): String {
+        val cleaned = raw.trim().trim(' ', '.', ',', ':', ';', '—', '-')
+        if (cleaned.endsWith("?") || cleaned.length > 120) return ""
+        if (category == "phone") {
+            val phone = Regex("""\+?\d[\d\s().-]{5,}\d""").find(cleaned)?.value
+            return phone?.replace(Regex("""\s+"""), " ")?.trim().orEmpty()
+        }
+        if (category == "pet") {
+            val extracted = Regex("""(?iu)(?:собак[\p{L}]*|пс[\p{L}]*|питомц[\p{L}]*|dog|cat|pet)[^.!?]{0,35}?(?:зовут|кличк[\p{L}]*|name\s+is|(?:is\s+)?named|called)\s+([\p{L}][\p{L}'-]{1,30})""")
+                .find(cleaned)?.groupValues?.get(1)
+            if (extracted != null) return extracted
+            if (cleaned.any { it.isWhitespace() }) return ""
+        }
+        if (category == "user_name") {
+            val extracted = Regex("""(?iu)(?:меня\s+зовут|my\s+name\s+is)\s+([\p{L}][\p{L}'-]{1,30})""")
+                .find(cleaned)?.groupValues?.get(1)
+            if (extracted != null) return extracted
+            if (cleaned.any { it.isWhitespace() }) return ""
+        }
+        return cleaned
+            .replace(Regex("""(?iu)^(?:правильное значение|правильный номер(?: телефона)?|новый номер(?: телефона)?|the correct value|the new number)\s*(?:[:—-])?\s*"""), "")
+            .trim()
+    }
+
+    private fun formatFact(category: String, value: String): String = when (category) {
+        "phone" -> "Номер телефона пользователя: $value"
+        "pet" -> "Питомца пользователя зовут $value."
+        "user_name" -> "Пользователя зовут $value."
+        else -> value
+    }
+
+    private fun categoryLabel(category: String): String = when (category) {
+        "phone" -> "номер телефона"
+        "pet" -> "питомец"
+        "user_name" -> "имя пользователя"
+        "address" -> "адрес"
+        "birthday" -> "день рождения"
+        "code_word" -> "кодовое слово"
+        else -> "запись"
     }
 
     /**
@@ -145,7 +299,7 @@ object LocalMemoryStore {
 
     internal fun parseExplicitRememberCommand(prompt: String): String? =
         Regex(
-            """(?iu)^(?:(?:иван|ivan)[, ]*)?(?:пожалуйста[, ]*|please[, ]*)?(?:запомни|сохрани в память|запиши в память|занеси в память|обнови память|измени запись|remember(?: that)?|save to memory|store in memory|save this)\s*[,!:—-]*\s*(?:пожалуйста[, ]*|please[, ]*)?(.+)$"""
+            """(?iu)^(?:(?:иван|ivan)[, ]*)?(?:пожалуйста[, ]*|please[, ]*)?(?:запомни|сохрани в память|запиши в память|занеси в память|remember(?: that)?|save to memory|store in memory|save this)\s*[,!:—-]*\s*(?:пожалуйста[, ]*|please[, ]*)?(.+)$"""
         ).find(prompt.trim())?.groupValues?.get(1)?.trim()?.takeIf(String::isNotBlank)
 
     internal fun preferredMemoryCategory(prompt: String): String {
@@ -183,12 +337,10 @@ object LocalMemoryStore {
         val facts = conversationalFacts(prompt)
         if (facts.isEmpty()) return
         runCatching {
-            val entries = readEntries(context)
+            var entries: List<Entry> = readEntries(context)
             val now = System.currentTimeMillis()
             facts.forEach { (fact, category) ->
-                val existing = entries.indexOfFirst { it.category == category }
-                if (existing >= 0) entries[existing] = entries[existing].copy(text = fact, updatedAt = now)
-                else entries += Entry(UUID.randomUUID().toString(), fact, category, now, now)
+                entries = upsertCategoryEntry(entries, fact, category, now)
             }
             writeEntries(context, entries)
             Log.i(TAG, "MEMORY_AUTO_CAPTURED: categories=${facts.joinToString { it.second }}; entries=${entries.size}")
@@ -269,7 +421,7 @@ object LocalMemoryStore {
 
     private fun tokens(value: String): Set<String> {
         val stop = setOf(
-            "иван", "пожалуйста", "скажи", "мне", "как", "какой", "какая", "какое",
+            "иван", "пожалуйста", "скажи", "мне", "как", "какой", "какая", "какое", "забудь", "удали", "удалить", "сотри", "стереть", "запись", "факт", "старую", "старый", "неправильно", "записал", "перепиши", "исправь", "замени", "обнови",
             "кто", "что", "это", "мой", "моя", "мое", "мою", "меня", "ты", "есть",
             "зовут", "сейчас", "помнишь", "запомни", "про", "для", "из", "в", "на",
             "the", "what", "who", "is", "my", "me", "do", "you", "about",
@@ -292,7 +444,7 @@ object LocalMemoryStore {
         val text = value.lowercase().replace("ё", "е")
         return when {
             listOf("собак", "пес", "пса", "щен", "кошк", "кот", "dog", "cat", "pet").any(text::contains) -> "pet"
-            listOf("телефон", "номер", "мобильн", "phone number", "mobile").any(text::contains) -> "phone"
+            listOf("телефон", "номер", "мобильн", "phone number", "phone", "mobile", "telephone", "number").any(text::contains) -> "phone"
             listOf("меня зовут", "мое имя", "моё имя", "my name is", "i am ", "i'm ").any(text::contains) -> "user_name"
             listOf("адрес", "живу в", "address", "i live in").any(text::contains) -> "address"
             listOf("кодовое слово", "code word", "keyword").any(text::contains) -> "code_word"
