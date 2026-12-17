@@ -785,3 +785,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Удалён неиспользуемый `ic_launcher_placeholder.xml`. `AndroidManifest.xml` не требовал правки: обе launcher-ссылки уже корректны.
 - Экран загрузки, `DownloadManager`, SHA-256/проверка размера модели, запуск Gemma 4 E2B IT, `LocalMemoryStore`, формат `IVM1` и Android Keystore не менялись.
 - CI для коммита этой записи ещё не подтверждён; требуется дождаться Android Debug Build и JVM tests. После сборки необходима визуальная проверка на Huawei, особенно круглой маски/нижней надписи.
+
+
+## 2026-12-17 — CI #519/#274 failure and notification icon correction
+
+- Разобраны логи Android Debug Build #519 и Online Context JVM Tests #274 на коммите `2b2a69a27575d41b30d5eccfafe8597d05c17e81c0205a2846b517219e4fb422`.
+- Обе проверки падали на `OverlayForegroundService.kt`: после удаления `ic_launcher_placeholder.xml` остались две ссылки `R.drawable.ic_launcher_placeholder` (строки 92 и 101). Сообщения о `setContentIntent` — сопутствующие ошибки разбора цепочки вызовов после неразрешённого ресурса.
+- Исправление: добавлен отдельный монохромный белый ресурс уведомления `ic_notification_ivan.xml`; обе ссылки сервиса переведены на `R.drawable.ic_notification_ivan`. Ресурс не используется как launcher icon. Пазл не возвращается.
+- Launcher assets и safe-area inset 12% сохранены. Manifest, модель Gemma, загрузка/проверка SHA-256, DownloadManager, память `IVM1` и Android Keystore не менялись.
+- Повторные Android Debug Build и JVM tests должны подтвердить исправление; до их завершения APK не выдавать.
