@@ -26,9 +26,9 @@ object LocalMemoryStore {
     private const val FILE_NAME = "ivan_memory.enc"
     private const val KEY_ALIAS = "ivan_memory_key_v1"
     private const val MAX_BYTES = 150L * 1024L * 1024L
-    private const val MAGIC = "IVM1"
-    private const val GCM_TAG_BITS = 128
-    private const val IV_BYTES = 12
+    internal const val MEMORY_FILE_MAGIC = "IVM1"
+    internal const val MEMORY_FILE_GCM_TAG_BITS = 128
+    internal const val MEMORY_FILE_IV_BYTES = 12
 
     private data class Entry(
         val id: String,
@@ -164,33 +164,59 @@ object LocalMemoryStore {
         }
     }
 
+    internal fun isUserNameQuestion(prompt: String): Boolean {
+        val normalized = prompt.lowercase().replace("ё", "е")
+            .replace(Regex("""[^\p{L}\p{N}\s]"""), " ")
+            .replace(Regex("""\s+"""), " ")
+        val phrases = listOf(
+            "как меня зовут", "как зовут меня", "как зовут пользователя", "как зовут юзера",
+            "какое у меня имя", "какое мое имя", "какое имя я называл", "какое имя я называла",
+            "какое имя я говорил", "какое имя я говорила", "ты помнишь как меня зовут",
+            "помнишь как меня зовут", "ты помнишь мое имя", "помнишь мое имя",
+            "назови мое имя", "мое имя пользователя", "имя пользователя"
+        )
+        return phrases.any(normalized::contains)
+    }
+
     @Synchronized
     fun contextFor(context: Context, prompt: String): String {
         return runCatching {
             val entries = readEntries(context)
-            if (entries.isEmpty()) return ""
+            val nameQuestion = isUserNameQuestion(prompt)
+            if (entries.isEmpty()) {
+                Log.i(TAG, "MEMORY_CONTEXT_EMPTY: reason=no_entries; category=${if (nameQuestion) "user_name" else "none"}; entries=0; stored_entries=0; bytes=0")
+                return ""
+            }
             val normalizedPrompt = prompt.lowercase().replace("ё", "е")
+            // For a name question, only the explicitly categorized user-name
+            // entry is relevant; unrelated memories must not displace it.
+            val candidateEntries = if (nameQuestion) entries.filter { it.category == "user_name" } else entries
             val specialCategory = when {
-                listOf("как меня зовут", "мое имя", "моё имя").any(normalizedPrompt::contains) -> "user_name"
+                nameQuestion -> "user_name"
                 listOf("как зовут мою собаку", "как зовут моего пса", "как зовут моего кота").any(normalizedPrompt::contains) -> "pet"
                 listOf("мой номер телефона", "какой у меня телефон").any(normalizedPrompt::contains) -> "phone"
                 else -> ""
             }
             val queryTokens = tokens(prompt)
-            val ranked = entries.map { entry ->
+            val ranked = candidateEntries.map { entry ->
                 val entryTokens = tokens(entry.text)
                 val score = queryTokens.count(entryTokens::contains) +
                     if (specialCategory.isNotBlank() && entry.category == specialCategory) 10 else 0
                 entry to score
-            }.filter { it.second > 0 }
-                .sortedByDescending { it.second }
-                .take(8)
-            if (ranked.isEmpty()) return ""
-            buildString {
+            }.filter { it.second > 0 }.sortedByDescending { it.second }.take(8)
+            if (ranked.isEmpty()) {
+                Log.i(TAG, "MEMORY_CONTEXT_EMPTY: reason=no_matching_entries; category=${specialCategory.ifBlank { "none" }}; entries=0; stored_entries=${entries.size}; bytes=0")
+                return ""
+            }
+            val contextText = buildString {
                 appendLine("[ЛИЧНАЯ ПАМЯТЬ ПОЛЬЗОВАТЕЛЯ — ЛОКАЛЬНЫЕ СОХРАНЁННЫЕ ЗАПИСИ]")
                 ranked.forEach { (entry, _) -> appendLine("- ${entry.text}") }
                 append("Используй эти записи только если они относятся к вопросу. Не придумывай отсутствующие сведения.")
             }
+            val bytes = contextText.toByteArray(Charsets.UTF_8).size
+            val categories = ranked.map { it.first.category.ifBlank { "uncategorized" } }.distinct().sorted()
+            Log.i(TAG, "MEMORY_CONTEXT_SELECTED: categories=${categories.joinToString(",")}; entries=${ranked.size}; bytes=$bytes")
+            contextText
         }.getOrElse {
             Log.e(TAG, "MEMORY_CONTEXT_FAILED", it)
             ""
@@ -233,13 +259,13 @@ object LocalMemoryStore {
         if (!file.exists()) return mutableListOf()
         val bytes = file.readBytes()
         require(bytes.size <= MAX_BYTES) { "Memory file exceeds configured limit." }
-        require(bytes.size > MAGIC.length + IV_BYTES) { "Memory file is incomplete." }
-        val header = bytes.copyOfRange(0, MAGIC.length).toString(Charsets.US_ASCII)
-        require(header == MAGIC) { "Unknown memory file format." }
-        val iv = bytes.copyOfRange(MAGIC.length, MAGIC.length + IV_BYTES)
-        val encrypted = bytes.copyOfRange(MAGIC.length + IV_BYTES, bytes.size)
+        require(bytes.size > MEMORY_FILE_MAGIC.length + MEMORY_FILE_IV_BYTES) { "Memory file is incomplete." }
+        val header = bytes.copyOfRange(0, MEMORY_FILE_MAGIC.length).toString(Charsets.US_ASCII)
+        require(header == MEMORY_FILE_MAGIC) { "Unknown memory file format." }
+        val iv = bytes.copyOfRange(MEMORY_FILE_MAGIC.length, MEMORY_FILE_MAGIC.length + MEMORY_FILE_IV_BYTES)
+        val encrypted = bytes.copyOfRange(MEMORY_FILE_MAGIC.length + MEMORY_FILE_IV_BYTES, bytes.size)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
+        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(MEMORY_FILE_GCM_TAG_BITS, iv))
         val json = cipher.doFinal(encrypted).toString(Charsets.UTF_8)
         val array = JSONArray(json)
         return MutableList(array.length()) { index ->
@@ -269,7 +295,7 @@ object LocalMemoryStore {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val encrypted = cipher.doFinal(array.toString().toByteArray(Charsets.UTF_8))
-        val bytes = MAGIC.toByteArray(Charsets.US_ASCII) + cipher.iv + encrypted
+        val bytes = MEMORY_FILE_MAGIC.toByteArray(Charsets.US_ASCII) + cipher.iv + encrypted
         require(bytes.size.toLong() <= MAX_BYTES) { "Memory storage limit of 150 MB reached." }
 
         val destination = File(context.noBackupFilesDir, FILE_NAME)
