@@ -14,6 +14,7 @@ import android.Manifest
 import androidx.core.content.ContextCompat
 import android.os.Build
 import android.os.IBinder
+import com.ivan.ai.AppLanguage
 import com.ivan.ai.MainActivity
 import com.ivan.ai.R
 import com.ivan.ai.ui.OverlayController
@@ -24,7 +25,9 @@ class OverlayForegroundService : Service() {
 
     private val languageChangedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: Intent?) {
-            overlayController?.refreshHandleLanguage()
+            overlayController?.refreshLanguage()
+            createNotificationChannel()
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, createNotification())
         }
     }
 
@@ -88,7 +91,7 @@ class OverlayForegroundService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                getString(R.string.notification_channel_name),
+                AppLanguage.wrap(this).getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             )
             getSystemService(NotificationManager::class.java)
@@ -106,8 +109,8 @@ class OverlayForegroundService : Service() {
 
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, CHANNEL_ID)
-                .setContentTitle(getString(R.string.notification_title))
-                .setContentText(getString(R.string.notification_text))
+                .setContentTitle(AppLanguage.wrap(this).getString(R.string.notification_title))
+                .setContentText(AppLanguage.wrap(this).getString(R.string.notification_text))
                 .setSmallIcon(R.drawable.ic_notification_ivan)
                 .setContentIntent(openAppIntent)
                 .setOngoing(true)
