@@ -331,7 +331,12 @@ class LocalMemoryStoreTest {
     }
 
     @Test fun explicitPhoneSaveThenRussianLookupsReturnStoredNumber() {
-        val number = "79841786999"
+        val explicitCommand = "Запомни номер телефона 79841786999"
+        val rememberedPayload = LocalMemoryStore.parseExplicitRememberCommand(explicitCommand)
+        assertEquals("номер телефона 79841786999", rememberedPayload)
+        val number = LocalMemoryStore.extractPersonalPhoneNumber(requireNotNull(rememberedPayload))
+        assertEquals("79841786999", number)
+        assertTrue(LocalMemoryStore.hasPersonalPhoneIntent(explicitCommand))
         val entries = LocalMemoryStore.upsertCategoryEntry(
             emptyList(), "Номер телефона пользователя: $number", "phone", 100L
         )
