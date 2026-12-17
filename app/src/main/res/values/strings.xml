@@ -112,4 +112,6 @@
     <string name="chat_stop_response">СТОП</string>
     <string name="chat_repeat">Повторить</string>
     <string name="chat_listen">Слушать</string>
+    <string name="tts_voice_missing">Русский голос TTS не найден. Проверьте движок озвучивания.</string>
+    <string name="tts_start_failed">Не удалось запустить синтез речи.</string>
 </resources>
