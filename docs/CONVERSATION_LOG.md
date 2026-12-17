@@ -1935,3 +1935,21 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Найден APK-кандидат `ivan-ai-android-debug`: artifact `17118902596`, run `50058542388`, source SHA `1e1a8df5aa5352250e80399d1635c50cd686e885eb63e10b64966fb770df0b73`, собран 2026-12-17 13:01:05 UTC; ZIP 90,260,072 bytes; SHA-256 `5ebd82a6fc2410a397e05a241ce81688e40c68e3b9c7f6c07faff9d2ba31e01c`.
 - В этом source SHA OverlayController вызывал `handleExplicitCommand`, затем `captureConversationalFacts`; отдельные `phoneLookupResponse`/`codeWordLookupResponse` в цепочке отсутствовали. В `captureConversationalFacts` ещё не было раннего guard `isPhoneLookupQuestion`; phone-intent без извлечённых цифр выдавал именно ошибку распознавания. Прямого code-word lookup также не было, поэтому «Кодовое слово» уходило в Gemma. Это совпадает с обоими наблюдаемыми симптомами и является наиболее вероятным кандидатом на APK со скриншотов, но факт установки этого артефакта на телефон не подтверждён.
 - После этой сборки добавлены: разделение phone lookup/capture в `eeccc5c` (13:13 UTC), улучшение русских формулировок в `3b783a6`, детерминированная классификация в `13d1cdb` (13:20 UTC), приоритет phone lookup в Overlay в `377d61e` (13:22 UTC), прямой code-word lookup в `ee261a4` (13:30 UTC). APK `02bab4b9` из run `50067951126` собран в 13:50 UTC и содержит оба прямых обработчика.
+
+
+## Nightly regression 50175733105 — 2026-12-17 22:44:21 UTC
+
+- Source SHA tested: 90d6df69f3bfdffb3af2e3cb78dbb1e9d0df0598f87a5d8cd15d74244f39da58; branch: main; trigger: schedule.
+- Android JVM suite (RU/EN, memory save/read/update/delete/deduplication, prompt and performance tests): PASS, 33994 ms.
+- Python evaluation-rubric tests (language/logic/safety/scorer regressions): PASS, 1078 ms.
+- Live data/source checks (weather, time, currency and contacts): PASS, 6344 ms.
+- Real Gemma 4 E2B IT CPU inference and response-time evaluation: SKIPPED, 0 ms. Scheduled at 16:00 UTC once nightly; manual and initial runs include it.
+- JVM failure detail: none.
+- Rubric failure detail: none.
+- Live-data failure detail: none.
+- Gemma failure detail: none.
+- Gemma model setup detail: none.
+- Run details and raw logs: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50175733105; artifacts are attached to this run.
+- Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
+- Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
+
