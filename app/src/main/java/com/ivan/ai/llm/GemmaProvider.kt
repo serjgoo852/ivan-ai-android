@@ -19,10 +19,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 internal fun containsUserNameMemory(context: String): Boolean =
+    Regex("""(?iu)^\s*-\s*(?:Пользователя\s+зовут|(?:the\s+)?user'?s\s+name\s+is)\s+.+$""", RegexOption.MULTILINE).containsMatchIn(context)
 
 internal fun containsPetMemory(context: String): Boolean =
     Regex("""(?iu)^\s*-\s*.*(?:собак\w*|пс\w*|щен\w*|кошк\w*|кот\w*|питом\w*|dog|dogs|cat|cats|pet|pets).*""", RegexOption.MULTILINE).containsMatchIn(context)
-    Regex("""(?iu)^\s*-\s*(?:Пользователя\s+зовут|(?:the\s+)?user'?s\s+name\s+is)\s+.+$""", RegexOption.MULTILINE).containsMatchIn(context)
 
 object GemmaProvider {
     enum class Status { NOT_DOWNLOADED, INITIALIZING, READY, ERROR }
