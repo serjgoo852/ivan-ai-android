@@ -7,8 +7,8 @@
     <string name="start_overlay">Запустить боковую панель</string>
     <string name="stop_overlay">Остановить панель</string>
     <string name="manage_model">Управление моделью Gemma</string>
-    <string name="model_screen_title">Модель Gemma 4 E4B IT</string>
-    <string name="model_size_label">Размер модели: 3,66 ГБ</string>
+    <string name="model_screen_title">Модель Gemma 4 E2B IT</string>
+    <string name="model_size_label">Размер модели: 2,59 ГБ</string>
     <string name="model_free_space">Свободное место: %1$s</string>
     <string name="model_status_not_downloaded">Модель не загружена</string>
     <string name="model_status_downloading">Загрузка модели…</string>
@@ -20,18 +20,18 @@
     <string name="model_back">Назад</string>
     <string name="model_progress">%1$d%% · %2$s из %3$s</string>
     <string name="model_wifi_wait">Загрузка начнётся при подключении к Wi-Fi или мобильной сети.</string>
-    <string name="model_insufficient_space">Недостаточно свободного места. Требуется не менее 3,6 ГБ.</string>
+    <string name="model_insufficient_space">Недостаточно свободного места. Требуется не менее 3,59 ГБ.</string>
     <string name="model_invalid_file">Файл не прошёл проверку размера или SHA-256.</string>
     
     <string name="model_download_failed">Загрузка не завершена. Код DownloadManager: %1$d.</string>
     <string name="model_not_available">Файл Gemma не найден. Загрузите модель на экране «Модель».</string>
     <string name="model_generation_failed">Не удалось получить ответ от Gemma. Откройте экран «Модель» и проверьте состояние.</string>
     <string name="model_ready_toast">Модель Gemma готова.</string>
-    <string name="stage_one_note">Локальная Gemma 4 E4B загружается отдельно на экране «Модель». После загрузки ответы формируются на устройстве.</string>
+    <string name="stage_one_note">Локальная Gemma 4 E2B загружается отдельно на экране «Модель». После загрузки ответы формируются на устройстве.</string>
     <string name="notification_channel_name">Иван AI — боковая панель</string>
     <string name="notification_title">Иван AI работает</string>
     <string name="notification_text">Нажмите, чтобы открыть настройки приложения.</string>
-    <string name="welcome_message">Привет! Я Иван. Для генерации ответов установите Gemma 4 E4B на экране «Модель».</string>
+    <string name="welcome_message">Привет! Я Иван. Для генерации ответов установите Gemma 4 E2B на экране «Модель».</string>
     <string name="local_demo_reply">Сообщение принято. Подключение ИИ будет добавлено на следующем этапе.</string>
     <string name="image_message_label">Изображение</string>
     <string name="web_message_label">Результат из интернета</string>
