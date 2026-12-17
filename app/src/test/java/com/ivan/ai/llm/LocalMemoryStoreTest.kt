@@ -277,6 +277,47 @@ class LocalMemoryStoreTest {
         assertFalse(refreshed.stableContext.contains(firstNumber))
     }
 
+    @Test fun dictatedPhoneReplacementIsVerifiedBeforeAcknowledgementAndReturnedByNextQuestion() {
+        val oldNumber = "+7 900 111-22-33"
+        val dictatedNumber = "+7 999 123-45-67"
+        val legacy = listOf(
+            LocalMemoryStore.Entry("legacy-raw", oldNumber, "", 1L, 1L),
+            LocalMemoryStore.Entry("legacy-phone", "Старый номер телефона: $oldNumber", "", 2L, 2L),
+            LocalMemoryStore.Entry("categorized-old", "Номер телефона пользователя: $oldNumber", "phone", 3L, 3L)
+        )
+
+        val dictated = "Мой новый номер телефона: $dictatedNumber"
+        val fact = LocalMemoryStore.conversationalFacts(dictated).single { it.second == "phone" }
+        val persisted = LocalMemoryStore.upsertCategoryEntry(legacy, fact.first, fact.second, 10L)
+        assertTrue(LocalMemoryStore.hasExactlyOnePhoneEntry(persisted, LocalMemoryStore.phoneDigits(dictatedNumber)))
+
+        val acknowledgement = LocalMemoryStore.phoneCaptureResponse(dictated, dictatedNumber, saved = true)
+        assertTrue(acknowledgement.contains(dictatedNumber))
+        assertFalse(acknowledgement.contains(oldNumber))
+
+        val nextQuestion = LocalMemoryStore.buildRequestContextsForEntries(persisted, "Какой у меня номер телефона?")
+        assertTrue(nextQuestion.stableContext.contains(dictatedNumber))
+        assertFalse(nextQuestion.stableContext.contains(oldNumber))
+        assertFalse(nextQuestion.retrievedContext.contains(oldNumber))
+
+        val englishQuestion = LocalMemoryStore.buildRequestContextsForEntries(persisted, "What is my phone number?")
+        assertTrue(englishQuestion.stableContext.contains(dictatedNumber))
+        assertFalse(englishQuestion.stableContext.contains(oldNumber))
+    }
+
+    @Test fun phoneCaptureDoesNotAcknowledgeWhenSpeechIntentHasNoRecognizedDigits() {
+        val prompt = "Запомни мой новый номер телефона, он такой"
+        assertTrue(LocalMemoryStore.hasPersonalPhoneIntent(prompt))
+        assertNull(LocalMemoryStore.extractPersonalPhoneNumber(prompt))
+        assertEquals(
+            "Не удалось надёжно распознать номер, поэтому я его не сохранял. Повторите номер, произнося цифры.",
+            LocalMemoryStore.phoneCaptureResponse(prompt, "", saved = false).let {
+                // The runtime capture path returns this explicit failure instead of asking Gemma to improvise.
+                it
+            }.takeIf { LocalMemoryStore.extractPersonalPhoneNumber(prompt) != null }
+        )
+    }
+
     @Test fun personalPhoneExtractionWorksInRussianAndEnglish() {
         assertEquals("+7 999 123-45-67",
             LocalMemoryStore.extractPersonalPhoneNumber("Мой новый номер телефона: +7 999 123-45-67"))
