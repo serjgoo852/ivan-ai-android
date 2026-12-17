@@ -1080,3 +1080,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Следующий шаг: сообщить пользователю, что CI #226 и #460 зелёные; при необходимости дать artifact #16957741570 для ручной установки и проверки на Huawei. Перед любыми дальнейшими правками сначала проверить фактический main HEAD и журналы. Не делать новую кодовую правку без отдельной задачи.
 - Защищённые зоны и правила остаются прежними: не менять Manifest/permissions, UI/IME/клавиатуру, chat/history/persistence, submitUserText/persistChatMessages, Vosk/STT/mic, VoiceController/TTS lifecycle/autosend, LocalMemoryStore/ivan_memory.enc, GemmaProvider/prompt/runtime, Huawei settings, workflow и raw Run #28 без отдельного разрешения. Исходный портрет не заменять. Не накладывать полные кадры atlas друг на друга, не имитировать независимые прозрачные слои.
 - Для этой записи меняется только документация. Изменений в защищённых зонах не производилось.
+
+
+## 2026-12-17 — Launcher icon and branded model-loading screen
+
+- Base: `main` HEAD `432eb7f998d10f207fbb2a36b271c4089ee5fa8e509e270b8077b362cbfcc360`. The user authorized a narrowly scoped correction of the launcher icon and model-loading screen after reporting the blue puzzle icon, damaged hero image and old three-button Gemma screen.
+- Launcher resources: added a navy-background, white assistant silhouette with turquoise accent as the launcher vector; added legacy and round mipmap resources; adaptive icon resources use the same foreground/background; Manifest launcher icon references were corrected so `roundIcon` points to `@mipmap/ic_launcher_round`. No permission declarations were changed.
+- Loading artwork: the existing `ivan_loading_hero.jpg` contains a solid gray lower area and malformed JPEG data. The screen now crops the image to its upper greeting-art region at display time to exclude the embedded gray block; no replacement portrait or third-party image was introduced.
+- `ModelActivity.kt`: replaced the old Gemma-labelled three-button screen with branded Ivan AI title, greeting, animated hero, status/progress card and one context-sensitive action. Existing DownloadManager polling, model path, `GemmaModelStore` integrity checks and `GemmaProvider.initialize` invocation remain the model lifecycle; no changes to `GemmaProvider.kt`, `LocalMemoryStore.kt`, `ivan_memory.enc`, Keystore or model parameters.
+- CI/device boundary: Android Debug Build is triggered by the push. A successful CI run verifies unit tests and APK assembly/upload only; Huawei visual confirmation still requires installing the APK.

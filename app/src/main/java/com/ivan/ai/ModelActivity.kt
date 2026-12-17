@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.app.DownloadManager
 import android.content.Context
 import android.database.Cursor
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -29,7 +30,7 @@ class ModelActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var modelFile: File
     private lateinit var statusText: TextView
-    private lateinit var storageText: TextView
+    private lateinit var primaryButton: Button
     private lateinit var progressText: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var loadingSpinner: ProgressBar
@@ -73,52 +74,47 @@ class ModelActivity : AppCompatActivity() {
         val scroll = ScrollView(this).apply { setBackgroundColor(BACKGROUND) }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(20), dp(18), dp(20), dp(24))
             setBackgroundColor(BACKGROUND)
         }
         scroll.addView(content)
         setContentView(scroll)
 
+        val source = BitmapFactory.decodeResource(resources, R.drawable.ivan_loading_hero)
+        val cropHeight = (source.height * 0.53f).toInt().coerceIn(1, source.height)
+        val cleanHero = android.graphics.Bitmap.createBitmap(source, 0, 0, source.width, cropHeight)
         heroImage = ImageView(this).apply {
-            setImageResource(R.drawable.ivan_loading_hero)
+            setImageBitmap(cleanHero)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "Иван AI приветствует пользователя"
-            adjustViewBounds = true
         }
-        content.addView(heroImage, LinearLayout.LayoutParams(-1, dp(300)))
+        content.addView(heroImage, LinearLayout.LayoutParams(-1, dp(224)))
+        source.recycle()
 
         content.addView(TextView(this).apply {
-            text = "Модель Gemma 4 E2B IT"
-            textSize = 23f
+            text = "Иван AI"
+            textSize = 30f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(0, dp(4), 0, dp(8))
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(0, dp(8), 0, dp(2))
         }, matchWidth())
 
         content.addView(TextView(this).apply {
-            text = "Ваш личный помощник всегда рядом"
-            textSize = 14f
+            text = "Привет! Я Иван AI!"
+            textSize = 17f
             setTextColor(TEAL)
             gravity = Gravity.CENTER
-        }, spaced())
-
-        content.addView(TextView(this).apply {
-            text = getString(R.string.model_size_label)
-            textSize = 14f
-            setTextColor(TEXT_LIGHT)
-        }, spaced())
-        storageText = TextView(this).apply {
-            textSize = 14f
-            setTextColor(TEXT_LIGHT)
-        }
-        content.addView(storageText, spaced())
+            setPadding(0, dp(2), 0, dp(12))
+        }, matchWidth())
 
         val statusCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(14))
+            setPadding(dp(18), dp(18), dp(18), dp(18))
             background = GradientDrawable().apply {
                 setColor(CARD)
-                cornerRadius = dp(18).toFloat()
+                cornerRadius = dp(22).toFloat()
                 setStroke(dp(1), Color.rgb(38, 111, 190))
             }
         }
@@ -129,11 +125,10 @@ class ModelActivity : AppCompatActivity() {
         loadingSpinner = ProgressBar(this).apply {
             isIndeterminate = true
             indeterminateTintList = android.content.res.ColorStateList.valueOf(TEAL)
-            visibility = View.GONE
         }
-        statusRow.addView(loadingSpinner, LinearLayout.LayoutParams(dp(30), dp(30)))
+        statusRow.addView(loadingSpinner, LinearLayout.LayoutParams(dp(28), dp(28)))
         statusText = TextView(this).apply {
-            textSize = 15f
+            textSize = 16f
             setTextColor(Color.WHITE)
             setPadding(dp(12), dp(4), 0, dp(4))
         }
@@ -147,20 +142,40 @@ class ModelActivity : AppCompatActivity() {
             visibility = View.GONE
         }
         statusCard.addView(progressBar, LinearLayout.LayoutParams(-1, dp(8)).apply {
-            topMargin = dp(12)
+            topMargin = dp(14)
         })
         progressText = TextView(this).apply {
             textSize = 12f
             setTextColor(Color.rgb(179, 205, 235))
+            gravity = Gravity.CENTER
         }
         statusCard.addView(progressText, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(8)
+            topMargin = dp(9)
         })
         content.addView(statusCard, spaced())
 
-        addButton(content, getString(R.string.model_download_wifi)) { startModelDownload() }
-        addButton(content, getString(R.string.model_initialize)) { verifyAndInitialize() }
-        addButton(content, getString(R.string.model_back)) { finish() }
+        primaryButton = Button(this).apply {
+            text = "Загрузить Ивана AI"
+            setTextColor(Color.WHITE)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(17, 151, 158))
+            setOnClickListener {
+                when (GemmaProvider.currentSnapshot().status) {
+                    GemmaProvider.Status.READY -> finish()
+                    else -> if (modelFile.isFile) verifyAndInitialize() else startModelDownload()
+                }
+            }
+        }
+        content.addView(primaryButton, LinearLayout.LayoutParams(-1, dp(54)).apply {
+            topMargin = dp(18)
+        })
+
+        content.addView(TextView(this).apply {
+            text = "Ваш личный помощник всегда рядом"
+            textSize = 14f
+            setTextColor(Color.rgb(179, 205, 235))
+            gravity = Gravity.CENTER
+            setPadding(0, dp(18), 0, dp(4))
+        }, matchWidth())
     }
 
     private fun startHeroAnimation() {
@@ -204,8 +219,8 @@ class ModelActivity : AppCompatActivity() {
                 error("Не удалось заменить предыдущий файл модели.")
             }
             val request = DownloadManager.Request(Uri.parse(GemmaModelStore.MODEL_URL))
-                .setTitle("Gemma 4 E2B IT")
-                .setDescription("Загрузка модели Ivan AI через Wi-Fi или мобильную сеть")
+                .setTitle("Иван AI")
+                .setDescription("Загрузка компонентов Ивана AI")
                 .setAllowedNetworkTypes(
                     DownloadManager.Request.NETWORK_WIFI or DownloadManager.Request.NETWORK_MOBILE
                 )
@@ -218,7 +233,7 @@ class ModelActivity : AppCompatActivity() {
             downloadId = downloadManager.enqueue(request)
             getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
                 .putLong(KEY_DOWNLOAD_ID, downloadId).apply()
-            screenMessage = "Загружаю модель... Пожалуйста, подождите"
+            screenMessage = "Загрузка Ивана AI…"
             polling = true
             loadingSpinner.visibility = View.GONE
             progressBar.visibility = View.VISIBLE
@@ -264,7 +279,7 @@ class ModelActivity : AppCompatActivity() {
                     screenMessage = if (status == DownloadManager.STATUS_PAUSED) {
                         "DownloadManager ожидает подключения к сети или возобновления передачи."
                     } else {
-                        "Загружаю модель... Пожалуйста, подождите"
+                        "Загрузка Ивана AI…"
                     }
                     renderState()
                 }
@@ -319,16 +334,24 @@ class ModelActivity : AppCompatActivity() {
     private fun renderState() {
         val state = GemmaProvider.currentSnapshot()
         statusText.text = screenMessage ?: when (state.status) {
-            GemmaProvider.Status.NOT_DOWNLOADED -> getString(R.string.model_status_not_downloaded)
-            GemmaProvider.Status.INITIALIZING -> getString(R.string.model_status_initializing)
-            GemmaProvider.Status.READY -> getString(R.string.model_status_ready)
-            GemmaProvider.Status.ERROR -> getString(R.string.model_status_error, state.error ?: "неизвестная ошибка")
+            GemmaProvider.Status.NOT_DOWNLOADED -> "Загрузка Ивана AI"
+            GemmaProvider.Status.INITIALIZING -> "Подготовка Ивана AI к работе"
+            GemmaProvider.Status.READY -> "Иван AI готов к работе"
+            GemmaProvider.Status.ERROR -> "Не удалось запустить Ивана AI: ${state.error ?: "ошибка"}"
         }
-        if (modelFile.isFile && state.status == GemmaProvider.Status.NOT_DOWNLOADED) {
-            statusText.text = "Файл найден. Нажмите «Проверить и запустить модель»."
+        val busy = polling || state.status == GemmaProvider.Status.INITIALIZING
+        loadingSpinner.visibility = if (busy) View.VISIBLE else View.GONE
+        primaryButton.visibility = if (busy) View.GONE else View.VISIBLE
+        primaryButton.text = when {
+            state.status == GemmaProvider.Status.READY -> "Продолжить"
+            modelFile.isFile -> "Повторить проверку"
+            else -> "Загрузить Ивана AI"
         }
-        if (::storageText.isInitialized) {
-            storageText.text = getString(R.string.model_free_space, formatBytes(availableBytes()))
+        if (state.status == GemmaProvider.Status.READY) {
+            progressText.text = "Ваш помощник готов"
+            progressBar.visibility = View.GONE
+        } else if (!polling && state.status != GemmaProvider.Status.INITIALIZING) {
+            progressBar.visibility = View.GONE
         }
     }
 
@@ -363,6 +386,5 @@ class ModelActivity : AppCompatActivity() {
         private const val BACKGROUND = 0xFF071839.toInt()
         private const val CARD = 0xFF0E274E.toInt()
         private const val TEAL = 0xFF36DCDC.toInt()
-        private const val TEXT_LIGHT = 0xFFD5E2F6.toInt()
     }
 }
