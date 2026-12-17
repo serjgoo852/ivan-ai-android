@@ -486,7 +486,9 @@ object LocalMemoryStore {
         val queryTokens = tokens(prompt)
         if (queryTokens.isEmpty()) return emptyList()
         return entries.asSequence()
-            .filterNot { it.id in excludedIds }
+            .filterNot { entry ->
+                entry.id in excludedIds || entry.category.ifBlank { categoryOf(entry.text) } in PINNED_CATEGORY_SET
+            }
             .map { entry -> entry to tokens(entry.text).intersect(queryTokens).size }
             .filter { it.second > 0 }
             .sortedWith(compareByDescending<Pair<Entry, Int>> { it.second }.thenByDescending { it.first.updatedAt })
