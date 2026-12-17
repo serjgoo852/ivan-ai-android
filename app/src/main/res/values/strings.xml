@@ -6,7 +6,7 @@
     <string name="overlay_permission_granted">Разрешение для плавающей панели предоставлено.</string>
     <string name="start_overlay">▶  Запустить боковую панель</string>
     <string name="stop_overlay">⏸  Приостановить боковую панель</string>
-    <string name="manage_model">✦  Загрузить Gemma</string>
+    <string name="manage_model">Загрузить модель Gemma</string>
     <string name="model_screen_title">Модель Gemma 4 E2B IT</string>
     <string name="model_size_label">Размер модели: 2,59 ГБ</string>
     <string name="model_free_space">Свободное место: %1$s</string>
