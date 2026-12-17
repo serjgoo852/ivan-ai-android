@@ -11,6 +11,68 @@ import javax.crypto.KeyGenerator
 import javax.crypto.spec.GCMParameterSpec
 
 class LocalMemoryStoreTest {
+
+    @Test fun benchmarkRussianAndEnglishMemoryContextSelection() {
+        val entries = (0 until 250).map { index ->
+            LocalMemoryStore.Entry(
+                id = "note-$index",
+                text = if (index % 2 == 0) "Заметка номер $index: пользователь хранит велосипед в гараже." 
+                    else "Note number $index: user keeps a bicycle in the garage.",
+                category = "",
+                createdAt = index.toLong(),
+                updatedAt = index.toLong()
+            )
+        }
+        val queries = listOf(
+            "Где хранится мой велосипед?",
+            "Where do I keep my bicycle?"
+        )
+        queries.forEachIndexed { index, query ->
+            repeat(5) { LocalMemoryStore.buildContextForEntries(entries, query) }
+            val samples = List(25) {
+                val started = System.nanoTime()
+                val stable = LocalMemoryStore.buildContextForEntries(entries)
+                val additional = LocalMemoryStore.buildAdditionalContextForEntries(entries, query)
+                val elapsed = System.nanoTime() - started
+                assertTrue(stable.isNotBlank())
+                assertTrue(additional.contains(if (index == 0) "велосипед" else "bicycle", ignoreCase = true))
+                elapsed
+            }.sorted()
+            val medianMs = samples[samples.size / 2] / 1_000_000.0
+            val p95Ms = samples[((samples.size - 1) * 95) / 100] / 1_000_000.0
+            println("IVAN_PERF memory_context locale=${if (index == 0) "ru" else "en"} entries=${entries.size} iterations=${samples.size} median_ms=$medianMs p95_ms=$p95Ms")
+            assertTrue("Context selection exceeded 5 seconds: $query", p95Ms < 5_000.0)
+        }
+    }
+
+    @Test fun questionSpecificRetrievalFindsNotesOutsideStableSnapshotInRussianAndEnglish() {
+        val entries = (0 until 250).map { index ->
+            LocalMemoryStore.Entry(
+                id = "note-$index",
+                text = when {
+                    index % 2 == 0 -> "Заметка $index: велосипед пользователя находится в гараже."
+                    else -> "Note $index: the user's bicycle is kept in the garage."
+                },
+                category = "",
+                createdAt = index.toLong(),
+                updatedAt = index.toLong()
+            )
+        }
+        val russian = LocalMemoryStore.buildAdditionalContextForEntries(entries, "Где находится мой велосипед?")
+        val english = LocalMemoryStore.buildAdditionalContextForEntries(entries, "Where is my bicycle?")
+        assertTrue(russian.contains("велосипед"))
+        assertTrue(english.contains("bicycle"))
+    }
+
+    @Test fun questionSpecificMemoryDoesNotRequireSessionResetWhenNotebookRevisionIsStable() {
+        assertFalse(memoryRevisionChanged("1700000000000:2048", "1700000000000:2048"))
+        assertTrue(memoryRevisionChanged("1700000000000:2048", "1700000000001:2048"))
+        val enriched = "[ОНЛАЙН-КОНТЕКСТ]\nданные\n[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]\nWhere is my bicycle?"
+        val result = appendRetrievedMemory(enriched, "Велосипед хранится в гараже.")
+        assertTrue(result.indexOf("Велосипед хранится в гараже.") < result.indexOf("[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]"))
+        assertTrue(result.endsWith("Where is my bicycle?"))
+    }
+
     @Test fun recognizesCommonUserNameQuestions() {
         listOf(
             "Как меня зовут?", "Как зовут пользователя?", "Как зовут меня?",

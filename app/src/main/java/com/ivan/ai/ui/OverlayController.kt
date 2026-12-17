@@ -10,6 +10,8 @@ import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -40,6 +42,8 @@ import com.ivan.ai.llm.GemmaProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.hypot
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 
 class OverlayController(private val context: Context) {
 
@@ -47,6 +51,13 @@ class OverlayController(private val context: Context) {
         context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
     private val handler = Handler(Looper.getMainLooper())
+    private val memoryPreparationExecutor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "Ivan-Memory-IO").apply {
+            priority = Thread.NORM_PRIORITY
+            isDaemon = true
+        }
+    }
+    private val requestPreparationEpoch = AtomicLong(0L)
     private var microphoneButton: Button? = null
     private var stopButton: Button? = null
     private var isGeneratingReply = false
@@ -566,26 +577,43 @@ class OverlayController(private val context: Context) {
             finishAssistantReply(localizedContext().getString(R.string.model_generation_failed))
             return
         }
-        LocalMemoryStore.handleExplicitCommand(context, prompt)?.let { memoryReply ->
-            isGeneratingReply = false
-            finishAssistantReply(memoryReply)
-            updateStopButtonVisibility()
-            return
-        }
-        LocalMemoryStore.captureConversationalFacts(context, prompt)
-        val savedMemoryContext = LocalMemoryStore.contextFor(context, prompt)
-        GemmaProvider.generate(
-            context.applicationContext,
-            GemmaModelStore.modelFile(context),
-            prompt,
-            onlineSearchEnabled = internetMode,
-            additionalContext = savedMemoryContext
-        ) { answer, error ->
-            isGeneratingReply = false
-            if (answer != null || error != null) {
-                finishAssistantReply(answer?.takeIf { it.isNotBlank() } ?: error ?: localizedContext().getString(R.string.model_generation_failed))
+
+        val preparationEpoch = requestPreparationEpoch.incrementAndGet()
+        memoryPreparationExecutor.execute {
+            val preparationStartedAt = SystemClock.elapsedRealtimeNanos()
+            val memoryReply = LocalMemoryStore.handleExplicitCommand(context, prompt)
+            if (memoryReply != null) {
+                Log.i("IvanPerf", "stage=memory_command elapsed_ms=${(SystemClock.elapsedRealtimeNanos() - preparationStartedAt) / 1_000_000}")
+                handler.post {
+                    if (preparationEpoch != requestPreparationEpoch.get()) return@post
+                    isGeneratingReply = false
+                    finishAssistantReply(memoryReply)
+                    updateStopButtonVisibility()
+                }
+                return@execute
             }
-            updateStopButtonVisibility()
+
+            LocalMemoryStore.captureConversationalFacts(context, prompt)
+            val memoryContext = LocalMemoryStore.prepareRequestContext(context, prompt)
+            Log.i("IvanPerf", "stage=memory_request_prepare elapsed_ms=${(SystemClock.elapsedRealtimeNanos() - preparationStartedAt) / 1_000_000}; revision=${memoryContext.revision}")
+            handler.post {
+                if (preparationEpoch != requestPreparationEpoch.get()) return@post
+                GemmaProvider.generate(
+                    context.applicationContext,
+                    GemmaModelStore.modelFile(context),
+                    prompt,
+                    onlineSearchEnabled = internetMode,
+                    additionalContext = memoryContext.stableContext,
+                    retrievalContext = memoryContext.retrievedContext,
+                    memoryRevision = memoryContext.revision
+                ) { answer, error ->
+                    isGeneratingReply = false
+                    if (answer != null || error != null) {
+                        finishAssistantReply(answer?.takeIf { it.isNotBlank() } ?: error ?: localizedContext().getString(R.string.model_generation_failed))
+                    }
+                    updateStopButtonVisibility()
+                }
+            }
         }
     }
 
@@ -622,6 +650,7 @@ class OverlayController(private val context: Context) {
     }
 
     private fun stopCurrentResponse() {
+        requestPreparationEpoch.incrementAndGet()
         GemmaProvider.cancelGeneration()
         isGeneratingReply = false
         voiceController.stopSpeaking()
