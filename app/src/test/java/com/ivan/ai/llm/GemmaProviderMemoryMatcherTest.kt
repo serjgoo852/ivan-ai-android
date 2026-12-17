@@ -28,6 +28,12 @@ class GemmaProviderMemoryMatcherTest {
         ).forEach { assertTrue("Expected pet-memory match", containsPetMemory(it)) }
     }
 
+    @Test fun recognizesCurrentPhoneMemoryForSystemInstructionPriority() {
+        assertTrue(containsPhoneMemory("- Номер телефона пользователя: +7 999 123-45-67"))
+        assertTrue(containsPhoneMemory("- My phone number is +1 415 555 0123"))
+        assertFalse(containsPhoneMemory("- Пользователь любит велосипед."))
+    }
+
     @Test fun rejectsUnrelatedMemoryAndEmptyContext() {
         listOf(
             "",
