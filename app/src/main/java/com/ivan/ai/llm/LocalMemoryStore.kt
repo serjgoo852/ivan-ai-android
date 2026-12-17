@@ -205,8 +205,13 @@ object LocalMemoryStore {
             return runCatching {
                 val entries = readEntries(context)
                 val category = categoryOf(normalized)
+                val storedText = if (category == "phone") {
+                    val phone = normalizeReplacementValue(normalized, category)
+                    if (phone.isBlank()) return "Не удалось распознать номер телефона. Ничего не сохранял."
+                    formatFact(category, phone)
+                } else normalized
                 val updated = if (category.isNotBlank()) {
-                    upsertCategoryEntry(entries, normalized, category, System.currentTimeMillis())
+                    upsertCategoryEntry(entries, storedText, category, System.currentTimeMillis())
                 } else {
                     val existing = entries.indexOfFirst { it.text.equals(normalized, ignoreCase = true) }
                     if (existing >= 0) entries.toMutableList().also { it[existing] = it[existing].copy(text = normalized, updatedAt = System.currentTimeMillis()) }
@@ -350,6 +355,13 @@ object LocalMemoryStore {
      * Extract only unambiguous self-introductions. Arbitrary facts are retained
      * only through an explicit remember command, avoiding broad chat mining.
      */
+    internal fun extractPersonalPhoneNumber(prompt: String): String? {
+        val candidate = PERSONAL_PHONE_PATTERN.find(prompt)?.groupValues?.getOrNull(1)
+            ?.replace(Regex("""\s+"""), " ")?.trim()
+            ?: return null
+        return candidate.takeIf { it.count(Char::isDigit) in 7..15 }
+    }
+
     internal fun conversationalFacts(prompt: String): List<Pair<String, String>> {
         val normalized = prompt.trim()
         val userName = Regex(
@@ -358,9 +370,11 @@ object LocalMemoryStore {
         val petName = Regex(
             """(?iu)\b(?:мою\s+собаку\s+зовут|моя\s+собака\s+по\s+кличке|собаку\s+зовут|моего\s+пса\s+зовут|пса\s+зовут|my\s+(?:dog|cat|pet)\s+(?:is\s+(?:called|named)|named)|my\s+(?:dog|cat|pet)'s\s+name\s+is)\s+([\p{L}][\p{L}'-]{1,30})"""
         ).find(normalized)?.groupValues?.get(1)
+        val phoneNumber = extractPersonalPhoneNumber(normalized)
         return buildList {
             userName?.let { add("Пользователя зовут $it." to "user_name") }
             petName?.let { add("Питомца пользователя зовут $it." to "pet") }
+            phoneNumber?.let { add("Номер телефона пользователя: $it" to "phone") }
         }
     }
 
