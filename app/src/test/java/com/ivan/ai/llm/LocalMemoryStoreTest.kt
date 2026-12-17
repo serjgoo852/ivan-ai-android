@@ -89,6 +89,14 @@ class LocalMemoryStoreTest {
         assertFalse(LocalMemoryStore.isMemoryListQuestion("What is memory in Android?"))
     }
 
+    @Test fun selectsNameAndPetCategoriesForMemoryLookup() {
+        assertEquals("user_name", LocalMemoryStore.preferredMemoryCategory("What is my name?"))
+        assertEquals("user_name", LocalMemoryStore.preferredMemoryCategory("Как меня зовут?"))
+        assertEquals("pet", LocalMemoryStore.preferredMemoryCategory("What is my dog's name?"))
+        assertEquals("pet", LocalMemoryStore.preferredMemoryCategory("Как зовут мою собаку?"))
+        assertEquals("", LocalMemoryStore.preferredMemoryCategory("Расскажи анекдот"))
+    }
+
     @Test fun recognizesEnglishNameQuestions() {
         assertTrue(LocalMemoryStore.isUserNameQuestion("What is my name?"))
         assertTrue(LocalMemoryStore.isUserNameQuestion("Do you remember my name?"))

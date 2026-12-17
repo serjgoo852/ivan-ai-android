@@ -132,7 +132,7 @@ object LocalMemoryStore {
     internal fun conversationalFacts(prompt: String): List<Pair<String, String>> {
         val normalized = prompt.trim()
         val userName = Regex(
-            """(?iu)\b(?:меня\s+зовут|my\s+name\s+is|i\s+am|i'm)\s+([\p{L}][\p{L}'-]{1,30})"""
+            """(?iu)\b(?:меня\s+зовут|my\s+name\s+is)\s+([\p{L}][\p{L}'-]{1,30})"""
         ).find(normalized)?.groupValues?.get(1)
         val petName = Regex(
             """(?iu)\b(?:мою\s+собаку\s+зовут|моя\s+собака\s+по\s+кличке|собаку\s+зовут|моего\s+пса\s+зовут|пса\s+зовут|my\s+(?:dog|cat|pet)\s+(?:is\s+called|named)|my\s+(?:dog|cat|pet)'s\s+name\s+is)\s+([\p{L}][\p{L}'-]{1,30})"""
@@ -147,6 +147,18 @@ object LocalMemoryStore {
         Regex(
             """(?iu)^(?:(?:иван|ivan)[, ]*)?(?:пожалуйста[, ]*|please[, ]*)?(?:запомни|сохрани в память|запиши в память|занеси в память|обнови память|измени запись|remember(?: that)?|save to memory|store in memory|save this)\s*[,!:—-]*\s*(?:пожалуйста[, ]*|please[, ]*)?(.+)$"""
         ).find(prompt.trim())?.groupValues?.get(1)?.trim()?.takeIf(String::isNotBlank)
+
+    internal fun preferredMemoryCategory(prompt: String): String {
+        val normalized = prompt.lowercase().replace("ё", "е")
+        return when {
+            isUserNameQuestion(prompt) -> "user_name"
+            listOf("как зовут мою собаку", "как зовут моего пса", "как зовут моего кота",
+                "what is my dog's name", "what is my dogs name", "what is my cat's name",
+                "what is my pet's name", "what is my pets name").any(normalized::contains) -> "pet"
+            listOf("мой номер телефона", "какой у меня телефон", "my phone number", "what is my phone").any(normalized::contains) -> "phone"
+            else -> ""
+        }
+    }
 
     internal fun isMemoryListQuestion(prompt: String): Boolean {
         val normalized = prompt.lowercase().replace("ё", "е")
@@ -210,14 +222,7 @@ object LocalMemoryStore {
             // For a name question, only the explicitly categorized user-name
             // entry is relevant; unrelated memories must not displace it.
             val candidateEntries = if (nameQuestion) entries.filter { it.category == "user_name" } else entries
-            val specialCategory = when {
-                nameQuestion -> "user_name"
-                listOf("как зовут мою собаку", "как зовут моего пса", "как зовут моего кота",
-                    "what is my dog's name", "what is my dogs name", "what is my cat's name",
-                    "what is my pet's name", "what is my pets name").any(normalizedPrompt::contains) -> "pet"
-                listOf("мой номер телефона", "какой у меня телефон", "my phone number", "what is my phone").any(normalizedPrompt::contains) -> "phone"
-                else -> ""
-            }
+            val specialCategory = preferredMemoryCategory(prompt)
             val queryTokens = tokens(prompt)
             val ranked = candidateEntries.map { entry ->
                 val entryTokens = tokens(entry.text)
