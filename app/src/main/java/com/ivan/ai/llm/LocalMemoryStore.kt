@@ -550,9 +550,11 @@ object LocalMemoryStore {
     fun prepareRequestContext(context: Context, prompt: String): RequestContext {
         val startedAt = System.nanoTime()
         val file = File(context.noBackupFilesDir, FILE_NAME)
-        val revision = if (file.isFile) "${file.lastModified()}:${file.length()}:$memoryWriteRevision" else "missing:$memoryWriteRevision"
+        var revision = "unavailable"
         return runCatching {
-            val entries = readEntries(context)
+            val snapshot = readEntriesWithRevision(context)
+            val entries = snapshot.first
+            revision = snapshot.second
             val contexts = buildRequestContextsForEntries(entries, prompt)
             Log.i(TAG, "MEMORY_CONTEXT_PREPARED: entries=${entries.size}; selected=${contexts.selectedCount}; extra_bytes=${contexts.retrievedContext.toByteArray(Charsets.UTF_8).size}; revision=$revision; elapsed_ms=${(System.nanoTime() - startedAt) / 1_000_000}")
             RequestContext(contexts.stableContext, contexts.retrievedContext, revision)
