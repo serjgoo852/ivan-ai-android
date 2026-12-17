@@ -334,7 +334,7 @@ class LocalMemoryStoreTest {
         val explicitCommand = "Запомни номер телефона 79841786999"
         val rememberedPayload = LocalMemoryStore.parseExplicitRememberCommand(explicitCommand)
         assertEquals("номер телефона 79841786999", rememberedPayload)
-        val number = LocalMemoryStore.extractPersonalPhoneNumber(requireNotNull(rememberedPayload))
+        val number = requireNotNull(LocalMemoryStore.extractPersonalPhoneNumber(requireNotNull(rememberedPayload)))
         assertEquals("79841786999", number)
         assertTrue(LocalMemoryStore.hasPersonalPhoneIntent(explicitCommand))
         val entries = LocalMemoryStore.upsertCategoryEntry(
