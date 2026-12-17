@@ -1729,3 +1729,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Изменены кодовые файлы: `app/src/main/java/com/ivan/ai/llm/LocalMemoryStore.kt`, `app/src/main/java/com/ivan/ai/ui/OverlayController.kt`; тест: `app/src/test/java/com/ivan/ai/llm/LocalMemoryStoreTest.kt`. `GemmaProvider.kt` не менялся: прямой ответ из локального хранилища предшествует запуску модели.
 - Не менялись `IVM1`, `AES/GCM/NoPadding`, IV 12 байт, GCM tag 128 бит, Android Keystore alias `ivan_memory_key_v1`, существующие записи, Manifest/permissions, Vosk, TTS, иконка, заставка и RU/EN-ресурсы. Не менялась классификация обычных заметок.
 - Кодовые коммиты: `13d1cdbdd7603c2c123a6330ebc7565942fbbe8784ef3da3f8eaef4c0d879fa2`, `377d61ea1a437e0f884fdb7b141caac65d79ae0358a0621a953b0114d0446cd7`, `50d1a1c84877fec02a00c55cd8a5b054576b7fdae8ae8febe6203864ad302d38`. CI для финального кодового SHA запущен; результаты и APK будут добавлены после завершения проверок.
+
+
+### Итог CI для исправления чтения номера (2026-12-17)
+
+- `Android Debug Build #604` — `SUCCESS`, run `50062500704`; JVM unit tests, assembleDebug и upload artifact завершились успешно. Кодовый SHA: `50d1a1c84877fec02a00c55cd8a5b054576b7fdae8ae8febe6203864ad302d38`.
+- `Online Context JVM Tests #403` — `SUCCESS`, run `50062500738`; тот же кодовый SHA `50d1a1c84877fec02a00c55cd8a5b054576b7fdae8ae8febe6203864ad302d38`.
+- Свежий APK artifact `17120273241`, имя `ivan-ai-android-debug`, размер ZIP `90,266,073` байта; SHA-256 `b104b652d439030322f9d62fa2dd8cc83d8958cf1b9cfb63488cc1b1e137202e`. Ссылка: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50062500704/artifacts/17120273241
+- После обновления всех пяти журналов выполнен read-back: новая секция об исправлении присутствует в каждом файле. Текущий `main` на момент записи: `524c5434b6282d81e914c958c43fe6c801f0f71adb75f78c579f61cd01abea9b`.
+- Физическая проверка на Huawei с этим новым APK ещё не выполнялась; CI подтверждает компиляцию и JVM-регрессию, но не заменяет тест на устройстве.
