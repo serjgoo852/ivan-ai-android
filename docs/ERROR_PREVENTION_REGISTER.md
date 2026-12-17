@@ -1089,3 +1089,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Loading artwork: the existing `ivan_loading_hero.jpg` contains a solid gray lower area and malformed JPEG data. The screen now crops the image to its upper greeting-art region at display time to exclude the embedded gray block; no replacement portrait or third-party image was introduced.
 - `ModelActivity.kt`: replaced the old Gemma-labelled three-button screen with branded Ivan AI title, greeting, animated hero, status/progress card and one context-sensitive action. Existing DownloadManager polling, model path, `GemmaModelStore` integrity checks and `GemmaProvider.initialize` invocation remain the model lifecycle; no changes to `GemmaProvider.kt`, `LocalMemoryStore.kt`, `ivan_memory.enc`, Keystore or model parameters.
 - CI/device boundary: Android Debug Build is triggered by the push. A successful CI run verifies unit tests and APK assembly/upload only; Huawei visual confirmation still requires installing the APK.
+
+
+## A-144 — Do not display baked-in sample progress as live model progress
+
+- The approved vertical splash artwork contains a static illustrative “75%” progress bar. It must be cropped out of the image before display; otherwise users may mistake it for DownloadManager progress.
+- During DownloadManager activity, show only the real transferred/total bytes and percentage when the total is known; otherwise use an indeterminate progress bar without a numeric percentage. During SHA-256/size verification and initialization, show an indeterminate spinner without a percentage.
+- Launcher resources must use the approved square image in both legacy and adaptive/round icon resource paths; a vector placeholder silhouette is not an acceptable substitute.
+- Preserve GemmaModelStore integrity checks, GemmaProvider initialization, LocalMemoryStore/ivan_memory.enc and Keystore. CI success is not Huawei device-side visual confirmation.

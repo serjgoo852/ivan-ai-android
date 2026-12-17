@@ -81,33 +81,21 @@ class ModelActivity : AppCompatActivity() {
         scroll.addView(content)
         setContentView(scroll)
 
+        // The supplied 9:16 artwork has a baked-in illustrative 75% progress card.
+        // Crop before that card so only DownloadManager can display real progress.
         val source = BitmapFactory.decodeResource(resources, R.drawable.ivan_loading_hero)
-        val cropHeight = (source.height * 0.53f).toInt().coerceIn(1, source.height)
+            ?: error("Не удалось открыть заставку Иван AI.")
+        val cropHeight = (source.height * 0.67f).toInt().coerceIn(1, source.height)
         val cleanHero = android.graphics.Bitmap.createBitmap(source, 0, 0, source.width, cropHeight)
         heroImage = ImageView(this).apply {
             setImageBitmap(cleanHero)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = "Иван AI приветствует пользователя"
+            adjustViewBounds = true
+            setMaxHeight(dp(460))
+            contentDescription = "Заставка Иван AI"
         }
-        content.addView(heroImage, LinearLayout.LayoutParams(-1, dp(224)))
+        content.addView(heroImage, LinearLayout.LayoutParams(-1, -2))
         source.recycle()
-
-        content.addView(TextView(this).apply {
-            text = "Иван AI"
-            textSize = 30f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setPadding(0, dp(8), 0, dp(2))
-        }, matchWidth())
-
-        content.addView(TextView(this).apply {
-            text = "Привет! Я Иван AI!"
-            textSize = 17f
-            setTextColor(TEAL)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(2), 0, dp(12))
-        }, matchWidth())
 
         val statusCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -333,25 +321,32 @@ class ModelActivity : AppCompatActivity() {
 
     private fun renderState() {
         val state = GemmaProvider.currentSnapshot()
+        val initializing = state.status == GemmaProvider.Status.INITIALIZING ||
+            screenMessage == getString(R.string.model_status_initializing)
         statusText.text = screenMessage ?: when (state.status) {
             GemmaProvider.Status.NOT_DOWNLOADED -> "Загрузка Ивана AI"
             GemmaProvider.Status.INITIALIZING -> "Подготовка Ивана AI к работе"
             GemmaProvider.Status.READY -> "Иван AI готов к работе"
             GemmaProvider.Status.ERROR -> "Не удалось запустить Ивана AI: ${state.error ?: "ошибка"}"
         }
-        val busy = polling || state.status == GemmaProvider.Status.INITIALIZING
-        loadingSpinner.visibility = if (busy) View.VISIBLE else View.GONE
-        primaryButton.visibility = if (busy) View.GONE else View.VISIBLE
+
+        // Download: real DownloadManager progress only. Verification/initialization:
+        // indeterminate spinner only; never synthesize a percentage.
+        loadingSpinner.visibility = if (initializing) View.VISIBLE else View.GONE
+        primaryButton.visibility = if (polling || initializing) View.GONE else View.VISIBLE
         primaryButton.text = when {
             state.status == GemmaProvider.Status.READY -> "Продолжить"
             modelFile.isFile -> "Повторить проверку"
             else -> "Загрузить Ивана AI"
         }
-        if (state.status == GemmaProvider.Status.READY) {
-            progressText.text = "Ваш помощник готов"
-            progressBar.visibility = View.GONE
-        } else if (!polling && state.status != GemmaProvider.Status.INITIALIZING) {
-            progressBar.visibility = View.GONE
+        when {
+            polling -> progressBar.visibility = View.VISIBLE
+            initializing -> progressBar.visibility = View.GONE
+            state.status == GemmaProvider.Status.READY -> {
+                progressText.text = "Ваш помощник готов"
+                progressBar.visibility = View.GONE
+            }
+            else -> progressBar.visibility = View.GONE
         }
     }
 

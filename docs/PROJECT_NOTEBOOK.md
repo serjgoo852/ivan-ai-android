@@ -764,3 +764,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Loading artwork: the existing `ivan_loading_hero.jpg` contains a solid gray lower area and malformed JPEG data. The screen now crops the image to its upper greeting-art region at display time to exclude the embedded gray block; no replacement portrait or third-party image was introduced.
 - `ModelActivity.kt`: replaced the old Gemma-labelled three-button screen with branded Ivan AI title, greeting, animated hero, status/progress card and one context-sensitive action. Existing DownloadManager polling, model path, `GemmaModelStore` integrity checks and `GemmaProvider.initialize` invocation remain the model lifecycle; no changes to `GemmaProvider.kt`, `LocalMemoryStore.kt`, `ivan_memory.enc`, Keystore or model parameters.
 - CI/device boundary: Android Debug Build is triggered by the push. A successful CI run verifies unit tests and APK assembly/upload only; Huawei visual confirmation still requires installing the APK.
+
+
+## 2026-12-17 — Approved launcher artwork and loading screen correction
+
+- Base `main` HEAD: `9d916f4f6e45c3039463f557eeb6b314fce5c776934e6acab26a2a8b83702719`. In `docs/screenshots` the approved square icon is `Без имени.webp` (1024×1024); the approved vertical loading artwork is `Без имени 1.webp` (756×1344), matching the user's attached image.
+- The prior Android Debug Build #517 (run `49970784059`) passed on parent commit `77eec717...`, but its icon remained a vector silhouette and its loading artwork remained the old JPEG with a gray lower half. Therefore #517 does not validate the approved images from `docs/screenshots`.
+- Current correction uses the square user artwork for legacy and adaptive launcher resources and the vertical user artwork for the model screen. The baked-in illustrative 75% card is excluded from the displayed crop; only DownloadManager can show download percentages.
+- During download, the screen displays DownloadManager's real transferred/total byte progress and percentage when total size is known. During size/SHA-256 verification and model initialization, it displays an indeterminate spinner and no percentage. The contextual action button is hidden while these operations run.
+- `AndroidManifest.xml` was read and confirmed to already reference `@mipmap/ic_launcher` and `@mipmap/ic_launcher_round`; permissions are unchanged. `GemmaModelStore.kt`, SHA-256/size validation, `GemmaProvider.kt`, model parameters, `LocalMemoryStore.kt`, `ivan_memory.enc` and Android Keystore are outside the edit set.
+- CI status for this image correction is pending at this journal entry. Add the exact source SHA, Android Debug Build run, unit-test/build results and artifact after GitHub Actions completes. CI does not establish visual verification on Huawei.
