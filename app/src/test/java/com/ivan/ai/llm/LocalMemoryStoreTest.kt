@@ -288,6 +288,7 @@ class LocalMemoryStoreTest {
 
         val dictated = "Мой новый номер телефона: $dictatedNumber"
         val fact = LocalMemoryStore.conversationalFacts(dictated).single { it.second == "phone" }
+        assertTrue(LocalMemoryStore.verifiedPhoneCaptureResponse(dictated, dictatedNumber, legacy) == null)
         val persisted = LocalMemoryStore.upsertCategoryEntry(legacy, fact.first, fact.second, 10L)
         assertTrue(LocalMemoryStore.hasExactlyOnePhoneEntry(persisted, LocalMemoryStore.phoneDigits(dictatedNumber)))
 
