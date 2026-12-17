@@ -95,6 +95,7 @@ class MainActivity : AppCompatActivity() {
         val importIntent = Intent(this, OverlayForegroundService::class.java).apply {
             action = OverlayImportContract.ACTION_IMPORT_URI
             data = uri
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             putExtra(OverlayImportContract.EXTRA_IS_ACTIVATION, isActivation)
         }
         ContextCompat.startForegroundService(this, importIntent)

@@ -7,15 +7,24 @@ import com.ivan.ai.model.ChatMessage
  * Adding or editing draft content has no chat/history or model-generation side effects.
  */
 internal class ChatDraft {
+    data class StagedAttachment(
+        val displayName: String,
+        val message: ChatMessage
+    )
+
     data class Submission(
         val message: String,
         val prompt: String,
         val attachments: List<ChatMessage>
     )
 
+    private data class Entry(
+        val context: String,
+        val attachment: StagedAttachment
+    )
+
     private var text: String = ""
-    private val attachmentContexts = mutableListOf<String>()
-    private val attachmentMessages = mutableListOf<ChatMessage>()
+    private val entries = mutableListOf<Entry>()
 
     fun currentText(): String = text
 
@@ -34,14 +43,25 @@ internal class ChatDraft {
         return text
     }
 
-    fun addAttachment(context: String, message: ChatMessage) {
-        attachmentContexts += context
-        attachmentMessages += message
+    fun addAttachment(
+        context: String,
+        message: ChatMessage,
+        displayName: String = message.content
+    ) {
+        entries += Entry(context, StagedAttachment(displayName, message))
     }
 
-    fun hasAttachments(): Boolean = attachmentMessages.isNotEmpty()
+    fun stagedAttachments(): List<StagedAttachment> = entries.map { it.attachment }
 
-    fun canSubmit(): Boolean = text.isNotBlank() || attachmentMessages.isNotEmpty()
+    fun removeAttachment(index: Int): Boolean {
+        if (index !in entries.indices) return false
+        entries.removeAt(index)
+        return true
+    }
+
+    fun hasAttachments(): Boolean = entries.isNotEmpty()
+
+    fun canSubmit(): Boolean = text.isNotBlank() || entries.isNotEmpty()
 
     /**
      * Called only by the explicit Send action. Until then, the draft remains intact.
@@ -51,8 +71,8 @@ internal class ChatDraft {
         val message = text.trim()
         val submission = Submission(
             message = message,
-            prompt = AttachmentPromptContext.combine(message, attachmentContexts),
-            attachments = attachmentMessages.toList()
+            prompt = AttachmentPromptContext.combine(message, entries.map { it.context }),
+            attachments = entries.map { it.attachment.message }
         )
         clear()
         return submission
@@ -60,7 +80,6 @@ internal class ChatDraft {
 
     private fun clear() {
         text = ""
-        attachmentContexts.clear()
-        attachmentMessages.clear()
+        entries.clear()
     }
 }

@@ -24,6 +24,8 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.SeekBar
+import android.widget.LinearLayout
+import android.widget.ImageView
 import android.provider.OpenableColumns
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -421,6 +423,7 @@ class OverlayController(private val context: Context) {
             view.requestApplyInsets()
         }
         updateAvatarState(avatarState)
+        refreshDraftAttachments()
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
         }
@@ -452,8 +455,10 @@ class OverlayController(private val context: Context) {
         if (mimeType.startsWith("image/", ignoreCase = true) || extension in SUPPORTED_IMAGE_EXTENSIONS) {
             chatDraft.addAttachment(
                 AttachmentPromptContext.image(displayName),
-                ChatMessage(uri.toString(), ChatMessageType.IMAGE, true)
+                ChatMessage(uri.toString(), ChatMessageType.IMAGE, true),
+                displayName
             )
+            refreshDraftAttachments()
             Toast.makeText(localizedContext(), R.string.image_preview_only_notice, Toast.LENGTH_LONG).show()
             return
         }
@@ -479,8 +484,10 @@ class OverlayController(private val context: Context) {
             if (text.isBlank()) throw IOException(localizedContext().getString(R.string.file_empty_or_invalid))
             chatDraft.addAttachment(
                 AttachmentPromptContext.text(displayName, text),
-                ChatMessage(localizedContext().getString(R.string.file_attached_for_next_question, displayName), isFromUser = true)
+                ChatMessage(localizedContext().getString(R.string.file_attached_for_next_question, displayName), isFromUser = true),
+                displayName
             )
+            refreshDraftAttachments()
             Toast.makeText(
                 localizedContext(),
                 localizedContext().getString(R.string.file_attached_for_next_question, displayName),
@@ -488,6 +495,75 @@ class OverlayController(private val context: Context) {
             ).show()
         } catch (error: Exception) {
             appendImportedMessage(ChatMessage(localizedContext().getString(R.string.document_read_error, displayName, error.message ?: localizedContext().getString(R.string.file_read_error)), isFromUser = true))
+        }
+    }
+
+    /**
+     * Renders staged files beside the input field. They remain outside chat history
+     * until sendMessage() prepares the submission.
+     */
+    private fun refreshDraftAttachments() {
+        val root = panelView ?: return
+        val strip = root.findViewById<android.widget.HorizontalScrollView>(R.id.draftAttachmentsScroll)
+            ?: return
+        val container = root.findViewById<LinearLayout>(R.id.draftAttachmentsContainer) ?: return
+        container.removeAllViews()
+        val staged = chatDraft.stagedAttachments()
+        strip.visibility = if (staged.isEmpty()) View.GONE else View.VISIBLE
+
+        staged.forEachIndexed { index, attachment ->
+            val chip = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(R.drawable.bg_input_field)
+                setPadding(dp(6), dp(4), dp(4), dp(4))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    dp(52)
+                ).apply {
+                    marginEnd = dp(6)
+                }
+            }
+
+            if (attachment.message.type == ChatMessageType.IMAGE) {
+                val thumbnail = ImageView(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    contentDescription = attachment.displayName
+                    runCatching { setImageURI(Uri.parse(attachment.message.content)) }
+                }
+                chip.addView(thumbnail)
+            }
+
+            val name = TextView(context).apply {
+                text = if (attachment.message.type == ChatMessageType.IMAGE) {
+                    attachment.displayName
+                } else {
+                    "📄 ${attachment.displayName}"
+                }
+                setTextColor(context.getColor(R.color.text_primary))
+                textSize = 12f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                maxWidth = dp(128)
+                setPadding(dp(6), 0, dp(4), 0)
+            }
+            chip.addView(name)
+
+            val remove = TextView(context).apply {
+                text = "×"
+                setTextColor(context.getColor(R.color.text_secondary))
+                textSize = 22f
+                gravity = Gravity.CENTER
+                setPadding(dp(8), 0, dp(8), 0)
+                contentDescription = localizedContext().getString(R.string.remove_attachment_accessibility)
+                setOnClickListener {
+                    chatDraft.removeAttachment(index)
+                    refreshDraftAttachments()
+                }
+            }
+            chip.addView(remove)
+            container.addView(chip)
         }
     }
 

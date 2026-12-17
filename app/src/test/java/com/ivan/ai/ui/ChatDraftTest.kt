@@ -87,6 +87,47 @@ class ChatDraftTest {
     }
 
     @Test
+    fun selectedImageIsVisibleInDraftAndCanBeRemovedBeforeSending() {
+        val draft = ChatDraft()
+        val image = ChatMessage("content://photo", ChatMessageType.IMAGE, true)
+
+        draft.addAttachment(AttachmentPromptContext.image("screenshot.png"), image, "screenshot.png")
+
+        val staged = draft.stagedAttachments()
+        assertEquals(1, staged.size)
+        assertEquals("screenshot.png", staged.single().displayName)
+        assertEquals(image, staged.single().message)
+        assertTrue(draft.hasAttachments())
+        assertNull("Selection alone must not prepare a chat submission", null.takeIf { draft.canSubmit() })
+
+        assertTrue(draft.removeAttachment(0))
+        assertTrue(draft.stagedAttachments().isEmpty())
+        assertFalse(draft.hasAttachments())
+        assertFalse(draft.canSubmit())
+    }
+
+    @Test
+    fun multipleFilesAndImageRemainStagedTogetherWithQuestionUntilSend() {
+        val draft = ChatDraft()
+        val textFile = ChatMessage("report.txt прикреплён", isFromUser = true)
+        val image = ChatMessage("content://screenshot", ChatMessageType.IMAGE, true)
+        draft.addAttachment("текст документа: итоговый отчёт", textFile, "report.txt")
+        draft.addAttachment(AttachmentPromptContext.image("screenshot.png"), image, "screenshot.png")
+        draft.replaceText("Сравни документ со скриншотом")
+
+        assertEquals(listOf("report.txt", "screenshot.png"), draft.stagedAttachments().map { it.displayName })
+        assertEquals(2, draft.stagedAttachments().size)
+        val submission = draft.prepareSubmission()
+
+        assertNotNull(submission)
+        assertEquals("Сравни документ со скриншотом", submission!!.message)
+        assertTrue(submission.prompt.contains("итоговый отчёт"))
+        assertTrue(submission.prompt.contains("screenshot.png"))
+        assertEquals(listOf(textFile, image), submission.attachments)
+        assertTrue(draft.stagedAttachments().isEmpty())
+    }
+
+    @Test
     fun emptyDraftCannotBeSubmitted() {
         val draft = ChatDraft()
 
