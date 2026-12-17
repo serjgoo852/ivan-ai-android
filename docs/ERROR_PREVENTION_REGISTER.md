@@ -1219,3 +1219,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Foreground notification и имя notification channel обновляются на выбранном языке без остановки сервиса. Экран приложения и экран модели используют существующие локализованные ресурсы.
 - Изменены только OverlayController.kt, OverlayForegroundService.kt, ChatAdapter.kt и три layout-файла (добавлены ID локализуемых меток). MainActivity и механизм переключения не менялись. Не затрагивались Manifest/permissions, GemmaProvider/модель/prompt, LocalMemoryStore/ivan_memory.enc/Keystore, история/persistence и текст сообщений, VoiceController/STT/Vosk/TTS lifecycle, avatar artwork/animation и workflow logic.
 - Статический read-back выполнен после записи исходников. Android Debug Build и Online Context JVM Tests для итогового коммита ещё ожидаются; проверка на физическом Huawei обязательна после установки нового APK. Старый APK artifact PR17 не соответствует этому расширенному исправлению и для проверки не использовать.
+
+
+## A-144 — Проверять ID каждого View перед ссылкой из Kotlin
+
+- CI Android Debug Build #540 и Online Context JVM Tests #309 обнаружили `Unresolved reference: panelTitle` после добавления live-refresh заголовка панели.
+- Причина: `view_overlay_panel.xml` содержал ресурс `@string/panel_title`, но у TextView не было `android:id`. Добавлен `@+id/panelTitle`; после правки сверены все ID, используемые в `OverlayController.refreshLanguage()`, с layout-файлами — отсутствующих ID нет.
+- Правило: перед CI проверять каждую новую `R.id.*` ссылку по layout и повторно читать фактический XML; не считать совпадение имени string-resource наличием View ID.
+- Статус: исправление закоммичено в ветку `fix/overlay-handle-language-refresh`; повторные Android Debug Build и JVM tests ожидаются.
