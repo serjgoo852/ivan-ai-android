@@ -13,7 +13,7 @@ import javax.crypto.spec.GCMParameterSpec
 class LocalMemoryStoreTest {
 
     @Test fun benchmarkRussianAndEnglishMemoryContextSelection() {
-        val entries = (0 until 250).map { index ->
+        val entries = (0 until 1_000).map { index ->
             LocalMemoryStore.Entry(
                 id = "note-$index",
                 text = if (index % 2 == 0) "Заметка номер $index: пользователь хранит велосипед в гараже." 
@@ -32,15 +32,20 @@ class LocalMemoryStoreTest {
             val samples = List(25) {
                 val started = System.nanoTime()
                 val contexts = LocalMemoryStore.buildRequestContextsForEntries(entries, query)
+                val assembledPrompt = appendRetrievedMemory(
+                    "[ОНЛАЙН-КОНТЕКСТ]\ntrusted\n[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]\n$query",
+                    contexts.retrievedContext
+                )
                 val elapsed = System.nanoTime() - started
                 assertTrue(contexts.stableContext.isNotBlank())
                 assertTrue(contexts.retrievedContext.contains(if (index == 0) "велосипед" else "bicycle", ignoreCase = true))
+                assertTrue(assembledPrompt.endsWith(query))
                 elapsed
             }.sorted()
             val medianMs = samples[samples.size / 2] / 1_000_000.0
             val p95Ms = samples[((samples.size - 1) * 95) / 100] / 1_000_000.0
-            println("IVAN_PERF memory_context locale=${if (index == 0) "ru" else "en"} entries=${entries.size} iterations=${samples.size} median_ms=$medianMs p95_ms=$p95Ms")
-            assertTrue("Context selection exceeded 5 seconds: $query", p95Ms < 5_000.0)
+            println("IVAN_PERF memory_request_assembly locale=${if (index == 0) "ru" else "en"} entries=${entries.size} iterations=${samples.size} median_ms=$medianMs p95_ms=$p95Ms")
+            assertTrue("Memory request assembly exceeded 5 seconds: $query", p95Ms < 5_000.0)
         }
     }
 
@@ -226,6 +231,56 @@ class LocalMemoryStoreTest {
         assertTrue(repeatedPetQuestion.contains("Питомца пользователя зовут Бим."))
     }
 
+
+    @Test fun replacingPhoneKeepsOnlyNewestNumberAcrossQuestionsAndSessionRefresh() {
+        val firstNumber = "+7 900 111-22-33"
+        val newestNumber = "+7 999 123-45-67"
+        val legacyEntries = listOf(
+            LocalMemoryStore.Entry("legacy-number-only", firstNumber, "", 1L, 1L),
+            LocalMemoryStore.Entry("legacy-phone-text", "Мой старый номер телефона: +7 900 000-00-00", "", 2L, 2L),
+            LocalMemoryStore.Entry("old-phone-category", "Номер телефона пользователя: +7 901 222-33-44", "phone", 3L, 3L),
+            LocalMemoryStore.Entry("pet", "Питомца пользователя зовут Бим.", "pet", 4L, 4L)
+        )
+        val legacyContext = LocalMemoryStore.buildRequestContextsForEntries(legacyEntries, "Какой мой номер телефона?")
+        assertTrue(legacyContext.stableContext.contains("+7 901 222-33-44"))
+        assertFalse(legacyContext.stableContext.contains(firstNumber))
+        assertFalse(legacyContext.retrievedContext.contains(firstNumber))
+        assertFalse(legacyContext.retrievedContext.contains("+7 900 000-00-00"))
+
+        val firstFact = LocalMemoryStore.conversationalFacts("Мой номер телефона: $firstNumber")
+            .single { it.second == "phone" }
+        var entries = LocalMemoryStore.upsertCategoryEntry(legacyEntries, firstFact.first, firstFact.second, 10L)
+        val firstContext = LocalMemoryStore.buildRequestContextsForEntries(entries, "Какой мой номер телефона?")
+        assertTrue(firstContext.stableContext.contains(firstNumber))
+
+        val replacement = LocalMemoryStore.conversationalFacts("Мой новый номер телефона: $newestNumber")
+            .single { it.second == "phone" }
+        entries = LocalMemoryStore.upsertCategoryEntry(entries, replacement.first, replacement.second, 20L)
+        val immediate = LocalMemoryStore.buildRequestContextsForEntries(entries, "Какой мой номер телефона?")
+        assertTrue(immediate.stableContext.contains(newestNumber))
+        assertFalse(immediate.stableContext.contains(firstNumber))
+        assertFalse(immediate.retrievedContext.contains(firstNumber))
+
+        listOf("Расскажи анекдот", "Как погода?", "What is a bicycle?").forEach { prompt ->
+            val later = LocalMemoryStore.buildRequestContextsForEntries(entries, prompt)
+            assertTrue(later.stableContext.contains(newestNumber))
+            assertFalse(later.stableContext.contains(firstNumber))
+            assertFalse(later.retrievedContext.contains(firstNumber))
+        }
+        val refreshed = LocalMemoryStore.buildRequestContextsForEntries(entries.toList(), "What is my phone number?")
+        assertTrue(shouldResetMemorySession("sha256:old-content", "sha256:new-content", firstContext.stableContext, immediate.stableContext))
+        assertTrue(refreshed.stableContext.contains(newestNumber))
+        assertFalse(refreshed.stableContext.contains(firstNumber))
+    }
+
+    @Test fun personalPhoneExtractionWorksInRussianAndEnglish() {
+        assertEquals("+7 999 123-45-67",
+            LocalMemoryStore.extractPersonalPhoneNumber("Мой новый номер телефона: +7 999 123-45-67"))
+        assertEquals("+1 (415) 555-0123",
+            LocalMemoryStore.extractPersonalPhoneNumber("My phone number is +1 (415) 555-0123"))
+        assertEquals(null, LocalMemoryStore.extractPersonalPhoneNumber("Номер телефона организации: +7 999 123-45-67"))
+        assertEquals(null, LocalMemoryStore.extractPersonalPhoneNumber("Мой номер заказа 123456"))
+    }
 
     @Test fun categoryUpdateReplacesOldValueAndRemovesLegacyDuplicates() {
         val old = listOf(
