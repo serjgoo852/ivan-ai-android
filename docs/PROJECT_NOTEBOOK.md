@@ -15,10 +15,11 @@
 - **Память:** ivan_memory.enc — лениво создаваемый блокнот во noBackupFilesDir, лимит 150 MiB (не preallocated); IVM1/AES-GCM/Keystore сохранены. Контекст по вопросу, лимит передачи Gemma 2,048 bytes.
 - **Память RU/EN:** исправлены парсинг имени/питомца и команды Remember/Запомни, выборка фактов и диагностика; формат IVM1/AES-GCM и Keystore alias сохранены.
 - **Защищено:** Manifest/permissions, GemmaProvider и модель/валидация, LocalMemoryStore/ivan_memory.enc/Keystore, чат/persistence, STT/Vosk/TTS lifecycle, avatar source/animation и workflow logic.
-- **Следующий шаг:** установить artifact `17171102873` и проверить на Huawei: сохранение номера → «Мой номер»/«Напиши мой номер телефона»; сохранение «кодовое слово мозг» → «Кодовое слово». CI не заменяет проверку устройства.
+- **Следующий шаг:** установить свежий APK после CI и проверить на Huawei черновик повтора, вложений, диктовки и ручную отправку; отдельно проверить память (номер/кодовое слово). CI не заменяет проверку устройства.
 - **Последний ночной прогон:** #4 / run `50066666230`: JVM PASS (53.1 s), live data PASS (5.8 s), evaluator 106/107 PASS; Gemma inference не стартовал из-за unpinned model revision. Model revision pin и guardrail prompt исправлены; найдено и исправлено устаревшее ожидание evaluator 384 вместо защищённых 256 токенов.
 - **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
+- **Черновик ввода (2026-12-18):** повтор и Vosk-диктовка заполняют редактируемое поле; текстовые файлы/изображения остаются во вложениях до ручной кнопки «Отправить»; вложения отправляются вместе с текстом. Формат памяти и защищённые зоны не менялись.
 ## 2026-12-15 — Повторный аудит main и APK
 
 - Актуальная ветка: `main`; проверенный исходный HEAD: `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54` (`Correct speaking pose timing integer arithmetic`). После предыдущей журнальной базы `060dadc0` в main вошли 32 коммита: импорт файлов из overlay через MainActivity/OpenDocument, текстовый контекст вложений, превью изображений, ограничение импортированного текста, настройки overlay, обозначение online-режима как тестового, TTS pitch, переработка анимации целых поз и исправления Kotlin-типов/тайминга.
@@ -1258,3 +1259,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Run details and raw logs: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50175733105; artifacts are attached to this run.
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
+
+## 2026-12-18 — Черновик ввода и ручная отправка (CI pending)
+
+- База: `main` до правки `85c8567858b03d1a998686130e11ec89efb10df8c4fcd99db870bfce3296e943`.
+- `OverlayController.kt`: Vosk final result теперь добавляется в черновик; повтор текста в чате подставляет его в `chatInput`; оба пути не вызывают отправку.
+- Успешный импорт изображения и поддерживаемого текстового файла теперь сохраняет контекст и preview-message в `ChatDraft`, не добавляя сообщение в историю и не запуская модель до нажатия «Отправить».
+- Кнопка «Отправить» и IME action используют одну точку `sendMessage → prepareSubmission → submitDraft`. Можно отправить текст, несколько вложений или вложения без текста; после подготовки черновик очищается. Ошибки/неподдерживаемые форматы по-прежнему выводятся сразу.
+- Новый `ChatDraft.kt` отделяет staging от подготовки отправки; добавлены JVM-тесты повтора, диктовки, файлов, фото, вложений без текста и пустого черновика.
+- Не менялись `VoiceController.kt` (только callback в Overlay), `MainActivity.kt`, `OverlayForegroundService.kt`, `ChatAdapter.kt`, layout, локализация, Manifest/permissions, IVM1/AES-GCM/Keystore, память, TTS/Vosk lifecycle, модель, аватар, иконка и заставка.
+- Ограничение сохранено: изображение отображается как preview; пиксели изображения не передаются Gemma, OCR/vision не добавлены.
+- Статус: код и тесты подготовлены; Android Debug Build и Online Context JVM Tests ожидают CI после push. Huawei runtime test не выполнялся.

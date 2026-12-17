@@ -1608,3 +1608,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
 
+
+## 2026-12-18 — Черновик вместо автоотправки
+
+- Причина: `OverlayController` напрямую вызывал `submitUserText()` после Vosk результата и использовал тот же callback для кнопки повтора. Успешный импорт файла/фото сразу добавлял preview/notice в историю, хотя контекст файла оставался pending.
+- Исправление: выделен `ChatDraft` — текст ввода и attachment context/preview хранятся отдельно от истории. Диктовка дописывает распознанный текст в поле; повтор заменяет текст поля; импорт успешного файла/изображения только добавляет вложение в черновик.
+- Отправка теперь выполняется только через явное действие `sendMessage()`: готовится единая submission, в историю добавляются staged attachment previews и непустой текст пользователя, затем вызывается генерация. Пустой текст разрешён, если есть вложения.
+- Добавлены JVM-тесты: повтор не подготавливает submission, речь остаётся редактируемым текстом, текстовый файл/изображение остаются staged до prepare, вложения можно отправить без текста, пустой черновик не отправляется.
+- Не затрагивать шифрованную память, Manifest/permissions, локализацию, `VoiceController`/ASR lifecycle, TTS, UI layout, avatar, launcher art или loading screen. Изображения остаются preview-only: пиксели не поступают в Gemma.
+- CI и APK: ожидание результатов после push. Проверка на Huawei не выполнена.

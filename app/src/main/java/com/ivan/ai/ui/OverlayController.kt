@@ -66,7 +66,7 @@ class OverlayController(private val context: Context) {
     private var microphoneUiState = VoiceUiState.IDLE
     private val voiceController = VoiceController(
         context = context,
-        onRecognized = { recognizedText -> submitUserText(recognizedText) },
+        onRecognized = { recognizedText -> appendRecognizedTextToDraft(recognizedText) },
         onVoiceStateChanged = { state ->
             microphoneUiState = state
             updateMicrophoneButtonVisual()
@@ -112,7 +112,7 @@ class OverlayController(private val context: Context) {
     private var stateResetAt = preferences.getLong(KEY_STATE_RESET_AT, 0L)
     private var stateResetRunnable: Runnable? = null
     private var speakingLayoutExpanded = false
-    private val pendingAttachmentContexts = mutableListOf<String>()
+    private val chatDraft = ChatDraft()
 
     private var downRawX = 0f
     private var downRawY = 0f
@@ -270,6 +270,7 @@ class OverlayController(private val context: Context) {
         val view = LayoutInflater.from(localizedContext()).inflate(R.layout.view_overlay_panel, null)
         val recyclerView = view.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val input = view.findViewById<EditText>(R.id.chatInput)
+        input.setText(chatDraft.currentText())
         val sendButton = view.findViewById<Button>(R.id.sendButton)
         val collapseButton = view.findViewById<Button>(R.id.collapseButton)
         val microphoneButton = view.findViewById<Button>(R.id.microphoneButton)
@@ -292,10 +293,17 @@ class OverlayController(private val context: Context) {
         val pitchResetButton = view.findViewById<Button>(R.id.pitchResetButton)
         val pitchPreviewButton = view.findViewById<Button>(R.id.pitchPreviewButton)
         val stopOverlayButton = view.findViewById<Button>(R.id.stopOverlayButton)
-        val adapter = ChatAdapter(chatMessages, ::openLink, ::submitUserText, ::replayAssistantSpeech)
+        val adapter = ChatAdapter(chatMessages, ::openLink, { text -> replaceInputDraft(input, text) }, ::replayAssistantSpeech)
 
         recyclerView.layoutManager = LinearLayoutManager(context)
         recyclerView.adapter = adapter
+        input.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                chatDraft.replaceText(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
 
         soundButton.text = soundButtonLabel()
         updateInternetButtonVisual(modeButton)
@@ -341,14 +349,14 @@ class OverlayController(private val context: Context) {
         }
 
         sendButton.setOnClickListener {
-            sendMessage(input, adapter, recyclerView)
+            sendMessage(input)
         }
         input.setOnEditorActionListener { _, actionId, event ->
             val enterPressed = event?.let {
                 it.keyCode == KeyEvent.KEYCODE_ENTER && it.action == KeyEvent.ACTION_DOWN
             } == true
             if (actionId == EditorInfo.IME_ACTION_SEND || enterPressed) {
-                sendMessage(input, adapter, recyclerView)
+                sendMessage(input)
                 true
             } else {
                 false
@@ -442,8 +450,10 @@ class OverlayController(private val context: Context) {
         val mimeType = context.contentResolver.getType(uri).orEmpty()
         val extension = displayName.substringAfterLast('.', "").lowercase()
         if (mimeType.startsWith("image/", ignoreCase = true) || extension in SUPPORTED_IMAGE_EXTENSIONS) {
-            pendingAttachmentContexts += AttachmentPromptContext.image(displayName)
-            appendImportedMessage(ChatMessage(uri.toString(), ChatMessageType.IMAGE, true))
+            chatDraft.addAttachment(
+                AttachmentPromptContext.image(displayName),
+                ChatMessage(uri.toString(), ChatMessageType.IMAGE, true)
+            )
             Toast.makeText(localizedContext(), R.string.image_preview_only_notice, Toast.LENGTH_LONG).show()
             return
         }
@@ -467,10 +477,15 @@ class OverlayController(private val context: Context) {
             } ?: throw IOException(localizedContext().getString(R.string.file_open_error))
             val text = String(bytes, Charsets.UTF_8).trim()
             if (text.isBlank()) throw IOException(localizedContext().getString(R.string.file_empty_or_invalid))
-            pendingAttachmentContexts += AttachmentPromptContext.text(displayName, text)
-            appendImportedMessage(
+            chatDraft.addAttachment(
+                AttachmentPromptContext.text(displayName, text),
                 ChatMessage(localizedContext().getString(R.string.file_attached_for_next_question, displayName), isFromUser = true)
             )
+            Toast.makeText(
+                localizedContext(),
+                localizedContext().getString(R.string.file_attached_for_next_question, displayName),
+                Toast.LENGTH_SHORT
+            ).show()
         } catch (error: Exception) {
             appendImportedMessage(ChatMessage(localizedContext().getString(R.string.document_read_error, displayName, error.message ?: localizedContext().getString(R.string.file_read_error)), isFromUser = true))
         }
@@ -531,31 +546,46 @@ class OverlayController(private val context: Context) {
         button.contentDescription = description
     }
 
-    private fun sendMessage(
-        input: EditText,
-        adapter: ChatAdapter,
-        recyclerView: RecyclerView
-    ) {
-        val message = input.text.toString().trim()
-        if (message.isEmpty()) return
-
+    private fun sendMessage(input: EditText) {
+        chatDraft.replaceText(input.text.toString())
+        val submission = chatDraft.prepareSubmission() ?: return
         input.text.clear()
-        submitUserText(message)
+        submitDraft(submission)
     }
 
-    private fun submitUserText(message: String) {
-        if (message.isBlank()) return
+    private fun replaceInputDraft(input: EditText?, text: String) {
+        chatDraft.replaceText(text)
+        input?.let {
+            it.setText(text)
+            it.setSelection(it.text.length)
+            it.requestFocus()
+        }
+    }
 
-        val requestPrompt = AttachmentPromptContext.combine(message, pendingAttachmentContexts)
-        pendingAttachmentContexts.clear()
+    private fun appendRecognizedTextToDraft(recognizedText: String) {
+        handler.post {
+            val updated = chatDraft.appendRecognizedText(recognizedText)
+            val input = panelView?.findViewById<EditText>(R.id.chatInput)
+            input?.setText(updated)
+            input?.setSelection(input.text.length)
+        }
+    }
 
+    private fun submitDraft(submission: ChatDraft.Submission) {
         val activeRecycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val activeAdapter = activeRecycler?.adapter as? ChatAdapter
-        if (activeAdapter != null) {
-            activeAdapter.addMessage(ChatMessage(message, isFromUser = true))
-            activeRecycler.scrollToPosition(activeAdapter.itemCount - 1)
-        } else {
-            chatMessages.add(ChatMessage(message, isFromUser = true))
+        submission.attachments.forEach { attachment ->
+            if (activeAdapter != null) activeAdapter.addMessage(attachment)
+            else chatMessages.add(attachment)
+        }
+        if (submission.message.isNotBlank()) {
+            val userMessage = ChatMessage(submission.message, isFromUser = true)
+            if (activeAdapter != null) {
+                activeAdapter.addMessage(userMessage)
+                activeRecycler?.scrollToPosition(activeAdapter.itemCount - 1)
+            } else {
+                chatMessages.add(userMessage)
+            }
         }
         persistChatMessages()
 
@@ -565,7 +595,7 @@ class OverlayController(private val context: Context) {
         preferences.edit().remove(KEY_STATE_RESET_AT).apply()
 
         updateAvatarState(AvatarState.THINKING)
-        scheduleDemoReply(requestPrompt)
+        scheduleDemoReply(submission.prompt)
     }
 
     private fun scheduleDemoReply(prompt: String) {
