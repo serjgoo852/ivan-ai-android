@@ -109,4 +109,7 @@
     <string name="speech_disabled_notice">Озвучивание выключено. Включите звук в верхней части чата.</string>
     <string name="model_replace_error">Не удалось заменить предыдущий файл модели.</string>
     <string name="file_read_error">ошибка чтения</string>
+    <string name="chat_stop_response">СТОП</string>
+    <string name="chat_repeat">Повторить</string>
+    <string name="chat_listen">Слушать</string>
 </resources>
