@@ -455,11 +455,7 @@ object LocalMemoryStore {
         if (phoneIntent && phoneNumber == null) {
             return PhoneCaptureOutcome(
                 saved = false,
-                response = if (isEnglishPrompt(prompt)) {
-                    "I couldn't reliably recognize the phone number, so I did not save it. Please dictate it again using digits."
-                } else {
-                    "Не удалось надёжно распознать номер, поэтому я его не сохранял. Повторите номер, произнося цифры."
-                }
+                response = phoneCaptureFailureResponse(prompt)
             )
         }
         if (facts.isEmpty()) return null
@@ -473,14 +469,10 @@ object LocalMemoryStore {
             if (phoneNumber != null) {
                 val expectedDigits = phoneDigits(phoneNumber)
                 val verified = readEntries(context)
-                check(hasExactlyOnePhoneEntry(verified, expectedDigits)) {
-                    "Phone memory read-back verification failed."
-                }
+                val acknowledgement = verifiedPhoneCaptureResponse(prompt, phoneNumber, verified)
+                    ?: error("Phone memory read-back verification failed.")
                 Log.i(TAG, "MEMORY_PHONE_VERIFIED: digits=$expectedDigits; entries=${verified.size}")
-                PhoneCaptureOutcome(
-                    saved = true,
-                    response = phoneCaptureResponse(prompt, phoneNumber, saved = true)
-                )
+                PhoneCaptureOutcome(saved = true, response = acknowledgement)
             } else {
                 Log.i(TAG, "MEMORY_AUTO_CAPTURED: categories=${facts.joinToString { it.second }}; entries=${entries.size}")
                 null
@@ -509,6 +501,23 @@ object LocalMemoryStore {
         if (phoneEntries.size != 1) return false
         return phoneDigits(phoneEntries.single().text) == expectedDigits
     }
+
+    internal fun verifiedPhoneCaptureResponse(
+        prompt: String,
+        number: String,
+        persistedEntries: List<Entry>
+    ): String? {
+        val expectedDigits = phoneDigits(number)
+        return phoneCaptureResponse(prompt, number, saved = true)
+            .takeIf { hasExactlyOnePhoneEntry(persistedEntries, expectedDigits) }
+    }
+
+    internal fun phoneCaptureFailureResponse(prompt: String): String =
+        if (isEnglishPrompt(prompt)) {
+            "I couldn't reliably recognize the phone number, so I did not save it. Please dictate it again using digits."
+        } else {
+            "Не удалось надёжно распознать номер, поэтому я его не сохранял. Повторите номер, произнося цифры."
+        }
 
     internal fun phoneCaptureResponse(prompt: String, number: String, saved: Boolean): String =
         if (isEnglishPrompt(prompt)) {
