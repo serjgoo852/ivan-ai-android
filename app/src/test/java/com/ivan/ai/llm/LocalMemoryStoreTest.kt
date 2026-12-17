@@ -322,6 +322,10 @@ class LocalMemoryStoreTest {
             LocalMemoryStore.extractPersonalPhoneNumber("Мой новый номер телефона: +7 999 123-45-67"))
         assertEquals("+1 (415) 555-0123",
             LocalMemoryStore.extractPersonalPhoneNumber("My phone number is +1 (415) 555-0123"))
+        assertEquals("+7 999 123-45-67",
+            LocalMemoryStore.extractPersonalPhoneNumber("Новый номер телефона: +7 999 123-45-67"))
+        assertTrue(LocalMemoryStore.conversationalFacts("Новый номер телефона: +7 999 123-45-67")
+            .any { it.second == "phone" })
         assertEquals(null, LocalMemoryStore.extractPersonalPhoneNumber("Номер телефона организации: +7 999 123-45-67"))
         assertEquals(null, LocalMemoryStore.extractPersonalPhoneNumber("Мой номер заказа 123456"))
     }
