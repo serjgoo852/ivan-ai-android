@@ -412,19 +412,19 @@ class OverlayController(private val context: Context) {
                     val count = input.read(buffer)
                     if (count < 0) break
                     total += count
-                    if (total > MAX_IMPORTED_TEXT_BYTES) throw IOException("Файл превышает лимит 4 КБ")
+                    if (total > MAX_IMPORTED_TEXT_BYTES) throw IOException(context.getString(R.string.file_too_large))
                     output.write(buffer, 0, count)
                 }
                 output.toByteArray()
-            } ?: throw IOException("Не удалось открыть файл")
+            } ?: throw IOException(context.getString(R.string.file_open_error))
             val text = String(bytes, Charsets.UTF_8).trim()
-            if (text.isBlank()) throw IOException("Файл пустой или не содержит UTF-8 текста")
+            if (text.isBlank()) throw IOException(context.getString(R.string.file_empty_or_invalid))
             pendingAttachmentContexts += AttachmentPromptContext.text(displayName, text)
             appendImportedMessage(
                 ChatMessage(context.getString(R.string.file_attached_for_next_question, displayName), isFromUser = true)
             )
         } catch (error: Exception) {
-            appendImportedMessage(ChatMessage(context.getString(R.string.document_read_error, displayName, error.message ?: "ошибка чтения"), isFromUser = true))
+            appendImportedMessage(ChatMessage(context.getString(R.string.document_read_error, displayName, error.message ?: context.getString(R.string.file_read_error)), isFromUser = true))
         }
     }
 
@@ -432,7 +432,7 @@ class OverlayController(private val context: Context) {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) cursor.getString(0) else null
         }
-    }.getOrNull()?.takeIf { it.isNotBlank() } ?: (uri.lastPathSegment ?: "файл")
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: (uri.lastPathSegment ?: context.getString(R.string.file_unknown))
 
     private fun appendImportedMessage(message: ChatMessage) {
         val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
@@ -462,9 +462,9 @@ class OverlayController(private val context: Context) {
         val base = defaultBackground.constantState
             ?.newDrawable(context.resources)?.mutate() ?: defaultBackground
         val (fillColor, strokeColor, description) = when (microphoneUiState) {
-            VoiceUiState.STARTING -> Triple(0x66FFC247, android.graphics.Color.rgb(255, 194, 71), "Микрофон: запуск распознавания")
-            VoiceUiState.STOPPING -> Triple(0x6699A3AD, android.graphics.Color.rgb(153, 163, 173), "Микрофон: остановка распознавания")
-            VoiceUiState.LISTENING -> Triple(0x553BFFF1, android.graphics.Color.rgb(57, 255, 20), "Микрофон активен, идёт прослушивание")
+            VoiceUiState.STARTING -> Triple(0x66FFC247, android.graphics.Color.rgb(255, 194, 71), context.getString(R.string.microphone_starting))
+            VoiceUiState.STOPPING -> Triple(0x6699A3AD, android.graphics.Color.rgb(153, 163, 173), context.getString(R.string.microphone_stopping))
+            VoiceUiState.LISTENING -> Triple(0x553BFFF1, android.graphics.Color.rgb(57, 255, 20), context.getString(R.string.microphone_listening))
             VoiceUiState.IDLE -> Triple(0x00000000, android.graphics.Color.TRANSPARENT, context.getString(R.string.microphone))
         }
         val activeOutline = GradientDrawable().apply {
@@ -570,7 +570,7 @@ class OverlayController(private val context: Context) {
         if (!soundEnabled) {
             Toast.makeText(
                 context,
-                "Озвучивание выключено. Включите звук в верхней части чата.",
+                context.getString(R.string.speech_disabled_notice),
                 Toast.LENGTH_SHORT
             ).show()
             return
@@ -687,7 +687,7 @@ class OverlayController(private val context: Context) {
 
     private fun modeButtonDescription(): String =
         if (internetMode) context.getString(R.string.mode_internet_description) +
-            " Проверка активации не подключена: это тестовый режим, а не подтверждённая лицензия."
+            " " + context.getString(R.string.mode_activation_test_description)
         else context.getString(R.string.mode_offline_description)
 
     private fun updateInternetButtonVisual(button: Button) {
