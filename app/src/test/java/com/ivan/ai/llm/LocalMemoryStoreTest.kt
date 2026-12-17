@@ -313,6 +313,7 @@ class LocalMemoryStoreTest {
             "Напиши мой номер телефона",
             "Какой у меня номер",
             "Какой у меня номер телефона?",
+            "Какой у меня номер",
             "Скажи мой телефон",
             "What is my phone number?",
             "Write my number",
