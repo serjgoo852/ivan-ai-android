@@ -3,6 +3,7 @@ package com.ivan.ai.llm
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.security.SecureRandom
@@ -268,7 +269,10 @@ class LocalMemoryStoreTest {
             assertFalse(later.retrievedContext.contains(firstNumber))
         }
         val refreshed = LocalMemoryStore.buildRequestContextsForEntries(entries.toList(), "What is my phone number?")
-        assertTrue(shouldResetMemorySession("sha256:old-content", "sha256:new-content", firstContext.stableContext, immediate.stableContext))
+        val oldRevision = LocalMemoryStore.memoryContentRevision("IVM1-old-phone".toByteArray())
+        val newRevision = LocalMemoryStore.memoryContentRevision("IVM1-new-phone".toByteArray())
+        assertNotEquals(oldRevision, newRevision)
+        assertTrue(shouldResetMemorySession(oldRevision, newRevision, firstContext.stableContext, immediate.stableContext))
         assertTrue(refreshed.stableContext.contains(newestNumber))
         assertFalse(refreshed.stableContext.contains(firstNumber))
     }
