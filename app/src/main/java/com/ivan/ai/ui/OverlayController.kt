@@ -593,6 +593,18 @@ class OverlayController(private val context: Context) {
                 return@execute
             }
 
+            val phoneLookupReply = LocalMemoryStore.phoneLookupResponse(context, prompt)
+            if (phoneLookupReply != null) {
+                Log.i("IvanPerf", "stage=phone_memory_lookup elapsed_ms=${(SystemClock.elapsedRealtimeNanos() - preparationStartedAt) / 1_000_000}")
+                handler.post {
+                    if (preparationEpoch != requestPreparationEpoch.get()) return@post
+                    isGeneratingReply = false
+                    finishAssistantReply(phoneLookupReply)
+                    updateStopButtonVisibility()
+                }
+                return@execute
+            }
+
             val phoneCapture = LocalMemoryStore.captureConversationalFacts(context, prompt)
             if (phoneCapture != null) {
                 Log.i("IvanPerf", "stage=phone_memory_capture saved=${phoneCapture.saved}")
