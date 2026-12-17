@@ -2,9 +2,9 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **База локализации:** PR #16 в `main`; русский/English, 112 совпадающих строковых ключей.
-- **CI main:** Android Debug Build #611 / run `50173394036` — SUCCESS; Online Context JVM Tests #429 / run `50173394118` — SUCCESS.
-- **Последний production commit:** `7e0e144bce827c9221085e75ff7901d543d5ddd1e621b4fc077c811152bad160` — инвалидация кэша после сохранения заметок/facts. Последний code/test SHA, на котором выполнены обе проверки и собран APK: `3e3e2c340caa3d79f6dac4ec5b60701d894f6d0f8c2de1bd04a9d4591e4aa4b3` (последующие коммиты меняли только журналы)..
-- **APK main:** artifact `17171102873` (run `50173394036`, SHA `3e3e2c34`); 90,268,249 bytes; ZIP SHA-256 `3711711b3ac09310bc6b5e05f18702bdc976f84e4247dfef2f94aabab771ad05`; доступен до 2026-12-24 22:31:51 UTC. APK SHA отдельно не вычислялся.
+- **CI main:** Android Debug Build #613 / run `50179688931` — SUCCESS; Online Context JVM Tests #438 / run `50179688924` — SUCCESS (кодовый SHA `6480ebab`).
+- **Последние code commits:** `ba4943ff807859e2b859ccdc0de09715d7683266fc91d81d392d3d4a8b349828` — draft staging/manual send; `6480ebab46850fa2e3c01e917294069a5d84f08a8696635b9a67eeb4619d6f9e` — repeat action скрыта у image preview.
+- **Свежий APK main:** artifact `17174837440` (run `50179688931`, source SHA `6480ebab`); 90,272,122 bytes; ZIP SHA-256 `da35f84b671d4a953a9e82449bc2799e4d9ece6b6dd32c4ad8e3585ed0d3d673`; доступен до 2026-12-24 23:08:01 UTC. APK SHA отдельно не вычислялся.
 - **Локализация:** русский/English; 112 ключей совпадают. В `values-en` единственное кириллическое значение — намеренная кнопка `Русский`.
 - **Скорость контекста:** JVM benchmark 250 записей, RU median 18.83 → 7.85–10.88 ms; EN 7.05 → 3.48–5.66 ms. `IvanPerf` измеряет реальные этапы на устройстве; inference time Huawei ещё не измерен.
 - **Live update:** сразу обновляются главный экран, экран модели при открытии, вся активная боковая панель, handle, подписи элементов чата и уведомление. Текст истории/ответов не переписывается.
