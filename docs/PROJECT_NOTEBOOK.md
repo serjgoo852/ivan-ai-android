@@ -16,6 +16,7 @@
 - **Память RU/EN:** исправлены парсинг имени/питомца и команды Remember/Запомни, выборка фактов и диагностика; формат IVM1/AES-GCM и Keystore alias сохранены.
 - **Защищено:** Manifest/permissions, GemmaProvider и модель/валидация, LocalMemoryStore/ivan_memory.enc/Keystore, чат/persistence, STT/Vosk/TTS lifecycle, avatar source/animation и workflow logic.
 - **Следующий шаг:** установить APK и проверить RU → EN → RU при открытой панели и видимом handle на Huawei. CI не заменяет проверку устройства.
+- **Последний ночной прогон:** #4 / run `50066666230`: JVM PASS (53.1 s), live data PASS (5.8 s), evaluator 106/107 PASS; Gemma inference не стартовал из-за unpinned model revision. Точечные фиксы внесены; повторная проверка ожидается.
 - **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 20:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
 ## 2026-12-15 — Повторный аудит main и APK
@@ -1112,3 +1113,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Run details and raw logs: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50066666230; artifacts are attached to this run.
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
+
+
+## 2026-12-17 — Первичный ночной прогон: результаты и точечные исправления
+
+- Первый запуск nightly workflow: run `50066666230`, artifact `17123690365`; source SHA, который checkout реально тестировал: `11be954b4fafd8e4a7215acc4a102456e6cda582ae79130fbe239b90014c66b5`.
+- Android JVM suite: PASS, 53,101 ms. Проверены RU/EN, заметки и кодовое слово, телефон, обновление/удаление, старые дубли и benchmark подготовки памяти. Live-data checks: PASS, 5,775 ms.
+- Python evaluator suite: 106/107 PASS; один точный FAIL: `test_production_system_prompt_contains_reliability_guardrails`. Причина — системная инструкция сохраняла имена/числа/даты/единицы/отрицания, но в ней отсутствовали явные требования сохранять сроки, не повторять служебные заголовки и перепроверять итог; тест корректно выявил неполный guardrail.
+- Точечный фикс `GemmaProvider.kt`: формулировка дополнена сохранением сроков, запретом повторять служебные заголовки и требованием перепроверять итог. Существующие параметры модели и генерации не менялись.
+- Gemma inference не стартовал: workflow скачивал mutable default branch модели без revision pin, после чего скачанный файл не проходил ожидаемую проверку размера. Исправлено в nightly и Gemma inference workflows: скачивание теперь закреплено на ревизии `6e5c4f1e395deb959c494953478fa5cec4b8008f`, соответствующей ревизии модели приложения; добавлена запись фактического размера и SHA-256 в setup log. До inference дело не дошло, поэтому этот прогон не является оценкой качества ответов Gemma.
+- JVM benchmark в этом запуске относится к GitHub runner, не к Huawei. Android Keystore/AES-GCM и реальный файл `ivan_memory.enc` на устройстве не проверялись.
+- Не менялись формат `IVM1`, `AES/GCM/NoPadding`, IV 12 байт, tag 128 бит, alias `ivan_memory_key_v1`, существующие записи, иконка, заставка и RU/EN-ресурсы. Исправления ограничены одной инструкцией промпта и двумя командами скачивания/валидации тестовой модели.
+- Следующий scheduled запуск повторит полный JVM suite, evaluator, live data и закреплённый Gemma CPU inference; результаты автоматически добавятся в эти журналы.

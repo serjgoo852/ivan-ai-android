@@ -49,7 +49,7 @@ jobs:
           HF_HUB_DISABLE_PROGRESS_BARS: "1"
         run: |
           mkdir -p "$RUNNER_TEMP/ivan-gemma-model"
-          hf download litert-community/gemma-4-E2B-it-litert-lm gemma-4-E2B-it.litertlm --local-dir "$RUNNER_TEMP/ivan-gemma-model"
+          hf download litert-community/gemma-4-E2B-it-litert-lm gemma-4-E2B-it.litertlm --revision 6e5c4f1e395deb959c494953478fa5cec4b8008f --local-dir "$RUNNER_TEMP/ivan-gemma-model"
           MODEL="$RUNNER_TEMP/ivan-gemma-model/gemma-4-E2B-it.litertlm"
           test -f "$MODEL"
           test "$(stat -c%s "$MODEL")" = "2588147712"
