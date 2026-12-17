@@ -41,9 +41,7 @@ object LocalMemoryStore {
     @Synchronized
     fun handleExplicitCommand(context: Context, prompt: String): String? {
         val trimmed = prompt.trim()
-        val remember = Regex(
-            """(?iu)^(?:иван[, ]*)?(?:пожалуйста[, ]*)?(?:запомни|сохрани в память|запиши в память|занеси в память|обнови память|измени запись)\s*[,!:—-]*\s*(?:пожалуйста[, ]*)?(.+)$"""
-        ).find(trimmed)?.groupValues?.get(1)?.trim()
+        val remember = parseExplicitRememberCommand(trimmed)
         if (!remember.isNullOrBlank()) {
             val normalized = remember.removeSuffix(".").trim()
             if (normalized.isBlank()) return "Что именно сохранить в памяти?"
@@ -65,23 +63,25 @@ object LocalMemoryStore {
                     entries += Entry(UUID.randomUUID().toString(), normalized, category, now, now)
                 }
                 writeEntries(context, entries)
-                "Записал в личную память: $normalized"
+                if (isEnglishPrompt(trimmed)) "Saved to personal memory: $normalized"
+                else "Записал в личную память: $normalized"
             }.getOrElse {
                 Log.e(TAG, "MEMORY_WRITE_FAILED", it)
                 "Не удалось сохранить запись в личную память. Подробности сохранены в Logcat."
             }
         }
 
-        val listRequest = listOf(
-            "что ты обо мне помнишь", "что ты помнишь", "покажи память",
-            "покажи что запомнил", "список памяти", "что записано в памяти"
-        ).any(trimmed.lowercase().replace("ё", "е")::contains)
+        val listRequest = isMemoryListQuestion(trimmed)
         if (listRequest) {
             return runCatching {
                 val entries = readEntries(context)
-                if (entries.isEmpty()) "Личная память пока пуста."
-                else "Вот что сохранено в личной памяти:\n" +
-                    entries.mapIndexed { index, entry -> "${index + 1}. ${entry.text}" }.joinToString("\n")
+                if (entries.isEmpty()) {
+                    if (isEnglishPrompt(trimmed)) "Personal memory is empty."
+                    else "Личная память пока пуста."
+                } else {
+                    val heading = if (isEnglishPrompt(trimmed)) "Here is what I remember:\n" else "Вот что сохранено в личной памяти:\n"
+                    heading + entries.mapIndexed { index, entry -> "${index + 1}. ${entry.text}" }.joinToString("\n")
+                }
             }.getOrElse {
                 Log.e(TAG, "MEMORY_READ_FAILED", it)
                 "Не удалось прочитать личную память."
@@ -126,41 +126,58 @@ object LocalMemoryStore {
     }
 
     /**
-     * Automatically retain only clear conversational self-introductions:
-     * the user's name and their dog's name. No broad chat mining or other
-     * personal-data extraction is performed.
+     * Extract only unambiguous self-introductions. Arbitrary facts are retained
+     * only through an explicit remember command, avoiding broad chat mining.
      */
-    @Synchronized
-    fun captureConversationalFacts(context: Context, prompt: String) {
+    internal fun conversationalFacts(prompt: String): List<Pair<String, String>> {
         val normalized = prompt.trim()
         val userName = Regex(
-            """(?iu)\bменя\s+зовут\s+([\p{L}][\p{L}-]{1,30})"""
+            """(?iu)\b(?:меня\s+зовут|my\s+name\s+is|i\s+am|i'm)\s+([\p{L}][\p{L}'-]{1,30})"""
         ).find(normalized)?.groupValues?.get(1)
-        val dogName = Regex(
-            """(?iu)\b(?:мою\s+собаку\s+зовут|моя\s+собака\s+по\s+кличке|собаку\s+зовут|моего\s+пса\s+зовут|пса\s+зовут)\s+([\p{L}][\p{L}-]{1,30})"""
+        val petName = Regex(
+            """(?iu)\b(?:мою\s+собаку\s+зовут|моя\s+собака\s+по\s+кличке|собаку\s+зовут|моего\s+пса\s+зовут|пса\s+зовут|my\s+(?:dog|cat|pet)\s+(?:is\s+called|named)|my\s+(?:dog|cat|pet)'s\s+name\s+is)\s+([\p{L}][\p{L}'-]{1,30})"""
         ).find(normalized)?.groupValues?.get(1)
-
-        val facts = buildList {
+        return buildList {
             userName?.let { add("Пользователя зовут $it." to "user_name") }
-            dogName?.let { add("Собаку пользователя зовут $it." to "pet") }
+            petName?.let { add("Питомца пользователя зовут $it." to "pet") }
         }
-        if (facts.isEmpty()) return
+    }
 
+    internal fun parseExplicitRememberCommand(prompt: String): String? =
+        Regex(
+            """(?iu)^(?:(?:иван|ivan)[, ]*)?(?:пожалуйста[, ]*|please[, ]*)?(?:запомни|сохрани в память|запиши в память|занеси в память|обнови память|измени запись|remember(?: that)?|save to memory|store in memory|save this)\s*[,!:—-]*\s*(?:пожалуйста[, ]*|please[, ]*)?(.+)$"""
+        ).find(prompt.trim())?.groupValues?.get(1)?.trim()?.takeIf(String::isNotBlank)
+
+    internal fun isMemoryListQuestion(prompt: String): Boolean {
+        val normalized = prompt.lowercase().replace("ё", "е")
+        return listOf(
+            "что ты обо мне помнишь", "что ты помнишь", "покажи память",
+            "покажи что запомнил", "список памяти", "что записано в памяти",
+            "what do you remember about me", "what do you remember", "show my memory",
+            "what have you remembered", "what do you know about me"
+        ).any(normalized::contains)
+    }
+
+    private fun isEnglishPrompt(prompt: String): Boolean =
+        Regex("""(?iu)\b(?:what|show|remember|my|me|please|save|store|i|the)\b""").containsMatchIn(prompt)
+
+    @Synchronized
+    fun captureConversationalFacts(context: Context, prompt: String) {
+        val facts = conversationalFacts(prompt)
+        if (facts.isEmpty()) return
         runCatching {
             val entries = readEntries(context)
             val now = System.currentTimeMillis()
             facts.forEach { (fact, category) ->
                 val existing = entries.indexOfFirst { it.category == category }
-                if (existing >= 0) {
-                    entries[existing] = entries[existing].copy(text = fact, updatedAt = now)
-                } else {
-                    entries += Entry(UUID.randomUUID().toString(), fact, category, now, now)
-                }
+                if (existing >= 0) entries[existing] = entries[existing].copy(text = fact, updatedAt = now)
+                else entries += Entry(UUID.randomUUID().toString(), fact, category, now, now)
             }
             writeEntries(context, entries)
-            Log.i(TAG, "MEMORY_AUTO_CAPTURED: categories=${facts.joinToString { it.second }}")
+            Log.i(TAG, "MEMORY_AUTO_CAPTURED: categories=${facts.joinToString { it.second }}; entries=${entries.size}")
         }.onFailure {
-            Log.e(TAG, "MEMORY_AUTO_CAPTURE_FAILED", it)
+            val file = File(context.noBackupFilesDir, FILE_NAME)
+            Log.e(TAG, "MEMORY_AUTO_CAPTURE_FAILED: exists=${file.isFile}; bytes=${if (file.isFile) file.length() else 0}; cause=${it.javaClass.simpleName}", it)
         }
     }
 
@@ -173,7 +190,9 @@ object LocalMemoryStore {
             "какое у меня имя", "какое мое имя", "какое имя я называл", "какое имя я называла",
             "какое имя я говорил", "какое имя я говорила", "ты помнишь как меня зовут",
             "помнишь как меня зовут", "ты помнишь мое имя", "помнишь мое имя",
-            "назови мое имя", "мое имя пользователя", "имя пользователя"
+            "назови мое имя", "мое имя пользователя", "имя пользователя",
+            "what is my name", "what's my name", "what am i called", "do you remember my name",
+            "tell me my name", "what is the user's name", "who am i"
         )
         return phrases.any(normalized::contains)
     }
@@ -193,8 +212,10 @@ object LocalMemoryStore {
             val candidateEntries = if (nameQuestion) entries.filter { it.category == "user_name" } else entries
             val specialCategory = when {
                 nameQuestion -> "user_name"
-                listOf("как зовут мою собаку", "как зовут моего пса", "как зовут моего кота").any(normalizedPrompt::contains) -> "pet"
-                listOf("мой номер телефона", "какой у меня телефон").any(normalizedPrompt::contains) -> "phone"
+                listOf("как зовут мою собаку", "как зовут моего пса", "как зовут моего кота",
+                    "what is my dog's name", "what is my dogs name", "what is my cat's name",
+                    "what is my pet's name", "what is my pets name").any(normalizedPrompt::contains) -> "pet"
+                listOf("мой номер телефона", "какой у меня телефон", "my phone number", "what is my phone").any(normalizedPrompt::contains) -> "phone"
                 else -> ""
             }
             val queryTokens = tokens(prompt)
@@ -204,6 +225,7 @@ object LocalMemoryStore {
                     if (specialCategory.isNotBlank() && entry.category == specialCategory) 10 else 0
                 entry to score
             }.filter { it.second > 0 }.sortedByDescending { it.second }.take(8)
+                .ifEmpty { candidateEntries.takeLast(8).map { it to 0 } }
             if (ranked.isEmpty()) {
                 Log.i(TAG, "MEMORY_CONTEXT_EMPTY: reason=no_matching_entries; category=${specialCategory.ifBlank { "none" }}; entries=0; stored_entries=${entries.size}; bytes=0")
                 return ""
@@ -218,7 +240,9 @@ object LocalMemoryStore {
             Log.i(TAG, "MEMORY_CONTEXT_SELECTED: categories=${categories.joinToString(",")}; entries=${ranked.size}; bytes=$bytes")
             contextText
         }.getOrElse {
-            Log.e(TAG, "MEMORY_CONTEXT_FAILED", it)
+            val file = File(context.noBackupFilesDir, FILE_NAME)
+            Log.e(TAG, "MEMORY_READ_STATUS: exists=${file.isFile}; bytes=${if (file.isFile) file.length() else 0}; outcome=error; cause=${it.javaClass.simpleName}", it)
+            Log.e(TAG, "MEMORY_CONTEXT_FAILED: outcome=empty_context")
             ""
         }
     }
@@ -228,7 +252,9 @@ object LocalMemoryStore {
             "иван", "пожалуйста", "скажи", "мне", "как", "какой", "какая", "какое",
             "кто", "что", "это", "мой", "моя", "мое", "мою", "меня", "ты", "есть",
             "зовут", "сейчас", "помнишь", "запомни", "про", "для", "из", "в", "на",
-            "the", "what", "who", "is", "my", "me", "do", "you", "about"
+            "the", "what", "who", "is", "my", "me", "do", "you", "about",
+            "i", "am", "im", "name", "called", "dog", "cat", "pet", "please", "remember",
+            "show", "know", "have", "that", "to", "of", "your", "are", "was", "it"
         )
         return Regex("""[\p{L}\p{N}]{2,}""").findAll(value.lowercase().replace("ё", "е"))
             .map { normalizeToken(it.value) }.filterNot(stop::contains).toSet()
@@ -245,11 +271,11 @@ object LocalMemoryStore {
     private fun categoryOf(value: String): String {
         val text = value.lowercase().replace("ё", "е")
         return when {
-            listOf("собак", "пес", "кошк", "кот").any(text::contains) -> "pet"
-            listOf("телефон", "номер", "мобильн").any(text::contains) -> "phone"
-            listOf("меня зовут", "мое имя", "моё имя").any(text::contains) -> "user_name"
-            listOf("адрес", "живу в").any(text::contains) -> "address"
-            listOf("день рождения", "родился", "родилась").any(text::contains) -> "birthday"
+            listOf("собак", "пес", "кошк", "кот", "dog", "cat", "pet").any(text::contains) -> "pet"
+            listOf("телефон", "номер", "мобильн", "phone number", "mobile").any(text::contains) -> "phone"
+            listOf("меня зовут", "мое имя", "моё имя", "my name is", "i am ", "i'm ").any(text::contains) -> "user_name"
+            listOf("адрес", "живу в", "address", "i live in").any(text::contains) -> "address"
+            listOf("день рождения", "родился", "родилась", "birthday", "born on").any(text::contains) -> "birthday"
             else -> ""
         }
     }
@@ -257,6 +283,10 @@ object LocalMemoryStore {
     private fun readEntries(context: Context): MutableList<Entry> {
         val file = File(context.noBackupFilesDir, FILE_NAME)
         if (!file.exists()) return mutableListOf()
+        if (!file.exists()) {
+            Log.i(TAG, "MEMORY_READ_STATUS: exists=false; bytes=0; outcome=empty; entries=0")
+            return mutableListOf()
+        }
         val bytes = file.readBytes()
         require(bytes.size <= MAX_BYTES) { "Memory file exceeds configured limit." }
         require(bytes.size > MEMORY_FILE_MAGIC.length + MEMORY_FILE_IV_BYTES) { "Memory file is incomplete." }
@@ -265,10 +295,10 @@ object LocalMemoryStore {
         val iv = bytes.copyOfRange(MEMORY_FILE_MAGIC.length, MEMORY_FILE_MAGIC.length + MEMORY_FILE_IV_BYTES)
         val encrypted = bytes.copyOfRange(MEMORY_FILE_MAGIC.length + MEMORY_FILE_IV_BYTES, bytes.size)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(MEMORY_FILE_GCM_TAG_BITS, iv))
+        cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(MEMORY_FILE_GCM_TAG_BITS, iv))
         val json = cipher.doFinal(encrypted).toString(Charsets.UTF_8)
         val array = JSONArray(json)
-        return MutableList(array.length()) { index ->
+        val result = MutableList(array.length()) { index ->
             val item = array.getJSONObject(index)
             Entry(
                 id = item.getString("id"),
@@ -278,6 +308,8 @@ object LocalMemoryStore {
                 updatedAt = item.getLong("updatedAt")
             )
         }
+        Log.i(TAG, "MEMORY_READ_STATUS: exists=true; bytes=${bytes.size}; outcome=success; entries=${result.size}")
+        return result
     }
 
     private fun writeEntries(context: Context, entries: List<Entry>) {
@@ -315,6 +347,12 @@ object LocalMemoryStore {
             Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
         Log.i(TAG, "MEMORY_SAVED: entries=${entries.size}; bytes=${bytes.size}")
+    }
+
+    private fun getExistingKey(): SecretKey {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        return keyStore.getKey(KEY_ALIAS, null) as? SecretKey
+            ?: throw IllegalStateException("Existing Android Keystore memory key is missing; encrypted memory was preserved.")
     }
 
     private fun getOrCreateKey(): SecretKey {

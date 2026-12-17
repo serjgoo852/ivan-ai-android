@@ -63,4 +63,34 @@ class LocalMemoryStoreTest {
         assertArrayEquals(plaintext, decrypt.doFinal(ciphertext))
     }
 
+    @Test fun extractsRussianAndEnglishNamesAndPets() {
+        assertEquals(listOf("Пользователя зовут Сергей." to "user_name"),
+            LocalMemoryStore.conversationalFacts("Меня зовут Сергей"))
+        assertEquals(listOf("Питомца пользователя зовут Rex." to "pet"),
+            LocalMemoryStore.conversationalFacts("My dog's name is Rex"))
+        assertEquals(listOf(
+            "Пользователя зовут Alex." to "user_name",
+            "Питомца пользователя зовут Max." to "pet"
+        ), LocalMemoryStore.conversationalFacts("My name is Alex. My dog is named Max."))
+        assertEquals(listOf("Питомца пользователя зовут Бим." to "pet"),
+            LocalMemoryStore.conversationalFacts("Мою собаку зовут Бим"))
+    }
+
+    @Test fun parsesExplicitRememberCommandsInBothLanguages() {
+        assertEquals("я люблю шахматы", LocalMemoryStore.parseExplicitRememberCommand("Запомни: я люблю шахматы"))
+        assertEquals("I prefer concise answers", LocalMemoryStore.parseExplicitRememberCommand("Remember that I prefer concise answers"))
+        assertEquals("my favorite color is blue", LocalMemoryStore.parseExplicitRememberCommand("Please save to memory: my favorite color is blue"))
+        assertEquals(null, LocalMemoryStore.parseExplicitRememberCommand("Расскажи о шахматах"))
+    }
+
+    @Test fun recognizesMemoryListRequestsInBothLanguages() {
+        assertTrue(LocalMemoryStore.isMemoryListQuestion("Что ты обо мне помнишь?"))
+        assertTrue(LocalMemoryStore.isMemoryListQuestion("What do you remember about me?"))
+        assertFalse(LocalMemoryStore.isMemoryListQuestion("What is memory in Android?"))
+    }
+
+    @Test fun recognizesEnglishNameQuestions() {
+        assertTrue(LocalMemoryStore.isUserNameQuestion("What is my name?"))
+        assertTrue(LocalMemoryStore.isUserNameQuestion("Do you remember my name?"))
+    }
 }

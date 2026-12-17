@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 internal fun containsUserNameMemory(context: String): Boolean =
-    Regex("""(?iu)^\s*-\s*Пользователя\s+зовут\s+.+$""", RegexOption.MULTILINE).containsMatchIn(context)
+    Regex("""(?iu)^\s*-\s*(?:Пользователя\s+зовут|(?:the\s+)?user'?s\s+name\s+is)\s+.+$""", RegexOption.MULTILINE).containsMatchIn(context)
 
 object GemmaProvider {
     enum class Status { NOT_DOWNLOADED, INITIALIZING, READY, ERROR }
@@ -110,10 +110,10 @@ object GemmaProvider {
                 Log.i("IvanGemma", "MEMORY_CONTEXT_RECEIVED: present=${nextMemoryContext.isNotBlank()}; bytes=$memoryBytes; user_name=$hasUserNameMemory")
                 if (activeMemoryContext != nextMemoryContext) {
                     activeMemoryContext = nextMemoryContext
-                    if (hasUserNameMemory && recentHistory.isNotEmpty()) {
+                    if (recentHistory.isNotEmpty()) {
                         val removedTurns = recentHistory.size / 2
                         recentHistory.clear()
-                        Log.i("IvanGemma", "MEMORY_HISTORY_CLEARED: reason=user_name_memory_changed; turns=$removedTurns")
+                        Log.i("IvanGemma", "MEMORY_HISTORY_CLEARED: reason=persistent_memory_changed; turns=$removedTurns")
                     }
                     if (conversation != null) {
                         // Recreate the session so the current persistent facts are
@@ -265,7 +265,7 @@ object GemmaProvider {
     }
 
     private fun systemInstructionContents(): Contents {
-        val memory = truncateUtf8Tail(activeMemoryContext, MAX_MEMORY_CONTEXT_BYTES)
+        val memory = truncateUtf8Head(activeMemoryContext, MAX_MEMORY_CONTEXT_BYTES)
         val hasUserNameMemory = containsUserNameMemory(memory)
         val memoryInstruction = if (hasUserNameMemory) {
             "\n\nПРИОРИТЕТ ИМЕНИ: в сохранённой личной памяти прямо указано имя пользователя. Если пользователь спрашивает, как его зовут, какое у него имя или как зовут пользователя, отвечай именно сохранённым именем. Не говори, что имя неизвестно, и не проси назвать его повторно. Не изменяй и не додумывай сохранённое имя."
@@ -273,6 +273,22 @@ object GemmaProvider {
         val instruction = if (memory.isBlank()) SYSTEM_PROMPT else "$SYSTEM_PROMPT\n\n$memory$memoryInstruction"
         Log.i("IvanGemma", "MEMORY_SYSTEM_INSTRUCTION_UPDATED: present=${memory.isNotBlank()}; bytes=${memory.toByteArray(Charsets.UTF_8).size}; user_name=$hasUserNameMemory")
         return Contents.of(instruction)
+    }
+
+    /** Keeps the start of the memory block so its heading and highest-ranked facts survive. */
+    private fun truncateUtf8Head(value: String, maxBytes: Int): String {
+        if (maxBytes <= 0) return ""
+        if (value.toByteArray(Charsets.UTF_8).size <= maxBytes) return value
+        var end = 0
+        var bytes = 0
+        while (end < value.length) {
+            val codePoint = value.codePointAt(end)
+            val width = String(Character.toChars(codePoint)).toByteArray(Charsets.UTF_8).size
+            if (bytes + width > maxBytes) break
+            bytes += width
+            end += Character.charCount(codePoint)
+        }
+        return value.substring(0, end)
     }
 
     /** UTF-8 byte length is a conservative upper bound for tokenizer input pieces. */
