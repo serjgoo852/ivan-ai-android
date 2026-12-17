@@ -33,6 +33,10 @@ jobs:
           ref: main
           fetch-depth: 0
 
+      - name: Capture tested source SHA
+        id: source-sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Prepare result folders
         run: |
           mkdir -p nightly-results nightly-logs evaluation-results
@@ -162,13 +166,18 @@ jobs:
           LIVE_MS: ${{ steps.live.outputs.duration_ms || '0' }}
           GEMMA_STATUS: ${{ steps.gemma.outputs.status || 'SKIPPED' }}
           GEMMA_MS: ${{ steps.gemma.outputs.duration_ms || '0' }}
+          TESTED_SHA: ${{ steps.source-sha.outputs.sha || github.sha }}
         shell: bash
         run: |
           set -euo pipefail
           git fetch origin main
           git checkout -B main origin/main
-          tested_sha=$(git rev-parse HEAD)
+          tested_sha=$TESTED_SHA
           timestamp=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
+          jvm_findings=$(grep -E 'FAILED|FAILURE:|> .* FAILED' nightly-logs/jvm-tests.log 2>/dev/null | tail -8 | tr '\n' ' ' || true)
+          rubric_findings=$(grep -E 'FAIL:|ERROR:|FAILED' nightly-logs/evaluator-tests.log 2>/dev/null | tail -8 | tr '\n' ' ' || true)
+          live_findings=$(grep '\[FAIL\]' nightly-logs/live-data.log 2>/dev/null | tail -8 | tr '\n' ' ' || true)
+          gemma_findings=$(grep -E 'FAIL|ERROR|NOT RUN' nightly-logs/gemma-inference.log 2>/dev/null | tail -8 | tr '\n' ' ' || true)
           report="## Nightly regression $GITHUB_RUN_ID — $timestamp
 
           - Source SHA tested: $tested_sha; branch: main; trigger: $GITHUB_EVENT_NAME.
@@ -176,6 +185,10 @@ jobs:
           - Python evaluation-rubric tests (language/logic/safety/scorer regressions): $RUBRIC_STATUS, $RUBRIC_MS ms.
           - Live data/source checks (weather, time, currency and contacts): $LIVE_STATUS, $LIVE_MS ms.
           - Real Gemma 4 E2B IT CPU inference and response-time evaluation: $GEMMA_STATUS, $GEMMA_MS ms. Scheduled at 20:00 UTC once nightly; manual and initial runs include it.
+          - JVM failure detail: ${jvm_findings:-none}.
+          - Rubric failure detail: ${rubric_findings:-none}.
+          - Live-data failure detail: ${live_findings:-none}.
+          - Gemma failure detail: ${gemma_findings:-none}.
           - Run details and raw logs: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID; artifacts are attached to this run.
           - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
           - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
