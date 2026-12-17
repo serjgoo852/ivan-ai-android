@@ -78,4 +78,5 @@
     <string name="main_status_heading">СОСТОЯНИЕ БОКОВОЙ ПАНЕЛИ</string>
     <string name="main_actions_heading">УПРАВЛЕНИЕ</string>
     <string name="main_info_heading">УМНЫЙ ПОМОЩНИК ВСЕГДА РЯДОМ</string>
+    <string name="chat_accuracy_warning">Иван может ошибаться. Проверяйте важную информацию.</string>
 </resources>
