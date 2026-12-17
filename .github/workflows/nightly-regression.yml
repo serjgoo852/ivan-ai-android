@@ -8,6 +8,8 @@ on:
       - main
     paths:
       - ".github/workflows/nightly-regression.yml"
+      - "scripts/evaluation/run_gemma_inference.py"
+      - "scripts/evaluation/test_gemma_evaluation_rules.py"
   schedule:
     # Separate entries make github.event.schedule match the Gemma condition.
     # Finland winter: 22:00, 01:00 and 04:00 local time.
