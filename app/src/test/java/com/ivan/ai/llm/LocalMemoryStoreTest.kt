@@ -31,11 +31,10 @@ class LocalMemoryStoreTest {
             repeat(5) { LocalMemoryStore.buildContextForEntries(entries, query) }
             val samples = List(25) {
                 val started = System.nanoTime()
-                val stable = LocalMemoryStore.buildContextForEntries(entries)
-                val additional = LocalMemoryStore.buildAdditionalContextForEntries(entries, query)
+                val contexts = LocalMemoryStore.buildRequestContextsForEntries(entries, query)
                 val elapsed = System.nanoTime() - started
-                assertTrue(stable.isNotBlank())
-                assertTrue(additional.contains(if (index == 0) "велосипед" else "bicycle", ignoreCase = true))
+                assertTrue(contexts.stableContext.isNotBlank())
+                assertTrue(contexts.retrievedContext.contains(if (index == 0) "велосипед" else "bicycle", ignoreCase = true))
                 elapsed
             }.sorted()
             val medianMs = samples[samples.size / 2] / 1_000_000.0
