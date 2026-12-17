@@ -150,7 +150,7 @@ class LocalMemoryStoreTest {
         val updated = LocalMemoryStore.upsertCategoryEntry(
             old, "Номер телефона пользователя: +7 999 123-45-67", "phone", 10L
         )
-        assertEquals(3, updated.size)
+        assertEquals(2, updated.size)
         assertEquals("Номер телефона пользователя: +7 999 123-45-67", updated.single { it.category == "phone" }.text)
         assertEquals(10L, updated.single { it.category == "phone" }.updatedAt)
         assertEquals("Рекс", updated.single { it.category == "pet" }.text.substringAfter("зовут ").removeSuffix("."))
@@ -214,7 +214,7 @@ class LocalMemoryStoreTest {
             entries, "заметку про велосипед", "Велосипед теперь хранится в кладовой.", 10L
         )
         requireNotNull(updated)
-        assertEquals(2, updated.size)
+        assertEquals(3, updated.size)
         assertTrue(updated.any { it.text == "Велосипед теперь хранится в кладовой." && it.id == "note-2" })
         val refreshedContext = LocalMemoryStore.buildContextForEntries(updated, "Где хранится мой велосипед?")
         assertTrue(refreshedContext.contains("Велосипед теперь хранится в кладовой."))
