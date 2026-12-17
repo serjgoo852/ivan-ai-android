@@ -11,6 +11,7 @@ import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -23,6 +24,12 @@ import javax.crypto.spec.GCMParameterSpec
  */
 object LocalMemoryStore {
     private const val TAG = "IvanAI.Memory"
+    private val TOKEN_PATTERN = Regex("""[\p{L}\p{N}]{2,}""")
+    private val TOKEN_STOP_WORDS = setOf("иван", "пожалуйста", "мой", "моя", "my", "me", "what", "is", "the", "you", "do", "name", "dog", "pet", "phone", "number", "remember", "please")
+    private val PERSONAL_PHONE_PATTERN = Regex("""(?iu)\b(?:мой|my)\s+(?:новый\s+|new\s+|mobile\s+)?(?:номер(?:\s+телефона)?|телефон|phone\s+number|mobile\s+number|phone)\s*(?:(?:теперь|сейчас|это|is|now)\s*)?(?:[:=—-]\s*)?(\+?\d[\d\s().-]{5,}\d)""")
+    private val PHONE_ONLY_PATTERN = Regex("""^\s*\+?\d[\d\s().-]*\d\s*$""")
+    private val PINNED_CATEGORY_ORDER = listOf("phone", "user_name", "pet", "code_word", "address", "birthday")
+    private val PINNED_CATEGORY_SET = PINNED_CATEGORY_ORDER.toSet()
     private const val FILE_NAME = "ivan_memory.enc"
     private const val KEY_ALIAS = "ivan_memory_key_v1"
     private const val MAX_BYTES = 150L * 1024L * 1024L
