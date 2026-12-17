@@ -105,4 +105,6 @@
     <string name="microphone_listening">Microphone is active and listening</string>
     <string name="mode_activation_test_description">Activation verification is not connected: this is test mode, not a confirmed license.</string>
     <string name="speech_disabled_notice">Voice playback is off. Turn on sound at the top of the chat.</string>
+    <string name="model_replace_error">Could not replace the previous model file.</string>
+    <string name="file_read_error">read error</string>
 </resources>
