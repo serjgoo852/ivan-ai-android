@@ -450,6 +450,30 @@ object LocalMemoryStore {
         return (pinned + relevant + recent).distinctBy { it.id }.take(8)
     }
 
+    /**
+     * Retrieves question-matching notes independently of the stable snapshot.
+     * Pinned categories and the eight-entry stable limit must not crowd out an
+     * older but directly relevant note.
+     */
+    internal fun selectRelevantContextEntries(
+        entries: List<Entry>,
+        prompt: String,
+        excludedIds: Set<String> = emptySet(),
+        limit: Int = 4
+    ): List<Entry> {
+        if (entries.isEmpty() || prompt.isBlank() || limit <= 0) return emptyList()
+        val queryTokens = tokens(prompt)
+        if (queryTokens.isEmpty()) return emptyList()
+        return entries.asSequence()
+            .filterNot { it.id in excludedIds }
+            .map { entry -> entry to tokens(entry.text).intersect(queryTokens).size }
+            .filter { it.second > 0 }
+            .sortedWith(compareByDescending<Pair<Entry, Int>> { it.second }.thenByDescending { it.first.updatedAt })
+            .take(limit)
+            .map { it.first }
+            .toList()
+    }
+
     internal data class BuiltRequestContexts(
         val stableContext: String,
         val retrievedContext: String,
@@ -470,9 +494,8 @@ object LocalMemoryStore {
 
     internal fun buildRequestContextsForEntries(entries: List<Entry>, prompt: String): BuiltRequestContexts {
         val stableEntries = selectContextEntries(entries)
-        val questionEntries = if (prompt.isBlank()) stableEntries else selectContextEntries(entries, prompt)
         val stableIds = stableEntries.mapTo(mutableSetOf()) { it.id }
-        val additionalEntries = questionEntries.filterNot { it.id in stableIds }
+        val additionalEntries = selectRelevantContextEntries(entries, prompt, stableIds)
         val additional = if (additionalEntries.isEmpty()) "" else buildString {
             appendLine("[ДОПОЛНИТЕЛЬНЫЕ ЗАПИСИ ИЗ ЛИЧНОЙ ПАМЯТИ]")
             additionalEntries.forEach { appendLine("- ${it.text}") }
@@ -481,7 +504,7 @@ object LocalMemoryStore {
         return BuiltRequestContexts(
             stableContext = renderStableContext(stableEntries),
             retrievedContext = additional,
-            selectedCount = questionEntries.size
+            selectedCount = stableEntries.size + additionalEntries.size
         )
     }
 

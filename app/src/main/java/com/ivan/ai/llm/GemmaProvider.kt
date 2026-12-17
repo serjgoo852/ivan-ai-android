@@ -132,7 +132,7 @@ object GemmaProvider {
             val requestStartedAt = System.nanoTime()
             Log.i("IvanPerf", "stage=executor_queue_wait elapsed_ms=${(requestStartedAt - queuedAtNanos) / 1_000_000}")
             if (busy) {
-                deliver(onComplete, null, "Gemma уже формирует ответ. Дождитесь завершения.")
+                deliver(onComplete, null, context.getString(com.ivan.ai.R.string.assistant_busy_wait))
                 return@execute
             }
             try {

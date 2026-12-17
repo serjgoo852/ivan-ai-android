@@ -52,6 +52,7 @@
     <string name="mode_offline_description">Internet is disabled. Replies are generated without online search.</string>
     <string name="avatar_state_idle">Idle</string>
     <string name="avatar_state_listening">Listening</string>
+    <string name="assistant_busy_wait">Ivan is already preparing a reply. Please wait until it finishes.</string>
     <string name="avatar_state_thinking">Thinking</string>
     <string name="avatar_state_speaking">Speaking</string>
     <string name="settings_short">SET.</string>

@@ -44,6 +44,29 @@ class LocalMemoryStoreTest {
         }
     }
 
+    @Test fun relevantOlderNoteIsRetrievedEvenWhenPinnedFactsFillStableSnapshot() {
+        val entries = mutableListOf(
+            LocalMemoryStore.Entry("name", "Пользователя зовут Сергей.", "user_name", 1L, 1L),
+            LocalMemoryStore.Entry("pet", "Питомца пользователя зовут Бим.", "pet", 2L, 2L),
+            LocalMemoryStore.Entry("code", "Кодовое слово пользователя — МАЯК.", "code_word", 3L, 3L),
+            LocalMemoryStore.Entry("phone", "Номер телефона пользователя сохранён.", "phone", 4L, 4L),
+            LocalMemoryStore.Entry("address", "Адрес пользователя сохранён.", "address", 5L, 5L),
+            LocalMemoryStore.Entry("birthday", "День рождения пользователя сохранён.", "birthday", 6L, 6L),
+            LocalMemoryStore.Entry("old-bike", "Велосипед пользователя хранится в гараже.", "", 7L, 7L)
+        )
+        for (index in 1..10) {
+            entries += LocalMemoryStore.Entry(
+                "recent-$index", "Недавняя заметка без совпадения $index.", "", 100L + index, 100L + index
+            )
+        }
+
+        val contexts = LocalMemoryStore.buildRequestContextsForEntries(entries, "Где хранится мой велосипед?")
+        assertTrue(contexts.stableContext.contains("Пользователя зовут Сергей."))
+        assertTrue(contexts.stableContext.contains("Питомца пользователя зовут Бим."))
+        assertTrue(contexts.retrievedContext.contains("Велосипед пользователя хранится в гараже."))
+        assertTrue(contexts.selectedCount > 8)
+    }
+
     @Test fun questionSpecificRetrievalFindsNotesOutsideStableSnapshotInRussianAndEnglish() {
         val entries = (0 until 250).map { index ->
             LocalMemoryStore.Entry(
