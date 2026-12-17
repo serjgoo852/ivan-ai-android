@@ -1359,8 +1359,9 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 ### Результаты CI и окончательная проверка — 2026-12-17
 
-- Финальный кодовый commit: `1e1a8df5aa5352250e80399d1635c50cd686e885eb63e10b64966fb770df0b73` (ветка main).
-- Android Debug Build #593 / run `50058542388` — SUCCESS: JVM unit tests, assembleDebug и upload artifact завершились успешно. APK artifact `17118902596`, `ivan-ai-android-debug`, ZIP 90,260,072 bytes, SHA-256 `5ebd82a6fc2410a397e05a241ce81688e40c68e3b9c7f6c07faff9d2ba31e01c`, expires 2026-12-24 13:01 UTC. Artifact: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50058542388/artifacts/17118902596
-- Online Context JVM Tests #382 / run `50058542300` — SUCCESS.
+- Финальный кодовый commit: `04ae59ad98cc032da1e784a9f0c1df527a312e3a6b8d9916ef0e0af734bcc485` (ветка main).
+- Android Debug Build #594 / run `50059068338` — SUCCESS: JVM unit tests, assembleDebug и upload artifact завершились успешно. APK artifact `17117314940`, `ivan-ai-android-debug`, ZIP 90,260,047 bytes, SHA-256 `9d8c6d28ee5010f38fb88c2dfcc28b9a5d0f26b50b8e861c4812bd5419beeaf4`, expires 2026-12-24 13:03 UTC. Artifact: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50059068338/artifacts/17117314940
+- Online Context JVM Tests #388 / run `50059068388` — SUCCESS.
 - После read-back-проверки телефона `writeAndVerifyPhoneEntries()` вызывает `GemmaProvider.invalidatePersistentMemoryCache()`: очищаются recentHistory, activeMemoryContext и activeMemoryRevision; при свободном движке Conversation пересоздаётся, а при активной генерации следующий запрос пересобирает сеанс по новому revision. Сохранение имени/питомца без номера по-прежнему записывается обычным путём.
+- В Logcat больше не выводятся цифры телефона: журналируется только количество цифр после успешной read-back-проверки.
 - Все пять журналов обновлены и повторно прочитаны. Сборка и JVM-тесты подтверждены CI; проверка реального диктованного номера на Huawei после установки этого APK ещё требуется.
