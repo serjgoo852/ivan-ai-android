@@ -2,9 +2,9 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **База локализации:** PR #16 в `main`; русский/English, 112 совпадающих строковых ключей.
-- **CI main:** Android Debug Build #613 / run `50179688931` — SUCCESS; Online Context JVM Tests #438 / run `50179688924` — SUCCESS (кодовый SHA `6480ebab`).
-- **Последние code commits:** `ba4943ff807859e2b859ccdc0de09715d7683266fc91d81d392d3d4a8b349828` — draft staging/manual send; `6480ebab46850fa2e3c01e917294069a5d84f08a8696635b9a67eeb4619d6f9e` — repeat action скрыта у image preview.
-- **Свежий APK main:** artifact `17174837440` (run `50179688931`, source SHA `6480ebab`); 90,272,122 bytes; ZIP SHA-256 `da35f84b671d4a953a9e82449bc2799e4d9ece6b6dd32c4ad8e3585ed0d3d673`; доступен до 2026-12-24 23:08:01 UTC. APK SHA отдельно не вычислялся.
+- **CI main:** Android Debug Build #615 / run `50186322491` — SUCCESS; Online Context JVM Tests #441 / run `50186322593` — SUCCESS (кодовый SHA `a757289e`).
+- **Последние code commits:** `96d9871a7414062f69200a3ced04364555dd3bed2bafe6cb499a148802cde9ea` — UI черновика вложений; `a757289e52ade5044dc5da093db7d3fc7ff0d5cd851568c5f52a66e20f510aa7` — исправление и проверенные CI.
+- **Свежий APK main:** artifact `17178235142` (run `50186322491`, source SHA `a757289e`); 90,277,003 bytes; ZIP SHA-256 `e3f96dd1f14bbf75e15c420d8b9560c2effcd3ae3be25ff3b21cb0f4d0ccb34e`; доступен до 2026-12-24 23:49:42 UTC. APK SHA отдельно не вычислялся.
 - **Локализация:** русский/English; 112 ключей совпадают. В `values-en` единственное кириллическое значение — намеренная кнопка `Русский`.
 - **Скорость контекста:** JVM benchmark 250 записей, RU median 18.83 → 7.85–10.88 ms; EN 7.05 → 3.48–5.66 ms. `IvanPerf` измеряет реальные этапы на устройстве; inference time Huawei ещё не измерен.
 - **Live update:** сразу обновляются главный экран, экран модели при открытии, вся активная боковая панель, handle, подписи элементов чата и уведомление. Текст истории/ответов не переписывается.
@@ -15,11 +15,11 @@
 - **Память:** ivan_memory.enc — лениво создаваемый блокнот во noBackupFilesDir, лимит 150 MiB (не preallocated); IVM1/AES-GCM/Keystore сохранены. Контекст по вопросу, лимит передачи Gemma 2,048 bytes.
 - **Память RU/EN:** исправлены парсинг имени/питомца и команды Remember/Запомни, выборка фактов и диагностика; формат IVM1/AES-GCM и Keystore alias сохранены.
 - **Защищено:** Manifest/permissions, GemmaProvider и модель/валидация, LocalMemoryStore/ivan_memory.enc/Keystore, чат/persistence, STT/Vosk/TTS lifecycle, avatar source/animation и workflow logic.
-- **Следующий шаг:** установить свежий APK после CI и проверить на Huawei черновик повтора, вложений, диктовки и ручную отправку; отдельно проверить память (номер/кодовое слово). CI не заменяет проверку устройства.
+- **Следующий шаг:** установить artifact `17178235142` и на Huawei проверить выбор TXT/фото/скриншота, отображение миниатюры/имени, удаление вложения и отправку с текстом; отдельно проверить повтор и микрофон. CI не заменяет проверку устройства.
 - **Последний ночной прогон:** #4 / run `50066666230`: JVM PASS (53.1 s), live data PASS (5.8 s), evaluator 106/107 PASS; Gemma inference не стартовал из-за unpinned model revision. Model revision pin и guardrail prompt исправлены; найдено и исправлено устаревшее ожидание evaluator 384 вместо защищённых 256 токенов.
 - **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
-- **Черновик ввода (2026-12-18):** повтор и Vosk-диктовка заполняют редактируемое поле; текстовые файлы/изображения остаются во вложениях до ручной кнопки «Отправить»; вложения отправляются вместе с текстом. Формат памяти и защищённые зоны не менялись.
+- **Черновик ввода (2026-12-18):** повтор и Vosk-диктовка заполняют редактируемое поле; текстовые файлы/изображения отображаются отдельной полосой вложений с миниатюрой/именем и удалением; отправка только вручную. Формат памяти и защищённые зоны не менялись.
 ## 2026-12-15 — Повторный аудит main и APK
 
 - Актуальная ветка: `main`; проверенный исходный HEAD: `69ca99c082c0e4e793a8c8cad198b225b3e84bc214e53fbd3a4e4b5529f5df54` (`Correct speaking pose timing integer arithmetic`). После предыдущей журнальной базы `060dadc0` в main вошли 32 коммита: импорт файлов из overlay через MainActivity/OpenDocument, текстовый контекст вложений, превью изображений, ограничение импортированного текста, настройки overlay, обозначение online-режима как тестового, TTS pitch, переработка анимации целых поз и исправления Kotlin-типов/тайминга.
@@ -1270,3 +1270,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Не менялись `VoiceController.kt` (только callback в Overlay), `MainActivity.kt`, `OverlayForegroundService.kt`, `ChatAdapter.kt` (повтор только для TEXT, не для IMAGE), layout, локализация, Manifest/permissions, IVM1/AES-GCM/Keystore, память, TTS/Vosk lifecycle, модель, аватар, иконка и заставка.
 - Ограничение сохранено: изображение отображается как preview; пиксели изображения не передаются Gemma, OCR/vision не добавлены.
 - Статус: код и тесты подготовлены; Android Debug Build и Online Context JVM Tests ожидают CI после push. Huawei runtime test не выполнялся.
+
+## 2026-12-18 — Восстановление отображения вложений в черновике
+
+- База: main `9614fac33ac425973a03309649b272a351ef53e96f943d25170aeaa7088c37af`; исправление в кодовом коммите `96d9871a7414062f69200a3ced04364555dd3bed2bafe6cb499a148802cde9ea`, последующая правка и подтверждённая CI-база `a757289e52ade5044dc5da093db7d3fc7ff0d5cd851568c5f52a66e20f510aa7`.
+- Точная причина: после перехода на ChatDraft успешные ветки импорта файла/изображения заменили прежний appendImportedMessage() на chatDraft.addAttachment(). Черновик сохранял контекст и preview-модель только в памяти, но не существовало UI-рендерера вложений и контейнера в view_overlay_panel.xml; поэтому пользователь не видел выбранный файл/фото до отправки. Само staging не запускало модель.
+- Исправление: добавлена горизонтальная полоса вложений под многострочным chatInput; изображения показывают thumbnail и имя, файлы — имя, каждое вложение можно удалить до отправки. Полоса обновляется после импорта и при повторном открытии панели. Вложения остаются вне истории до ручного sendMessage().
+- ChatDraft теперь хранит display name вместе с message/context и выдаёт snapshot для UI; удаление по индексу синхронно удаляет контекст и preview. MainActivity.forwardImportedUri() дополнительно передаёт FLAG_GRANT_READ_URI_PERMISSION сервису; существующая попытка persistable permission сохранена.
+- Добавлены JVM-проверки staged image/имени/удаления и совместной отправки нескольких вложений с текстом. Online Context JVM Tests #441 / run 50186322593 SUCCESS; Android Debug Build #615 / run 50186322491 SUCCESS. Обе проверки на SHA a757289e52ade5044dc5da093db7d3fc7ff0d5cd851568c5f52a66e20f510aa7.
+- Первый CI-прогон промежуточного коммита 96d9871 обнаружил ссылку на несуществующий R.string.remove_attachment_accessibility; ошибка устранена в a757289e без изменения локализации. Финальные JVM и APK workflows прошли.
+- APK artifact 17178235142, 90,277,003 bytes, ZIP SHA-256 e3f96dd1f14bbf75e15c420d8b9560c2effcd3ae3be25ff3b21cb0f4d0ccb34e, expires 2026-12-24 23:49:42 UTC.
+- Не менялись ivan_memory.enc, IVM1/AES-GCM/IV/tag/Keystore, LocalMemoryStore, Manifest/permissions, RU/EN resources, VoiceController/Vosk/TTS, повтор сообщения, иконка, заставка и avatar. Huawei runtime test pending.

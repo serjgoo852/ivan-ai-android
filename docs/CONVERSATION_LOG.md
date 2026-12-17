@@ -1964,3 +1964,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - CI SUCCESS: Android Debug Build #613 / run `50179688931`; Online Context JVM Tests #438 / run `50179688924`, обе проверки на SHA `6480ebab46850fa2e3c01e917294069a5d84f08a8696635b9a67eeb4619d6f9e`. APK artifact `17174837440`, 90,272,122 bytes, ZIP SHA-256 `da35f84b671d4a953a9e82449bc2799e4d9ece6b6dd32c4ad8e3585ed0d3d673`, expires 2026-12-24 23:08:01 UTC. Проверка на Huawei не выполнена.
 
 - Дополнительная защита `ChatAdapter.kt`: кнопка повтора отображается только у текстовых сообщений пользователя; у image preview повтор скрыт, чтобы URI изображения не копировался в поле ввода.
+
+## 2026-12-18 — Восстановление отображения вложений в черновике
+
+- База: main `9614fac33ac425973a03309649b272a351ef53e96f943d25170aeaa7088c37af`; исправление в кодовом коммите `96d9871a7414062f69200a3ced04364555dd3bed2bafe6cb499a148802cde9ea`, последующая правка и подтверждённая CI-база `a757289e52ade5044dc5da093db7d3fc7ff0d5cd851568c5f52a66e20f510aa7`.
+- Точная причина: после перехода на ChatDraft успешные ветки импорта файла/изображения заменили прежний appendImportedMessage() на chatDraft.addAttachment(). Черновик сохранял контекст и preview-модель только в памяти, но не существовало UI-рендерера вложений и контейнера в view_overlay_panel.xml; поэтому пользователь не видел выбранный файл/фото до отправки. Само staging не запускало модель.
+- Исправление: добавлена горизонтальная полоса вложений под многострочным chatInput; изображения показывают thumbnail и имя, файлы — имя, каждое вложение можно удалить до отправки. Полоса обновляется после импорта и при повторном открытии панели. Вложения остаются вне истории до ручного sendMessage().
+- ChatDraft теперь хранит display name вместе с message/context и выдаёт snapshot для UI; удаление по индексу синхронно удаляет контекст и preview. MainActivity.forwardImportedUri() дополнительно передаёт FLAG_GRANT_READ_URI_PERMISSION сервису; существующая попытка persistable permission сохранена.
+- Добавлены JVM-проверки staged image/имени/удаления и совместной отправки нескольких вложений с текстом. Online Context JVM Tests #441 / run 50186322593 SUCCESS; Android Debug Build #615 / run 50186322491 SUCCESS. Обе проверки на SHA a757289e52ade5044dc5da093db7d3fc7ff0d5cd851568c5f52a66e20f510aa7.
+- Первый CI-прогон промежуточного коммита 96d9871 обнаружил ссылку на несуществующий R.string.remove_attachment_accessibility; ошибка устранена в a757289e без изменения локализации. Финальные JVM и APK workflows прошли.
+- APK artifact 17178235142, 90,277,003 bytes, ZIP SHA-256 e3f96dd1f14bbf75e15c420d8b9560c2effcd3ae3be25ff3b21cb0f4d0ccb34e, expires 2026-12-24 23:49:42 UTC.
+- Не менялись ivan_memory.enc, IVM1/AES-GCM/IV/tag/Keystore, LocalMemoryStore, Manifest/permissions, RU/EN resources, VoiceController/Vosk/TTS, повтор сообщения, иконка, заставка и avatar. Huawei runtime test pending.
