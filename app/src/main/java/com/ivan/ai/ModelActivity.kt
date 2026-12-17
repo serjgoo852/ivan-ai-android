@@ -49,7 +49,11 @@ class ModelActivity : AppCompatActivity() {
         }
     }
 
-    override fun attachBaseContext(newBase: Context) {\n        super.attachBaseContext(AppLanguage.wrap(newBase))\n    }\n\n    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(7, 24, 57)
         window.navigationBarColor = Color.rgb(7, 24, 57)
