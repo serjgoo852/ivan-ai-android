@@ -508,7 +508,7 @@ object LocalMemoryStore {
         ).containsMatchIn(normalized)
         if (mutationIntent) return false
         val phoneReference = Regex(
-            """(?iu)\b(?:мой|моя|мне|my|mine)\b.{0,45}\b(?:номер|телефон|phone|mobile|number)\b|\b(?:номер\s+телефона|phone\s+number|mobile\s+number)\b"""
+            """(?iu)\b(?:мой|моя|мне|my|mine)\b.{0,45}\b(?:номер|телефон|phone|mobile|number)\b|\bу\s+меня\b.{0,45}\b(?:номер|телефон)\b|\b(?:номер\s+телефона|phone\s+number|mobile\s+number)\b"""
         ).containsMatchIn(normalized)
         val lookupVerb = Regex(
             """(?iu)\b(?:напиши|скажи|покажи|назови|какой|какое|какая|узнай|what|write|tell|show|give|which|whats)\b"""
