@@ -1226,4 +1226,22 @@ CI подтверждает компиляцию и упаковку. Отобр
 - CI Android Debug Build #540 и Online Context JVM Tests #309 обнаружили `Unresolved reference: panelTitle` после добавления live-refresh заголовка панели.
 - Причина: `view_overlay_panel.xml` содержал ресурс `@string/panel_title`, но у TextView не было `android:id`. Добавлен `@+id/panelTitle`; после правки сверены все ID, используемые в `OverlayController.refreshLanguage()`, с layout-файлами — отсутствующих ID нет.
 - Правило: перед CI проверять каждую новую `R.id.*` ссылку по layout и повторно читать фактический XML; не считать совпадение имени string-resource наличием View ID.
-- Статус: исправление закоммичено в ветку `fix/overlay-handle-language-refresh`; повторные Android Debug Build и JVM tests ожидаются.
+- Статус: исправление подтверждено Android Debug Build #541 и Online Context JVM Tests #310 — оба SUCCESS.
+
+
+## A-145 — CI и APK не заменяют проверку интерфейса на устройстве
+
+- Android Debug Build #541 и Online Context JVM Tests #310 прошли после исправления ID заголовка; artifact `17093701705` собран и проверен на целостность ZIP/APK.
+- Успешная компиляция не подтверждает, что локаль визуально применяется ко всем поверхностям на Huawei. После установки проверить оба направления RU → EN и EN → RU при открытой панели, видимом handle, элементах истории, кнопках Repeat/Listen и уведомлении.
+- Не переводить содержимое пользовательских сообщений или ответов Gemma задним числом; проверять только локализованные элементы интерфейса.
+- Статус: CI SUCCESS; физическая проверка ожидается.
+
+
+## 2026-12-17 — Итоговая проверка полной live-локализации
+
+- Исправлен найденный первым CI отсутствующий `R.id.panelTitle`: добавлен ID заголовку `@string/panel_title` в `view_overlay_panel.xml`. Дополнительно сверены все ID, используемые при обновлении панели, с layout-файлами — отсутствующих ID нет.
+- Итоговый Android Debug Build #541 / run `50006284882` — SUCCESS: JVM unit tests, `assembleDebug` и upload artifact прошли. Online Context JVM Tests #310 / run `50006285034` — SUCCESS.
+- Проверенный workflow artifact `17093701705`, имя `ivan-ai-android-debug`, размер ZIP 90,235,641 bytes, SHA-256 `1039d6c8acc0786ad4a7891ad867edbe55f8fefa931a8c1d8b80835c5ff965d0`, срок хранения до 2026-12-24 08:04:46 UTC. Извлечён `app-debug.apk` размером 145,829,618 bytes; ZIP integrity test PASS; SHA-256 APK `eaec730cbf54c0af3cef1325230ab56df598bb0d56ca1242a2404d4894cb99c9`.
+- Проверка ресурсов подтверждает 112 одинаковых ключей в `values` и `values-en`; единственное кириллическое значение в английском файле — намеренная опция `Русский`. Все 55 строковых ресурсов, используемых в обновлённых OverlayController/ChatAdapter/OverlayForegroundService, присутствуют в обоих наборах.
+- PR #17 содержит только согласованные изменения локализации, три layout ID и пять обязательных журналов; Manifest/permissions, модель/GemmaProvider/prompt, память, история/persistence, VoiceController/STT/Vosk/TTS lifecycle, avatar artwork/animation и workflow logic не изменялись.
+- CI подтверждает компиляцию, unit tests и упаковку APK. Установка и визуальная проверка RU → EN → RU на физическом Huawei ещё не выполнены; их нельзя считать подтверждёнными результатами.
