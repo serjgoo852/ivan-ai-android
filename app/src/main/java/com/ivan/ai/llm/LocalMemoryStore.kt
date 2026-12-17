@@ -260,9 +260,11 @@ object LocalMemoryStore {
 
     internal fun replaceMatchingNoteEntries(entries: List<Entry>, target: String, replacement: String, now: Long): List<Entry>? {
         val matching = matchingNoteEntries(entries, target)
-        val retained = matching.maxByOrNull { it.updatedAt } ?: return null
-        val matchingIds = matching.mapTo(mutableSetOf()) { it.id }
-        return entries.filterNot { it.id in matchingIds } + retained.copy(text = replacement, updatedAt = now)
+        if (matching.size != 1) return null
+        val retained = matching.single()
+        return entries.map { entry ->
+            if (entry.id == retained.id) entry.copy(text = replacement, updatedAt = now) else entry
+        }
     }
 
     internal fun parseCorrectionTarget(prompt: String): String =

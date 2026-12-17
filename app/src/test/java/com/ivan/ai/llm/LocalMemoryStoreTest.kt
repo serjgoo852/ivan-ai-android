@@ -221,6 +221,19 @@ class LocalMemoryStoreTest {
         assertFalse(refreshedContext.contains("Велосипед хранится в гараже у дома."))
     }
 
+    @Test fun ambiguousNoteReplacementDoesNotDeleteOrOverwriteAnything() {
+        val entries = listOf(
+            LocalMemoryStore.Entry("note-1", "Велосипед хранится в гараже.", "", 1L, 1L),
+            LocalMemoryStore.Entry("note-2", "Велосипед нужно отремонтировать.", "", 2L, 2L)
+        )
+        assertEquals(null, LocalMemoryStore.replaceMatchingNoteEntries(
+            entries, "велосипед", "Новая запись", 10L
+        ))
+        assertEquals(2, entries.size)
+        assertTrue(entries.any { it.text == "Велосипед хранится в гараже." })
+        assertTrue(entries.any { it.text == "Велосипед нужно отремонтировать." })
+    }
+
     @Test fun arbitraryNoteCorrectionCanAskForReplacementAndTargetNote() {
         assertEquals("про велосипед", LocalMemoryStore.parseCorrectionTarget("Перепиши заметку про велосипед"))
         val entries = listOf(LocalMemoryStore.Entry("note", "Велосипед хранится в гараже.", "", 1L, 1L))
