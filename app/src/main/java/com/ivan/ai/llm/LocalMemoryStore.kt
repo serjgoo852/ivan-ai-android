@@ -453,13 +453,20 @@ object LocalMemoryStore {
      */
     internal fun selectContextEntries(entries: List<Entry>, prompt: String = ""): List<Entry> {
         if (entries.isEmpty()) return emptyList()
-        val pinnedCategories = listOf("user_name", "pet", "code_word", "phone", "address", "birthday")
-        val pinned = pinnedCategories.mapNotNull { category ->
-            entries.filter { (it.category.ifBlank { categoryOf(it.text) }) == category }
-                .maxByOrNull { it.updatedAt }
+        // Resolve categories once rather than rescanning the notebook per category.
+        // On timestamp ties, the later stored entry wins.
+        val latestByCategory = HashMap<String, Entry>()
+        val remaining = ArrayList<Entry>(entries.size)
+        entries.forEach { entry ->
+            val category = entry.category.ifBlank { categoryOf(entry.text) }
+            if (category in PINNED_CATEGORY_SET) {
+                val current = latestByCategory[category]
+                if (current == null || entry.updatedAt >= current.updatedAt) latestByCategory[category] = entry
+            } else {
+                remaining += entry
+            }
         }
-        val pinnedIds = pinned.mapTo(mutableSetOf()) { it.id }
-        val remaining = entries.filterNot { it.id in pinnedIds }
+        val pinned = PINNED_CATEGORY_ORDER.mapNotNull(latestByCategory::get)
         val queryTokens = tokens(prompt)
         val relevant = if (queryTokens.isEmpty()) emptyList() else remaining
             .map { entry -> entry to tokens(entry.text).intersect(queryTokens).size }
