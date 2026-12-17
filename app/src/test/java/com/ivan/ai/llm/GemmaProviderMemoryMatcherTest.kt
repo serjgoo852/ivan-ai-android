@@ -13,6 +13,13 @@ class GemmaProviderMemoryMatcherTest {
         ).forEach { assertTrue("Expected user-name memory match", containsUserNameMemory(it)) }
     }
 
+    @Test fun recognizesEnglishStoredUserNameMemory() {
+        listOf(
+            "- The user's name is Alex.",
+            "- User's name is Morgan."
+        ).forEach { assertTrue("Expected English user-name memory match", containsUserNameMemory(it)) }
+    }
+
     @Test fun rejectsUnrelatedMemoryAndEmptyContext() {
         listOf(
             "",

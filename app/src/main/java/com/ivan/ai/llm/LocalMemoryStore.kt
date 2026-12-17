@@ -282,7 +282,6 @@ object LocalMemoryStore {
 
     private fun readEntries(context: Context): MutableList<Entry> {
         val file = File(context.noBackupFilesDir, FILE_NAME)
-        if (!file.exists()) return mutableListOf()
         if (!file.exists()) {
             Log.i(TAG, "MEMORY_READ_STATUS: exists=false; bytes=0; outcome=empty; entries=0")
             return mutableListOf()
