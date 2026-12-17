@@ -69,6 +69,9 @@ class MainActivity : AppCompatActivity() {
         binding.btnModel.setOnClickListener {
             startActivity(Intent(this, ModelActivity::class.java))
         }
+
+        binding.btnLanguageRussian.setOnClickListener { changeLanguage("ru") }
+        binding.btnLanguageEnglish.setOnClickListener { changeLanguage("en") }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -106,6 +109,22 @@ class MainActivity : AppCompatActivity() {
                 getString(R.string.overlay_permission_required)
             }
         }
+    }
+
+    private fun changeLanguage(language: String) {
+        if (AppLanguage.setLanguage(this, language)) recreate()
+    }
+
+    private fun updateLanguageButtons() {
+        val selected = AppLanguage.current(this)
+        binding.btnLanguageRussian.background = getDrawable(
+            if (selected == "ru") R.drawable.bg_main_button_start else R.drawable.bg_main_button_pause
+        )
+        binding.btnLanguageEnglish.background = getDrawable(
+            if (selected == "en") R.drawable.bg_main_button_start else R.drawable.bg_main_button_pause
+        )
+        binding.btnLanguageRussian.backgroundTintList = null
+        binding.btnLanguageEnglish.backgroundTintList = null
     }
 
     private fun changeLanguage(language: String) {
