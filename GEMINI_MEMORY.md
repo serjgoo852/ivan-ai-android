@@ -1389,3 +1389,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - During download, the screen displays DownloadManager's real transferred/total byte progress and percentage when total size is known. During size/SHA-256 verification and model initialization, it displays an indeterminate spinner and no percentage. The contextual action button is hidden while these operations run.
 - `AndroidManifest.xml` was read and confirmed to already reference `@mipmap/ic_launcher` and `@mipmap/ic_launcher_round`; permissions are unchanged. `GemmaModelStore.kt`, SHA-256/size validation, `GemmaProvider.kt`, model parameters, `LocalMemoryStore.kt`, `ivan_memory.enc` and Android Keystore are outside the edit set.
 - Итоговая проверка на точном кодовом SHA `6080a674977eedfdb6302def16fcc76815d3a14c3b385d91a1493e3fe7df69f3`: Android Debug Build #518 / run `49972749442` — SUCCESS; persistent signing, JVM unit tests, assembleDebug и upload artifact — SUCCESS. Online Context JVM Tests #270 / run `49972749420` — SUCCESS. Artifact `ivan-ai-android-debug`, ID `17078308702`, размер 90,226,462 bytes, expires `2026-12-24T04:06:11Z`, ZIP digest `sha256:a07f36e5cde8a4199945beca3408ffd6a6134cb054670a62ee14841de076e371`. CI не заменяет визуальную проверку на Huawei.
+
+
+## 2026-12-17 — Adaptive launcher icon safe-area correction
+
+- Аудит фактического `main` HEAD до изменения: `939d7f31f12a7f20cfc2f654c4d63d656441740796fcad59239b5385fef12fbe`. `AndroidManifest.xml` уже указывает на `@mipmap/ic_launcher` и `@mipmap/ic_launcher_round`; ссылки не менялись.
+- Подтверждён квадратный ассет `app/src/main/res/drawable-nodpi/ivan_launcher_art.webp` (1024×1024, 166,328 bytes): парень в светлом худи с thumbs-up, чип AI справа сверху, подпись «Иван AI» и бирюзовая дуга снизу.
+- Причина риска обрезки: этот полный квадратный арт использовался как foreground адаптивной иконки без safe-area inset; надпись и дуга находились близко к нижней границе и могли попадать под маску лаунчера.
+- Изменение ограничено ресурсами иконки: добавлен inset foreground 12% со всех сторон; обычная/круглая legacy mipmap-иконка также использует тот же inset. Внутренний арт масштабируется до 76% квадрата, сохраняя исходные пропорции и все элементы. Фон адаптивной иконки оставлен глубоким синим.
+- Удалён неиспользуемый `ic_launcher_placeholder.xml`. `AndroidManifest.xml` не требовал правки: обе launcher-ссылки уже корректны.
+- Экран загрузки, `DownloadManager`, SHA-256/проверка размера модели, запуск Gemma 4 E2B IT, `LocalMemoryStore`, формат `IVM1` и Android Keystore не менялись.
+- CI для коммита этой записи ещё не подтверждён; требуется дождаться Android Debug Build и JVM tests. После сборки необходима визуальная проверка на Huawei, особенно круглой маски/нижней надписи.
