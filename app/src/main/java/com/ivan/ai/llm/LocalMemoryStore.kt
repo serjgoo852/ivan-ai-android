@@ -617,7 +617,22 @@ object LocalMemoryStore {
             Log.i(TAG, "MEMORY_READ_STATUS: exists=false; bytes=0; outcome=empty; entries=0")
             return mutableListOf()
         }
+        return decodeEntries(file.readBytes())
+    }
+
+    private fun readEntriesWithRevision(context: Context): Pair<MutableList<Entry>, String> {
+        val file = File(context.noBackupFilesDir, FILE_NAME)
+        if (!file.exists()) {
+            Log.i(TAG, "MEMORY_READ_STATUS: exists=false; bytes=0; outcome=empty; entries=0")
+            return mutableListOf<Entry>() to "missing"
+        }
         val bytes = file.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+        return decodeEntries(bytes) to "sha256:$digest"
+    }
+
+    private fun decodeEntries(bytes: ByteArray): MutableList<Entry> {
         require(bytes.size <= MAX_BYTES) { "Memory file exceeds configured limit." }
         require(bytes.size > MEMORY_FILE_MAGIC.length + MEMORY_FILE_IV_BYTES) { "Memory file is incomplete." }
         val header = bytes.copyOfRange(0, MEMORY_FILE_MAGIC.length).toString(Charsets.US_ASCII)
