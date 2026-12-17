@@ -1468,3 +1468,18 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Добавлен push-триггер только при изменении `.github/workflows/nightly-regression.yml`, чтобы автоматически запустить первую проверку после настройки. Запись результатов в пять журналов не запускает бесконечный повторный цикл. `workflow_dispatch` сохранён.
 - Ночные прогоны остаются read-only по отношению к приложению: при обнаружении нового дефекта сохраняются тест, лог и artifact; автоматическая запись непроверенных Kotlin-изменений отключена. Любое исправление защищённых зон требует точечного анализа.
 - Формат памяти `IVM1`, `AES/GCM/NoPadding`, IV 12 байт, tag 128 бит, Keystore alias `ivan_memory_key_v1`, существующие записи, иконка, заставка и локализация RU/EN не затрагивались.
+
+## A-145 — Gemma evaluator must match protected runtime constants
+
+- Keep CONTEXT_TOKENS=2048, MAX_OUTPUT_TOKENS=256 and GENERATION_TIMEOUT_MS=120000 aligned across GemmaProvider.kt, Python rubric assertions and run_gemma_inference.py.
+- If a test expects 384 while production is 256, fix the stale test/harness; never change the protected production limit merely to satisfy the evaluator.
+- Status: corrected after nightly run 50066666230; repeat CI pending.
+
+
+## 2026-12-17 — Синхронизация evaluator с защищённым лимитом вывода Gemma
+
+- После фикса guardrail промпта Gemma workflow run `50067951034` успешно скачал и проверил модель на закреплённой ревизии, но deterministic evaluator завершился одним FAIL: тест ожидал `MAX_OUTPUT_TOKENS = 384`.
+- Проверка исходника подтвердила, что фактический и защищённый runtime config приложения — `CONTEXT_TOKENS=2048`, `MAX_OUTPUT_TOKENS=256`, `GENERATION_TIMEOUT_MS=120000`. Менять production-параметр ради устаревшего теста запрещено.
+- Исправлено только тестовое окружение: `test_gemma_evaluation_rules.py` теперь ожидает 256; `run_gemma_inference.py` проверяет tuple `(2048, 256, 120000)`. Production output limit оставлен 256; context и timeout не менялись.
+- Модельный revision pin `6e5c4f1e395deb959c494953478fa5cec4b8008f` проверен успешным шагом Download exact Gemma model в run `50067951034`. Следующий inference workflow должен пройти rubric preflight и перейти к реальному CPU inference.
+- Не менялись IVM1/AES-GCM/Keystore, существующие записи, UI/IME, Vosk/TTS, иконка, заставка и локализация. Это исправление тестового ожидания, не изменение поведения приложения.

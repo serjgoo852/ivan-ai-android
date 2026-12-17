@@ -53,7 +53,7 @@ def extract_runtime_config() -> tuple[str, int, int, int]:
     context_tokens = integer("CONTEXT_TOKENS")
     max_output_tokens = integer("MAX_OUTPUT_TOKENS")
     timeout_ms = integer("GENERATION_TIMEOUT_MS")
-    if (context_tokens, max_output_tokens, timeout_ms) != (2048, 384, 120000):
+    if (context_tokens, max_output_tokens, timeout_ms) != (2048, 256, 120000):
         raise RuntimeError(f"Protected runtime config mismatch: {context_tokens}/{max_output_tokens}/{timeout_ms}")
     return system_prompt, context_tokens, max_output_tokens, timeout_ms
 
