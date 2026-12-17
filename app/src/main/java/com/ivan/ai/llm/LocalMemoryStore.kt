@@ -42,7 +42,8 @@ object LocalMemoryStore {
     private val ADDRESS_CATEGORY_TERMS = listOf("адрес", "живу в", "address", "i live in")
     private val CODE_WORD_CATEGORY_TERMS = listOf("кодовое слово", "code word", "keyword")
     private val BIRTHDAY_CATEGORY_TERMS = listOf("день рождения", "родился", "родилась", "birthday", "born on")
-    private val PERSONAL_PHONE_PATTERN = Regex("""(?iu)\b(?:мой|my)\s+(?:новый\s+|new\s+|mobile\s+)?(?:номер(?:\s+телефона)?|телефон|phone\s+number|mobile\s+number|phone)\s*(?:(?:теперь|сейчас|это|is|now)\s*)?(?:[:=—-]\s*)?(\+?\d[\d\s().-]{5,}\d)""")
+    private val PERSONAL_PHONE_PATTERN = Regex("""(?iu)\b(?:(?:мой|моя|мне|my)\s+)?(?:(?:новый|старый|правильный|new|mobile)\s+)?(?:номер(?:\s+телефона)?|телефон|phone\s+number|mobile\s+number|phone)\s*(?:(?:теперь|сейчас|это|is|now|такой|следующий)\s*)?(?:[:=—-]\s*)?(\+?\d[\d\s().-]{5,}\d)""")
+    private val PERSONAL_PHONE_INTENT_PATTERN = Regex("""(?iu)\b(?:мой|моя|мне|my|remember|save|запомни|сохрани|запиши|новый|new)\b.{0,60}\b(?:номер|телефон|phone|mobile)\b""")
     private val PHONE_ONLY_PATTERN = Regex("""^\s*\+?\d[\d\s().-]*\d\s*$""")
     private val PINNED_CATEGORY_ORDER = listOf("phone", "user_name", "pet", "code_word", "address", "birthday")
     private val PINNED_CATEGORY_SET = PINNED_CATEGORY_ORDER.toSet()
@@ -66,6 +67,11 @@ object LocalMemoryStore {
         val stableContext: String,
         val retrievedContext: String,
         val revision: String
+    )
+
+    internal data class PhoneCaptureOutcome(
+        val saved: Boolean,
+        val response: String
     )
 
     @Synchronized
@@ -137,7 +143,11 @@ object LocalMemoryStore {
                 if (updated == null) {
                     "Подходящую заметку в личной памяти не нашёл. Ничего не изменял."
                 } else {
-                    writeEntries(context, updated)
+                    if (category == "phone") {
+                        writeAndVerifyPhoneEntries(context, updated, phoneDigits(value))
+                    } else {
+                        writeEntries(context, updated)
+                    }
                     clearPendingCorrection(context)
                     "Исправил запись в личной памяти. Старое значение заменено новым."
                 }
@@ -204,7 +214,11 @@ object LocalMemoryStore {
                         "Пришли новое значение для записи «${categoryLabel(pendingCategory)}»."
                     } else {
                         val updated = upsertCategoryEntry(entries, formatFact(pendingCategory, value), pendingCategory, System.currentTimeMillis())
-                        writeEntries(context, updated)
+                        if (pendingCategory == "phone") {
+                            writeAndVerifyPhoneEntries(context, updated, phoneDigits(value))
+                        } else {
+                            writeEntries(context, updated)
+                        }
                         clearPendingCorrection(context)
                         "Исправил запись в личной памяти. Старое значение заменено новым."
                     }
@@ -233,7 +247,11 @@ object LocalMemoryStore {
                     if (existing >= 0) entries.toMutableList().also { it[existing] = it[existing].copy(text = normalized, updatedAt = System.currentTimeMillis()) }
                     else entries + Entry(UUID.randomUUID().toString(), normalized, "", System.currentTimeMillis(), System.currentTimeMillis())
                 }
-                writeEntries(context, updated)
+                if (category == "phone") {
+                    writeAndVerifyPhoneEntries(context, updated, phoneDigits(storedText))
+                } else {
+                    writeEntries(context, updated)
+                }
                 clearPendingCorrection(context)
                 if (isEnglishPrompt(trimmed)) "Saved to personal memory: $normalized"
                 else "Записал в личную память: $normalized"
@@ -430,21 +448,85 @@ object LocalMemoryStore {
         Regex("""(?iu)\b(?:what|show|remember|my|me|please|save|store|i|the)\b""").containsMatchIn(prompt)
 
     @Synchronized
-    fun captureConversationalFacts(context: Context, prompt: String) {
+    fun captureConversationalFacts(context: Context, prompt: String): PhoneCaptureOutcome? {
         val facts = conversationalFacts(prompt)
-        if (facts.isEmpty()) return
-        runCatching {
+        val phoneNumber = extractPersonalPhoneNumber(prompt)
+        val phoneIntent = hasPersonalPhoneIntent(prompt)
+        if (phoneIntent && phoneNumber == null) {
+            return PhoneCaptureOutcome(
+                saved = false,
+                response = if (isEnglishPrompt(prompt)) {
+                    "I couldn't reliably recognize the phone number, so I did not save it. Please dictate it again using digits."
+                } else {
+                    "Не удалось надёжно распознать номер, поэтому я его не сохранял. Повторите номер, произнося цифры."
+                }
+            )
+        }
+        if (facts.isEmpty()) return null
+        return runCatching {
             var entries: List<Entry> = readEntries(context)
             val now = System.currentTimeMillis()
             facts.forEach { (fact, category) ->
                 entries = upsertCategoryEntry(entries, fact, category, now)
             }
             writeEntries(context, entries)
-            Log.i(TAG, "MEMORY_AUTO_CAPTURED: categories=${facts.joinToString { it.second }}; entries=${entries.size}")
-        }.onFailure {
+            if (phoneNumber != null) {
+                val expectedDigits = phoneDigits(phoneNumber)
+                val verified = readEntries(context)
+                check(hasExactlyOnePhoneEntry(verified, expectedDigits)) {
+                    "Phone memory read-back verification failed."
+                }
+                Log.i(TAG, "MEMORY_PHONE_VERIFIED: digits=$expectedDigits; entries=${verified.size}")
+                PhoneCaptureOutcome(
+                    saved = true,
+                    response = phoneCaptureResponse(prompt, phoneNumber, saved = true)
+                )
+            } else {
+                Log.i(TAG, "MEMORY_AUTO_CAPTURED: categories=${facts.joinToString { it.second }}; entries=${entries.size}")
+                null
+            }
+        }.getOrElse {
             val file = File(context.noBackupFilesDir, FILE_NAME)
             Log.e(TAG, "MEMORY_AUTO_CAPTURE_FAILED: exists=${file.isFile}; bytes=${if (file.isFile) file.length() else 0}; cause=${it.javaClass.simpleName}", it)
+            if (phoneNumber != null) {
+                PhoneCaptureOutcome(
+                    saved = false,
+                    response = phoneCaptureResponse(prompt, phoneNumber, saved = false)
+                )
+            } else null
         }
+    }
+
+    internal fun hasPersonalPhoneIntent(prompt: String): Boolean =
+        PERSONAL_PHONE_INTENT_PATTERN.containsMatchIn(prompt)
+
+    internal fun phoneDigits(value: String): String =
+        value.filter(Char::isDigit)
+
+    internal fun hasExactlyOnePhoneEntry(entries: List<Entry>, expectedDigits: String): Boolean {
+        if (expectedDigits.length !in 7..15) return false
+        val phoneEntries = entries.filter { (it.category.ifBlank { categoryOf(it.text) }) == "phone" }
+        if (phoneEntries.size != 1) return false
+        return phoneDigits(phoneEntries.single().text) == expectedDigits
+    }
+
+    internal fun phoneCaptureResponse(prompt: String, number: String, saved: Boolean): String =
+        if (isEnglishPrompt(prompt)) {
+            if (saved) "Saved to personal memory. Current phone number: $number."
+            else "I couldn't verify that the new phone number was saved. Please try again."
+        } else {
+            if (saved) "Записал в личную память. Актуальный номер телефона: $number."
+            else "Не удалось подтвердить сохранение нового номера. Повторите попытку."
+        }
+
+    private fun writeAndVerifyPhoneEntries(context: Context, entries: List<Entry>, expectedDigits: String) {
+        require(expectedDigits.length in 7..15) { "Invalid phone number." }
+        writeEntries(context, entries)
+        val readBack = readEntries(context)
+        check(hasExactlyOnePhoneEntry(readBack, expectedDigits)) {
+            "Phone memory read-back verification failed."
+        }
+        Log.i(TAG, "MEMORY_PHONE_VERIFIED: digits=$expectedDigits; entries=${readBack.size}")
     }
 
     internal fun isUserNameQuestion(prompt: String): Boolean {
