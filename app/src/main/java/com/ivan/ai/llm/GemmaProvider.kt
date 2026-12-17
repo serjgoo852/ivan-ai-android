@@ -34,7 +34,7 @@ object GemmaProvider {
     private const val CONTEXT_ROLLOVER_TOKENS = 1_150
     private const val CONTEXT_SAFETY_TOKENS = 128
     private const val RECENT_TURNS_TO_KEEP = 2
-    private const val MAX_MEMORY_CONTEXT_BYTES = 512
+    private const val MAX_MEMORY_CONTEXT_BYTES = 2_048
     private const val SYSTEM_PROMPT = """
 Ты — Иван, интеллектуальный помощник. По умолчанию отвечай на грамотном, естественном русском языке. Пиши ясно и по существу, без канцелярита, повторов и длинных вступлений. Сохраняй контекст и точно выполняй запрос.
 

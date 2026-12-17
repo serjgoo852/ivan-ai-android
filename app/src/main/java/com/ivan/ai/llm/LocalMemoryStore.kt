@@ -95,16 +95,22 @@ object LocalMemoryStore {
         val update = parseExplicitUpdateCommand(trimmed)
         if (update != null) {
             val (category, rawValue) = update
-            val value = normalizeReplacementValue(rawValue, category)
-            if (category.isBlank() || value.isBlank()) {
-                return "Уточни, какую запись исправить, и пришли новое значение."
-            }
+            val value = if (category.isBlank()) rawValue.trim() else normalizeReplacementValue(rawValue, category)
+            if (value.isBlank()) return "Уточни новое значение записи."
             return runCatching {
                 val entries = readEntries(context)
-                val updated = upsertCategoryEntry(entries, formatFact(category, value), category, System.currentTimeMillis())
-                writeEntries(context, updated)
-                clearPendingCorrection(context)
-                "Исправил запись в личной памяти. Старое значение заменено новым."
+                val updated = if (category.isBlank()) {
+                    replaceMatchingNoteEntries(entries, update.first, value, System.currentTimeMillis())
+                } else {
+                    upsertCategoryEntry(entries, formatFact(category, value), category, System.currentTimeMillis())
+                }
+                if (updated == null) {
+                    "Подходящую заметку в личной памяти не нашёл. Ничего не изменял."
+                } else {
+                    writeEntries(context, updated)
+                    clearPendingCorrection(context)
+                    "Исправил запись в личной памяти. Старое значение заменено новым."
+                }
             }.getOrElse {
                 Log.e(TAG, "MEMORY_UPDATE_FAILED", it)
                 "Не удалось исправить запись в личной памяти."
@@ -117,17 +123,24 @@ object LocalMemoryStore {
                 val entries = readEntries(context)
                 val requestedCategory = categoryOf(trimmed)
                 val supported = setOf("phone", "pet", "user_name", "address", "birthday", "code_word")
+                val parsedNoteTarget = parseCorrectionTarget(trimmed)
+                val hasExplicitNoteTarget = tokens(parsedNoteTarget).isNotEmpty()
                 val category = requestedCategory.takeIf { it.isNotBlank() }
-                    ?: entries.filter { (it.category.ifBlank { categoryOf(it.text) }) in supported }
+                    ?: if (hasExplicitNoteTarget) "" else entries.filter { (it.category.ifBlank { categoryOf(it.text) }) in supported }
                         .maxByOrNull { it.updatedAt }
                         ?.let { it.category.ifBlank { categoryOf(it.text) } }.orEmpty()
-                if (category.isBlank()) {
-                    "Уточни, какую запись исправить: номер телефона, имя, адрес или другой факт."
-                } else if (entries.none { (it.category.ifBlank { categoryOf(it.text) }) == category }) {
-                    "Записи для исправления не нашёл. Сначала сообщи, что нужно сохранить."
-                } else {
-                    pendingCorrectionPreferences(context).edit().putString(KEY_PENDING_CORRECTION_CATEGORY, category).apply()
-                    "Понял. Пришли правильное значение для записи «${categoryLabel(category)}» — я заменю старое."
+                val noteTarget = if (category.isBlank()) parsedNoteTarget else ""
+                when {
+                    category.isNotBlank() && entries.none { (it.category.ifBlank { categoryOf(it.text) }) == category } ->
+                        "Записи для исправления не нашёл. Сначала сообщи, что нужно сохранить."
+                    category.isBlank() && (noteTarget.isBlank() || matchingNoteEntries(entries, noteTarget).isEmpty()) ->
+                        "Уточни, какую заметку исправить, или сначала сохрани её."
+                    else -> {
+                        val pendingValue = if (category.isBlank()) "note:$noteTarget" else category
+                        pendingCorrectionPreferences(context).edit().putString(KEY_PENDING_CORRECTION_CATEGORY, pendingValue).apply()
+                        val label = if (category.isBlank()) "заметку" else categoryLabel(category)
+                        "Понял. Пришли правильное значение для записи «$label» — я заменю старое."
+                    }
                 }
             }.getOrElse {
                 Log.e(TAG, "MEMORY_UPDATE_PREPARE_FAILED", it)
@@ -140,15 +153,31 @@ object LocalMemoryStore {
             .getString(KEY_PENDING_CORRECTION_CATEGORY, null)
         if (!pendingCategory.isNullOrBlank() && remember.isNullOrBlank()) {
             return runCatching {
-                val value = normalizeReplacementValue(trimmed, pendingCategory)
-                if (value.isBlank() || (pendingCategory == "phone" && !value.any { it.isDigit() })) {
-                    "Пришли новое значение для записи «${categoryLabel(pendingCategory)}»."
+                val entries = readEntries(context)
+                if (pendingCategory.startsWith("note:")) {
+                    val target = pendingCategory.removePrefix("note:")
+                    val value = trimmed.trim().trimEnd('.', ' ')
+                    val updated = replaceMatchingNoteEntries(entries, target, value, System.currentTimeMillis())
+                    if (value.isBlank()) {
+                        "Пришли новое значение заметки."
+                    } else if (updated == null) {
+                        clearPendingCorrection(context)
+                        "Заметку для исправления больше не нашёл. Ничего не изменял."
+                    } else {
+                        writeEntries(context, updated)
+                        clearPendingCorrection(context)
+                        "Исправил заметку в личной памяти. Старый текст заменён новым."
+                    }
                 } else {
-                    val entries = readEntries(context)
-                    val updated = upsertCategoryEntry(entries, formatFact(pendingCategory, value), pendingCategory, System.currentTimeMillis())
-                    writeEntries(context, updated)
-                    clearPendingCorrection(context)
-                    "Исправил запись в личной памяти. Старое значение заменено новым."
+                    val value = normalizeReplacementValue(trimmed, pendingCategory)
+                    if (value.isBlank() || (pendingCategory == "phone" && !value.any { it.isDigit() })) {
+                        "Пришли новое значение для записи «${categoryLabel(pendingCategory)}»."
+                    } else {
+                        val updated = upsertCategoryEntry(entries, formatFact(pendingCategory, value), pendingCategory, System.currentTimeMillis())
+                        writeEntries(context, updated)
+                        clearPendingCorrection(context)
+                        "Исправил запись в личной памяти. Старое значение заменено новым."
+                    }
                 }
             }.getOrElse {
                 Log.e(TAG, "MEMORY_UPDATE_FAILED", it)
@@ -219,6 +248,28 @@ object LocalMemoryStore {
         )
         return entries.filterNot { (it.category.ifBlank { categoryOf(it.text) }) == category } + replacement
     }
+
+    internal fun matchingNoteEntries(entries: List<Entry>, target: String): List<Entry> {
+        val queryTokens = tokens(target)
+        if (queryTokens.isEmpty()) return emptyList()
+        return entries.filter { entry ->
+            entry.category.isBlank() && categoryOf(entry.text).isBlank() &&
+                (entry.text.contains(target, ignoreCase = true) || tokens(entry.text).containsAll(queryTokens))
+        }
+    }
+
+    internal fun replaceMatchingNoteEntries(entries: List<Entry>, target: String, replacement: String, now: Long): List<Entry>? {
+        val matching = matchingNoteEntries(entries, target)
+        val retained = matching.maxByOrNull { it.updatedAt } ?: return null
+        val matchingIds = matching.mapTo(mutableSetOf()) { it.id }
+        return entries.filterNot { it.id in matchingIds } + retained.copy(text = replacement, updatedAt = now)
+    }
+
+    internal fun parseCorrectionTarget(prompt: String): String =
+        prompt.trim().replace(
+            Regex("""(?iu)^\s*(?:(?:иван|ivan)[, ]*)?(?:пожалуйста[, ]*|please[, ]*)?(?:перепиши|исправь|замени|обнови|rewrite|correct|replace|update)\s*"""),
+            ""
+        ).replace(Regex("""(?iu)^(?:заметку|заметка|запись|note)\s*"""), "").trim()
 
     internal fun deleteMatchingEntries(entries: List<Entry>, target: String): Pair<List<Entry>, Int> {
         val category = categoryOf(target)
@@ -370,7 +421,7 @@ object LocalMemoryStore {
      * Stable selection: identity, pet and code-word facts are pinned before
      * recent notes, regardless of how the current turn phrases its question.
      */
-    internal fun selectContextEntries(entries: List<Entry>): List<Entry> {
+    internal fun selectContextEntries(entries: List<Entry>, prompt: String = ""): List<Entry> {
         if (entries.isEmpty()) return emptyList()
         val pinnedCategories = listOf("user_name", "pet", "code_word", "phone", "address", "birthday")
         val pinned = pinnedCategories.mapNotNull { category ->
@@ -378,16 +429,20 @@ object LocalMemoryStore {
                 .maxByOrNull { it.updatedAt }
         }
         val pinnedIds = pinned.mapTo(mutableSetOf()) { it.id }
-        val recent = entries.asSequence()
-            .filterNot { it.id in pinnedIds }
-            .sortedByDescending { it.updatedAt }
-            .take((8 - pinned.size).coerceAtLeast(0))
-            .toList()
-        return (pinned + recent).take(8)
+        val remaining = entries.filterNot { it.id in pinnedIds }
+        val queryTokens = tokens(prompt)
+        val relevant = if (queryTokens.isEmpty()) emptyList() else remaining
+            .map { entry -> entry to tokens(entry.text).intersect(queryTokens).size }
+            .filter { it.second > 0 }
+            .sortedWith(compareByDescending<Pair<Entry, Int>> { it.second }.thenByDescending { it.first.updatedAt })
+            .map { it.first }
+        val relevantIds = relevant.mapTo(mutableSetOf()) { it.id }
+        val recent = remaining.filterNot { it.id in relevantIds }.sortedByDescending { it.updatedAt }
+        return (pinned + relevant + recent).distinctBy { it.id }.take(8)
     }
 
-    internal fun buildContextForEntries(entries: List<Entry>): String {
-        val selected = selectContextEntries(entries)
+    internal fun buildContextForEntries(entries: List<Entry>, prompt: String = ""): String {
+        val selected = selectContextEntries(entries, prompt)
         if (selected.isEmpty()) return ""
         return buildString {
             appendLine("[ЛИЧНАЯ ПАМЯТЬ ПОЛЬЗОВАТЕЛЯ — ЛОКАЛЬНЫЕ СОХРАНЁННЫЕ ЗАПИСИ]")
@@ -406,7 +461,7 @@ object LocalMemoryStore {
                 Log.i(TAG, "MEMORY_CONTEXT_EMPTY: reason=no_entries; entries=0; stored_entries=${entries.size}; bytes=0")
                 return ""
             }
-            val contextText = buildContextForEntries(entries)
+            val contextText = buildContextForEntries(entries, prompt)
             val bytes = contextText.toByteArray(Charsets.UTF_8).size
             val categories = selected.map { it.category.ifBlank { categoryOf(it.text).ifBlank { "uncategorized" } } }.distinct().sorted()
             Log.i(TAG, "MEMORY_CONTEXT_SELECTED: categories=${categories.joinToString(",")}; entries=${selected.size}; stored_entries=${entries.size}; bytes=$bytes; stable_snapshot=true")
@@ -424,6 +479,7 @@ object LocalMemoryStore {
             "иван", "пожалуйста", "скажи", "мне", "как", "какой", "какая", "какое", "забудь", "удали", "удалить", "сотри", "стереть", "запись", "факт", "старую", "старый", "неправильно", "записал", "перепиши", "исправь", "замени", "обнови",
             "кто", "что", "это", "мой", "моя", "мое", "мою", "меня", "ты", "есть",
             "зовут", "сейчас", "помнишь", "запомни", "про", "для", "из", "в", "на",
+            "заметка", "заметку", "заметки", "запись", "про",
             "the", "what", "who", "is", "my", "me", "do", "you", "about",
             "i", "am", "im", "name", "called", "dog", "cat", "pet", "please", "remember",
             "show", "know", "have", "that", "to", "of", "your", "are", "was", "it"

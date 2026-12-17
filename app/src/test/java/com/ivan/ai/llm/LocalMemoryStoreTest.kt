@@ -199,6 +199,34 @@ class LocalMemoryStoreTest {
         assertEquals(null, LocalMemoryStore.parseExplicitUpdateCommand("Перепиши. Ты его неправильно записал, перепиши"))
     }
 
+
+    @Test fun arbitraryNotesAreSelectedByQuestionAndCanBeReplaced() {
+        val entries = listOf(
+            LocalMemoryStore.Entry("note-1", "Пользователь предпочитает чай без сахара.", "", 1L, 1L),
+            LocalMemoryStore.Entry("note-2", "Велосипед хранится в гараже у дома.", "", 2L, 2L),
+            LocalMemoryStore.Entry("pet", "Питомца пользователя зовут Бим.", "pet", 3L, 3L)
+        )
+        val context = LocalMemoryStore.buildContextForEntries(entries, "Где хранится мой велосипед?")
+        assertTrue(context.contains("Велосипед хранится в гараже у дома."))
+        assertTrue(context.contains("Питомца пользователя зовут Бим."))
+
+        val updated = LocalMemoryStore.replaceMatchingNoteEntries(
+            entries, "заметку про велосипед", "Велосипед теперь хранится в кладовой.", 10L
+        )
+        requireNotNull(updated)
+        assertEquals(2, updated.size)
+        assertTrue(updated.any { it.text == "Велосипед теперь хранится в кладовой." && it.id == "note-2" })
+        val refreshedContext = LocalMemoryStore.buildContextForEntries(updated, "Где хранится мой велосипед?")
+        assertTrue(refreshedContext.contains("Велосипед теперь хранится в кладовой."))
+        assertFalse(refreshedContext.contains("Велосипед хранится в гараже у дома."))
+    }
+
+    @Test fun arbitraryNoteCorrectionCanAskForReplacementAndTargetNote() {
+        assertEquals("про велосипед", LocalMemoryStore.parseCorrectionTarget("Перепиши заметку про велосипед"))
+        val entries = listOf(LocalMemoryStore.Entry("note", "Велосипед хранится в гараже.", "", 1L, 1L))
+        assertEquals(1, LocalMemoryStore.matchingNoteEntries(entries, "про велосипед").size)
+    }
+
     @Test fun recognizesEnglishNameQuestions() {
         assertTrue(LocalMemoryStore.isUserNameQuestion("What is my name?"))
         assertTrue(LocalMemoryStore.isUserNameQuestion("Do you remember my name?"))
