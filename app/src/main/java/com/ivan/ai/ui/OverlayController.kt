@@ -581,18 +581,8 @@ class OverlayController(private val context: Context) {
         val preparationEpoch = requestPreparationEpoch.incrementAndGet()
         memoryPreparationExecutor.execute {
             val preparationStartedAt = SystemClock.elapsedRealtimeNanos()
-            val memoryReply = LocalMemoryStore.handleExplicitCommand(context, prompt)
-            if (memoryReply != null) {
-                Log.i("IvanPerf", "stage=memory_command elapsed_ms=${(SystemClock.elapsedRealtimeNanos() - preparationStartedAt) / 1_000_000}")
-                handler.post {
-                    if (preparationEpoch != requestPreparationEpoch.get()) return@post
-                    isGeneratingReply = false
-                    finishAssistantReply(memoryReply)
-                    updateStopButtonVisibility()
-                }
-                return@execute
-            }
-
+            // Resolve phone reads before generic memory commands or phone capture.
+            // A lookup must never be treated as an incomplete phone dictation.
             val phoneLookupReply = LocalMemoryStore.phoneLookupResponse(context, prompt)
             if (phoneLookupReply != null) {
                 Log.i("IvanPerf", "stage=phone_memory_lookup elapsed_ms=${(SystemClock.elapsedRealtimeNanos() - preparationStartedAt) / 1_000_000}")
@@ -600,6 +590,18 @@ class OverlayController(private val context: Context) {
                     if (preparationEpoch != requestPreparationEpoch.get()) return@post
                     isGeneratingReply = false
                     finishAssistantReply(phoneLookupReply)
+                    updateStopButtonVisibility()
+                }
+                return@execute
+            }
+
+            val memoryReply = LocalMemoryStore.handleExplicitCommand(context, prompt)
+            if (memoryReply != null) {
+                Log.i("IvanPerf", "stage=memory_command elapsed_ms=${(SystemClock.elapsedRealtimeNanos() - preparationStartedAt) / 1_000_000}")
+                handler.post {
+                    if (preparationEpoch != requestPreparationEpoch.get()) return@post
+                    isGeneratingReply = false
+                    finishAssistantReply(memoryReply)
                     updateStopButtonVisibility()
                 }
                 return@execute
