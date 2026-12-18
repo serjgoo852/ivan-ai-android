@@ -69,7 +69,7 @@ internal object AttachmentPromptContext {
             .filter { it.isNotBlank() }
 
     private fun relevance(question: String, passage: String): Int {
-        val terms = Regex("[\p{L}\p{N}]{3,}")
+        val terms = Regex("[\\p{L}\\p{N}]{3,}")
             .findAll(question.lowercase())
             .map { it.value }
             .filter { it !in stopWords }
