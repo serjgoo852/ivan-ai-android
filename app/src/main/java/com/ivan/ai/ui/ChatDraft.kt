@@ -4,8 +4,14 @@ import com.ivan.ai.model.ChatMessage
 
 internal fun canStartChatSubmission(isGeneratingReply: Boolean): Boolean = !isGeneratingReply
 
-internal fun shouldIgnoreBusyGenerationNotice(error: String?, busyNotice: String): Boolean =
-    !error.isNullOrBlank() && error == busyNotice
+internal fun shouldIgnoreBusyGenerationNotice(error: String?, busyNotice: String): Boolean {
+    if (error.isNullOrBlank() || busyNotice.isBlank()) return false
+    fun normalize(value: String): String = value.trim()
+        .replace(Regex("\\s+"), " ")
+        .trimEnd('.', '!', '?', '…')
+        .lowercase(java.util.Locale.ROOT)
+    return normalize(error) == normalize(busyNotice)
+}
 
 /**
  * Holds editable chat input and staged attachments until the user explicitly sends.
