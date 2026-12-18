@@ -1730,3 +1730,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
 
+
+
+## A-149 — Distinguish model output limits from UI truncation for image replies
+
+- Before changing the overlay, inspect the entire path from `ConversationConfig.maxOutputToken` and per-request `maxOutputToken` through `MessageCallback` to `finishAssistantReply()`. Do not assume a UI text limit without evidence.
+- LiteRT-LM Android 0.18.0 `Message` exposes only role/content/channels; it does not expose `finishReason`. The callback chunks are concatenated and the overlay persists the resulting string without clipping.
+- Keep conversation output limits consistent at creation and per request. When raising output tokens, update `calculateSafeInputByteBudget` JVM expectations because the larger output reserve reduces available input bytes.
+- Image-specific prompts should explicitly request complete sentences and identify counted objects, while text-only prompts remain unchanged. Preserve image follow-up context and attachment cleanup.
+- Incident fix: code commits `ec85229d`, `647ff1aa`, `11b2fc59`; output limit 256 → 512; JVM coverage added for image guidance and updated budgets. CI runs #629/#460 pending at time of record; Huawei inference validation remains device-only.
