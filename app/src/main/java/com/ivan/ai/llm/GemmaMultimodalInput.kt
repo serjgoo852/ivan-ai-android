@@ -32,6 +32,17 @@ internal fun selectOutputTokenLimit(
  * This is session-only state and deliberately independent of the short model
  * conversation history, which may evict old turns or be rebuilt after errors.
  */
+/** Keep the document in its dedicated session cache, not duplicated in every history turn. */
+internal fun promptForConversationHistory(prompt: String): String {
+    val questionMarker = "[ВОПРОС ПОЛЬЗОВАТЕЛЯ]"
+    val questionStart = prompt.lastIndexOf(questionMarker)
+    return if (prompt.contains("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]") && questionStart >= 0) {
+        prompt.substring(questionStart + questionMarker.length).trim()
+    } else {
+        prompt
+    }
+}
+
 internal class GemmaSessionDocumentContext {
     @Volatile private var activeDocument: String = ""
 
