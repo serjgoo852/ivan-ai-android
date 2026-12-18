@@ -2,9 +2,9 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **База локализации:** PR #16 в `main`; русский/English, 112 совпадающих строковых ключей.
-- **CI main:** Android Debug Build #619 / run `50189789957` — SUCCESS; Online Context JVM Tests #446 / run `50189789815` — SUCCESS (кодовый SHA `6eedf114`).
-- **Последние code commits:** `f038e97e` — передача изображений в Gemma; `8c316844` — исправление чтения bounds; `b4979491` — вложения внутри composer; `6eedf114` — исправление JVM-тестов и финальный код.
-- **Свежий APK main:** artifact `17179632059` (run `50189789957`, source SHA `6eedf114`); ZIP 90,280,373 bytes, SHA-256 `027e4bbbd4987db60c50d131c05553799ad9e840d8c28e56172ddb710e605ef4`; внутри APK 145,879,714 bytes, SHA-256 `e0d5b7a6798f74aac668055b1a394fceede1ed0839083e6c163debca7c042ced`; доступен до 2026-12-25 00:11:17 UTC.
+- **CI main:** Android Debug Build #626 / run `50197608353` — SUCCESS; Online Context JVM Tests #455 / run `50197608368` — SUCCESS (кодовый SHA `c6169c9b`).
+- **Последние code commits:** `db9e53c0` — удаление дубликата sessionImageContext; `18c08941` — удаление повторных helper-объявлений; `c6169c9b` — очистка повторных JVM-тестов и финальная компиляционная проверка.
+- **Свежий APK main:** artifact `17182117572` (run `50197608353`, source SHA `c6169c9b`); ZIP 90,284,889 bytes, SHA-256 `18829acdb3e33929c4acdc952f44a25d44ea6188d99adc49c2c39bb77cf89ef3`; внутри APK 145,879,714 bytes, SHA-256 `b9390b7c23525be9e34b4100926672d0332a71241532ea66a1a96e7e8c939991`; доступен до 2026-12-25 01:02:53 UTC.
 - **Локализация:** русский/English; 112 ключей совпадают. В `values-en` единственное кириллическое значение — намеренная кнопка `Русский`.
 - **Скорость контекста:** JVM benchmark 250 записей, RU median 18.83 → 7.85–10.88 ms; EN 7.05 → 3.48–5.66 ms. `IvanPerf` измеряет реальные этапы на устройстве; inference time Huawei ещё не измерен.
 - **Live update:** сразу обновляются главный экран, экран модели при открытии, вся активная боковая панель, handle, подписи элементов чата и уведомление. Текст истории/ответов не переписывается.
@@ -1348,3 +1348,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Пользовательские ошибки используют «локальная модель»/«Иван»; системная инструкция закрепляет имя «Иван» и запрещает выдавать внутреннее название модели за имя ассистента.
 - JVM-тесты: повторное использование изображения, замена новым изображением, очистка при reset и отсутствие `Gemma`/«джемма» в пользовательских ошибках.
 - Ограничения: IVM1/AES-GCM/Keystore, Manifest/permissions, RU/EN, UI, Vosk/STT/TTS, повтор сообщения и очистка вложений после отправки не менялись. Проверка уточняющих вопросов по фото на Huawei обязательна.
+
+
+## 2026-12-18 — Устранение повторных Kotlin-объявлений и проверка CI
+
+- Исходная неисправная база: `dc71e3c66343398379f338b05fa72ddb0699ae3dc4357e234725c9c5d8d69a78`. Android Debug Build #622 / run `50196934116` и Online Context JVM Tests #450 / run `50196933953` завершились FAILURE на `:app:compileDebugKotlin`; APK для неисправной базы не создавался.
+- Логи компилятора указали на две копии `GemmaSessionImageContext` и две копии `localModelErrorMessage()` в `app/src/main/java/com/ivan/ai/llm/GemmaMultimodalInput.kt`, а также две копии свойства `sessionImageContext` в `GemmaProvider.kt` (строки 124–125 на неисправном SHA). Дополнительно в `GemmaMultimodalInputTest.kt` повторялись три тестовых метода и импорт `assertNotSame`.
+- Исправлено минимально: в `GemmaMultimodalInput.kt` сохранено по одному определению класса и функции; в `GemmaProvider.kt` — одно свойство; в тестовом файле — по одному экземпляру каждого теста и импорта. Реализация удержания изображения между follow-up, очистка при reset и пользовательские сообщения об ошибках не переписывались.
+- Проверка содержимого после исправления: `GemmaSessionImageContext` — 1 объявление; `localModelErrorMessage` — 1 объявление; `sessionImageContext` — 1 свойство; каждый из трёх затронутых тестовых методов — 1 объявление. JVM unit tests в обоих workflows прошли.
+- Кодовый commit SHA: `c6169c9b5cd1e165d9d16a034387b9d3671a7eed73906dfd31b826bf7553e037` (ветка `main`). Исправления включали промежуточные commits `db9e53c0`, `18c08941` и финальный тестовый commit `c6169c9b`.
+- Android Debug Build #626 / run `50197608353`: SUCCESS; Online Context JVM Tests #455 / run `50197608368`: SUCCESS. Оба workflow проверили один и тот же кодовый SHA `c6169c9b`.
+- APK artifact `ivan-ai-android-debug`, ID `17182117572`, source SHA `c6169c9b`; ZIP size 90,284,889 bytes, SHA-256 `18829acdb3e33929c4acdc952f44a25d44ea6188d99adc49c2c39bb77cf89ef3`; внутри `app-debug.apk`, 145,879,714 bytes, SHA-256 `b9390b7c23525be9e34b4100926672d0332a71241532ea66a1a96e7e8c939991`; expires `2026-12-25T01:02:53Z`.
+- Изменённые файлы приложения: `app/src/main/java/com/ivan/ai/llm/GemmaMultimodalInput.kt`, `app/src/main/java/com/ivan/ai/llm/GemmaProvider.kt`, `app/src/test/java/com/ivan/ai/llm/GemmaMultimodalInputTest.kt`. Документация обновлена в пяти обязательных журналах.
+- Не менялись: `ivan_memory.enc` и формат IVM1/AES-GCM/IV/tag/Keystore alias `ivan_memory_key_v1`, `LocalMemoryStore.kt`, Manifest/permissions, RU/EN resources, иконка, заставка, UI layout, voice/STT/Vosk/TTS, повтор сообщения, очистка вложений после отправки, удержание image context (кроме удаления повторного объявления), модель и параметры context=2048/output=256/timeout=120000 ms. Проверка на физическом Huawei не выполнялась.

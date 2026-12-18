@@ -1703,3 +1703,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Пользовательские ошибки используют «локальная модель»/«Иван»; системная инструкция закрепляет имя «Иван» и запрещает выдавать внутреннее название модели за имя ассистента.
 - JVM-тесты: повторное использование изображения, замена новым изображением, очистка при reset и отсутствие `Gemma`/«джемма» в пользовательских ошибках.
 - Ограничения: IVM1/AES-GCM/Keystore, Manifest/permissions, RU/EN, UI, Vosk/STT/TTS, повтор сообщения и очистка вложений после отправки не менялись. Проверка уточняющих вопросов по фото на Huawei обязательна.
+
+
+## A-148 — Duplicate Kotlin declarations can block both CI workflows
+
+- Before adding a top-level helper or session field, search the entire compiled source set for an existing declaration with the same package/signature. Avoid copying a helper block or property into an existing file twice.
+- Duplicate JVM test methods and imports should also be checked; they can create independent compile errors after production declarations are corrected.
+- Required pre-push check: count occurrences of `GemmaSessionImageContext`, `localModelErrorMessage`, and `sessionImageContext`; each must have exactly one declaration in the intended source scope. Review the complete Kotlin compiler output, not only the first reported line.
+- Confirmed incident: Android Debug Build #622 / run `50196934116` and Online Context JVM Tests #450 / run `50196933953` failed at `:app:compileDebugKotlin`. Fixed on `main` at code SHA `c6169c9b`; Android #626 and Online Context JVM #455 both SUCCESS. APK artifact `17182117572` was produced.
+- Status: resolved; protected memory format/cryptography, Keystore alias, UI, voice, attachment lifecycle, RU/EN, Manifest, icon and splash were not changed.
