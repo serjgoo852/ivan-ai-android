@@ -106,9 +106,9 @@ internal object DocumentAttachmentLoader {
 
     private fun requestedPageNumber(question: String): Int? {
         val value = question.lowercase(Locale.ROOT)
-        Regex("(?:страниц\\w*|page)\\s*(?:№|#)?\\s*(\\d+)").find(value)
+        Regex("(?:страниц[а-яё]*|page)\\s*(?:№|#)?\\s*(\\d+)").find(value)
             ?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { return it }
-        return Regex("(\\d+)\\s*(?:страниц\\w*|page)").find(value)
+        return Regex("(\\d+)\\s*(?:страниц[а-яё]*|page)").find(value)
             ?.groupValues?.getOrNull(1)?.toIntOrNull()
     }
 
