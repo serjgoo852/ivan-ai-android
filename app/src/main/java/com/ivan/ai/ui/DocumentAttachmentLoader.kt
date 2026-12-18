@@ -68,7 +68,7 @@ internal object DocumentAttachmentLoader {
         initializePdfBox(context)
         PDDocument.load(bytes).use { document ->
             val pageCount = document.numberOfPages
-            if (pageCount <= 0) throw IOException("В PDF нет страниц.")
+            if (pageCount <= 0) throw IOException(context.getString(R.string.file_empty_or_invalid))
             val output = StringBuilder()
             for (page in 0 until minOf(pageCount, MAX_PDF_PAGES)) {
                 val pageText = extractPageText(document, page).trim()
@@ -79,7 +79,7 @@ internal object DocumentAttachmentLoader {
                 }
             }
             if (pageCount > MAX_PDF_PAGES) {
-                output.append("\n\n[Извлечены первые $MAX_PDF_PAGES страниц из $pageCount.]")
+                output.append("\n\n").append(context.getString(R.string.pdf_page_limit_notice, MAX_PDF_PAGES, pageCount))
             }
             val text = output.toString().take(MAX_EXTRACTED_CHARS)
             return ReadResult(text, pageCount, text.isBlank())
