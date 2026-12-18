@@ -34,6 +34,23 @@ class GemmaMultimodalInputTest {
     }
 
     @Test
+    fun imageTokensAreReservedBeforeBoundingTheTextPrompt() {
+        val textOnlyBudget = calculateSafeInputByteBudget(2048, 256, 128, 700, 0, 512)
+        val oneImageBudget = calculateSafeInputByteBudget(2048, 256, 128, 700, 1, 512)
+        val twoImageBudget = calculateSafeInputByteBudget(2048, 256, 128, 700, 2, 512)
+
+        assertEquals(964, textOnlyBudget)
+        assertEquals(452, oneImageBudget)
+        assertEquals(0, twoImageBudget)
+        assertTrue(oneImageBudget < textOnlyBudget)
+    }
+
+    @Test
+    fun textOnlyBudgetRemainsUnchangedWhenNoImagesAreAttached() {
+        assertEquals(1664, calculateSafeInputByteBudget(2048, 256, 128, 0, 0, 512))
+    }
+
+    @Test
     fun textOnlyRequestKeepsTheExistingTextContentShape() {
         val parts = buildMultimodalParts("Обычный вопрос", emptyList())
 

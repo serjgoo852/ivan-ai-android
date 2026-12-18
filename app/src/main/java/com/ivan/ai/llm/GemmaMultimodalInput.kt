@@ -19,3 +19,21 @@ internal fun buildMultimodalParts(
 
 internal fun shouldRetryImageWithCpuVision(statusCode: Int?, hasImages: Boolean, cpuVisionAlreadyUsed: Boolean): Boolean =
     statusCode == 13 && hasImages && !cpuVisionAlreadyUsed
+
+/**
+ * Computes the conservative UTF-8 input-byte budget after reserving model context
+ * for output, safety margin, cached conversation tokens and visual image tokens.
+ */
+internal fun calculateSafeInputByteBudget(
+    contextTokenLimit: Int,
+    outputTokenLimit: Int,
+    safetyTokenReserve: Int,
+    cachedTokenCount: Int,
+    imageCount: Int,
+    tokensPerImage: Int
+): Int {
+    require(imageCount >= 0)
+    require(tokensPerImage >= 0)
+    return (contextTokenLimit - outputTokenLimit - safetyTokenReserve - cachedTokenCount - imageCount * tokensPerImage)
+        .coerceAtLeast(0)
+}

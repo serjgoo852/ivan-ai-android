@@ -75,6 +75,8 @@ object GemmaProvider {
     private const val GENERATION_TIMEOUT_MS = 120_000L
     private const val CONTEXT_ROLLOVER_TOKENS = 1_150
     private const val CONTEXT_SAFETY_TOKENS = 128
+    // Reserve multimodal context not represented in cached token count until image submission.
+    private const val IMAGE_CONTEXT_TOKEN_RESERVE = 512
     private const val RECENT_TURNS_TO_KEEP = 2
     private const val MAX_MEMORY_CONTEXT_BYTES = 2_048
     private const val SYSTEM_PROMPT = """
@@ -432,7 +434,8 @@ object GemmaProvider {
 
     private fun prepareBoundedInput(
         initialConversation: Conversation,
-        enrichedPrompt: String
+        enrichedPrompt: String,
+        imageCount: Int
     ): Pair<Conversation, String> {
         var target = initialConversation
         var cachedTokens = runCatching { target.getTokenCount() }.getOrElse {
@@ -447,20 +450,26 @@ object GemmaProvider {
             target = conversation ?: error("Не удалось восстановить сеанс Gemma.")
             cachedTokens = target.getTokenCount()
         }
-        var availableBytes = CONTEXT_TOKENS - MAX_OUTPUT_TOKENS - CONTEXT_SAFETY_TOKENS - cachedTokens
+        var availableBytes = calculateSafeInputByteBudget(
+            CONTEXT_TOKENS, MAX_OUTPUT_TOKENS, CONTEXT_SAFETY_TOKENS, cachedTokens,
+            imageCount, IMAGE_CONTEXT_TOKEN_RESERVE
+        )
         if (availableBytes <= 0) {
             Log.w("IvanGemma", "Нет безопасного места для нового запроса; очищаю историю и пересоздаю диалог.")
             recentHistory.clear()
             resetConversationInternal()
             target = conversation ?: error("Не удалось пересоздать диалог Gemma.")
             cachedTokens = target.getTokenCount()
-            availableBytes = CONTEXT_TOKENS - MAX_OUTPUT_TOKENS - CONTEXT_SAFETY_TOKENS - cachedTokens
+            availableBytes = calculateSafeInputByteBudget(
+                CONTEXT_TOKENS, MAX_OUTPUT_TOKENS, CONTEXT_SAFETY_TOKENS, cachedTokens,
+                imageCount, IMAGE_CONTEXT_TOKEN_RESERVE
+            )
         }
         check(availableBytes > 0) {
             "Системный промпт и постоянная память превышают безопасный входной бюджет Gemma."
         }
         val bounded = truncateUtf8Tail(enrichedPrompt, availableBytes)
-        Log.i("IvanGemma", "Вход ограничен: cachedTokens=$cachedTokens, maxInputBytes=$availableBytes, actualInputBytes=${bounded.toByteArray(Charsets.UTF_8).size}.")
+        Log.i("IvanGemma", "Вход ограничен: cachedTokens=$cachedTokens, images=$imageCount, imageReserveTokens=${imageCount * IMAGE_CONTEXT_TOKEN_RESERVE}, maxInputBytes=$availableBytes, actualInputBytes=${bounded.toByteArray(Charsets.UTF_8).size}.")
         return target to bounded
     }
 
@@ -524,7 +533,7 @@ object GemmaProvider {
     ) {
         if (requestEpoch != generationCancellationEpoch.get()) return
         val prepareStartedAt = System.nanoTime()
-        val (boundedConversation, boundedPrompt) = prepareBoundedInput(activeConversation, enrichedPrompt)
+        val (boundedConversation, boundedPrompt) = prepareBoundedInput(activeConversation, enrichedPrompt, imageBytes.size)
         Log.i("IvanPerf", "stage=bounded_prompt_prepare elapsed_ms=${(System.nanoTime() - prepareStartedAt) / 1_000_000}; input_bytes=${boundedPrompt.toByteArray(Charsets.UTF_8).size}; history_messages=${recentHistory.size}")
         val generationStartedAt = System.nanoTime()
         val firstTokenLogged = AtomicBoolean(false)
