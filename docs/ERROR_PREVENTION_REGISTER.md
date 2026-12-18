@@ -1,5 +1,18 @@
 # ERROR PREVENTION REGISTER — Ivan AI Android
 
+## A-148 — Document attachments must reach the local model as readable content
+
+- PDF/DOCX selection alone is not reading. Extract selectable PDF text page by page, extract DOCX OpenXML text, and keep the original user question in the final bounded prompt.
+- Scanned PDFs have no selectable text; render the requested or first image-only page locally and pass actual image bytes through the established Gemma vision path. Never imply that unrendered pages were analyzed.
+- Keep parsing/rendering off the UI thread, cap source size, extracted text and rendered dimensions, and surface parse failures instead of silently sending an empty prompt.
+- Status: implementation added on main; CI and Huawei runtime verification pending.
+
+## A-149 — Attachment relevance must survive Gemma input budgeting
+
+- Do not truncate a long attachment blindly from the end: select passages relevant to the user's question, rank them so the most relevant content is nearest the end, and place the actual question after the attachment context.
+- Preserve the original image-byte path and follow-up session behavior. Limit the number of simultaneous visual inputs to what the protected context budget can safely accommodate.
+- Status: JVM tests added; CI pending.
+
 ## A-144 — Image preview must be connected to the actual model payload
 
 - A preview `ChatMessage` is not image understanding. Preserve the selected image URI in `ChatDraft.Submission` and pass decoded bytes to `GemmaProvider` in the same `Contents` as the user text.
