@@ -1,5 +1,13 @@
 # ERROR PREVENTION REGISTER — Ivan AI Android
 
+## A-150 — PDF output completion and duplicate-send guard
+
+- Keep ordinary chat at 512 output tokens; PDF/document requests use a 768-token per-request override. Pass the same selected output limit into bounded-input calculation so context reservation matches generation.
+- LiteRT-LM 0.18.0 Kotlin MessageCallback has no finishReason. Do not claim that a particular partial answer hit max tokens unless runtime metadata proves it; preserve chunk accumulation and avoid UI maxLines/ellipsize clipping.
+- Check `isGeneratingReply` before preparing/clearing a draft. A busy-provider error is a control-flow notice, not an assistant answer; suppress it in both the app-selected and device locale.
+- Regression coverage: output-limit selection, document completion guidance, input reserve calculation, duplicate submission blocking and busy-notice suppression.
+- Status: source `b2627282` on main; Android Debug Build #678 and Online Context JVM Tests #528 SUCCESS. Huawei runtime verification pending.
+
 ## A-148 — Document attachments must reach the local model as readable content
 
 - PDF/DOCX selection alone is not reading. Extract selectable PDF text page by page, extract DOCX OpenXML text, and keep the original user question in the final bounded prompt.
