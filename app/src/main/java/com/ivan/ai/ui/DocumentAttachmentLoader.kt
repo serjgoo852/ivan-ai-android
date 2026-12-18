@@ -38,8 +38,8 @@ internal object DocumentAttachmentLoader {
         val bytes = readBounded(context, uri)
         return when (extension.lowercase(Locale.ROOT)) {
             "pdf" -> readPdf(context, bytes)
-            "docx" -> ReadResult(readDocx(bytes))
-            else -> ReadResult(decodeText(bytes))
+            "docx" -> ReadResult(readDocx(context, bytes))
+            else -> ReadResult(decodeText(context, bytes))
         }
     }
 
@@ -48,7 +48,7 @@ internal object DocumentAttachmentLoader {
         initializePdfBox(context)
         PDDocument.load(bytes).use { document ->
             val pageCount = document.numberOfPages
-            if (pageCount <= 0) throw IOException("В PDF нет страниц.")
+            if (pageCount <= 0) throw IOException(context.getString(R.string.file_empty_or_invalid))
             val requestedPage = requestedPageNumber(question)?.minus(1)
             val pageIndex = if (requestedPage != null) {
                 requestedPage.coerceIn(0, pageCount - 1)
@@ -60,7 +60,7 @@ internal object DocumentAttachmentLoader {
             val pageBox = document.getPage(pageIndex).mediaBox
             val longestSide = max(pageBox.width, pageBox.height).coerceAtLeast(1f)
             val renderScale = minOf(1.25f, MAX_RENDER_DIMENSION / longestSide)
-            return PDFRenderer(document).renderImage(pageIndex, renderScale, ImageType.RGB).toBoundedPng()
+            return PDFRenderer(document).renderImage(pageIndex, renderScale, ImageType.RGB).toBoundedPng(context)
         }
     }
 
@@ -112,7 +112,7 @@ internal object DocumentAttachmentLoader {
             ?.groupValues?.getOrNull(1)?.toIntOrNull()
     }
 
-    private fun readDocx(bytes: ByteArray): String {
+    private fun readDocx(context: Context, bytes: ByteArray): String {
         val parts = linkedMapOf<String, ByteArray>()
         var total = 0
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
@@ -122,23 +122,23 @@ internal object DocumentAttachmentLoader {
                 if (!entry.isDirectory && (name == "word/document.xml" ||
                         name.matches(Regex("word/(header|footer)\\d+\\.xml")))
                 ) {
-                    val data = zip.readBounded(MAX_DOCX_XML_BYTES, "DOCX XML part exceeds the safe size limit.")
+                    val data = zip.readBounded(MAX_DOCX_XML_BYTES, context.getString(R.string.file_too_large))
                     total += data.size
-                    if (total > MAX_DOCUMENT_BYTES) throw IOException("Распакованный DOCX слишком большой.")
+                    if (total > MAX_DOCUMENT_BYTES) throw IOException(context.getString(R.string.file_too_large))
                     parts[name] = data
                 }
                 zip.closeEntry()
             }
         }
         if (!parts.containsKey("word/document.xml")) {
-            throw IOException("В DOCX отсутствует основной текстовый раздел.")
+            throw IOException(context.getString(R.string.file_empty_or_invalid))
         }
         val ordered = parts.entries.sortedWith(
             compareBy<Map.Entry<String, ByteArray>> { if (it.key == "word/document.xml") 0 else 1 }.thenBy { it.key }
         )
         val text = ordered.joinToString("\n") { (_, xml) -> extractWordXml(xml) }
             .trim().take(MAX_EXTRACTED_CHARS)
-        if (text.isBlank()) throw IOException("В DOCX не найден читаемый текст.")
+        if (text.isBlank()) throw IOException(context.getString(R.string.file_empty_or_invalid))
         return text
     }
 
@@ -166,8 +166,8 @@ internal object DocumentAttachmentLoader {
         return output.toString()
     }
 
-    private fun decodeText(bytes: ByteArray): String {
-        if (bytes.isEmpty()) throw IOException("Файл пуст.")
+    private fun decodeText(context: Context, bytes: ByteArray): String {
+        if (bytes.isEmpty()) throw IOException(context.getString(R.string.file_empty_or_invalid))
         val decoded = when {
             bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte() ->
                 String(bytes, 3, bytes.size - 3, StandardCharsets.UTF_8)
@@ -177,7 +177,7 @@ internal object DocumentAttachmentLoader {
                 String(bytes, 2, bytes.size - 2, StandardCharsets.UTF_16BE)
             else -> decodeUtf8OrWindows1251(bytes)
         }.trim()
-        if (decoded.isBlank()) throw IOException("Файл не содержит читаемого текста.")
+        if (decoded.isBlank()) throw IOException(context.getString(R.string.file_empty_or_invalid))
         return decoded.take(MAX_EXTRACTED_CHARS)
     }
 
@@ -191,7 +191,7 @@ internal object DocumentAttachmentLoader {
     }
 
     private fun readBounded(context: Context, uri: Uri): ByteArray =
-        (context.contentResolver.openInputStream(uri) ?: throw IOException("Не удалось открыть файл."))
+        (context.contentResolver.openInputStream(uri) ?: throw IOException(context.getString(R.string.file_open_error)))
             .use { it.readBounded(MAX_DOCUMENT_BYTES, context.getString(R.string.file_too_large)) }
 
     private fun java.io.InputStream.readBounded(limit: Int, limitMessage: String = "Document part exceeds the safe size limit."): ByteArray {
@@ -208,7 +208,7 @@ internal object DocumentAttachmentLoader {
         return output.toByteArray()
     }
 
-    private fun Bitmap.toBoundedPng(): ByteArray {
+    private fun Bitmap.toBoundedPng(context: Context): ByteArray {
         var working = this
         try {
             val scale = minOf(MAX_RENDER_DIMENSION.toFloat() / width, MAX_RENDER_DIMENSION.toFloat() / height, 1f)
@@ -222,10 +222,10 @@ internal object DocumentAttachmentLoader {
             }
             return ByteArrayOutputStream().use { output ->
                 if (!working.compress(Bitmap.CompressFormat.PNG, 100, output)) {
-                    throw IOException("Не удалось подготовить страницу PDF.")
+                    throw IOException(context.getString(R.string.file_read_error))
                 }
                 output.toByteArray().also {
-                    if (it.size > 6 * 1024 * 1024) throw IOException("Страница PDF слишком велика для анализа.")
+                    if (it.size > 6 * 1024 * 1024) throw IOException(context.getString(R.string.file_too_large))
                 }
             }
         } finally {
