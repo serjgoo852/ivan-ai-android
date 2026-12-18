@@ -807,12 +807,16 @@ class OverlayController(private val context: Context) {
                     clearImageContext = hasDocumentAttachments
                 ) { answer, error ->
                     if (shouldIgnoreBusyGenerationNotice(
+                            answer, localizedContext().getString(R.string.assistant_busy_wait)
+                        ) || shouldIgnoreBusyGenerationNotice(
+                            answer, context.getString(R.string.assistant_busy_wait)
+                        ) || shouldIgnoreBusyGenerationNotice(
                             error, localizedContext().getString(R.string.assistant_busy_wait)
                         ) || shouldIgnoreBusyGenerationNotice(
                             error, context.getString(R.string.assistant_busy_wait)
                         )
                     ) {
-                        Log.i("IvanGemma", "GENERATION_NOTICE_SUPPRESSED: reason=model_busy")
+                        Log.i("IvanGemma", "GENERATION_NOTICE_SUPPRESSED: reason=busy_reply_or_error")
                         // This request was rejected before generation started; release the
                         // overlay guard so the user can retry after the other request finishes.
                         isGeneratingReply = false

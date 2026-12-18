@@ -21,6 +21,10 @@ class ChatDraftTest {
         val notice = "Иван уже готовит ответ. Дождитесь завершения."
         assertTrue(shouldIgnoreBusyGenerationNotice(notice, notice))
         assertTrue(shouldIgnoreBusyGenerationNotice("  Иван уже готовит ответ. Дождитесь завершения!  ", notice))
+        assertTrue(shouldIgnoreBusyGenerationNotice("Жду", notice))
+        assertTrue(shouldIgnoreBusyGenerationNotice(" Жду… ", notice))
+        assertTrue(shouldIgnoreBusyGenerationNotice("Подождите!", notice))
+        assertFalse(shouldIgnoreBusyGenerationNotice("Я подожду вас снаружи.", notice))
         assertFalse(shouldIgnoreBusyGenerationNotice("Не удалось открыть файл.", notice))
         assertFalse(shouldIgnoreBusyGenerationNotice(null, notice))
     }

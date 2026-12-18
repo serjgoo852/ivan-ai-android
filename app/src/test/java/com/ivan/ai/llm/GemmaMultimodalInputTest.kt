@@ -45,6 +45,8 @@ class GemmaMultimodalInputTest {
         val prompt = "Вопрос: дата рождения?"
         assertEquals(prompt, addDocumentResponseGuidance(prompt, false))
         val guided = addDocumentResponseGuidance(prompt, true)
+        assertTrue(guided.contains("сначала найди дату, указанную в документе"))
+        assertTrue(guided.contains("не подставляй сегодняшнюю календарную дату"))
         assertTrue(guided.contains("Переписывай дату, имя, адрес и числовые значения полностью"))
         assertTrue(guided.contains("не обрывай ответ посреди слова, даты или числа"))
         assertTrue(guided.contains("\n\n[ТРЕБОВАНИЕ К ОТВЕТУ ПО ДОКУМЕНТУ]\n"))
@@ -177,6 +179,8 @@ class GemmaMultimodalInputTest {
 
         val guided = addImageResponseGuidance(prompt, hasImage = true)
         assertTrue(guided.contains("законченными, грамматически полными фразами"))
+        assertTrue(guided.contains("сначала прочитай дату"))
+        assertTrue(guided.contains("не подставляй сегодняшнюю календарную дату"))
         assertTrue(guided.contains("число, и сам объект"))
         assertTrue(guided.contains("не заканчивай ответ сразу после числа"))
         assertTrue(guided.contains("Вижу 1 печать"))

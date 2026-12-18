@@ -1,26 +1,20 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **База локализации:** PR #16 в `main`; русский/English, 112 совпадающих строковых ключей.
-- **CI main:** Android Debug Build #696 / run `50210182640` — SUCCESS; Online Context JVM Tests #551 / run `50210182643` — SUCCESS (source SHA `78bf5557`).
-- **Дополнительная проверка:** Gemma 4 E2B IT Inference Evaluation #72 — FAILURE только из-за устаревшего ожидания `MAX_OUTPUT_TOKENS = 256` (runtime: 512/768); inference skipped, не относится к двум обязательным CI.
-- **Последний feature source:** `78bf5557` — PDF-контекст сохраняется между уточнениями независимо от короткой истории; повторные вопросы обходят memory shortcuts; busy UI сбрасывается корректно.
-- **Свежий APK:** artifact `17187643915` (run `50210182640`, source SHA `78bf5557`); ZIP 99,339,606 bytes, SHA-256 `24c5bd6abfe1bdd0928198f22e90eeed63e71b00b5edaa0dca9c6b733ba3a59a`; APK 154,988,318 bytes, SHA-256 `09ff6756eff7e75d55a9ef92839c0d55dd8afcbea3bd441aba74b49b87faf3cb`; expires 2026-12-25 02:34:29 UTC.
-- **Локализация:** русский/English; 112 ключей совпадают. В `values-en` единственное кириллическое значение — намеренная кнопка `Русский`.
-- **Скорость контекста:** JVM benchmark 250 записей, RU median 18.83 → 7.85–10.88 ms; EN 7.05 → 3.48–5.66 ms. `IvanPerf` измеряет реальные этапы на устройстве; inference time Huawei ещё не измерен.
-- **Live update:** сразу обновляются главный экран, экран модели при открытии, вся активная боковая панель, handle, подписи элементов чата и уведомление. Текст истории/ответов не переписывается.
-- **Иконка:** пользовательский исходник `docs/screenshots/Без имени.webp` (1024×1024); не изменять.
-- **Заставка:** `docs/screenshots/Без имени 1.webp` (756×1344); не изменять.
-- **Прогресс модели:** только реальные данные DownloadManager; проверка SHA-256/размера и запуск — spinner без процентов.
-- **Модель:** Gemma 4 E2B IT; ожидаемый размер 2,588,147,712 bytes; URL закреплён на ревизии `6e5c4f1e395deb959c494953478fa5cec4b8008f`.
-- **Память:** ivan_memory.enc — лениво создаваемый блокнот во noBackupFilesDir, лимит 150 MiB (не preallocated); IVM1/AES-GCM/Keystore сохранены. Контекст по вопросу, окно Gemma 2,048 tokens.
-- **Память RU/EN:** исправлены парсинг имени/питомца и команды Remember/Запомни, выборка фактов и диагностика; формат IVM1/AES-GCM и Keystore alias сохранены.
-- **Защищено:** Manifest/permissions, LocalMemoryStore/ivan_memory.enc/Keystore, чат/persistence, STT/Vosk/TTS lifecycle, avatar source/animation, RU/EN, attachments и image-session lifecycle. Gemma: context 2048, output 512 обычный / 768 документный, timeout 120000 ms.
-- **Следующий шаг:** установить APK artifact `17187643915` на Huawei; проверить три последовательных вопроса по одному PDF, полные даты/адреса и отсутствие «Жду»/busy-реплик. CI не заменяет проверку устройства.
-- **Последний ночной прогон:** #4 / run `50066666230`: JVM PASS (53.1 s), live data PASS (5.8 s), evaluator 106/107 PASS; Gemma inference не стартовал из-за unpinned model revision. Model revision pin и guardrail prompt исправлены; найдено и исправлено устаревшее ожидание evaluator 384 вместо защищённых 256 токенов.
-- **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
-- **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
-- **Вложения:** фото передаются в Gemma как `Content.ImageBytes`; PDF (текст и сканы), DOCX и TXT читаются офлайн. Текст последнего документа удерживается в RAM сеанса между follow-up; документный output reserve 768 токенов. CI green: Android Debug Build #696 и Online Context JVM Tests #551; проверка на Huawei ещё pending.
+- **HEAD до стабилизации:** `ea8a2d26e08a40328efd24ee5f6f6ff221fbdc0cae8a44385e9d89d681d36425`; базовый APK: artifact `17187643915`, run `50210182640`.
+- **Обязательные CI до этой задачи:** Android Debug Build #696 и Online Context JVM Tests #551 — SUCCESS.
+- **Gemma CPU Evaluation до этой задачи:** #72 — FAILURE из-за устаревшего ожидания 256 вместо 512/768; исправление включено в текущую стабилизацию.
+- **Runtime:** context 2048; обычный ответ 512; документ/PDF 768; timeout 120000 ms. Эти значения защищены от случайной правки.
+- **Вложения:** текст PDF/DOCX/TXT и изображения передаются локальной модели; PDF-контекст и изображение удерживаются между уточнениями в RAM активного сеанса.
+- **Дата во вложении:** при вопросе о дате сначала читать дату в документе/на фото; не подставлять календарную дату.
+- **Busy UI:** короткие служебные реплики ожидания, включая «Жду», не должны попадать в историю чата.
+- **Пользовательские подписи:** «Иван» и «локальная модель»; внутреннее название модели не показывать в RU/EN UI.
+- **Память:** `noBackupFilesDir/ivan_memory.enc`, контейнер IVM1, AES/GCM/NoPadding, IV 12 bytes, tag 128 bit, alias `ivan_memory_key_v1`.
+- **Защищено:** Manifest/permissions, memory store/crypto/Keystore, RU/EN mechanism, chat persistence/repeat, mic/STT/Vosk/TTS, attachment cleanup, document/image session context, icon, splash, avatar and light UI.
+- **GitHub:** [репозиторий](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
+- **Текущая стабилизация:** commit и CI запускаются; итоговые SHA, статусы и свежий APK будут вписаны после завершения проверок.
+- **Устройство:** Huawei Nova 12s; CI/APK не заменяют финальную проверку повторных вопросов по PDF/фото на телефоне.
+- **Журналы:** `GEMINI_MEMORY.md`, `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`.
 
 ## 2026-12-18 — Сохранение контекста PDF между уточнениями
 
@@ -1422,3 +1416,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Run details and raw logs: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50196933909; artifacts are attached to this run.
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
+
+
+## 2026-12-18 — Точечная стабилизация вывода, вложений и busy-реплик
+
+- База перед изменениями: `main` / `ea8a2d26e08a40328efd24ee5f6f6ff221fbdc0cae8a44385e9d89d681d36425`. Работа ведётся только в `main`, без изменения формата IVM1, AES-GCM, IV/tag, Android Keystore alias `ivan_memory_key_v1`, Manifest/permissions, RU/EN механики, иконки, заставки и UI-layout.
+- Gemma CPU Evaluation рассинхронизирован с production runtime: Python runner и rubric-тест ожидали 256 токенов. Контракт выровнен на context=2048, ordinary output=512, document output=768, timeout=120000 ms; runner извлекает обе output-константы из `GemmaProvider.kt`, использует 512 для обычных evaluation-кейсов и сохраняет в отчёте оба лимита. Проверка не меняет runtime-константы.
+- Busy-реплика «Жду» могла пройти как короткий ответ: прежняя нормализация подавляла только точное совпадение полного локализованного busy-сообщения и проверяла только error callback. Фильтр теперь распознаёт короткие варианты ожидания и проверяет как answer, так и error до добавления в ленту. JVM-регрессии проверяют варианты «Жду», «Подождите» и защиту от ложного совпадения обычной фразы.
+- Для вопросов о дате добавлен приоритет извлечения даты из активного документа/PDF и изображения: не подставлять текущую календарную дату, выбирать дату по назначению, сообщать об отсутствии/нечитаемости. Добавлены проверки document/image guidance.
+- Пользовательские строки RU/EN очищены от внутреннего названия модели; используются «локальная модель» / “local model”. Внутренние имена Kotlin-классов, package, логи и идентификатор файла модели не переименовывались.
+- Обновлены детерминированные Python-тесты и пути-триггеры Gemma Evaluation workflow, чтобы изменение production guidance/обработки busy-реплик запускало проверку.
+- На момент этого коммита CI и APK ожидают запуска; финальные run IDs, статусы, SHA и artifact данные будут добавлены после завершения обязательных workflow и Gemma CPU Evaluation.

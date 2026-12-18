@@ -1776,3 +1776,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Keep conversation output limits consistent at creation and per request. When raising output tokens, update `calculateSafeInputByteBudget` JVM expectations because the larger output reserve reduces available input bytes.
 - Image-specific prompts should explicitly request complete sentences and identify counted objects, while text-only prompts remain unchanged. Preserve image follow-up context and attachment cleanup.
 - Incident fix: code commits `ec85229d`, `647ff1aa`, `11b2fc59`; output limit 256 → 512; JVM coverage added for image guidance and updated budgets. Android Debug Build #629 / run `50199851173` and Online Context JVM Tests #460 / run `50199851154` both SUCCESS on source SHA `11b2fc5917d11bcd6ee9de9098fc2e33961ed7900ae8967506f1163a73d45ca7`. APK artifact `17183627241`; Huawei inference validation remains device-only.
+
+
+## A-153 — Keep attachment dates authoritative and suppress short busy replies
+
+- When a user asks for a date while a document or image is active, explicitly instruct the model to inspect the attached content first. Never substitute the current calendar date; if the relevant date is absent or unreadable, say so. Cover both first-turn attachments and retained follow-ups.
+- Treat short wait-only outputs (including «Жду») as busy notices when they arrive in either the answer or error callback. Normalize whitespace/case/punctuation and keep the alias list narrow so ordinary sentences are not suppressed. Add JVM tests for positive and negative matches.
+- Keep evaluation runner contracts synchronized with production constants: context 2048, ordinary output 512, document output 768, generation timeout 120000 ms. Do not change runtime limits merely to satisfy stale evaluator expectations.
+- User-facing RU/EN resources must not expose internal model branding; use «локальная модель» / “local model”. Internal class names and logs may remain unchanged.
+- Status at documentation commit: code pushed to main; mandatory CI, Gemma CPU inference and fresh APK validation are pending. Record exact commit/run/artifact identifiers after completion.

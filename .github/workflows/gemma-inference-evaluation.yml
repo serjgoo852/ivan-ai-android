@@ -11,6 +11,10 @@ on:
       - "scripts/evaluation/tts_pronunciation_spec.json"
       - "app/src/main/java/com/ivan/ai/llm/GemmaProvider.kt"
       - "scripts/evaluation/run_gemma_inference.py"
+      - "scripts/evaluation/test_gemma_evaluation_rules.py"
+      - "app/src/main/java/com/ivan/ai/llm/GemmaMultimodalInput.kt"
+      - "app/src/main/java/com/ivan/ai/ui/ChatDraft.kt"
+      - "app/src/main/java/com/ivan/ai/ui/OverlayController.kt"
   workflow_dispatch:
 
 permissions:

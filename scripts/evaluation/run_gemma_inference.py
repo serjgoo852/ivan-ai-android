@@ -39,7 +39,7 @@ def fetch_text(url: str) -> str:
         return response.read(800_000).decode("utf-8", errors="replace")
 
 # Keep this contract aligned with the production GemmaProvider runtime constants.
-def extract_runtime_config() -> tuple[str, int, int, int]:
+def extract_runtime_config() -> tuple[str, int, int, int, int]:
     source = PROVIDER_PATH.read_text(encoding="utf-8")
     match = re.search(r'private const val SYSTEM_PROMPT = """(.*?)"""', source, re.S)
     if not match:
@@ -52,10 +52,11 @@ def extract_runtime_config() -> tuple[str, int, int, int]:
         return int(found.group(1).replace("_", ""))
     context_tokens = integer("CONTEXT_TOKENS")
     max_output_tokens = integer("MAX_OUTPUT_TOKENS")
+    document_output_tokens = integer("DOCUMENT_OUTPUT_TOKENS")
     timeout_ms = integer("GENERATION_TIMEOUT_MS")
-    if (context_tokens, max_output_tokens, timeout_ms) != (2048, 256, 120000):
-        raise RuntimeError(f"Protected runtime config mismatch: {context_tokens}/{max_output_tokens}/{timeout_ms}")
-    return system_prompt, context_tokens, max_output_tokens, timeout_ms
+    if (context_tokens, max_output_tokens, document_output_tokens, timeout_ms) != (2048, 512, 768, 120000):
+        raise RuntimeError(f"Protected runtime config mismatch: {context_tokens}/{max_output_tokens}/{document_output_tokens}/{timeout_ms}")
+    return system_prompt, context_tokens, max_output_tokens, document_output_tokens, timeout_ms
 
 def weather_context() -> tuple[str, dict]:
     lat, lon = 43.10562, 131.87354
@@ -715,7 +716,7 @@ def main() -> int:
     digest = hasher.hexdigest()
     if digest != MODEL_SHA256:
         raise RuntimeError(f"Model SHA-256 mismatch: {digest}")
-    system_prompt, context_tokens, output_tokens, timeout_ms = extract_runtime_config()
+    system_prompt, context_tokens, output_tokens, document_output_tokens, timeout_ms = extract_runtime_config()
     prompt_rules_path = Path("scripts/evaluation/gemma_prompt_rules.txt")
     evaluation_rules = prompt_rules_path.read_text(encoding="utf-8").strip()
     prompt_rules_sha256 = hashlib.sha256(evaluation_rules.encode("utf-8")).hexdigest()
@@ -822,6 +823,7 @@ def main() -> int:
                     "model": MODEL_NAME, "model_sha256": digest,
                     "runtime": "LiteRT-LM Python API 0.18.0 / CPU",
                     "context_tokens": context_tokens, "max_output_tokens": output_tokens,
+                    "document_output_tokens": document_output_tokens,
                     "started_at_utc": datetime.now(ZoneInfo("UTC")).isoformat(timespec="seconds"),
                 }
                 try:
@@ -893,7 +895,8 @@ def main() -> int:
         "regression_cases_count": len(regression_cases),
         "tts_spec_version": tts_spec.get("version"),
         "runtime_config_source": str(PROVIDER_PATH), "context_tokens": context_tokens,
-        "max_output_tokens": output_tokens, "generation_timeout_ms": timeout_ms,
+        "max_output_tokens": output_tokens, "document_output_tokens": document_output_tokens,
+        "generation_timeout_ms": timeout_ms,
         "device": "GitHub-hosted Ubuntu runner; not Huawei Nova 12s",
         "apk_built": False, "huawei_runtime_tested": False, "api_keys_required": False,
         "counts": counts, "area_counts": area_counts, "duration_seconds": round(time.monotonic() - started, 3),

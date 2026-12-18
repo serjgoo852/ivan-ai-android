@@ -5,12 +5,15 @@ import com.ivan.ai.model.ChatMessage
 internal fun canStartChatSubmission(isGeneratingReply: Boolean): Boolean = !isGeneratingReply
 
 internal fun shouldIgnoreBusyGenerationNotice(error: String?, busyNotice: String): Boolean {
-    if (error.isNullOrBlank() || busyNotice.isBlank()) return false
+    if (error.isNullOrBlank()) return false
     fun normalize(value: String): String = value.trim()
         .replace(Regex("\\s+"), " ")
         .trimEnd('.', '!', '?', '…')
         .lowercase(java.util.Locale.ROOT)
-    return normalize(error) == normalize(busyNotice)
+    val normalized = normalize(error)
+    if (normalized.isBlank()) return false
+    if (busyNotice.isNotBlank() && normalized == normalize(busyNotice)) return true
+    return normalized in setOf("жду", "я жду", "подожди", "подождите", "ожидайте", "ожидаю", "я ожидаю", "уже готовлю ответ", "иван уже готовит ответ")
 }
 
 /**

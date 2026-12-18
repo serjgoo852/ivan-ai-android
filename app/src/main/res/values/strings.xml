@@ -6,14 +6,14 @@
     <string name="overlay_permission_granted">Разрешение для плавающей панели предоставлено.</string>
     <string name="start_overlay">▶  Запустить боковую панель</string>
     <string name="stop_overlay">⏸  Приостановить боковую панель</string>
-    <string name="manage_model">Загрузить модель Gemma</string>
-    <string name="model_screen_title">Модель Gemma 4 E2B IT</string>
+    <string name="manage_model">Локальная модель</string>
+    <string name="model_screen_title">Локальная модель</string>
     <string name="model_size_label">Размер модели: 2,59 ГБ</string>
     <string name="model_free_space">Свободное место: %1$s</string>
     <string name="model_status_not_downloaded">Модель не загружена</string>
     <string name="model_status_downloading">Загрузка модели…</string>
     <string name="model_status_initializing">Инициализация модели на CPU…</string>
-    <string name="model_status_ready">Gemma готова к работе</string>
+    <string name="model_status_ready">Локальная модель готова к работе</string>
     <string name="model_status_error">Ошибка модели: %1$s</string>
     <string name="model_download_wifi">Загрузить модель (Wi-Fi / мобильная сеть)</string>
         <string name="model_initialize">Проверить и запустить модель</string>
@@ -24,14 +24,14 @@
     <string name="model_invalid_file">Файл не прошёл проверку размера или SHA-256.</string>
     
     <string name="model_download_failed">Загрузка не завершена. Код DownloadManager: %1$d.</string>
-    <string name="model_not_available">Файл Gemma не найден. Загрузите модель на экране «Модель».</string>
-    <string name="model_generation_failed">Не удалось получить ответ от Gemma. Откройте экран «Модель» и проверьте состояние.</string>
-    <string name="model_ready_toast">Модель Gemma готова.</string>
-    <string name="stage_one_note">Gemma 4 E2B работает прямо на устройстве. После загрузки модели ответы можно получать без постоянного подключения к интернету.</string>
+    <string name="model_not_available">Файл локальной модели не найден. Загрузите её на экране «Модель».</string>
+    <string name="model_generation_failed">Не удалось получить ответ. Откройте экран «Модель» и проверьте состояние локальной модели.</string>
+    <string name="model_ready_toast">Локальная модель готова.</string>
+    <string name="stage_one_note">Иван работает с локальной моделью прямо на устройстве. После её загрузки ответы доступны без постоянного подключения к интернету.</string>
     <string name="notification_channel_name">Иван AI — боковая панель</string>
     <string name="notification_title">Иван AI работает</string>
     <string name="notification_text">Нажмите, чтобы открыть настройки приложения.</string>
-    <string name="welcome_message">Привет! Я Иван. Для генерации ответов установите Gemma 4 E2B на экране «Модель».</string>
+    <string name="welcome_message">Привет! Я Иван. Для генерации ответов загрузите локальную модель на экране «Модель».</string>
     <string name="local_demo_reply">Сообщение принято. Подключение ИИ будет добавлено на следующем этапе.</string>
     <string name="image_message_label">Изображение</string>
     <string name="web_message_label">Результат из интернета</string>
