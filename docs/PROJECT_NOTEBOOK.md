@@ -2,9 +2,9 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **База локализации:** PR #16 в `main`; русский/English, 112 совпадающих строковых ключей.
-- **CI main:** Android Debug Build #629 / run `50199851173` — SUCCESS; Online Context JVM Tests #460 / run `50199851154` — SUCCESS (source SHA `11b2fc59`).
-- **Последние code commits:** `ec85229d` — image-response guidance; `647ff1aa` — output 512 tokens; `11b2fc59` — JVM tests и budget 512.
-- **Свежий APK main:** artifact `17183627241` (run `50199851173`, SHA `11b2fc59`); ZIP 90,285,560 bytes, SHA-256 `4cc060d3ae2b55bb3566616c634a441070f925d2bc1dfabe60f263b7ef1eaca6`; APK 145,879,714 bytes, SHA-256 `ec170caba1bb8035efc429fe05b334bdaea2a808a6542ef8d7b5eeba5dda028e`; expires 2026-12-25 01:18:53 UTC.
+- **CI main:** Android Debug Build #50204524145 — SUCCESS; Online Context JVM Tests #50204524162 — SUCCESS (source SHA `4a0054f2`).
+- **Последний feature source:** `4a0054f2` — офлайн чтение PDF/DOCX, постраничный анализ сканов, question-aware retrieval и сохранение image follow-up.
+- **Свежий APK:** artifact `17184963283` (run `50204524145`, source SHA `4a0054f2`); ZIP 99,334,817 bytes, SHA-256 `2a7279e4f036e997230b0d0902c1d25490de5662c1d9e693f63c73bd74c374cf`; APK 154,988,318 bytes, SHA-256 `2d7273f7d5cce583180624b0bcb0c9637e9164385e8e1788e05d4b75deafecf5`; expires 2026-12-25 01:52:21 UTC.
 - **Локализация:** русский/English; 112 ключей совпадают. В `values-en` единственное кириллическое значение — намеренная кнопка `Русский`.
 - **Скорость контекста:** JVM benchmark 250 записей, RU median 18.83 → 7.85–10.88 ms; EN 7.05 → 3.48–5.66 ms. `IvanPerf` измеряет реальные этапы на устройстве; inference time Huawei ещё не измерен.
 - **Live update:** сразу обновляются главный экран, экран модели при открытии, вся активная боковая панель, handle, подписи элементов чата и уведомление. Текст истории/ответов не переписывается.
@@ -12,10 +12,10 @@
 - **Заставка:** `docs/screenshots/Без имени 1.webp` (756×1344); не изменять.
 - **Прогресс модели:** только реальные данные DownloadManager; проверка SHA-256/размера и запуск — spinner без процентов.
 - **Модель:** Gemma 4 E2B IT; ожидаемый размер 2,588,147,712 bytes; URL закреплён на ревизии `6e5c4f1e395deb959c494953478fa5cec4b8008f`.
-- **Память:** ivan_memory.enc — лениво создаваемый блокнот во noBackupFilesDir, лимит 150 MiB (не preallocated); IVM1/AES-GCM/Keystore сохранены. Контекст по вопросу, лимит передачи Gemma 2,048 bytes.
+- **Память:** ivan_memory.enc — лениво создаваемый блокнот во noBackupFilesDir, лимит 150 MiB (не preallocated); IVM1/AES-GCM/Keystore сохранены. Контекст по вопросу, окно Gemma 2,048 tokens.
 - **Память RU/EN:** исправлены парсинг имени/питомца и команды Remember/Запомни, выборка фактов и диагностика; формат IVM1/AES-GCM и Keystore alias сохранены.
 - **Защищено:** Manifest/permissions, LocalMemoryStore/ivan_memory.enc/Keystore, чат/persistence, STT/Vosk/TTS lifecycle, avatar source/animation, RU/EN, attachments и image-session lifecycle. Gemma: context 2048, output 512, timeout 120000 ms.
-- **Следующий шаг:** установить APK artifact `17183627241` на Huawei и проверить завершение описаний/подсчёта по фото. CI не заменяет проверку устройства.
+- **Следующий шаг:** установить APK artifact `17184963283` на Huawei и проверить PDF с текстом, сканированный PDF (указание номера страницы), DOCX и фото. CI не заменяет проверку устройства.
 - **Последний ночной прогон:** #4 / run `50066666230`: JVM PASS (53.1 s), live data PASS (5.8 s), evaluator 106/107 PASS; Gemma inference не стартовал из-за unpinned model revision. Model revision pin и guardrail prompt исправлены; найдено и исправлено устаревшее ожидание evaluator 384 вместо защищённых 256 токенов.
 - **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
