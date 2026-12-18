@@ -71,7 +71,7 @@ object GemmaProvider {
     data class Snapshot(val status: Status, val error: String? = null)
 
     private const val CONTEXT_TOKENS = 2048
-    private const val MAX_OUTPUT_TOKENS = 256
+    private const val MAX_OUTPUT_TOKENS = 512
     private const val GENERATION_TIMEOUT_MS = 120_000L
     private const val CONTEXT_ROLLOVER_TOKENS = 1_150
     private const val CONTEXT_SAFETY_TOKENS = 128
@@ -536,7 +536,8 @@ object GemmaProvider {
     ) {
         if (requestEpoch != generationCancellationEpoch.get()) return
         val prepareStartedAt = System.nanoTime()
-        val (boundedConversation, boundedPrompt) = prepareBoundedInput(activeConversation, enrichedPrompt, imageBytes.size)
+        val promptWithImageGuidance = addImageResponseGuidance(enrichedPrompt, imageBytes.isNotEmpty())
+        val (boundedConversation, boundedPrompt) = prepareBoundedInput(activeConversation, promptWithImageGuidance, imageBytes.size)
         Log.i("IvanPerf", "stage=bounded_prompt_prepare elapsed_ms=${(System.nanoTime() - prepareStartedAt) / 1_000_000}; input_bytes=${boundedPrompt.toByteArray(Charsets.UTF_8).size}; history_messages=${recentHistory.size}")
         val generationStartedAt = System.nanoTime()
         val firstTokenLogged = AtomicBoolean(false)
