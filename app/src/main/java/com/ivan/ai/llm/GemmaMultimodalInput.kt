@@ -57,23 +57,3 @@ internal fun localModelErrorMessage(statusCode: Int?, outOfMemory: Boolean = fal
     statusCode == 13 -> "Внутренняя ошибка локальной модели. Сеанс обновлён; повторите запрос."
     else -> "Не удалось выполнить локальный запрос${detail.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()}. Сеанс восстановлен; повторите запрос."
 }
-
-
-/** Retains the latest image for follow-up turns in the same model session. */
-internal class GemmaSessionImageContext {
-    private var activeImages: List<ByteArray> = emptyList()
-    @Synchronized fun resolve(incomingImages: List<ByteArray>): List<ByteArray> {
-        if (incomingImages.isNotEmpty()) activeImages = incomingImages.map { it.copyOf() }
-        return activeImages.map { it.copyOf() }
-    }
-    @Synchronized fun clear() { activeImages = emptyList() }
-}
-
-internal fun localModelErrorMessage(statusCode: Int?, outOfMemory: Boolean = false, detail: String = ""): String = when {
-    outOfMemory -> "Недостаточно оперативной памяти для работы Ивана. Закройте другие приложения и повторите попытку."
-    statusCode == 7 -> "Локальная модель отклонила операцию. Сеанс обновлён; повторите запрос."
-    statusCode == 3 -> "Входной контекст превысил безопасный размер. История очищена, сеанс пересоздан; повторите запрос."
-    statusCode == 9 -> "Локальный контекст достиг ограничения. Сеанс обновлён; запрос не потерян — повторите его."
-    statusCode == 13 -> "Внутренняя ошибка локальной модели. Сеанс обновлён; повторите запрос."
-    else -> "Не удалось выполнить локальный запрос${detail.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()}. Сеанс восстановлен; повторите запрос."
-}
