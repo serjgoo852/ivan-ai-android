@@ -218,6 +218,11 @@ object GemmaProvider {
                 }
                 Log.i("IvanPerf", "stage=model_session_check elapsed_ms=${(System.nanoTime() - initializeStarted) / 1_000_000}; initialized=${conversation != null}")
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
+                // A newly attached standalone image starts a new visual task; a new document
+                // replaces the prior document below. Text follow-ups keep the active document.
+                if (imageBytes.isNotEmpty() && !prompt.contains("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]")) {
+                    sessionDocumentContext.clear()
+                }
                 // Preserve the last attached document independently of the bounded two-turn chat history.
                 // This lets later questions refer to the same PDF even after history rollover/recovery.
                 val promptWithSessionDocument = sessionDocumentContext.resolve(prompt)
