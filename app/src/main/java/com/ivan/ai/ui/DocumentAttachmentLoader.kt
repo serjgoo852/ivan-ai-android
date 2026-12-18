@@ -48,9 +48,13 @@ internal object DocumentAttachmentLoader {
             val pageCount = document.numberOfPages
             if (pageCount <= 0) throw IOException("В PDF нет страниц.")
             val requestedPage = requestedPageNumber(question)?.minus(1)
-            val pageIndex = (requestedPage ?: 0).coerceIn(0, pageCount - 1)
-            val pageText = extractPageText(document, pageIndex)
-            if (pageText.isNotBlank() && requestedPage == null) return null
+            val pageIndex = if (requestedPage != null) {
+                requestedPage.coerceIn(0, pageCount - 1)
+            } else {
+                (0 until minOf(pageCount, MAX_PDF_PAGES))
+                    .firstOrNull { extractPageText(document, it).isBlank() }
+                    ?: return null
+            }
             return PDFRenderer(document).renderImage(pageIndex, 1.25f, ImageType.RGB).toBoundedPng()
         }
     }
