@@ -1864,3 +1864,9 @@ CI подтверждает компиляцию и упаковку. Отобр
 - A yes/no grounding question can be correctly answered by “Нет.” A scorer must accept a normalized exact short answer while still rejecting unsupported affirmative descriptions.
 - Keep scorer unit-test fixtures synchronized with JSON case expectations. Run #77 failed before real inference because the test-local D02 expected phrases omitted the new valid answer; fixed and confirmed by Python Evaluation Rules #13 (113 tests, SUCCESS).
 - CPU inference remains a separate quality gate: #74 FAIL 107/86, #75/#76 FAIL 110/90; do not treat those failures as PDF parser or CI build failures.
+
+## A-160 — Final CPU inference result and scorer correction
+
+- Gemma CPU #78 is the verification run for the corrected D02/D03 rubrics: both “Дата не указана в документе.” and exact “Нет.” now score PASS. D01 date extraction also scores PASS.
+- Overall model evaluation still FAILs (112 PASS / 84 FAIL); keep this separate from mandatory Android/JVM CI and from PDF parser correctness.
+- Do not use #74/#75/#76 failures as evidence that PDF parsing is broken: #74 predates the document cases; #75/#76 contained scorer false negatives; #78 demonstrates all three document cases passing.

@@ -2152,3 +2152,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Ограничение по PDF:** исходный бинарный `Как_посадить_картофель_Дачный_агроном.pdf` не найден в доступной Library/вложениях; проверка parser основана на реальном кодовом пути и JVM fixtures с mojibake/replacement/private-use glyphs. D01–D03 — контролируемые evaluation fixtures, не прямой повторный анализ бинарника.
 - **APK:** остаётся artifact `17189504102`, run `50215272420`, source SHA `be743e70`; APK 154,988,378 bytes SHA-256 `74085755d1573420212803148a976d0f43d2d9e8e0628bc5f40c1882ce2beacd`; ZIP 99,341,835 bytes SHA-256 `50ca8d577f8e0202c18d11ebfd0fdc9ce0716a5f16b90c2d1a6c7d8e6287e3a1`.
 - **Устройство:** APK не устанавливался; Huawei device checks не выполнялись.
+
+## 2026-12-18 — Завершение повторной Gemma-оценки после исправления рубрики
+
+- **Gemma CPU #78 / run `50216740721`: FAIL по общему качеству модели, но D01/D02/D03 все PASS.** Реальный inference завершён; 146 исходных кейсов, итог 112 PASS / 84 FAIL. D01: `17 мая 2024 года`; D02: `Дата не указана в документе.`; D03: `Нет.` — все три сценария вложений теперь засчитаны корректно. Artifact `17191764529`.
+- **Рубрика:** false-negative для естественного ответа об отсутствии даты и краткого «Нет.» устранён; deterministic rubric tests SUCCESS; Evaluation Rules Python #13 / run `50216740685` — SUCCESS, 113 tests.
+- **Online Context JVM #572 / run `50216740695`: SUCCESS** на evaluation commit `15b051ffe490719081c69373cee92721cc387ee36ad90035c6177656547d86ce`. **Online Context JVM #573 / run `50218166007`: SUCCESS** на текущем документационном commit.
+- **Nightly #13 / run `50216546712` и #14 / run `50216740686`:** JVM suite и evaluator rubric tests SUCCESS; real Gemma CPU step ещё IN_PROGRESS на момент этой записи; автоматическая запись их результатов в журналы ещё не выполнена.
+- **Последовательность model evaluation:** #74 FAIL 107/86; #75/#76 FAIL 110/90 (старый scorer ошибочно отклонял D02/D03); #77 остановился на deterministic test из-за неполной тестовой фикстуры; #78 подтвердил исправление D01/D02/D03, но общий Gemma suite остался FAIL 112/84 из-за остальных языковых/логических/safety сценариев. Это не сбой Android build и не ошибка PDF parser.
+- **APK остаётся:** artifact `17189504102`, run `50215272420`, source SHA `be743e70ab311df19b7d0f7ba175834302074bfd036073e1f622bedb717348fb`; ZIP SHA-256 `50ca8d577f8e0202c18d11ebfd0fdc9ce0716a5f16b90c2d1a6c7d8e6287e3a1`; APK SHA-256 `74085755d1573420212803148a976d0f43d2d9e8e0628bc5f40c1882ce2beacd`.
