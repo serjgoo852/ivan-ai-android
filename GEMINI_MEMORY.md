@@ -2247,3 +2247,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
 
+
+
+## 2026-12-18 — Исправление переполнения при анализе новых фото
+
+- Подтверждённая точка ошибки: `GemmaMultimodalInput.localModelErrorMessage(statusCode=3)` отображает сообщение после нативного LiteRT-LM status 3. Отправка проходит через `GemmaProvider.startGeneration → prepareBoundedInput → buildMultimodalContents(Content.ImageBytes)`.
+- Причина: до исправления `ImageAttachmentLoader` отправлял PNG с длинной стороной до 1024 px, тогда как preflight выделял только 512 токенов на каждое изображение. Текстовый бюджет проверялся, но фактическое расширение изображения внутри vision-пути LiteRT-LM могло превысить этот приблизительный резерв. При status 3 recovery повторял те же байты запроса, поэтому одинаково крупное изображение могло повторно падать.
+- Сброс проверен по коду: `recentHistory.clear()`; старый Conversation закрывается и заменяется; `GemmaSessionImageContext.clear()` очищает сохранённые пиксели. Системная инструкция создаётся заново ровно в новой ConversationConfig и учитывается последующим `getTokenCount()`; это штатный системный контекст, не остаток старой сессии. Document cache намеренно переживает rollover, но фактическое новое фото без PDF-маркера очищает его при `resolve(..., hasIncomingImages=true)`. Реализация `GemmaSessionDocumentContext` не менялась.
+- Исправление: длинная сторона PNG теперь максимум 512 px; decode sampling учитывает длинную сторону исходника. Для самостоятельного фото выходной лимит 256 токенов вместо 512, чтобы освободить ещё 256 токенов контекста под image input. Обычный текст остаётся 512, документ — 768; контекст 2048 и резерв 512 на изображение не менялись.
+- JVM-тесты: размеры и пропорции 512px; лимиты вывода text/image/document; восстановление после status-3 overflow с очисткой image cache; новое фото без PDF очищает старый документ и получает свежие bytes; безопасный входной бюджет остаётся положительным; scanned-PDF+image сохраняет документный контекст.
+- Не затронуты: IVM1/AES-GCM/Keystore, Manifest/permissions, RU/EN, UI/layout, microphone/STT/Vosk/TTS, chat/history/repeat и реализация document context.
+- Проверка предыдущих workflow: Gemma CPU #80 — FAILURE на этапе реального inference/quality evaluation (не Android build/JVM); Online Context JVM #578 — SUCCESS.
+- Физический Huawei-тест новой сборки ещё обязателен: JVM/CI не доказывают, что аппаратная vision-инференция на устройстве исправлена.
