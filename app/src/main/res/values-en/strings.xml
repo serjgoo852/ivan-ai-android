@@ -110,6 +110,7 @@
     <string name="file_read_error">read error</string>
     <string name="visual_attachments_limit">You can send at most two images or PDF pages per request. Send the remaining items in a separate message.</string>
     <string name="pdf_page_limit_notice">Extracted the first %1$d pages out of %2$d.</string>
+    <string name="scanned_pdf_attached_notice">PDF attached. This is a %1$d-page scan; specify the page number you want read.</string>
     <string name="chat_stop_response">STOP</string>
     <string name="chat_repeat">Repeat</string>
     <string name="chat_listen">Listen</string>
