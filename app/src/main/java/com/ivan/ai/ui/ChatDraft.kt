@@ -16,12 +16,14 @@ internal class ChatDraft {
         val message: String,
         val prompt: String,
         val attachments: List<ChatMessage>,
-        val imageUris: List<String>
+        val imageUris: List<String>,
+        val documentUris: List<String>
     )
 
     private data class Entry(
         val context: String,
-        val attachment: StagedAttachment
+        val attachment: StagedAttachment,
+        val documentUri: String?
     )
 
     private var text: String = ""
@@ -47,9 +49,10 @@ internal class ChatDraft {
     fun addAttachment(
         context: String,
         message: ChatMessage,
-        displayName: String = message.content
+        displayName: String = message.content,
+        documentUri: String? = null
     ) {
-        entries += Entry(context, StagedAttachment(displayName, message))
+        entries += Entry(context, StagedAttachment(displayName, message), documentUri)
     }
 
     fun stagedAttachments(): List<StagedAttachment> = entries.map { it.attachment }
@@ -78,7 +81,8 @@ internal class ChatDraft {
                 entry.attachment.message
                     .takeIf { it.type == com.ivan.ai.model.ChatMessageType.IMAGE }
                     ?.content
-            }
+            },
+            documentUris = entries.mapNotNull { it.documentUri }
         )
         clear()
         return submission
