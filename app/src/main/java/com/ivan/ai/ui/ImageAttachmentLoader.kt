@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import com.ivan.ai.llm.boundedVisionImageDimensions
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 
@@ -14,7 +15,8 @@ import java.io.IOException
  * produces bounded PNG bytes for LiteRT-LM's Content.ImageBytes input.
  */
 internal object ImageAttachmentLoader {
-    private const val MAX_DIMENSION = 1024
+    // 512px long edge limits vision patches to the context reserve used by GemmaProvider.
+    private const val MAX_DIMENSION = 512
     private const val MAX_ENCODED_BYTES = 6 * 1024 * 1024
 
     fun loadPngBytes(context: Context, uri: Uri): ByteArray {
@@ -46,16 +48,14 @@ internal object ImageAttachmentLoader {
 
         var working = decoded
         try {
-            val scale = minOf(
-                MAX_DIMENSION.toFloat() / working.width,
-                MAX_DIMENSION.toFloat() / working.height,
-                1f
+            val (targetWidth, targetHeight) = boundedVisionImageDimensions(
+                working.width, working.height, MAX_DIMENSION
             )
-            if (scale < 1f) {
+            if (targetWidth != working.width || targetHeight != working.height) {
                 val resized = Bitmap.createScaledBitmap(
                     working,
-                    (working.width * scale).toInt().coerceAtLeast(1),
-                    (working.height * scale).toInt().coerceAtLeast(1),
+                    targetWidth,
+                    targetHeight,
                     true
                 )
                 if (resized !== working) working.recycle()
@@ -105,9 +105,7 @@ internal object ImageAttachmentLoader {
 
     private fun calculateSampleSize(width: Int, height: Int): Int {
         var sampleSize = 1
-        while (width / (sampleSize * 2) >= MAX_DIMENSION &&
-            height / (sampleSize * 2) >= MAX_DIMENSION
-        ) {
+        while (maxOf(width, height) / (sampleSize * 2) >= MAX_DIMENSION) {
             sampleSize *= 2
         }
         return sampleSize
