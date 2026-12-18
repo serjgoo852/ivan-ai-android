@@ -33,7 +33,7 @@ def validate_png(path: Path, label: str) -> None:
         raise ValueError(f"{label}: file is missing: {path.relative_to(ROOT)}")
     try:
         raw = path.read_bytes()
-        if len(raw) < 33 or raw[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+        if len(raw) < 33 or raw[:8] != b"\x89PNG\r\n\x1a\n":
             raise ValueError("not a valid PNG signature")
         bit_depth, color_type = struct.unpack(">BB", raw[24:26])
         if bit_depth != 8 or color_type != 6:
