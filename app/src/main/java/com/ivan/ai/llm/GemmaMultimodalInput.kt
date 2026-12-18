@@ -17,6 +17,22 @@ internal fun buildMultimodalParts(
     add(GemmaInputPart.Text(prompt))
 }
 
+/** Keeps standalone vision payloads within a conservative pixel budget before PNG encoding. */
+internal fun boundedVisionImageDimensions(
+    width: Int,
+    height: Int,
+    maxDimension: Int = 512
+): Pair<Int, Int> {
+    require(width > 0 && height > 0 && maxDimension > 0)
+    val scale = minOf(
+        maxDimension.toFloat() / width,
+        maxDimension.toFloat() / height,
+        1f
+    )
+    return (width * scale).toInt().coerceAtLeast(1) to
+        (height * scale).toInt().coerceAtLeast(1)
+}
+
 internal fun shouldRetryImageWithCpuVision(statusCode: Int?, hasImages: Boolean, cpuVisionAlreadyUsed: Boolean): Boolean =
     statusCode == 13 && hasImages && !cpuVisionAlreadyUsed
 
@@ -26,6 +42,19 @@ internal fun selectOutputTokenLimit(
     defaultOutputTokens: Int,
     documentOutputTokens: Int
 ): Int = if (hasDocumentAttachment) documentOutputTokens else defaultOutputTokens
+
+/** Documents retain their full answer budget; standalone image answers use a smaller decode budget. */
+internal fun selectOutputTokenLimit(
+    hasDocumentAttachment: Boolean,
+    hasImages: Boolean,
+    defaultOutputTokens: Int,
+    documentOutputTokens: Int,
+    imageOutputTokens: Int
+): Int = when {
+    hasDocumentAttachment -> documentOutputTokens
+    hasImages -> imageOutputTokens
+    else -> defaultOutputTokens
+}
 
 /**
  * Keeps the most recently attached document available for follow-up questions.
