@@ -38,6 +38,18 @@ class GemmaMultimodalInputTest {
     fun documentRequestsGetLargerOutputBudgetWithoutChangingNormalChat() {
         assertEquals(512, selectOutputTokenLimit(false, 512, 768))
         assertEquals(768, selectOutputTokenLimit(true, 512, 768))
+        assertEquals(256, selectOutputTokenLimit(false, true, 512, 768, 256))
+        assertEquals(768, selectOutputTokenLimit(true, true, 512, 768, 256))
+        assertEquals(512, selectOutputTokenLimit(false, false, 512, 768, 256))
+    }
+
+    @Test
+    fun visionImageDimensionsAreBoundedTo512PixelsWithoutDistortingAspectRatio() {
+        assertEquals(512 to 384, boundedVisionImageDimensions(4032, 3024))
+        assertEquals(384 to 512, boundedVisionImageDimensions(3024, 4032))
+        assertEquals(320 to 240, boundedVisionImageDimensions(320, 240))
+        val wide = boundedVisionImageDimensions(9000, 4000)
+        assertEquals(512, maxOf(wide.first, wide.second))
     }
 
     @Test
@@ -266,13 +278,51 @@ class GemmaMultimodalInputTest {
         assertEquals(photoPrompt, resolvedPhotoPrompt)
         assertEquals(1, resolvedPhotoBytes.size)
         assertArrayEquals(photoBytes.single(), resolvedPhotoBytes.single())
-        assertEquals(512, selectOutputTokenLimit(
-            hasDocumentAttachmentPrompt(resolvedPhotoPrompt), 512, 768
+        assertEquals(256, selectOutputTokenLimit(
+            hasDocumentAttachmentPrompt(resolvedPhotoPrompt), true, 512, 768, 256
         ))
-        // With the old PDF incorrectly classified as active, the 768-token document
-        // output reserve plus one image reserve would leave no input budget here.
-        assertEquals(196, calculateSafeInputByteBudget(2048, 512, 128, 700, 1, 512))
+        // Image-only output is reduced from 512 to 256 tokens; the existing 512-token
+        // image reserve is unchanged, so the input budget grows rather than shrinking.
+        assertEquals(452, calculateSafeInputByteBudget(2048, 256, 128, 700, 1, 512))
+        // If a stale PDF were incorrectly retained, document output plus image reserve
+        // would still leave no budget for this request.
         assertEquals(0, calculateSafeInputByteBudget(2048, 768, 128, 700, 1, 512))
+    }
+
+
+    @Test
+    fun freshPhotoAfterOverflowResetUsesBoundedVisionBudgetWithoutRetainedPdf() {
+        val documentContext = GemmaSessionDocumentContext()
+        val imageContext = GemmaSessionImageContext()
+        documentContext.resolve("""[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]
+Текст документа «ticket.pdf»: ряд 18, место 15
+
+[ВОПРОС ПОЛЬЗОВАТЕЛЯ]
+Прочитай билет""")
+        val previousPhoto = byteArrayOf(1, 2, 3)
+        imageContext.resolve(listOf(previousPhoto))
+        assertTrue(documentContext.hasDocument())
+        assertTrue(imageContext.hasImages())
+
+        // Match status-code-3 recovery: Conversation/history and retained image cache
+        // are reset. The document cache survives the rollover by design.
+        imageContext.clear()
+        assertFalse(imageContext.hasImages())
+        assertTrue(documentContext.hasDocument())
+
+        // A newly attached photo carries real bytes but no PDF marker.
+        val question = "Что ты видишь на фото?"
+        val newPhoto = byteArrayOf(9, 8, 7, 6)
+        val resolvedPrompt = documentContext.resolve(question, hasIncomingImages = true)
+        val resolvedImages = imageContext.resolve(listOf(newPhoto))
+
+        assertEquals(question, resolvedPrompt)
+        assertFalse(documentContext.hasDocument())
+        assertEquals(1, resolvedImages.size)
+        assertArrayEquals(newPhoto, resolvedImages.single())
+        assertEquals(256, selectOutputTokenLimit(false, true, 512, 768, 256))
+        assertEquals(452, calculateSafeInputByteBudget(2048, 256, 128, 700, 1, 512))
+        assertEquals(512 to 384, boundedVisionImageDimensions(4032, 3024))
     }
 
     @Test
