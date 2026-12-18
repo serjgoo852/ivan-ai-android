@@ -30,7 +30,7 @@ internal fun selectOutputTokenLimit(
 /** Keep factual document answers short, but require complete values and sentences. */
 internal fun addDocumentResponseGuidance(prompt: String, hasDocumentAttachment: Boolean): String {
     if (!hasDocumentAttachment) return prompt
-    return prompt + "\\n\\n[ТРЕБОВАНИЕ К ОТВЕТУ ПО ДОКУМЕНТУ]\\n" +
+    return prompt + "\n\n[ТРЕБОВАНИЕ К ОТВЕТУ ПО ДОКУМЕНТУ]\n" +
         "Сначала дай прямой ответ на вопрос. Переписывай дату, имя, адрес и числовые значения полностью. " +
         "Заверши каждую фразу; не обрывай ответ посреди слова, даты или числа. Если точного значения в документе нет, так и скажи."
 }
