@@ -123,6 +123,7 @@ object GemmaProvider {
     private var useCpuVisionBackend: Boolean = false
     private val recentHistory = ArrayDeque<Message>()
     private val sessionImageContext = GemmaSessionImageContext()
+    private val sessionDocumentContext = GemmaSessionDocumentContext()
     @Volatile private var activeMemoryContext: String = ""
     @Volatile private var activeMemoryRevision: String? = null
 
@@ -214,8 +215,11 @@ object GemmaProvider {
                 }
                 Log.i("IvanPerf", "stage=model_session_check elapsed_ms=${(System.nanoTime() - initializeStarted) / 1_000_000}; initialized=${conversation != null}")
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
+                // Preserve the last attached document independently of the bounded two-turn chat history.
+                // This lets later questions refer to the same PDF even after history rollover/recovery.
+                val promptWithSessionDocument = sessionDocumentContext.resolve(prompt)
                 val onlineStarted = System.nanoTime()
-                val enrichedPrompt = OnlineContextProvider.enrichPrompt(prompt, onlineSearchEnabled) {
+                val enrichedPrompt = OnlineContextProvider.enrichPrompt(promptWithSessionDocument, onlineSearchEnabled) {
                     requestEpoch != generationCancellationEpoch.get()
                 }
                 val onlineElapsed = System.nanoTime() - onlineStarted
@@ -227,7 +231,7 @@ object GemmaProvider {
                 val requestImageBytes = sessionImageContext.resolve(imageBytes)
                 startGeneration(
                     activeConversation = activeConversation,
-                    originalPrompt = prompt,
+                    originalPrompt = promptWithSessionDocument,
                     enrichedPrompt = promptWithMemory,
                     imageBytes = requestImageBytes,
                     requestEpoch = requestEpoch,
