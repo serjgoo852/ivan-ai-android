@@ -228,8 +228,16 @@ class GemmaMultimodalInputTest {
         val documentContext = GemmaSessionDocumentContext()
         val imageContext = GemmaSessionImageContext()
 
-        val firstPdf = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nТекст документа «first.pdf»: старое заявление\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nПрочитай"
-        val secondPdf = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nТекст документа «second.pdf»: ряд 18, место 15\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nПрочитай"
+        val firstPdf = """[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]
+Текст документа «first.pdf»: старое заявление
+
+[ВОПРОС ПОЛЬЗОВАТЕЛЯ]
+Прочитай"""
+        val secondPdf = """[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]
+Текст документа «second.pdf»: ряд 18, место 15
+
+[ВОПРОС ПОЛЬЗОВАТЕЛЯ]
+Прочитай"""
         documentContext.resolve(firstPdf)
         documentContext.resolve(secondPdf)
         assertTrue(documentContext.hasDocument())
@@ -270,7 +278,11 @@ class GemmaMultimodalInputTest {
     @Test
     fun scannedPdfPageKeepsItsDocumentContextWhenImageBytesArePresent() {
         val context = GemmaSessionDocumentContext()
-        val scannedPdfPrompt = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nPDF-документ «scan.pdf»: 3 стр.\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nПрочитай"
+        val scannedPdfPrompt = """[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]
+PDF-документ «scan.pdf»: 3 стр.
+
+[ВОПРОС ПОЛЬЗОВАТЕЛЯ]
+Прочитай"""
         val resolved = context.resolve(scannedPdfPrompt, hasIncomingImages = true)
 
         assertEquals(scannedPdfPrompt, resolved)
