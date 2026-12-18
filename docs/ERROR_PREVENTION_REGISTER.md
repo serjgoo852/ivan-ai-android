@@ -1857,3 +1857,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
 
+
+## A-159 — Accept semantic equivalents in document evaluation rubrics
+
+- A document-date refusal may be phrased as “Дата не указана в документе”, not only “В документе нет даты”. The rubric must accept equivalent natural word order.
+- A yes/no grounding question can be correctly answered by “Нет.” A scorer must accept a normalized exact short answer while still rejecting unsupported affirmative descriptions.
+- Keep scorer unit-test fixtures synchronized with JSON case expectations. Run #77 failed before real inference because the test-local D02 expected phrases omitted the new valid answer; fixed and confirmed by Python Evaluation Rules #13 (113 tests, SUCCESS).
+- CPU inference remains a separate quality gate: #74 FAIL 107/86, #75/#76 FAIL 110/90; do not treat those failures as PDF parser or CI build failures.

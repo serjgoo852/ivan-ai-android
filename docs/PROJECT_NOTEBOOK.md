@@ -1,22 +1,22 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Последний кодовый SHA:** `be743e70ab311df19b7d0f7ba175834302074bfd036073e1f622bedb717348fb`; APK собран из этого SHA.
-- **Обязательные CI:** Android Debug Build #702 / run `50215272420` — SUCCESS; Online Context JVM Tests #569 / run `50215272415` — SUCCESS.
-- **Evaluation Rules Python:** #11 / run `50214858858` — SUCCESS, 113 tests; Live Data #48 — SUCCESS.
-- **Gemma CPU:** #74, #75, #76 — deterministic checks SUCCESS; реальный inference пока IN_PROGRESS на момент записи.
-- **Свежий APK:** artifact `17189504102`; ZIP 99,341,835 bytes, SHA-256 `50ca8d577f8e0202c18d11ebfd0fdc9ce0716a5f16b90c2d1a6c7d8e6287e3a1`; APK 154,988,378 bytes, SHA-256 `74085755d1573420212803148a976d0f43d2d9e8e0628bc5f40c1882ce2beacd`; expires 2026-12-25 03:13:41 UTC.
+- **Кодовый SHA для APK:** `be743e70ab311df19b7d0f7ba175834302074bfd036073e1f622bedb717348fb`.
+- **Последний evaluation SHA:** `15b051ffe490719081c69373cee92721cc387ee36ad90035c6177656547d86ce`; scorer tests #13 — SUCCESS, 113 tests.
+- **Обязательные CI:** Android Debug Build #702 / run `50215272420` — SUCCESS; Online Context JVM #569 / run `50215272415` — SUCCESS; Online JVM #572 — SUCCESS.
+- **Live Data:** #50 — SUCCESS.
+- **Gemma CPU:** #74 FAIL (107 PASS / 86 FAIL); #75/#76 FAIL (110 PASS / 90 FAIL); #78 deterministic tests SUCCESS, real inference IN_PROGRESS.
+- **Свежий APK:** artifact `17189504102`; ZIP 99,341,835 bytes SHA-256 `50ca8d577f8e0202c18d11ebfd0fdc9ce0716a5f16b90c2d1a6c7d8e6287e3a1`; APK 154,988,378 bytes SHA-256 `74085755d1573420212803148a976d0f43d2d9e8e0628bc5f40c1882ce2beacd`; expires 2026-12-25 03:13:41 UTC.
 - **Runtime:** context 2048; ordinary output 512; document/PDF output 768; timeout 120000 ms.
-- **PDF:** повреждённый/нечитаемый текстовый слой отбрасывается; первая такая страница направляется в visual fallback.
-- **Вложения:** document/image contexts разделены; уточнения по активному PDF и фото удерживают соответствующий контекст.
-- **Дата:** дата в документе/фото имеет приоритет; текущая календарная дата не подставляется.
-- **Busy UI:** короткие wait-only ответы включая «Жду» подавляются в ленте.
-- **Ошибки:** технические имена внутренней модели не выводятся в пользовательские сообщения.
+- **PDF:** повреждённый текстовый слой отбрасывается; первая пустая/повреждённая страница направляется в visual fallback.
+- **Контекст:** PDF и изображения изолированы; follow-up по фото учитывается как активное вложение и не перехватывается memory shortcuts.
+- **Дата:** дата в документе/фото имеет приоритет; календарная дата не подставляется.
+- **Busy UI:** короткие wait-only ответы включая «Жду» подавляются.
+- **Ошибки:** внутренние названия модели не показываются пользователю.
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`.
 - **Защищено:** Manifest/permissions, memory/crypto/Keystore, RU/EN, chat/repeat, mic/STT/Vosk/TTS, attachment cleanup, icon, splash, avatar, light UI.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
-- **Устройство:** Huawei Nova 12s; APK не устанавливался по текущей задаче, device test остаётся отдельным.
-- **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
+- **Устройство:** APK не устанавливался; Huawei device test отдельный.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
 
 ## 2026-12-18 — Сохранение контекста PDF между уточнениями
@@ -1505,3 +1505,18 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Run details and raw logs: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50214858795; artifacts are attached to this run.
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
+
+## 2026-12-18 — Финальные результаты Gemma CPU #74 и исправление рубрики
+
+- **Код приложения:** `be743e70ab311df19b7d0f7ba175834302074bfd036073e1f622bedb717348fb`. **Evaluation scorer:** `bc92891c83610258fa53203d8732628d8cb7c82ac79811afe789420151091b00`; исправление тестовой фикстуры: `15b051ffe490719081c69373cee92721cc387ee36ad90035c6177656547d86ce`. Все изменения в `main`.
+- **Gemma CPU Evaluation #74 / run `50212944608`: FAIL (реальный CPU inference завершён).** 143 исходных сценария; итоговый счёт в отчёте: 107 PASS / 86 FAIL. Точная модель `Gemma 4 E2B IT`, 2,588,147,712 bytes, SHA-256 `181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c`; модель скачана и проверена, deterministic rubric tests SUCCESS. Основные FAIL вне PDF: ударения/орфоэпия, некоторые safety-ответы, отдельные math/context cases. Отчёт artifact `17191092300`.
+- **Gemma CPU #75 / run `50214858834`: FAIL, 110 PASS / 90 FAIL. #76 / run `50215274014`: FAIL, 110 PASS / 90 FAIL.** В обоих D01 (дата `17 мая 2024 года`) модель ответила правильно и получил PASS. D02 модель ответила `Дата не указана в документе.`; D03 ответила `Нет.`. Эти два правильных кратких ответа ошибочно отмечались FAIL слишком узкой строковой рубрикой.
+- **Рубрика исправлена:** D02 теперь принимает естественную формулировку `дата не указана в документе`; D03 принимает точный краткий ответ `Нет.` как допустимый ответ на yes/no вопрос, при этом утверждения о неподтверждённом рисунке остаются FAIL. Добавлены unit tests.
+- **Evaluation Rules Python Tests #12 / run `50216546730`: FAIL** из-за неполного локального списка ожидаемых вариантов D02 в самом тесте. Исправлено в `15b051ffe490719081c69373cee92721cc387ee36ad90035c6177656547d86ce`. **Evaluation Rules Python Tests #13 / run `50216740685`: SUCCESS, 113 tests.**
+- **Gemma CPU #77 / run `50216546700`: FAIL на deterministic unit test этапе** из-за той же неполной тестовой фикстуры; реальный inference не запускался. Исправление проверяется в #78 / run `50216740721`: deterministic rubric tests SUCCESS, реальный CPU inference IN_PROGRESS на момент записи.
+- **Nightly #12 / run `50214858795`: FAIL** на старом source SHA `ef05da97`: JVM compile failure от Kotlin regex escaping и Gemma CPU evaluation FAIL; Python и live-data suites прошли. Исправление Kotlin escaping находится в `2faf7e5f`; финальные Android #702 / Online JVM #569 прошли на `be743e70`.
+- **Nightly #13 / run `50216546712` и #14 / run `50216740686`:** JVM suite SUCCESS, rubric tests SUCCESS; real Gemma CPU steps выполнялись на момент записи. Их автоматическое обновление журналов/summary ещё не завершено.
+- **Online Context JVM Tests #572 / run `50216740695`:** SUCCESS на evaluation commit `15b051ffe490719081c69373cee92721cc387ee36ad90035c6177656547d86ce`. Live Data #50 / run `50216740714`: SUCCESS.
+- **Ограничение по PDF:** исходный бинарный `Как_посадить_картофель_Дачный_агроном.pdf` не найден в доступной Library/вложениях; проверка parser основана на реальном кодовом пути и JVM fixtures с mojibake/replacement/private-use glyphs. D01–D03 — контролируемые evaluation fixtures, не прямой повторный анализ бинарника.
+- **APK:** остаётся artifact `17189504102`, run `50215272420`, source SHA `be743e70`; APK 154,988,378 bytes SHA-256 `74085755d1573420212803148a976d0f43d2d9e8e0628bc5f40c1882ce2beacd`; ZIP 99,341,835 bytes SHA-256 `50ca8d577f8e0202c18d11ebfd0fdc9ce0716a5f16b90c2d1a6c7d8e6287e3a1`.
+- **Устройство:** APK не устанавливался; Huawei device checks не выполнялись.
