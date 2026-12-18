@@ -1,3 +1,16 @@
+## 2026-12-18 — Завершение ответов по изображениям
+
+- База: `main`, исходный HEAD до правки `44c39549472852b7e739cbb7903bd86b88556dda96826e9511e97c2f6df5cb85`; кодовые коммиты: `ec85229df0f193c5cf1cf7e9e22d1feb00e94e676a48f5e6dc12f4882352e28a`, `647ff1aafd2b2fd5e4321b6a156322a50b0cb26d8ec765c7a9e9dd6e8bff5dfd`, `11b2fc5917d11bcd6ee9de9098fc2e33961ed7900ae8967506f1163a73d45ca7`.
+- Проверка генерации: `MAX_OUTPUT_TOKENS=256` применялся и в `ConversationConfig.maxOutputToken`, и в `sendMessageAsync(maxOutputToken)`. Это реальный предел вывода; при достижении модель может остановить генерацию посреди слова. `OverlayController` не обрезает ответ: передаёт полученную строку целиком в `finishAssistantReply()`.
+- Сборка потока: callback `onMessage` последовательно добавляет текстовые chunks; `onDone` завершает поток. Используемая библиотека LiteRT-LM `0.18.0` не предоставляет в `Message` поле `finishReason`/метаданные окончания хода, поэтому нельзя задним числом различить EOS и срабатывание max-output по одному callback. Это ограничение версии API, не ошибка сборки текста в overlay.
+- Исправление: лимит вывода поднят с 256 до 512 токенов в обоих местах через общую константу. Лимит контекста 2048, резерв безопасности 128, резерв изображения 512 и timeout 120000 ms сохранены; входной бюджет пересчитывается с новым output reserve.
+- Для запросов с изображением (включая follow-up, где картинка удерживается в сеансе) добавлена короткая инструкция: отвечать законченными фразами; при подсчёте называть и число, и объект; не завершать фразу одним числом; не додумывать неразборчивые детали. Для text-only запросов prompt остаётся без изменений.
+- JVM-тесты обновлены: проверены новые значения бюджета текста/изображения и наличие/отсутствие image-specific guidance. Проверки сохранения картинки для follow-up, замены новой картинкой и очистки при reset сохранены.
+- Изменены только: `GemmaMultimodalInput.kt`, `GemmaProvider.kt`, `GemmaMultimodalInputTest.kt`. `OverlayController.kt` и UI не менялись: проверено отсутствие обрезки ответа на UI-слое.
+- Защищённые зоны не менялись: IVM1/`ivan_memory.enc`/AES-GCM/IV/tag/Keystore alias `ivan_memory_key_v1`, LocalMemoryStore, Manifest/permissions, RU/EN, иконка/splash, чат/persistence, повтор сообщения, микрофон/Vosk/TTS, очистка вложения после отправки, session image lifecycle и имя «Иван».
+- На кодовом SHA `11b2fc5917d11bcd6ee9de9098fc2e33961ed7900ae8967506f1163a73d45ca7` запущены Android Debug Build #629 / run `50199851173` (queued) и Online Context JVM Tests #460 / run `50199851154` (in_progress) на момент этой записи. Итог CI и APK будут добавлены после завершения.
+- Huawei runtime-проверка новых ответов по картинке не выполнялась; её нельзя считать подтверждённой CI.
+
 ## 2026-12-18 — Multimodal image attachments and verified CI
 
 - Baseline before this task: `main` at `cff714f67047d6160acaa9aef5bc2143d86b8b3304793b3fa2d2e1222517b703`; final application source SHA: `6eedf1142c3fcfc4c06cf86aab8835d42ad787f27b9adc0546912d0e077b124c`.
