@@ -168,8 +168,10 @@ class GemmaMultimodalInputTest {
         assertEquals(nextDocument, context.resolve(nextDocument))
         val followUp = context.resolve("Что там написано?")
 
-        assertTrue(followUp.contains("Второй файл: новое значение"))
-        assertFalse(followUp.contains("Первый файл: старое значение"))
+        assertTrue(followUp.contains("second.txt"))
+        assertTrue(followUp.contains("новое значение"))
+        assertFalse(followUp.contains("first.txt"))
+        assertFalse(followUp.contains("старое значение"))
     }
 
     @Test
