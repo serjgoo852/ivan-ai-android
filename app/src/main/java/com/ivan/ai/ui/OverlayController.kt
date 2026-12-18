@@ -472,43 +472,49 @@ class OverlayController(private val context: Context) {
             return
         }
 
-        try {
-            val documentExtension = when {
-                isPdf -> "pdf"
-                isDocx -> "docx"
-                else -> extension
-            }
-            val result = DocumentAttachmentLoader.read(context, uri, documentExtension)
-            val attachmentContext = if (result.isScannedPdf) {
-                AttachmentPromptContext.scannedPdf(displayName, result.pageCount)
-            } else {
-                if (result.text.isBlank()) throw IOException(localizedContext().getString(R.string.file_empty_or_invalid))
-                AttachmentPromptContext.text(displayName, result.text)
-            }
-            chatDraft.addAttachment(
-                attachmentContext,
-                ChatMessage(localizedContext().getString(R.string.file_attached_for_next_question, displayName), isFromUser = true),
-                displayName,
-                documentUri = if (isPdf) uri.toString() else null
-            )
-            refreshDraftAttachments()
-            Toast.makeText(
-                localizedContext(),
-                localizedContext().getString(R.string.file_attached_for_next_question, displayName),
-                Toast.LENGTH_SHORT
-            ).show()
-        } catch (error: Exception) {
-            Log.e("IvanDocuments", "DOCUMENT_IMPORT_FAILED: name=$displayName", error)
-            appendImportedMessage(
-                ChatMessage(
-                    localizedContext().getString(
-                        R.string.document_read_error,
+        memoryPreparationExecutor.execute {
+            try {
+                val documentExtension = when {
+                    isPdf -> "pdf"
+                    isDocx -> "docx"
+                    else -> extension
+                }
+                val result = DocumentAttachmentLoader.read(context, uri, documentExtension)
+                val attachmentContext = if (result.isScannedPdf) {
+                    AttachmentPromptContext.scannedPdf(displayName, result.pageCount)
+                } else {
+                    if (result.text.isBlank()) throw IOException(localizedContext().getString(R.string.file_empty_or_invalid))
+                    AttachmentPromptContext.text(displayName, result.text)
+                }
+                handler.post {
+                    chatDraft.addAttachment(
+                        attachmentContext,
+                        ChatMessage(localizedContext().getString(R.string.file_attached_for_next_question, displayName), isFromUser = true),
                         displayName,
-                        error.message ?: localizedContext().getString(R.string.file_read_error)
-                    ),
-                    isFromUser = true
-                )
-            )
+                        documentUri = if (isPdf) uri.toString() else null
+                    )
+                    refreshDraftAttachments()
+                    Toast.makeText(
+                        localizedContext(),
+                        localizedContext().getString(R.string.file_attached_for_next_question, displayName),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (error: Exception) {
+                Log.e("IvanDocuments", "DOCUMENT_IMPORT_FAILED: name=$displayName", error)
+                handler.post {
+                    appendImportedMessage(
+                        ChatMessage(
+                            localizedContext().getString(
+                                R.string.document_read_error,
+                                displayName,
+                                error.message ?: localizedContext().getString(R.string.file_read_error)
+                            ),
+                            isFromUser = true
+                        )
+                    )
+                }
+            }
         }
     }
 
