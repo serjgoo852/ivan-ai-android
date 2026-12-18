@@ -688,13 +688,19 @@ class OverlayController(private val context: Context) {
         preferences.edit().remove(KEY_STATE_RESET_AT).apply()
 
         updateAvatarState(AvatarState.THINKING)
-        scheduleDemoReply(\n            submission.prompt,\n            submission.imageUris,\n            submission.documentUris,\n            submission.attachments.any { it.type != ChatMessageType.IMAGE }\n        )
+        scheduleDemoReply(
+            submission.prompt,
+            submission.imageUris,
+            submission.documentUris,
+            submission.attachments.any { it.type != ChatMessageType.IMAGE }
+        )
     }
 
     private fun scheduleDemoReply(
         prompt: String,
         imageUris: List<String> = emptyList(),
-        documentUris: List<String> = emptyList()
+        documentUris: List<String> = emptyList(),
+        hasDocumentAttachments: Boolean = false
     ) {
         isGeneratingReply = true
         updateStopButtonVisibility()
@@ -750,7 +756,7 @@ class OverlayController(private val context: Context) {
                 return@execute
             }
 
-            val memoryReply = if (imageUris.isEmpty()) {
+            val memoryReply = if (imageUris.isEmpty() && !hasDocumentAttachments) {
                 LocalMemoryStore.handleExplicitCommand(context, prompt)
             } else null
             if (memoryReply != null) {
@@ -764,7 +770,7 @@ class OverlayController(private val context: Context) {
                 return@execute
             }
 
-            val phoneCapture = if (imageUris.isEmpty()) {
+            val phoneCapture = if (imageUris.isEmpty() && !hasDocumentAttachments) {
                 LocalMemoryStore.captureConversationalFacts(context, prompt)
             } else null
             if (phoneCapture != null) {
