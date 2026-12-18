@@ -1819,3 +1819,23 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
 
+
+## A-156 — Validate extracted PDF text before trusting it
+
+- A non-empty PDFBox string is not proof that the PDF text layer is valid. Reject pages containing replacement/private-use/control glyphs, known UTF-8/Windows-1251 mojibake, or extremely low alphanumeric density.
+- Keep valid page text, omit damaged page text, and send the first blank/corrupted page through the existing visual fallback. For mixed PDFs, tell the model that some pages require visual reading.
+- Regression coverage: `PdfTextQualityTest` verifies normal RU/EN text, replacement/private-use glyphs, mojibake, symbol-only text and page fallback selection.
+
+## A-157 — Keep document and image session contexts semantically isolated
+
+- Do not use the generic attachment-context marker to identify a document: image-only attachments use the same marker. Identify document types from the content inside the attachment block.
+- A new image-only task clears the retained PDF; it must not be cached as document text. A new PDF replaces/clears the prior image through the existing image-context path.
+- Follow-up image turns must still count as an active attachment context so LocalMemoryStore shortcuts do not intercept them after the draft image is consumed.
+- Date questions must rank date-bearing PDF passages even when the numeric date is not adjacent to a label like “Дата”; image/document guidance must not substitute the current calendar date.
+- Tests: JVM document/image transition, image-active follow-up state, date passage ranking and date guidance; evaluation cases D01/D02/D03.
+
+## A-158 — Kotlin regex escaping must match the string literal type
+
+- Regex patterns inside Kotlin raw triple-quoted strings use a single backslash (for example `\p{L}`); regex patterns inside ordinary Kotlin strings require escaped backslashes (for example `\\p{L}`).
+- Runs #699/#566 and #700/#567 exposed unsupported escape sequences in `AttachmentPromptContext.kt`; the normal string was corrected before the final build. Final Android #702 and Online Context #569 are SUCCESS on be743e70ab311df19b7d0f7ba175834302074bfd036073e1f622bedb717348fb.
+- Do not report the intermediate compile failures as the final state; retain them in the log so the failure and correction remain traceable.

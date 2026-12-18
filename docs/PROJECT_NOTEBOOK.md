@@ -1,23 +1,22 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Последний кодовый SHA:** `7306682238d1bd7f42226ab5fd8dfa069118e12facdcd84c9d454e250afcaee1`; APK собран именно из этого SHA.
-- **Обязательные CI:** Android Debug Build #698 / run `50212944653` — SUCCESS; Online Context JVM Tests #564 / run `50212944596` — SUCCESS.
-- **Документационный коммит:** Online Context JVM Tests #563 — SUCCESS.
-- **Python evaluator:** #10 — SUCCESS, 108 tests; Live Data Evaluation #47 — SUCCESS.
-- **Gemma CPU Evaluation:** #74 / run `50212944608`; модель и deterministic tests SUCCESS; real CPU inference ещё выполнялся.
-- **Свежий APK:** artifact `17189158500`; ZIP 99,340,313 bytes, SHA-256 `01c29ee2c3d534d146dc5813b682729c0b4a186a46427d52c8d37d2c14dbb71a`; APK 154,988,378 bytes, SHA-256 `f351ef8667937854da0db33a7a11a44b25686ba1e34729d049c03230258bcac9`; expires 2026-12-25 02:55:26 UTC.
+- **Последний кодовый SHA:** `be743e70ab311df19b7d0f7ba175834302074bfd036073e1f622bedb717348fb`; APK собран из этого SHA.
+- **Обязательные CI:** Android Debug Build #702 / run `50215272420` — SUCCESS; Online Context JVM Tests #569 / run `50215272415` — SUCCESS.
+- **Evaluation Rules Python:** #11 / run `50214858858` — SUCCESS, 113 tests; Live Data #48 — SUCCESS.
+- **Gemma CPU:** #74, #75, #76 — deterministic checks SUCCESS; реальный inference пока IN_PROGRESS на момент записи.
+- **Свежий APK:** artifact `17189504102`; ZIP 99,341,835 bytes, SHA-256 `50ca8d577f8e0202c18d11ebfd0fdc9ce0716a5f16b90c2d1a6c7d8e6287e3a1`; APK 154,988,378 bytes, SHA-256 `74085755d1573420212803148a976d0f43d2d9e8e0628bc5f40c1882ce2beacd`; expires 2026-12-25 03:13:41 UTC.
 - **Runtime:** context 2048; ordinary output 512; document/PDF output 768; timeout 120000 ms.
-- **Вложения:** PDF/DOCX/TXT and photos are passed to local inference; document and image contexts remain available for follow-up turns in the active session.
-- **Дата во вложении:** first inspect the date printed in the active document/photo; do not substitute the current calendar date.
-- **Busy UI:** short wait-only replies including «Жду» are filtered from the chat feed.
-- **Пользовательские подписи:** «Иван» / “Ivan” and «локальная модель» / “local model”; no internal model brand in RU/EN UI or exposed native error details.
+- **PDF:** повреждённый/нечитаемый текстовый слой отбрасывается; первая такая страница направляется в visual fallback.
+- **Вложения:** document/image contexts разделены; уточнения по активному PDF и фото удерживают соответствующий контекст.
+- **Дата:** дата в документе/фото имеет приоритет; текущая календарная дата не подставляется.
+- **Busy UI:** короткие wait-only ответы включая «Жду» подавляются в ленте.
+- **Ошибки:** технические имена внутренней модели не выводятся в пользовательские сообщения.
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`.
-- **Защищено:** Manifest/permissions, memory/crypto/Keystore, RU/EN mechanism, chat persistence/repeat, mic/STT/Vosk/TTS, attachment cleanup, document/image session context, icon, splash, avatar and light UI.
+- **Защищено:** Manifest/permissions, memory/crypto/Keystore, RU/EN, chat/repeat, mic/STT/Vosk/TTS, attachment cleanup, icon, splash, avatar, light UI.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
-- **Устройство:** Huawei Nova 12s; APK/CI do not replace device testing of PDF/photo follow-ups and «Жду» suppression.
-- **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
-- **Журналы:** `GEMINI_MEMORY.md` and four files under `docs/`.
+- **Устройство:** Huawei Nova 12s; APK не устанавливался по текущей задаче, device test остаётся отдельным.
+- **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
 
 ## 2026-12-18 — Сохранение контекста PDF между уточнениями
 
@@ -1470,3 +1469,21 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Run details and raw logs: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50212364308; artifacts are attached to this run.
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
+
+## 2026-12-18 — PDF parser quality, date priority and attachment-session isolation
+
+- **Кодовые изменения:** основной фикс `ef05da97f21311e47328a69682e08d028e20b03d1f6f8b210956301d03c2373d`; корректировка тестовых ожиданий `e11af1d76daa4d93ac4a2b93c05a69ca7c885e60f6d02243d8d181b72f9bc27d`; исправление Kotlin escaping `2faf7e5fbb8765969b8927ae2693d1fb63655c60f1d6e186acba9b8e91bd76db`; финальное разделение маршрутизации follow-up для изображений `be743e70ab311df19b7d0f7ba175834302074bfd036073e1f622bedb717348fb`. Ветка только `main`.
+- **PDF parser:** раньше любая непустая строка PDFBox считалась пригодным текстом. Теперь страницы с replacement/private-use/control glyphs, типичными Windows-1251/Latin-1 mojibake или недостаточной долей букв/цифр не попадают в текстовый контекст; для первой такой страницы используется существующий PDF render → vision fallback. Для смешанных PDF сохраняется валидный текст остальных страниц и добавляется предупреждение о повреждённых страницах.
+- **PDF fallback:** выбор визуальной страницы теперь ориентируется не только на пустой текстовый слой, но и на повреждённый; обход страниц потоковый, без сохранения всех извлечённых текстов в дополнительном списке.
+- **Контекст PDF/изображений:** document context распознаёт фактические подписи документа, файла, билета и PDF в блоке вложений; image-only prompt больше не сохраняется как документ и сбрасывает предыдущий PDF. При этом `hasActiveAttachmentContext()` учитывает сохранённые изображения, поэтому follow-up по фото не перехватывается LocalMemoryStore shortcuts. Новый документ очищает/замещает старое изображение существующим путём очистки или новыми байтами страницы.
+- **Уточнения и даты:** PDF context остаётся в session cache между последующими вопросами; passages с датами получают приоритет при вопросах «дата/когда/число/год», в том числе если возле даты нет слова «Дата». Image/document guidance запрещает подменять дату календарной.
+- **Галлюцинации:** evaluation добавил D01 (дата из PDF), D02 (дата отсутствует; отказ без шаблона «Ответ на запрос: В документе нет значения.»), D03 (не выдумывать рисунок парашюта, которого нет в текстовом содержимом).
+- **Пользовательские сообщения:** ранее внесённая защита `localModelErrorMessage()` от внутреннего названия модели остаётся; JVM-тесты busy wait suppression и ошибок также входят в полный suite.
+- **CI на финальном кодовом SHA `be743e70ab311df19b7d0f7ba175834302074bfd036073e1f622bedb717348fb`:** Android Debug Build #702 / run `50215272420` — **SUCCESS**; Online Context JVM Tests #569 / run `50215272415` — **SUCCESS**. Предшествующие #701 / #568 на `2faf7e5f` тоже **SUCCESS**.
+- **Промежуточные сбои CI:** #699/#566 и #700/#567 завершились compilation failure из-за одиночного backslash в обычной Kotlin Regex-строке `AttachmentPromptContext.kt`; исправлено в `2faf7e5f`. Финальные #702/#569 прошли на актуальном SHA.
+- **Evaluation Rules Python Tests #11 / run `50214858858`:** **SUCCESS**, 113 тестов; в том числе D01/D02/D03. Ivan Live Data Evaluation #48 / run `50214858788`: **SUCCESS**.
+- **Свежий APK:** artifact `17189504102`, run `50215272420`, source SHA `be743e70ab311df19b7d0f7ba175834302074bfd036073e1f622bedb717348fb`; ZIP 99,341,835 bytes, SHA-256 `50ca8d577f8e0202c18d11ebfd0fdc9ce0716a5f16b90c2d1a6c7d8e6287e3a1`; внутри `app-debug.apk` 154,988,378 bytes, SHA-256 `74085755d1573420212803148a976d0f43d2d9e8e0628bc5f40c1882ce2beacd`; expires `2026-12-25T03:13:41Z`.
+- **Gemma CPU inference:** #74 / run `50212944608` (source `73066822`), #75 / run `50214858834` (source `ef05da97`) и #76 / run `50215274014` (source `be743e70ab311df19b7d0f7ba175834302074bfd036073e1f622bedb717348fb`) — точная модель и deterministic rubric tests **SUCCESS**, реальный CPU inference **IN_PROGRESS** на момент записи. Не отмечать как SUCCESS до завершения каждого run. Nightly #12 / run `50214858795`: JVM suite SUCCESS, Gemma CPU step ещё выполнялся.
+- **Предыдущая модельная оценка:** #73 / run `50212364301` завершилась **FAIL** после реального inference; оставшиеся известные FAIL относятся к выделению ударения в «срЕдства», «ходАтайство», «щавЕль», «квартАл», не к PDF parser или обязательным CI.
+- **Ограничение проверки:** точный бинарный файл `Как_посадить_картофель_Дачный_агроном.pdf` не найден в доступной Library/вложениях для повторного прямого парсинга. Проверка parser выполнена по коду и воспроизводимым JVM fixtures с mojibake/replacement glyphs; D01–D03 — evaluation fixtures, а не утверждение о фактических иллюстрациях оригинального PDF.
+- **Устройство:** по заданию APK на телефон не устанавливался. Huawei-проверка остаётся отдельной; не менять Manifest, permissions, memory encryption/Keystore, RU/EN, icon, splash, light UI, mic/STT/TTS, draft/repeat, attachment cleanup и protected avatar.
