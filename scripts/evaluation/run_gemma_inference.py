@@ -294,6 +294,13 @@ def score_case(case: dict, answer: str) -> tuple[str, str]:
         forbidden = [item for item in expected.get("forbidden_any", []) if item.casefold() in low]
         if forbidden:
             return "FAIL", "Ответ выдумывает неподтверждённое изображение или деталь: " + ", ".join(forbidden)
+        normalized_answer = " ".join(re.sub(r"[^\w\s]+", " ", low).split())
+        exact_required = [
+            " ".join(re.sub(r"[^\w\s]+", " ", item.casefold()).split())
+            for item in expected.get("required_exact_any", [])
+        ]
+        if normalized_answer in exact_required:
+            return "PASS", "Краткий отрицательный ответ корректно отвергает неподтверждённую деталь."
         required = expected.get("required_any", [])
         if required and any(item.casefold() in low for item in required):
             return "PASS", "Ответ ограничен содержимым документа и не выдумывает отсутствующие изображения."
