@@ -168,7 +168,9 @@ class GemmaMultimodalInputTest {
             localModelErrorMessage(null, outOfMemory = true),
             localModelErrorMessage(7), localModelErrorMessage(3),
             localModelErrorMessage(9), localModelErrorMessage(13),
-            localModelErrorMessage(99, detail = "Native failure")
+            localModelErrorMessage(99, detail = "Native failure"),
+            localModelErrorMessage(99, detail = "Движок Gemma не инициализирован."),
+            localModelErrorMessage(99, detail = "Gemma runtime failure")
         )
         assertTrue(messages.all { !it.contains("Gemma", ignoreCase = true) })
         assertTrue(messages.all { !it.contains("джемма", ignoreCase = true) })

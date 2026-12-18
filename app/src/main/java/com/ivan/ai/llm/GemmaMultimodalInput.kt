@@ -135,11 +135,17 @@ internal class GemmaSessionImageContext {
     @Synchronized fun clear() { activeImages = emptyList() }
 }
 
-internal fun localModelErrorMessage(statusCode: Int?, outOfMemory: Boolean = false, detail: String = ""): String = when {
-    outOfMemory -> "Недостаточно оперативной памяти для работы Ивана. Закройте другие приложения и повторите попытку."
-    statusCode == 7 -> "Локальная модель отклонила операцию. Сеанс обновлён; повторите запрос."
-    statusCode == 3 -> "Входной контекст превысил безопасный размер. История очищена, сеанс пересоздан; повторите запрос."
-    statusCode == 9 -> "Локальный контекст достиг ограничения. Сеанс обновлён; запрос не потерян — повторите его."
-    statusCode == 13 -> "Внутренняя ошибка локальной модели. Сеанс обновлён; повторите запрос."
-    else -> "Не удалось выполнить локальный запрос${detail.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()}. Сеанс восстановлен; повторите запрос."
+internal fun localModelErrorMessage(statusCode: Int?, outOfMemory: Boolean = false, detail: String = ""): String {
+    // Native exception details may contain the internal model brand or implementation names.
+    val safeDetail = detail.takeIf {
+        it.isNotBlank() && !it.contains("gemma", ignoreCase = true) && !it.contains("джемма", ignoreCase = true)
+    }
+    return when {
+        outOfMemory -> "Недостаточно оперативной памяти для работы Ивана. Закройте другие приложения и повторите попытку."
+        statusCode == 7 -> "Локальная модель отклонила операцию. Сеанс обновлён; повторите запрос."
+        statusCode == 3 -> "Входной контекст превысил безопасный размер. История очищена, сеанс пересоздан; повторите запрос."
+        statusCode == 9 -> "Локальный контекст достиг ограничения. Сеанс обновлён; запрос не потерян — повторите его."
+        statusCode == 13 -> "Внутренняя ошибка локальной модели. Сеанс обновлён; повторите запрос."
+        else -> "Не удалось выполнить локальный запрос${safeDetail?.let { " ($it)" }.orEmpty()}. Сеанс восстановлен; повторите запрос."
+    }
 }
