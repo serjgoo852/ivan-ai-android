@@ -1,13 +1,13 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Кодовый SHA для APK:** `9e1fdb7a6ec390b132b6b94298754512754638fc81fc1d8e58359b428684da02` (PDF → фото + JVM regression tests).
-- **Последний Gemma evaluation:** #79 FAIL 110/88 (run `50241677645`; 0 ERROR); #80 run `50243458778` ещё выполняется.
-- **Обязательные CI:** Android Debug #705 / run `50243559774` — SUCCESS; Online JVM #577 / run `50243559801` — SUCCESS.
+- **Кодовый SHA для APK:** `c8592db89ea167c20f7e2a639132f91a241d9f8fcedc3d72617e8098f5db04b9` (новое фото после overflow; vision input 512 px).
+- **Последний Gemma evaluation:** #80 FAIL (run `50243458778`); #82 (run `50248262352`) ещё выполняется.
+- **Обязательные CI:** Android Debug #710 / run `50248470165` — SUCCESS; Online JVM #588 / run `50248470049` — SUCCESS.
 - **Live Data:** #50 — SUCCESS.
 - **Gemma CPU:** #74 FAIL 107/86 (run `50212944608`; arithmetic, grammar/stress, safety failures incl. breaker rating and gas-switch warning); #75/#76 FAIL 110/90; #78 FAIL 112/84, D01/D02/D03 PASS.
-- **Свежий APK:** artifact `17203002976` (run `50243559774`); APK 154,988,378 bytes SHA-256 `bf055e42317d2fdf21735c8c169a90576a4b8b56a0d1207aac003befd0ef228c`; ZIP 99,343,626 bytes SHA-256 `2c21a8dc898a2a5c36b162e67291fe2865893a65a19e7b9e7b8834ef6b776c6d`; expires 2026-12-25 06:54:59 UTC.
-- **Runtime:** context 2048; ordinary output 512; document/PDF output 768; timeout 120000 ms.
+- **Свежий APK:** artifact `17205300863` (run `50248470165`); APK 154,988,378 bytes SHA-256 `5ae27ca8fcbcd88ec149ca7cdee6862058bbc64e4a288943d8728b82e39abe88`; ZIP 99,344,536 bytes SHA-256 `cafa29d09f78b59798a1ca396a2e733766b14e62b2e3b93c67d0d9f3e6bd1b04`; expires 2026-12-25 07:30:33 UTC.
+- **Runtime:** context 2048; ordinary output 512; image-only output 256; document/PDF output 768; image reserve 512/image; max image edge 512 px; timeout 120000 ms.
 - **PDF:** повреждённый текстовый слой отбрасывается; первая пустая/повреждённая страница идёт в visual fallback. Первый ответ — прямой краткий пересказ содержания простым языком, без методического разбора.
 - **Контекст:** PDF-кэш переживает rollover для follow-up; реальный новый image payload без нового документа очищает старый PDF; scanned-PDF image сохраняет документ.
 - **Дата:** дата в документе/фото имеет приоритет; календарная дата не подставляется.
@@ -1626,3 +1626,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Не затронуты: IVM1/AES-GCM/Keystore, Manifest/permissions, RU/EN, UI/layout, microphone/STT/Vosk/TTS, chat/history/repeat и реализация document context.
 - Проверка предыдущих workflow: Gemma CPU #80 — FAILURE на этапе реального inference/quality evaluation (не Android build/JVM); Online Context JVM #578 — SUCCESS.
 - Физический Huawei-тест новой сборки ещё обязателен: JVM/CI не доказывают, что аппаратная vision-инференция на устройстве исправлена.
+
+
+## CI and APK verification — 2026-12-18 (A-161)
+
+- Code/test SHA: `c8592db89ea167c20f7e2a639132f91a241d9f8fcedc3d72617e8098f5db04b9`, branch `main`.
+- Android Debug Build #710, run `50248470165`: `SUCCESS`; JVM unit tests, debug APK assembly and artifact upload all passed.
+- Online Context JVM Tests #588, run `50248470049`: `SUCCESS`.
+- APK artifact ID `17205300863`, expires 2026-12-25 07:30:33 UTC. ZIP size 99,344,536 bytes, SHA-256 `cafa29d09f78b59798a1ca396a2e733766b14e62b2e3b93c67d0d9f3e6bd1b04`. Extracted `app-debug.apk` size 154,988,378 bytes, SHA-256 `5ae27ca8fcbcd88ec149ca7cdee6862058bbc64e4a288943d8728b82e39abe88`.
+- Gemma CPU #80: `FAIL` (real inference/evaluation gate); Online JVM #578: `SUCCESS`. Gemma CPU #82, triggered by the provider change SHA `96a3efc8ee2a5f30df83ea4605211d9b71725f531d6a82c1934d37745ed25657`, was still `in_progress` at this verification; it is not the Android/JVM gate.
+- Device verification remains pending: install this APK on Huawei and repeat PDF → overflow → new standalone room photo, including a rotation before the photo. CI does not establish physical-device vision inference success.
