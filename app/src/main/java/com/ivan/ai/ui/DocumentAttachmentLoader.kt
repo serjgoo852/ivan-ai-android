@@ -9,6 +9,7 @@ import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.rendering.ImageType
 import com.tom_roush.pdfbox.rendering.PDFRenderer
 import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.ivan.ai.R
 import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -121,7 +122,7 @@ internal object DocumentAttachmentLoader {
                 if (!entry.isDirectory && (name == "word/document.xml" ||
                         name.matches(Regex("word/(header|footer)\\d+\\.xml")))
                 ) {
-                    val data = zip.readBounded(MAX_DOCX_XML_BYTES)
+                    val data = zip.readBounded(MAX_DOCX_XML_BYTES, "DOCX XML part exceeds the safe size limit.")
                     total += data.size
                     if (total > MAX_DOCUMENT_BYTES) throw IOException("Распакованный DOCX слишком большой.")
                     parts[name] = data
@@ -191,9 +192,9 @@ internal object DocumentAttachmentLoader {
 
     private fun readBounded(context: Context, uri: Uri): ByteArray =
         (context.contentResolver.openInputStream(uri) ?: throw IOException("Не удалось открыть файл."))
-            .use { it.readBounded(MAX_DOCUMENT_BYTES) }
+            .use { it.readBounded(MAX_DOCUMENT_BYTES, context.getString(R.string.file_too_large)) }
 
-    private fun java.io.InputStream.readBounded(limit: Int): ByteArray {
+    private fun java.io.InputStream.readBounded(limit: Int, limitMessage: String = "Document part exceeds the safe size limit."): ByteArray {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(16 * 1024)
         var total = 0
@@ -201,7 +202,7 @@ internal object DocumentAttachmentLoader {
             val count = read(buffer)
             if (count < 0) break
             total += count
-            if (total > limit) throw IOException("Document exceeds the 20 MB import limit.")
+            if (total > limit) throw IOException(limitMessage)
             output.write(buffer, 0, count)
         }
         return output.toByteArray()
