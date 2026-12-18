@@ -16,15 +16,16 @@ class AttachmentPromptContextTest {
     }
 
     @Test
-    fun imageContextClearlyStatesPixelsAreNotAvailable() {
+    fun imageContextStatesImageIsPassedAlongsideQuestion() {
         val prompt = AttachmentPromptContext.combine(
             "Что изображено?",
             listOf(AttachmentPromptContext.image("photo.jpg"))
         )
 
         assertTrue(prompt.contains("photo.jpg"))
-        assertTrue(prompt.contains("пиксели изображения не переданы"))
-        assertTrue(prompt.contains("Не утверждай, что видел"))
+        assertTrue(prompt.contains("передаётся модели вместе с текстом запроса"))
+        assertTrue(prompt.contains("Используй визуальное содержимое изображения"))
+        assertTrue(!prompt.contains("пиксели изображения не переданы"))
     }
 
     @Test

@@ -32,10 +32,13 @@ internal fun containsPhoneMemory(context: String): Boolean =
     Regex("""(?iu)^\s*-\s*.*(?:номер\s+телефона|телефон|phone\s+number|mobile\s+number|telephone).*\d.*$""", RegexOption.MULTILINE).containsMatchIn(context)
 
 internal fun buildMultimodalContents(prompt: String, imageBytes: List<ByteArray>): Contents {
-    val parts = ArrayList<Content>(imageBytes.size + 1)
-    imageBytes.forEach { bytes -> parts += Content.ImageBytes(bytes) }
-    parts += Content.Text(prompt)
-    return Contents.of(parts)
+    val contents = buildMultimodalParts(prompt, imageBytes).map { part ->
+        when (part) {
+            is GemmaInputPart.ImageBytes -> Content.ImageBytes(part.bytes)
+            is GemmaInputPart.Text -> Content.Text(part.text)
+        }
+    }
+    return Contents.of(contents)
 }
 
 internal fun appendRetrievedMemory(enrichedPrompt: String, memoryContext: String): String {

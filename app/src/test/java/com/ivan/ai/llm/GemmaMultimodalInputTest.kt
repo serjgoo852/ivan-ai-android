@@ -1,6 +1,5 @@
 package com.ivan.ai.llm
 
-import com.google.ai.edge.litertlm.Content
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -11,12 +10,12 @@ class GemmaMultimodalInputTest {
     fun imageBytesAndQuestionAreBundledIntoOneModelMessage() {
         val image = byteArrayOf(10, 20, 30, 40)
 
-        val contents = buildMultimodalContents("Что изображено?", listOf(image))
+        val parts = buildMultimodalParts("Что изображено?", listOf(image))
 
-        assertEquals(2, contents.contents.size)
-        val imageContent = contents.contents[0] as Content.ImageBytes
-        assertArrayEquals(image, imageContent.bytes)
-        assertEquals("Что изображено?", (contents.contents[1] as Content.Text).text)
+        assertEquals(2, parts.size)
+        val imagePart = parts[0] as GemmaInputPart.ImageBytes
+        assertArrayEquals(image, imagePart.bytes)
+        assertEquals("Что изображено?", (parts[1] as GemmaInputPart.Text).text)
     }
 
     @Test
@@ -24,20 +23,20 @@ class GemmaMultimodalInputTest {
         val first = byteArrayOf(1, 2, 3)
         val second = byteArrayOf(4, 5, 6)
 
-        val contents = buildMultimodalContents("Сравни изображения", listOf(first, second))
+        val parts = buildMultimodalParts("Сравни изображения", listOf(first, second))
 
-        assertEquals(3, contents.contents.size)
-        assertArrayEquals(first, (contents.contents[0] as Content.ImageBytes).bytes)
-        assertArrayEquals(second, (contents.contents[1] as Content.ImageBytes).bytes)
-        assertTrue(contents.contents[2] is Content.Text)
-        assertEquals("Сравни изображения", contents.contents[2].toString())
+        assertEquals(3, parts.size)
+        assertArrayEquals(first, (parts[0] as GemmaInputPart.ImageBytes).bytes)
+        assertArrayEquals(second, (parts[1] as GemmaInputPart.ImageBytes).bytes)
+        assertTrue(parts[2] is GemmaInputPart.Text)
+        assertEquals("Сравни изображения", (parts[2] as GemmaInputPart.Text).text)
     }
 
     @Test
     fun textOnlyRequestKeepsTheExistingTextContentShape() {
-        val contents = buildMultimodalContents("Обычный вопрос", emptyList())
+        val parts = buildMultimodalParts("Обычный вопрос", emptyList())
 
-        assertEquals(1, contents.contents.size)
-        assertEquals("Обычный вопрос", (contents.contents.single() as Content.Text).text)
+        assertEquals(1, parts.size)
+        assertEquals("Обычный вопрос", (parts.single() as GemmaInputPart.Text).text)
     }
 }
