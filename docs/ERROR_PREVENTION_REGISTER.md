@@ -1,5 +1,16 @@
 # ERROR PREVENTION REGISTER — Ivan AI Android
 
+## A-151 — Keep PDF context alive across follow-up turns
+
+- Do not rely on the two-turn `recentHistory` deque as the only storage for an attached document. A PDF payload inside the first user prompt is evicted after subsequent turns; context-recovery paths may clear the deque entirely.
+- Keep the latest document payload in a dedicated in-memory session cache, independent of conversation history. Re-attach it to every follow-up prompt and preserve it across conversation resets. Replace it when a new document is attached; clear it when a new standalone image starts a different visual task.
+- Cache the document synchronously before queuing model generation, so a busy-model early return cannot lose the consumed draft attachment.
+- Do not copy the full document into every recent-history turn. Store only the actual user question in `recentHistory`; the dedicated document cache is the source of truth for follow-ups.
+- Route follow-up requests with active document context past LocalMemoryStore shortcuts; otherwise a natural-language request about the PDF may be interpreted as a memory command before reaching the model.
+- Suppress busy notices after normalized comparison (whitespace, case, trailing punctuation) and release the overlay's generating guard when the provider rejects a request before generation starts.
+- Regression tests cover 3+ follow-up turns, document replacement/clear, history payload deduplication, document output budget and busy notice normalization.
+- Status: source `78bf5557` on main; Android Debug Build #696 and Online Context JVM Tests #551 SUCCESS. Huawei runtime verification pending.
+
 ## A-150 — PDF output completion and duplicate-send guard
 
 - Keep ordinary chat at 512 output tokens; PDF/document requests use a 768-token per-request override. Pass the same selected output limit into bounded-input calculation so context reservation matches generation.
