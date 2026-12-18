@@ -795,7 +795,8 @@ class OverlayController(private val context: Context) {
                     additionalContext = memoryContext.stableContext,
                     retrievalContext = memoryContext.retrievedContext,
                     memoryRevision = memoryContext.revision,
-                    imageBytes = imageBytes
+                    imageBytes = imageBytes,
+                    clearImageContext = hasDocumentAttachments
                 ) { answer, error ->
                     isGeneratingReply = false
                     if (answer != null || error != null) {
