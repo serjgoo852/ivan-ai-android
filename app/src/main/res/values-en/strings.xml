@@ -70,8 +70,8 @@
     <string name="pitch_preview_text">Hello! Let\'s check my voice pitch.</string>
     <string name="stop_overlay_completely">Turn off overlay</string>
     <string name="file_picker_unavailable">Could not open the file picker.</string>
-    <string name="image_preview_only_notice">The image is attached and shown in chat. Gemma receives an attachment notice, not the image pixels; visual analysis is not supported yet.</string>
-    <string name="unsupported_document_format">File %1$s cannot be read. Supported formats: TXT, MD, CSV, JSON, XML, HTML and LOG.</string>
+    <string name="image_attached_notice">Image attached. When you send your question, Ivan receives the actual image and can describe visible content, read legible text, and answer questions.</string>
+    <string name="unsupported_document_format">File %1$s cannot be read. Supported formats: PDF, DOCX, TXT, MD, CSV, JSON, XML, HTML and LOG.</string>
     <string name="imported_document_prompt">Read and analyze the document “%1$s”. Contents:\n%2$s</string>
     <string name="document_read_error">Could not read “%1$s”: %2$s.</string>
     <string name="main_brand_badge">PERSONAL INTELLIGENCE</string>
@@ -97,9 +97,9 @@
     <string name="model_retry_verification">Verify again</string>
     <string name="model_ready_message">Your assistant is ready</string>
     <string name="model_gigabytes_format">%.2f GB</string>
-    <string name="file_too_large">The file exceeds the 4 KB limit</string>
+    <string name="file_too_large">The file exceeds the 20 MB limit</string>
     <string name="file_open_error">Could not open the file</string>
-    <string name="file_empty_or_invalid">The file is empty or does not contain UTF-8 text</string>
+    <string name="file_empty_or_invalid">The file is empty or contains no readable text</string>
     <string name="file_unknown">file</string>
     <string name="microphone_starting">Microphone: starting recognition</string>
     <string name="microphone_stopping">Microphone: stopping recognition</string>
@@ -108,6 +108,7 @@
     <string name="speech_disabled_notice">Voice playback is off. Turn on sound at the top of the chat.</string>
     <string name="model_replace_error">Could not replace the previous model file.</string>
     <string name="file_read_error">read error</string>
+    <string name="visual_attachments_limit">You can send at most two images or PDF pages per request. Send the remaining items in a separate message.</string>
     <string name="chat_stop_response">STOP</string>
     <string name="chat_repeat">Repeat</string>
     <string name="chat_listen">Listen</string>
