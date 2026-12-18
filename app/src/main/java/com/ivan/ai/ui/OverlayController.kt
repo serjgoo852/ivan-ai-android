@@ -719,7 +719,7 @@ class OverlayController(private val context: Context) {
                     ImageAttachmentLoader.loadPngBytes(context, Uri.parse(uriString))
                 }
                 val selectedDocumentPages = documentUris.mapNotNull { uriString ->
-                    DocumentAttachmentLoader.renderRelevantPdfPageBytes(context, Uri.parse(uriString), prompt)
+                    DocumentAttachmentLoader.renderRelevantPdfPageBytes(localizedContext(), Uri.parse(uriString), prompt)
                 }
                 val combined = selectedImages + selectedDocumentPages
                 if (combined.size > MAX_MULTIMODAL_IMAGES_PER_REQUEST) {
