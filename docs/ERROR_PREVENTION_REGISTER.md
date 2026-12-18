@@ -1,5 +1,14 @@
 # ERROR PREVENTION REGISTER — Ivan AI Android
 
+## A-153 — Answer document questions directly on the first turn
+
+- When an attached PDF, DOCX or text file is present and the user asks what it says or asks for a summary, the system prompt must prioritize a plain-language summary of the document itself.
+- Apply linguistic/communicative-intent analysis only to translation or an explicitly requested language analysis. Do not emit methodological headings such as «Коммуникативная задача» or «Различия вариантов» for an ordinary document question.
+- Keep exact dates, amounts, names and conditions; do not invent facts or narrate internal attachment-context markers. If the file text is unavailable, state that limitation plainly.
+- Preserve the existing `GemmaSessionDocumentContext` lifecycle, PDF extraction/visual fallback, attachment cleanup and chat history. A prompt-only behavior change must not alter those data paths.
+- Add a deterministic source-level assertion for the production system prompt, but do not treat it as a substitute for real model inference or device validation.
+
+
 ## A-152 — Keep the Gemma evaluation rubric aligned with runtime token limits
 
 - When changing runtime output budgets, update the separate deterministic Gemma evaluation rubric's source assertions in the same scoped change or clearly track the mismatch. A stale assertion must not be confused with an Android build or Online Context JVM failure.
