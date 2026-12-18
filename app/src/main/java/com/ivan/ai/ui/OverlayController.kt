@@ -810,6 +810,10 @@ class OverlayController(private val context: Context) {
                         )
                     ) {
                         Log.i("IvanGemma", "GENERATION_NOTICE_SUPPRESSED: reason=model_busy")
+                        // This request was rejected before generation started; release the
+                        // overlay guard so the user can retry after the other request finishes.
+                        isGeneratingReply = false
+                        if (avatarState == AvatarState.THINKING) updateAvatarState(AvatarState.IDLE)
                         updateStopButtonVisibility()
                         return@generate
                     }
