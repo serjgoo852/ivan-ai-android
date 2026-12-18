@@ -165,10 +165,12 @@ class GemmaMultimodalInputTest {
     }
 
     @Test
-    fun imageOnlyAttachmentUsesOrdinaryChatOutputBudget() {
+    fun imageOnlyAttachmentUsesBoundedVisionOutputBudget() {
         val imagePrompt = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nПользователь прикрепил изображение «photo.jpg».\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nЧто на фото?"
         assertFalse(hasDocumentAttachmentPrompt(imagePrompt))
-        assertEquals(512, selectOutputTokenLimit(hasDocumentAttachmentPrompt(imagePrompt), 512, 768))
+        assertEquals(256, selectOutputTokenLimit(
+            hasDocumentAttachmentPrompt(imagePrompt), true, 512, 768, 256
+        ))
     }
 
     @Test
