@@ -74,6 +74,27 @@ class ChatDraftTest {
     }
 
     @Test
+    fun pdfReferenceStaysBoundToTheQuestionUntilSubmission() {
+        val draft = ChatDraft()
+        val pdf = ChatMessage("contract.pdf прикреплён", isFromUser = true)
+        draft.addAttachment(
+            AttachmentPromptContext.scannedPdf("contract.pdf", 8),
+            pdf,
+            "contract.pdf",
+            documentUri = "content://documents/contract"
+        )
+        draft.replaceText("Прочитай страницу 4")
+
+        val submission = draft.prepareSubmission()
+
+        assertNotNull(submission)
+        assertEquals(listOf("content://documents/contract"), submission!!.documentUris)
+        assertTrue(submission.prompt.contains("страница будет передана"))
+        assertEquals(listOf(pdf), submission.attachments)
+        assertTrue(draft.stagedAttachments().isEmpty())
+    }
+
+    @Test
     fun attachmentOnlyDraftCanBeSentWithoutAddingAnUnlocalizedQuestion() {
         val draft = ChatDraft()
         val file = ChatMessage("file.txt прикреплён", isFromUser = true)
