@@ -15,7 +15,7 @@
 - **Память:** ivan_memory.enc — лениво создаваемый блокнот во noBackupFilesDir, лимит 150 MiB (не preallocated); IVM1/AES-GCM/Keystore сохранены. Контекст по вопросу, лимит передачи Gemma 2,048 bytes.
 - **Память RU/EN:** исправлены парсинг имени/питомца и команды Remember/Запомни, выборка фактов и диагностика; формат IVM1/AES-GCM и Keystore alias сохранены.
 - **Защищено:** Manifest/permissions, LocalMemoryStore/ivan_memory.enc/Keystore, чат/persistence, STT/Vosk/TTS lifecycle, avatar source/animation, RU/EN и workflow logic. GemmaProvider менялся только в явно разрешённой задаче подключения vision; модель/hash и 2048/256/120000 ms сохранены.
-- **Следующий шаг:** установить artifact `17179632059` на Huawei и проверить GPU vision, анализ фото/скриншота с вопросом, а также повтор и микрофон. CI не заменяет проверку устройства.
+- **Следующий шаг:** установить artifact `17182117572` на Huawei и проверить GPU vision, анализ фото/скриншота с вопросом, а также повтор и микрофон. CI не заменяет проверку устройства.
 - **Последний ночной прогон:** #4 / run `50066666230`: JVM PASS (53.1 s), live data PASS (5.8 s), evaluator 106/107 PASS; Gemma inference не стартовал из-за unpinned model revision. Model revision pin и guardrail prompt исправлены; найдено и исправлено устаревшее ожидание evaluator 384 вместо защищённых 256 токенов.
 - **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
