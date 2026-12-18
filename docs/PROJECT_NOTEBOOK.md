@@ -1,16 +1,17 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Кодовый SHA:** `8402e26ca363049272727fa3f7f490b4a8e381b8c7a8048f884dbb3a40e6d26d`; APK собран именно из этого SHA.
-- **Обязательные CI:** Android Debug Build #697 / run `50212364315` — SUCCESS; Online Context JVM Tests #562 / run `50212364345` — SUCCESS.
-- **Python evaluator:** #10 / run `50212364266` — SUCCESS, 108 tests. Live Data Evaluation #47 — SUCCESS.
-- **Gemma CPU Evaluation:** #73 / run `50212364301`; model + deterministic tests SUCCESS; real CPU inference ещё выполнялся при последней проверке.
-- **Свежий APK:** artifact `17189795884`; ZIP 99,340,299 bytes, SHA-256 `5d37e9ca58a0409bad907b49f82fa46b62112dc236e79f19ff7daa063cf02f01`; APK 154,988,378 bytes, SHA-256 `d724809877944c4bba403dba92dd5ad33b4f3bea9b9a38d690c474939418084e`; expires 2026-12-25 02:50:49 UTC.
+- **Последний кодовый SHA:** `7306682238d1bd7f42226ab5fd8dfa069118e12facdcd84c9d454e250afcaee1`; APK собран именно из этого SHA.
+- **Обязательные CI:** Android Debug Build #698 / run `50212944653` — SUCCESS; Online Context JVM Tests #564 / run `50212944596` — SUCCESS.
+- **Документационный коммит:** Online Context JVM Tests #563 — SUCCESS.
+- **Python evaluator:** #10 — SUCCESS, 108 tests; Live Data Evaluation #47 — SUCCESS.
+- **Gemma CPU Evaluation:** #74 / run `50212944608`; модель и deterministic tests SUCCESS; real CPU inference ещё выполнялся.
+- **Свежий APK:** artifact `17189158500`; ZIP 99,340,313 bytes, SHA-256 `01c29ee2c3d534d146dc5813b682729c0b4a186a46427d52c8d37d2c14dbb71a`; APK 154,988,378 bytes, SHA-256 `f351ef8667937854da0db33a7a11a44b25686ba1e34729d049c03230258bcac9`; expires 2026-12-25 02:55:26 UTC.
 - **Runtime:** context 2048; ordinary output 512; document/PDF output 768; timeout 120000 ms.
 - **Вложения:** PDF/DOCX/TXT and photos are passed to local inference; document and image contexts remain available for follow-up turns in the active session.
 - **Дата во вложении:** first inspect the date printed in the active document/photo; do not substitute the current calendar date.
 - **Busy UI:** short wait-only replies including «Жду» are filtered from the chat feed.
-- **Пользовательские подписи:** «Иван» / “Ivan” and «локальная модель» / “local model”; no internal model brand in RU/EN UI.
+- **Пользовательские подписи:** «Иван» / “Ivan” and «локальная модель» / “local model”; no internal model brand in RU/EN UI or exposed native error details.
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`.
 - **Защищено:** Manifest/permissions, memory/crypto/Keystore, RU/EN mechanism, chat persistence/repeat, mic/STT/Vosk/TTS, attachment cleanup, document/image session context, icon, splash, avatar and light UI.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
@@ -1440,3 +1441,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Gemma 4 E2B IT Inference Evaluation #73 / run `50212364301`: точные модель/ревизия/размер/SHA скачаны и проверены; deterministic rubric unit tests **SUCCESS**; реальный CPU inference был **IN_PROGRESS** при последней проверке журналов. Это дополнительный workflow, не один из двух обязательных CI; финальный вывод inference нельзя считать SUCCESS до завершения run.
 - Свежий APK artifact `ivan-ai-android-debug`, ID `17189795884`, run `50212364315`, branch `main`, source SHA `8402e26ca363049272727fa3f7f490b4a8e381b8c7a8048f884dbb3a40e6d26d`; ZIP 99,340,299 bytes, SHA-256 `5d37e9ca58a0409bad907b49f82fa46b62112dc236e79f19ff7daa063cf02f01`; внутри `app-debug.apk` 154,988,378 bytes, SHA-256 `d724809877944c4bba403dba92dd5ad33b4f3bea9b9a38d690c474939418084e`; expires `2026-12-25T02:50:49Z`.
 - Сборка подтверждает компиляцию, JVM-тесты и упаковку APK. Проверка на физическом Huawei (повторные вопросы по PDF/фото, видимость дат и отсутствие «Жду») остаётся отдельной ручной проверкой.
+
+
+## 2026-12-18 — Финальная сборка после очистки технических ошибок
+
+- Дополнительный кодовый commit: `7306682238d1bd7f42226ab5fd8dfa069118e12facdcd84c9d454e250afcaee1` (main). В `localModelErrorMessage()` техническая деталь исключения больше не показывается, если содержит внутреннее название модели; тест проверяет и кириллический, и латинский варианты. Runtime, память и формат шифрования не менялись.
+- Обязательный Android Debug Build #698 / run `50212944653`: **SUCCESS** на source SHA `7306682238d1bd7f42226ab5fd8dfa069118e12facdcd84c9d454e250afcaee1`; JVM unit tests SUCCESS, `:app:assembleDebug` SUCCESS, artifact upload SUCCESS.
+- Обязательный Online Context JVM Tests #564 / run `50212944596`: **SUCCESS** на том же source SHA `7306682238d1bd7f42226ab5fd8dfa069118e12facdcd84c9d454e250afcaee1`.
+- Документационный коммит `36983e1c9f213c22c3e7c912766c5642f78afbfcd15b8fc5315344e05669cf3e` проверен Online Context JVM Tests #563 / run `50212841901`: **SUCCESS**.
+- Свежий APK artifact `ivan-ai-android-debug`, ID `17189158500`, run `50212944653`, branch `main`, source SHA `7306682238d1bd7f42226ab5fd8dfa069118e12facdcd84c9d454e250afcaee1`; ZIP 99,340,313 bytes, SHA-256 `01c29ee2c3d534d146dc5813b682729c0b4a186a46427d52c8d37d2c14dbb71a`; внутри `app-debug.apk` 154,988,378 bytes, SHA-256 `f351ef8667937854da0db33a7a11a44b25686ba1e34729d049c03230258bcac9`; expires `2026-12-25T02:55:26Z`.
+- Gemma CPU Inference Evaluation #74 / run `50212944608`: exact model downloaded and checksum validated; deterministic rubric unit tests SUCCESS; real CPU inference still IN_PROGRESS at journal update. Earlier #73 / run `50212364301` on prior code SHA was also still running. Neither real inference run is marked SUCCESS until GitHub reports completion.
+- Обязательные CI подтверждают JVM tests, сборку и упаковку APK. Поведение на Huawei — отдельная ручная проверка; в частности, нужно проверить повторные вопросы о датах по PDF/фото и отсутствие короткой реплики «Жду» в ленте.

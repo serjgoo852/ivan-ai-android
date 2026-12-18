@@ -1793,3 +1793,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Mandatory checks: Android Debug Build #697 / run 50212364315 and Online Context JVM Tests #562 / run 50212364345 both SUCCESS at source SHA 8402e26ca363049272727fa3f7f490b4a8e381b8c7a8048f884dbb3a40e6d26d. Python evaluator #10 passed 108 tests.
 - Artifact 17189795884 belongs to source SHA 8402e26ca363049272727fa3f7f490b4a8e381b8c7a8048f884dbb3a40e6d26d; ZIP SHA-256 5d37e9ca58a0409bad907b49f82fa46b62112dc236e79f19ff7daa063cf02f01; APK SHA-256 d724809877944c4bba403dba92dd5ad33b4f3bea9b9a38d690c474939418084e.
 - Do not mark the real CPU inference evaluation green merely because deterministic rubric tests passed; run #73 must finish its inference step before its final conclusion is recorded.
+
+
+## A-155 — Do not expose native exception details containing internal model branding
+
+- `localModelErrorMessage()` may receive root exception details from the model provider. Do not pass these details through to chat if they contain internal model names; prefer a generic user-facing local-model error.
+- Regression test must include both Latin and Cyrillic spellings of the internal model brand. User-visible resource tests alone are insufficient because runtime exception details can bypass resources.
+- Fix verified by Android Debug Build #698 / run 50212944653 and Online Context JVM Tests #564 / run 50212944596, both SUCCESS on source SHA 7306682238d1bd7f42226ab5fd8dfa069118e12facdcd84c9d454e250afcaee1.
+- APK artifact 17189158500 is built from 7306682238d1bd7f42226ab5fd8dfa069118e12facdcd84c9d454e250afcaee1; APK SHA-256 f351ef8667937854da0db33a7a11a44b25686ba1e34729d049c03230258bcac9.
