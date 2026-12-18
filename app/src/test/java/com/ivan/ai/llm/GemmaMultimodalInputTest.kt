@@ -76,7 +76,7 @@ class GemmaMultimodalInputTest {
     @Test
     fun documentContextSurvivesMoreThanTheTwoRetainedConversationTurns() {
         val context = GemmaSessionDocumentContext()
-        val initial = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nТекст документа: Ряд 18, место 15. Дата 18 декабря.\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nЧто в билете?"
+        val initial = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nТекст документа: Ряд 18, место 15. Дата 18 декабря.\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nЧто в билете?"
         assertEquals(initial, context.resolve(initial))
 
         val second = context.resolve("Где моё место?")
@@ -95,8 +95,8 @@ class GemmaMultimodalInputTest {
     @Test
     fun attachingAnotherDocumentReplacesThePreviousSessionDocument() {
         val context = GemmaSessionDocumentContext()
-        context.resolve("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nПервый файл: старое значение\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nПрочитай")
-        val nextDocument = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nВторой файл: новое значение\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nПрочитай"
+        context.resolve("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nПервый файл: старое значение\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nПрочитай")
+        val nextDocument = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nВторой файл: новое значение\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nПрочитай"
 
         assertEquals(nextDocument, context.resolve(nextDocument))
         val followUp = context.resolve("Что там написано?")
@@ -109,7 +109,7 @@ class GemmaMultimodalInputTest {
     fun sessionDocumentContextCanBeClearedWithoutChangingOrdinaryPrompts() {
         val context = GemmaSessionDocumentContext()
         assertEquals("Обычный вопрос", context.resolve("Обычный вопрос"))
-        context.resolve("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nТекст файла\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nВопрос")
+        context.resolve("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nТекст файла\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nВопрос")
         assertTrue(context.hasDocument())
 
         context.clear()
