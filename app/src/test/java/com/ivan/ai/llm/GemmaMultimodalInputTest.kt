@@ -47,6 +47,13 @@ class GemmaMultimodalInputTest {
         val guided = addDocumentResponseGuidance(prompt, true)
         assertTrue(guided.contains("переписывай дату, имя, адрес и числовые значения полностью"))
         assertTrue(guided.contains("не обрывай ответ посреди слова, даты или числа"))
+        assertTrue(guided.contains("\\n\\n[ТРЕБОВАНИЕ К ОТВЕТУ ПО ДОКУМЕНТУ]\\n"))
+    }
+
+    @Test
+    fun documentOutputReserveIsIncludedInTheSafeInputBudget() {
+        assertEquals(1408, calculateSafeInputByteBudget(2048, 512, 128, 0, 0, 512))
+        assertEquals(1152, calculateSafeInputByteBudget(2048, 768, 128, 0, 0, 512))
     }
 
     @Test
