@@ -55,12 +55,12 @@ class AttachmentPromptContextTest {
 
     @Test
     fun highRelevancePassageSurvivesLargeUnrelatedDocument() {
-        val unrelated = (1..30).joinToString("\\n\\n") { index ->
+        val unrelated = (1..30).joinToString("\n\n") { index ->
             "Раздел $index: общие сведения и описание процесса. " + "лишний текст ".repeat(35)
         }
         val attachment = AttachmentPromptContext.text(
             "long-report.txt",
-            unrelated + "\\n\\nИтоговая сумма к оплате составляет 9876 рублей."
+            unrelated + "\n\nИтоговая сумма к оплате составляет 9876 рублей."
         )
         val prompt = AttachmentPromptContext.combine("Какая сумма к оплате?", listOf(attachment))
         assertTrue(prompt.contains("9876 рублей"))
