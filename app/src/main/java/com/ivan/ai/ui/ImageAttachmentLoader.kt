@@ -27,9 +27,11 @@ internal object ImageAttachmentLoader {
         } ?: ExifInterface.ORIENTATION_NORMAL
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { stream ->
+        val boundsStream = resolver.openInputStream(uri)
+            ?: throw IOException("Не удалось открыть изображение.")
+        boundsStream.use { stream ->
             BitmapFactory.decodeStream(stream, null, bounds)
-        } ?: throw IOException("Не удалось открыть изображение.")
+        }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
             throw IOException("Файл не является корректным изображением.")
         }
