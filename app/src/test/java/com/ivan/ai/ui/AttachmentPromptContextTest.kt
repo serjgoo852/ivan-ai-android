@@ -54,6 +54,20 @@ class AttachmentPromptContextTest {
     }
 
     @Test
+    fun highRelevancePassageSurvivesLargeUnrelatedDocument() {
+        val unrelated = (1..30).joinToString("\\n\\n") { index ->
+            "Раздел $index: общие сведения и описание процесса. " + "лишний текст ".repeat(35)
+        }
+        val attachment = AttachmentPromptContext.text(
+            "long-report.txt",
+            unrelated + "\\n\\nИтоговая сумма к оплате составляет 9876 рублей."
+        )
+        val prompt = AttachmentPromptContext.combine("Какая сумма к оплате?", listOf(attachment))
+        assertTrue(prompt.contains("9876 рублей"))
+        assertTrue(prompt.indexOf("9876 рублей") < prompt.indexOf("[ВОПРОС ПОЛЬЗОВАТЕЛЯ]"))
+    }
+
+    @Test
     fun longAttachmentContextDoesNotDropUserQuestion() {
         val longAttachment = AttachmentPromptContext.text("large.txt", "абзац ".repeat(5000))
         val prompt = AttachmentPromptContext.combine("Найди итоговую сумму", listOf(longAttachment))
