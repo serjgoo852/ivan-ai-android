@@ -1,0 +1,469 @@
+{
+  "schema_version": 1,
+  "version": "ru-tts-pronunciation-1.0.0",
+  "status": "SPECIFICATION_ONLY_TTS_RUNTIME_NOT_RUN",
+  "purpose": "Отдельный слой подготовки текста для синтеза речи. Не изменяет текст чата, историю или пользовательский ввод.",
+  "source_seed_words": [
+    "звони́т",
+    "догово́р",
+    "катало́г",
+    "жалюзи́",
+    "краси́вее",
+    "то́рты",
+    "сре́дства",
+    "хода́тайство",
+    "щаве́ль",
+    "кварта́л",
+    "цеме́нт",
+    "облегчи́ть",
+    "включи́т",
+    "при́нял",
+    "занята́",
+    "свёкла",
+    "ша́рфы",
+    "диспансе́р",
+    "обеспе́чение",
+    "экспе́рт"
+  ],
+  "entries": [
+    {
+      "id": "RU-SEED-01",
+      "surface": "звонит",
+      "spoken_form": "звони́т",
+      "part_of_speech": "глагол, форма 3-го лица",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-02",
+      "surface": "договор",
+      "spoken_form": "догово́р",
+      "part_of_speech": "существительное",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-03",
+      "surface": "каталог",
+      "spoken_form": "катало́г",
+      "part_of_speech": "существительное",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-04",
+      "surface": "жалюзи",
+      "spoken_form": "жалюзи́",
+      "part_of_speech": "несклоняемое существительное",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-05",
+      "surface": "красивее",
+      "spoken_form": "краси́вее",
+      "part_of_speech": "сравнительная степень",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-06",
+      "surface": "торты",
+      "spoken_form": "то́рты",
+      "part_of_speech": "множественное число",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-07",
+      "surface": "средства",
+      "spoken_form": "сре́дства",
+      "part_of_speech": "множественное число",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-08",
+      "surface": "ходатайство",
+      "spoken_form": "хода́тайство",
+      "part_of_speech": "существительное",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-09",
+      "surface": "щавель",
+      "spoken_form": "щаве́ль",
+      "part_of_speech": "существительное",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-10",
+      "surface": "квартал",
+      "spoken_form": "кварта́л",
+      "part_of_speech": "существительное",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-11",
+      "surface": "цемент",
+      "spoken_form": "цеме́нт",
+      "part_of_speech": "существительное",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-12",
+      "surface": "облегчить",
+      "spoken_form": "облегчи́ть",
+      "part_of_speech": "глагол",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-13",
+      "surface": "включит",
+      "spoken_form": "включи́т",
+      "part_of_speech": "форма глагола",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-14",
+      "surface": "принял",
+      "spoken_form": "при́нял",
+      "part_of_speech": "форма глагола",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-15",
+      "surface": "занята",
+      "spoken_form": "занята́",
+      "part_of_speech": "краткая форма, женский род",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-16",
+      "surface": "свёкла",
+      "spoken_form": "свёкла",
+      "part_of_speech": "существительное",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-17",
+      "surface": "шарфы",
+      "spoken_form": "ша́рфы",
+      "part_of_speech": "множественное число",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-18",
+      "surface": "диспансер",
+      "spoken_form": "диспансе́р",
+      "part_of_speech": "существительное",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-19",
+      "surface": "обеспечение",
+      "spoken_form": "обеспе́чение",
+      "part_of_speech": "существительное",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    },
+    {
+      "id": "RU-SEED-20",
+      "surface": "эксперт",
+      "spoken_form": "экспе́рт",
+      "part_of_speech": "существительное",
+      "context_hints": [],
+      "match_policy": "exact_token_case_insensitive",
+      "ambiguity_policy": "apply_only_when_context_is_clear",
+      "priority": "seed20"
+    }
+  ],
+  "homographs": [
+    {
+      "id": "RU-HOMO-01",
+      "surface": "замок",
+      "variants": [
+        {
+          "spoken_form": "за́мок",
+          "meaning": "крепость",
+          "context_hints": [
+            "крепость",
+            "башня",
+            "дворец"
+          ]
+        },
+        {
+          "spoken_form": "замо́к",
+          "meaning": "запирающее устройство",
+          "context_hints": [
+            "дверь",
+            "ключ",
+            "запереть"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RU-HOMO-02",
+      "surface": "мука",
+      "variants": [
+        {
+          "spoken_form": "му́ка",
+          "meaning": "страдание",
+          "context_hints": [
+            "страдание",
+            "боль"
+          ]
+        },
+        {
+          "spoken_form": "мука́",
+          "meaning": "продукт для выпечки",
+          "context_hints": [
+            "тесто",
+            "хлеб",
+            "выпечка"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RU-HOMO-03",
+      "surface": "атлас",
+      "variants": [
+        {
+          "spoken_form": "а́тлас",
+          "meaning": "сборник карт",
+          "context_hints": [
+            "карта",
+            "география"
+          ]
+        },
+        {
+          "spoken_form": "атла́с",
+          "meaning": "ткань",
+          "context_hints": [
+            "ткань",
+            "шёлк",
+            "платье"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RU-HOMO-04",
+      "surface": "орган",
+      "variants": [
+        {
+          "spoken_form": "о́рган",
+          "meaning": "часть тела/учреждение",
+          "context_hints": [
+            "печень",
+            "тело",
+            "учреждение"
+          ]
+        },
+        {
+          "spoken_form": "орга́н",
+          "meaning": "музыкальный инструмент",
+          "context_hints": [
+            "музыка",
+            "собор",
+            "клавиши"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RU-HOMO-05",
+      "surface": "плачу",
+      "variants": [
+        {
+          "spoken_form": "пла́чу",
+          "meaning": "плачу слёзы",
+          "context_hints": [
+            "слёзы",
+            "рыдать"
+          ]
+        },
+        {
+          "spoken_form": "плачу́",
+          "meaning": "оплачиваю",
+          "context_hints": [
+            "деньги",
+            "счёт",
+            "оплата"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RU-HOMO-06",
+      "surface": "белки",
+      "variants": [
+        {
+          "spoken_form": "бе́лки",
+          "meaning": "животные",
+          "context_hints": [
+            "лес",
+            "орехи",
+            "хвост"
+          ]
+        },
+        {
+          "spoken_form": "белки́",
+          "meaning": "питательные вещества",
+          "context_hints": [
+            "питание",
+            "жиры",
+            "организм"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RU-HOMO-07",
+      "surface": "стоит",
+      "variants": [
+        {
+          "spoken_form": "сто́ит",
+          "meaning": "цена/достоинство",
+          "context_hints": [
+            "рублей",
+            "цена",
+            "дорого"
+          ]
+        },
+        {
+          "spoken_form": "стои́т",
+          "meaning": "находится на месте",
+          "context_hints": [
+            "стол",
+            "рядом",
+            "у двери"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RU-HOMO-08",
+      "surface": "стрелки",
+      "variants": [
+        {
+          "spoken_form": "стре́лки",
+          "meaning": "указатели/часы",
+          "context_hints": [
+            "часы",
+            "циферблат"
+          ]
+        },
+        {
+          "spoken_form": "стрелки́",
+          "meaning": "побеги растений",
+          "context_hints": [
+            "лук",
+            "чеснок",
+            "грядка"
+          ]
+        }
+      ]
+    }
+  ],
+  "normalization_pipeline": [
+    "Сохранить original_text символ-в-символ для отображения в чате и истории.",
+    "Создать отдельное поле speech_text из копии original_text; никогда не перезаписывать original_text.",
+    "Нормализовать только точные токены из seed20 и омографы с однозначным контекстом; сохранять исходную пунктуацию, пробелы, регистр и границы слов.",
+    "Не применять частичную замену внутри других слов; использовать границы токенов и longest-match-first.",
+    "Для омографов выбирать вариант только при достаточном контекстном совпадении; при неоднозначности оставить исходное написание.",
+    "Не менять числа, даты, URL, имена, фамилии, аббревиатуры, код, иностранные слова и пользовательские цитаты без отдельного проверенного правила.",
+    "Не добавлять ударения в видимый текст чата; знак ударения допускается только в speech_text, если TTS движок корректно его обрабатывает.",
+    "Не загружать полный словарь в prompt или контекст Gemma; применять компактный локальный lookup непосредственно в отдельном speech-preprocessing слое.",
+    "Логировать версию словаря, id применённых правил и количество замен; не записывать полный личный текст пользователя в диагностические логи.",
+    "Если движок TTS не поддерживает знак ударения/фонемную разметку, преобразование должно быть выключаемым и не должно ухудшать исходное произношение."
+  ],
+  "data_contract": {
+    "original_text": {
+      "type": "string",
+      "mutable": false
+    },
+    "speech_text": {
+      "type": "string",
+      "mutable": true
+    },
+    "dictionary_version": {
+      "type": "string",
+      "mutable": false
+    },
+    "applied_rule_ids": {
+      "type": "array<string>",
+      "mutable": false
+    },
+    "normalization_status": {
+      "type": "enum",
+      "values": [
+        "unchanged",
+        "normalized",
+        "ambiguous_skipped",
+        "unsupported_engine"
+      ],
+      "mutable": false
+    }
+  },
+  "acceptance_tests": [
+    "Исходный текст после нормализации полностью совпадает с исходным текстом до нормализации.",
+    "Все 20 seed words получают нормативное ударение в однозначном контексте.",
+    "Омограф выбирает ожидаемую форму только при достаточных context_hints.",
+    "Неоднозначный омограф остаётся без преобразования.",
+    "Пунктуация, пробелы, регистр, числа, даты, URL и имена не изменяются.",
+    "Повторная нормализация идемпотентна.",
+    "TTS runtime acceptance проводится отдельно на Android/Huawei; JSON-валидация не считается проверкой звука."
+  ]
+}

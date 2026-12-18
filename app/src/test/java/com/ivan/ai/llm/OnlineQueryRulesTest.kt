@@ -1,0 +1,72 @@
+package com.ivan.ai.llm
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OnlineQueryRulesTest {
+    @Test fun recognizesTomorrowInRussianRequests() {
+        assertTrue(OnlineQueryRules.isTomorrowRequest("Погода на завтра во Владивостоке"))
+        assertFalse(OnlineQueryRules.isTomorrowRequest("Погода сейчас во Владивостоке"))
+    }
+
+    @Test fun selectsOnlyTheExactForecastDate() {
+        val dates = listOf("2026-12-12", "2026-12-13")
+        assertEquals(1, OnlineQueryRules.findForecastIndex(dates, "2026-12-13"))
+        assertNull(OnlineQueryRules.findForecastIndex(dates, "2026-12-14"))
+    }
+
+    @Test fun calculatesTomorrowDateWithoutUsingArrayPositionAsDate() {
+        assertEquals("2026-12-13", OnlineQueryRules.nextForecastDate("2026-12-12", true))
+        assertEquals("2026-12-12", OnlineQueryRules.nextForecastDate("2026-12-12", false))
+        assertNull(OnlineQueryRules.nextForecastDate("not-a-date", true))
+    }
+
+    @Test fun recognizesBareFsspLinkAndGovernmentDomains() {
+        assertTrue(OnlineQueryRules.isLinkRequest("Ссылку фссп"))
+        assertEquals("[ФССП России](https://fssp.gov.ru/)", OnlineQueryRules.officialSiteLink("Ссылку фссп"))
+        assertEquals("[ФССП России](https://fssp.gov.ru/)", OnlineQueryRules.officialSiteLink("Ссылку Федеральная служба судебных приставов"))
+        assertNull(OnlineQueryRules.officialSiteLink("Ссылку федеральная служба по строительному надзору"))
+        assertEquals("[Госуслуги](https://gosuslugi.ru/)", OnlineQueryRules.officialSiteLink("Ссылку на Госуслуги"))
+        assertEquals("[ФНС России](https://nalog.gov.ru/)", OnlineQueryRules.officialSiteLink("Ссылку ФНС"))
+        assertEquals("[Социальный фонд России](https://sfr.gov.ru/)", OnlineQueryRules.officialSiteLink("Ссылку СФР"))
+    }
+
+    @Test fun classifiesShortPlaceBasedServiceQueriesAsContactSearches() {
+        assertTrue(OnlineQueryRules.isContactRequest("цирк в Хабаровском крае"))
+        assertTrue(OnlineQueryRules.isContactRequest("цирк в хабаровском крае"))
+        assertTrue(OnlineQueryRules.isContactRequest("скорая помощь в Находке"))
+        assertTrue(OnlineQueryRules.isContactRequest("скорая медицинская помощь в находке"))
+        assertTrue(OnlineQueryRules.isContactRequest("телефон скорой помощи в Находке"))
+        assertFalse(OnlineQueryRules.isContactRequest("погода в Находке"))
+        assertEquals("Хабаровский край, Россия", OnlineQueryRules.contactPlace("цирк в Хабаровском крае"))
+        assertEquals("Хабаровский край, Россия", OnlineQueryRules.contactPlace("цирк в хабаровском крае"))
+        assertEquals("Находка, Приморский край, Россия", OnlineQueryRules.contactPlace("скорая помощь в Находке"))
+        assertTrue(OnlineQueryRules.officialLocalContactContext("скорая помощь в Находке")!!.contains("103"))
+        assertTrue(OnlineQueryRules.officialLocalContactContext("скорая помощь в Находке")!!.contains("mchs.gov.ru"))
+        assertTrue(OnlineQueryRules.officialLocalContactContext("цирк в Хабаровском крае")!!.contains("+7 (962) 223-88-83"))
+    }
+
+    @Test fun recognizesLinkRequestsForVkAndOdnoklassniki() {
+        assertTrue(OnlineQueryRules.isLinkRequest("Дай ссылку на ВКонтакте"))
+        assertTrue(OnlineQueryRules.isLinkRequest("Дай ссылку на Одноклассники"))
+        assertTrue(OnlineQueryRules.isLinkRequest("Ссылку на официальный сайт"))
+        assertFalse(OnlineQueryRules.isLinkRequest("Расскажи о ВКонтакте"))
+    }
+
+    @Test fun createsSearchQueryForOfficialSite() {
+        assertEquals("ВКонтакте официальный сайт", OnlineQueryRules.linkSearchQuery("Дай ссылку на ВКонтакте"))
+        assertEquals("Одноклассники официальный сайт", OnlineQueryRules.linkSearchQuery("Дай ссылку на Одноклассники"))
+    }
+
+    @Test fun formatsMarkdownLinksAndEscapesTitleDelimiters() {
+        assertEquals(
+            "[VK \\[официальный\\]](https://vk.com/)",
+            OnlineQueryRules.formatMarkdownLink("VK [официальный]", "https://vk.com/")
+        )
+        assertNull(OnlineQueryRules.formatMarkdownLink("bad", "javascript:alert(1)"))
+        assertNull(OnlineQueryRules.formatMarkdownLink("bad", "https:///missing-host"))
+    }
+}

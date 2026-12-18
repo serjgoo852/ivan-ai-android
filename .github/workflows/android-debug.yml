@@ -1,0 +1,115 @@
+name: Android Debug Build
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "app/src/main/**"
+      - "app/src/test/**"
+      - ".github/workflows/android-debug.yml"
+      - "!app/src/main/java/com/ivan/ai/ui/TtsPronunciationNormalizer.kt"
+      - "!app/src/main/java/com/ivan/ai/llm/OnlineContextProvider.kt"
+      - "app/build.gradle.kts"
+      - "app/proguard-rules.pro"
+      - "app/consumer-rules.pro"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - "gradlew"
+      - "gradlew.bat"
+      - "buildSrc/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/src/main/**"
+      - "app/src/test/**"
+      - ".github/workflows/android-debug.yml"
+      - "!app/src/main/java/com/ivan/ai/ui/TtsPronunciationNormalizer.kt"
+      - "!app/src/main/java/com/ivan/ai/llm/OnlineContextProvider.kt"
+      - "app/build.gradle.kts"
+      - "app/proguard-rules.pro"
+      - "app/consumer-rules.pro"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - "gradlew"
+      - "gradlew.bat"
+      - "buildSrc/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assemble-debug:
+    name: Assemble Android debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git for SHA-256 repositories
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Validate persistent signing secrets
+        shell: bash
+        env:
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          ANDROID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PASSWORD }}
+          ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" ||
+                -z "$ANDROID_DEBUG_KEYSTORE_PASSWORD" ||
+                -z "$ANDROID_DEBUG_KEY_ALIAS" ]]; then
+            echo "::error::Persistent signing is required. Configure ANDROID_DEBUG_KEYSTORE_BASE64, ANDROID_DEBUG_KEYSTORE_PASSWORD, and ANDROID_DEBUG_KEY_ALIAS."
+            exit 1
+          fi
+
+          KEYSTORE_PATH="$RUNNER_TEMP/ivan-debug.keystore"
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+
+          keytool -list \
+            -keystore "$KEYSTORE_PATH" \
+            -storepass "$ANDROID_DEBUG_KEYSTORE_PASSWORD" \
+            -alias "$ANDROID_DEBUG_KEY_ALIAS" \
+            >/dev/null
+
+          echo "Persistent signing keystore validated."
+          echo "ANDROID_DEBUG_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Run JVM unit tests
+        run: gradle --no-daemon :app:testDebugUnitTest
+
+      - name: Build debug APK
+        env:
+          ANDROID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PASSWORD }}
+          ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ivan-ai-android-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

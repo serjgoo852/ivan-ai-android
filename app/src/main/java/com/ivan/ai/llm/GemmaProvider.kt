@@ -122,6 +122,7 @@ object GemmaProvider {
     private var useCpuVisionBackend: Boolean = false
     private val recentHistory = ArrayDeque<Message>()
     private val sessionImageContext = GemmaSessionImageContext()
+    private val sessionImageContext = GemmaSessionImageContext()
     @Volatile private var activeMemoryContext: String = ""
     @Volatile private var activeMemoryRevision: String? = null
 
