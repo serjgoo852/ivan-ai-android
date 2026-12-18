@@ -56,9 +56,9 @@ internal object DocumentAttachmentLoader {
             val pageIndex = if (requestedPage != null) {
                 requestedPage
             } else {
-                (0 until minOf(pageCount, MAX_PDF_PAGES))
-                    .firstOrNull { extractPageText(document, it).isBlank() }
-                    ?: return null
+                firstPageRequiringVisualFallback(minOf(pageCount, MAX_PDF_PAGES)) { pageIndex ->
+                    extractPageText(document, pageIndex)
+                } ?: return null
             }
             val pageBox = document.getPage(pageIndex).mediaBox
             val longestSide = max(pageBox.width, pageBox.height).coerceAtLeast(1f)
@@ -73,13 +73,19 @@ internal object DocumentAttachmentLoader {
             val pageCount = document.numberOfPages
             if (pageCount <= 0) throw IOException(context.getString(R.string.file_empty_or_invalid))
             val output = StringBuilder()
+            var rejectedPageCount = 0
             for (page in 0 until minOf(pageCount, MAX_PDF_PAGES)) {
                 val pageText = extractPageText(document, page).trim()
-                if (pageText.isNotBlank()) {
-                    if (output.isNotEmpty()) output.append("\n\n")
-                    output.append("[Страница ").append(page + 1).append("]\n").append(pageText)
-                    if (output.length >= MAX_EXTRACTED_CHARS) break
+                if (!isUsablePdfExtractedText(pageText)) {
+                    rejectedPageCount++
+                    continue
                 }
+                if (output.isNotEmpty()) output.append("\n\n")
+                output.append("[Страница ").append(page + 1).append("]\n").append(pageText)
+                if (output.length >= MAX_EXTRACTED_CHARS) break
+            }
+            if (rejectedPageCount > 0 && output.isNotEmpty()) {
+                output.append("\n\n[Часть страниц имеет повреждённый или нечитаемый текстовый слой; такие страницы следует читать по изображению.]")
             }
             if (pageCount > MAX_PDF_PAGES) {
                 output.append("\n\n").append(context.getString(R.string.pdf_page_limit_notice, MAX_PDF_PAGES, pageCount))

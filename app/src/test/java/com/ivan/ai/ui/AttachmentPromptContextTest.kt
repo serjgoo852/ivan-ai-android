@@ -37,7 +37,7 @@ class AttachmentPromptContextTest {
         )
         assertTrue(prompt.contains("scan.pdf"))
         assertTrue(prompt.contains("12 стр."))
-        assertTrue(prompt.contains("Для визуального чтения передаётся первая страница"))
+        assertTrue(prompt.contains("Для визуального чтения передаётся первая страница с пустым или повреждённым текстовым слоем"))
     }
 
     @Test
@@ -74,6 +74,29 @@ class AttachmentPromptContextTest {
         val context = prompt.substringAfter("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]").substringBefore("[ВОПРОС ПОЛЬЗОВАТЕЛЯ]")
         assertTrue(context.length <= AttachmentPromptContext.MAX_ATTACHMENT_CONTEXT_CHARS + 1)
         assertTrue(prompt.endsWith("Найди итоговую сумму"))
+    }
+
+    @Test
+    fun dateQuestionRanksDateBearingPassagesAheadOfUnrelatedText() {
+        val unrelated = (1..24).joinToString("\n\n") { index ->
+            "Раздел $index: советы по подготовке почвы, поливу и уходу за картофелем. " + "описание процесса ".repeat(18)
+        }
+        val attachment = AttachmentPromptContext.text(
+            "Как_посадить_картофель_Дачный_агроном.pdf",
+            unrelated + "\n\nПосадку рекомендуется проводить 17 мая 2024 года после прогревания почвы."
+        )
+        val prompt = AttachmentPromptContext.combine("Какая дата указана в документе?", listOf(attachment))
+        val selected = prompt.substringBefore("[ВОПРОС ПОЛЬЗОВАТЕЛЯ]")
+        assertTrue(selected.contains("17 мая 2024 года"))
+        val whenPrompt = AttachmentPromptContext.combine("Когда?", listOf(attachment))
+        assertTrue(whenPrompt.contains("17 мая 2024 года"))
+    }
+
+    @Test
+    fun imageDateGuidanceDoesNotAllowCalendarDateSubstitution() {
+        val guided = com.ivan.ai.llm.addImageResponseGuidance("Какая дата на фото?", hasImage = true)
+        assertTrue(guided.contains("дату, которая действительно видна на изображении"))
+        assertTrue(guided.contains("не подставляй сегодняшнюю календарную дату"))
     }
 
     @Test

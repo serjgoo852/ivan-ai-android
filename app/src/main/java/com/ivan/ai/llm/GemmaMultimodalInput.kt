@@ -43,14 +43,40 @@ internal fun promptForConversationHistory(prompt: String): String {
     }
 }
 
+/** Attachment prompt markers keep PDF/document state separate from image-only state. */
+private fun attachmentContextBlock(prompt: String): String {
+    val marker = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]"
+    if (!prompt.contains(marker)) return ""
+    return prompt.substringAfter(marker).substringBefore("[ВОПРОС ПОЛЬЗОВАТЕЛЯ]")
+}
+
+internal fun hasDocumentAttachmentPrompt(prompt: String): Boolean {
+    val block = attachmentContextBlock(prompt)
+    return block.contains("Текст документа") ||
+        block.contains("Текст файла") ||
+        block.contains("Текст билета") ||
+        block.contains("PDF-документ")
+}
+
+internal fun hasImageAttachmentPrompt(prompt: String): Boolean =
+    attachmentContextBlock(prompt).contains("Пользователь прикрепил изображение")
+
+internal fun isImageOnlyAttachmentPrompt(prompt: String): Boolean =
+    hasImageAttachmentPrompt(prompt) && !hasDocumentAttachmentPrompt(prompt)
+
 internal class GemmaSessionDocumentContext {
     @Volatile private var activeDocument: String = ""
 
     @Synchronized
     fun resolve(prompt: String): String {
         val incomingDocument = extractDocumentBlock(prompt)
-        if (incomingDocument != null) {
+        if (incomingDocument != null && hasDocumentAttachmentPrompt(prompt)) {
             activeDocument = incomingDocument
+            return prompt
+        }
+        // A newly attached image starts a new visual task; do not retain an old PDF.
+        if (isImageOnlyAttachmentPrompt(prompt)) {
+            activeDocument = ""
             return prompt
         }
         val retained = activeDocument

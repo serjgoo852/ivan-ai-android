@@ -179,7 +179,7 @@ object GemmaProvider {
     ) {
         // A newly attached standalone image starts a new visual task. Clear an old
         // document before resolving the prompt so it cannot leak into the image request.
-        if (imageBytes.isNotEmpty() && !prompt.contains("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]")) {
+        if (imageBytes.isNotEmpty() && isImageOnlyAttachmentPrompt(prompt)) {
             sessionDocumentContext.clear()
         }
         // Capture document text synchronously before queueing: a busy model must not
@@ -554,7 +554,7 @@ object GemmaProvider {
     ) {
         if (requestEpoch != generationCancellationEpoch.get()) return
         val prepareStartedAt = System.nanoTime()
-        val hasDocumentAttachment = originalPrompt.contains("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]")
+        val hasDocumentAttachment = hasDocumentAttachmentPrompt(originalPrompt)
         val outputTokenLimit = selectOutputTokenLimit(
             hasDocumentAttachment, MAX_OUTPUT_TOKENS, DOCUMENT_OUTPUT_TOKENS
         )

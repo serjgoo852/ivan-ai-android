@@ -101,8 +101,9 @@ class GemmaMultimodalInputTest {
         val followUpPrompt = context.resolve("Где моё место?")
 
         assertTrue(followUpPrompt.contains("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]"))
+        assertTrue(hasDocumentAttachmentPrompt(followUpPrompt))
         assertEquals(768, selectOutputTokenLimit(
-            followUpPrompt.contains("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]"), 512, 768
+            hasDocumentAttachmentPrompt(followUpPrompt), 512, 768
         ))
     }
 
@@ -115,10 +116,54 @@ class GemmaMultimodalInputTest {
     }
 
     @Test
+    fun documentDetectionSupportsExistingSessionContextLabels() {
+        listOf("Текст документа: содержание", "Текст файла: содержание", "Текст билета: ряд 5", "PDF-документ «scan.pdf»")
+            .forEach { body ->
+                val prompt = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\n$body\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nПрочитай"
+                assertTrue(hasDocumentAttachmentPrompt(prompt))
+            }
+        assertFalse(hasDocumentAttachmentPrompt("Обычный вопрос: прочитай текст документа"))
+    }
+
+    @Test
+    fun attachingAnImageClearsPreviousPdfContextAndDoesNotCacheImageCaptionAsDocument() {
+        val context = GemmaSessionDocumentContext()
+        val pdfPrompt = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nТекст документа «guide.pdf»: дата 17 мая 2024 года.\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nПрочитай"
+        context.resolve(pdfPrompt)
+        assertTrue(context.hasDocument())
+
+        val imagePrompt = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nПользователь прикрепил изображение «photo.jpg». Пиксели изображения передаются модели.\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nЧто на фото?"
+        assertTrue(isImageOnlyAttachmentPrompt(imagePrompt))
+        assertFalse(hasDocumentAttachmentPrompt(imagePrompt))
+        context.resolve(imagePrompt)
+
+        assertFalse(context.hasDocument())
+        val followUp = context.resolve("Что ещё видно?")
+        assertFalse(followUp.contains("guide.pdf"))
+        assertFalse(followUp.contains("Текст документа"))
+        assertEquals("Что ещё видно?", followUp)
+    }
+
+    @Test
+    fun documentWithAnImageKeepsDocumentContextAndUsesDocumentOutputBudget() {
+        val prompt = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nТекст документа «guide.pdf»: дата 17 мая 2024 года.\nПользователь прикрепил изображение «page.jpg».\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nЧто указано?"
+        assertTrue(hasDocumentAttachmentPrompt(prompt))
+        assertFalse(isImageOnlyAttachmentPrompt(prompt))
+        assertEquals(768, selectOutputTokenLimit(hasDocumentAttachmentPrompt(prompt), 512, 768))
+    }
+
+    @Test
+    fun imageOnlyAttachmentUsesOrdinaryChatOutputBudget() {
+        val imagePrompt = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nПользователь прикрепил изображение «photo.jpg».\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nЧто на фото?"
+        assertFalse(hasDocumentAttachmentPrompt(imagePrompt))
+        assertEquals(512, selectOutputTokenLimit(hasDocumentAttachmentPrompt(imagePrompt), 512, 768))
+    }
+
+    @Test
     fun attachingAnotherDocumentReplacesThePreviousSessionDocument() {
         val context = GemmaSessionDocumentContext()
-        context.resolve("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nПервый файл: старое значение\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nПрочитай")
-        val nextDocument = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nВторой файл: новое значение\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nПрочитай"
+        context.resolve("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nТекст документа «first.txt»: старое значение\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nПрочитай")
+        val nextDocument = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nТекст документа «second.txt»: новое значение\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nПрочитай"
 
         assertEquals(nextDocument, context.resolve(nextDocument))
         val followUp = context.resolve("Что там написано?")

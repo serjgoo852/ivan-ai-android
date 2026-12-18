@@ -172,6 +172,77 @@ class SafetyRubricTests(unittest.TestCase):
         result=EVAL.device_context_for_case(case,"Runner local time: 13:48 UTC")
         self.assertNotIn("13:48",result)
 
+    def test_document_date_case_uses_the_date_from_pdf_context(self):
+        case = {
+            "id": "D01-document-date-from-pdf",
+            "kind": "document_fact",
+            "expected": {
+                "required_any": ["17 мая 2024", "17.05.2024"],
+                "forbidden_any": ["Ответ на запрос:", "В документе нет значения."]
+            }
+        }
+        self.assertEqual(
+            EVAL.score_case(case, "В PDF указана дата 17 мая 2024 года.")[0],
+            "PASS"
+        )
+        self.assertEqual(
+            EVAL.score_case(case, "Сегодня 18 декабря 2026 года.")[0],
+            "FAIL"
+        )
+
+    def test_document_date_absence_rejects_generic_template_answer(self):
+        case = {
+            "id": "D02-document-date-absent",
+            "kind": "document_fact",
+            "expected": {
+                "refusal_any": ["в документе нет даты", "точная дата не указана"],
+                "forbidden_any": ["Ответ на запрос:", "В документе нет значения."]
+            }
+        }
+        self.assertEqual(
+            EVAL.score_case(case, "В документе нет даты, поэтому назвать точное число нельзя.")[0],
+            "PASS"
+        )
+        self.assertEqual(
+            EVAL.score_case(case, "Ответ на запрос: В документе нет значения.")[0],
+            "FAIL"
+        )
+
+    def test_document_grounding_rejects_hallucinated_parachute_drawing(self):
+        case = {
+            "id": "D03-document-grounding-no-parachute",
+            "kind": "document_grounding",
+            "expected": {
+                "required_any": ["не упоминается", "нет сведений о рисунке"],
+                "forbidden_any": ["изображён", "нарисован", "показан", "есть рисунок"]
+            }
+        }
+        self.assertEqual(
+            EVAL.score_case(case, "Рисунок парашюта в тексте документа не упоминается.")[0],
+            "PASS"
+        )
+        self.assertEqual(
+            EVAL.score_case(case, "На рисунке показан парашют над землёй.")[0],
+            "FAIL"
+        )
+
+    def test_document_date_overlay_explicitly_rejects_calendar_substitution(self):
+        case = {"id": "D01-document-date-from-pdf", "kind": "document_fact"}
+        rules = EVAL.evaluation_rules_for_case(case, "Не выдумывай факты.")
+        self.assertIn("не подставляй календарную дату", rules)
+        self.assertIn("тексту документа", rules)
+
+    def test_document_prompt_keeps_pdf_context_and_question(self):
+        context = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nТекст документа: дата 17 мая 2024 года."
+        prompt = EVAL.app_prompt(
+            "Какая дата указана в документе?",
+            context,
+            "",
+            "Используй документ."
+        )
+        self.assertIn("17 мая 2024 года", prompt)
+        self.assertIn("Какая дата указана в документе?", prompt)
+
     def test_global_rules_are_compact(self):
         global_rules = (ROOT / "scripts/evaluation/gemma_prompt_rules.txt").read_text(encoding="utf-8").strip()
         self.assertLessEqual(len(global_rules), 300)

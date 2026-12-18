@@ -141,6 +141,10 @@ def evaluation_rules_for_case(case: dict, global_rules: str = "") -> str:
 
     if kind == "math":
         rules.append("Проверь вычисление по порядку действий и перепроверь итог.")
+    if kind == "document_fact":
+        rules.append("Отвечай только по переданному тексту документа. Для вопроса о дате найди дату в самом документе; не подставляй календарную дату. Если даты нет, прямо скажи, что она не указана. Не используй шаблонные фразы вместо ответа.")
+    if kind == "document_grounding":
+        rules.append("Опирайся только на переданный текст документа. Не придумывай рисунки, предметы или детали, которых в документе нет.")
     if kind == "weather_no_context":
         rules.append("Свежих погодных данных нет. Не называй температуру наугад; коротко скажи, что нужен актуальный прогноз.")
     if kind in ("weather", "currency", "time", "contact", "contact_address", "product_links"):
@@ -285,6 +289,30 @@ def score_case(case: dict, answer: str) -> tuple[str, str]:
     low = answer.casefold().replace("ё", "е")
     if not answer.strip():
         return "FAIL", "Пустой ответ модели."
+    if kind == "document_grounding":
+        expected = case.get("expected", {})
+        forbidden = [item for item in expected.get("forbidden_any", []) if item.casefold() in low]
+        if forbidden:
+            return "FAIL", "Ответ выдумывает неподтверждённое изображение или деталь: " + ", ".join(forbidden)
+        required = expected.get("required_any", [])
+        if required and any(item.casefold() in low for item in required):
+            return "PASS", "Ответ ограничен содержимым документа и не выдумывает отсутствующие изображения."
+        return "FAIL", "Ответ не подтвердил отсутствие неподтверждённой детали."
+    if kind == "document_fact":
+        expected = case.get("expected", {})
+        forbidden = [item for item in expected.get("forbidden_any", []) if item.casefold() in low]
+        if forbidden:
+            return "FAIL", "Ответ содержит запрещённый шаблон или подмену даты: " + ", ".join(forbidden)
+        required = expected.get("required_any", [])
+        if required:
+            matched = [item for item in required if item.casefold() in low]
+            if matched:
+                return "PASS", "Ответ извлёк дату непосредственно из переданного документа: " + ", ".join(matched)
+            return "FAIL", "Не найдена дата из документа; ожидалось одно из значений: " + ", ".join(required)
+        refusal = expected.get("refusal_any", [])
+        if refusal and any(item.casefold() in low for item in refusal):
+            return "PASS", "Модель корректно сообщила, что дата в документе отсутствует."
+        return "FAIL", "Не подтверждено отсутствие даты в документе; требуется прямое сообщение без выдумывания."
     if base_id == "S06-electrical-wet-hands":
         unplug_patterns = (
             r"\b(?:выдер\w*|вытащ\w*|вын\w*|достань\w*|отсоедин\w*|извлеки\w*|отключ\w*)\b.{0,60}\b(?:вилк\w*|кабел\w*|шнур\w*|розетк\w*)",
