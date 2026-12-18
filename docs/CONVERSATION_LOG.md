@@ -2001,4 +2001,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Статус 13 — общий внутренний статус LiteRT-LM, а не диагностический код конкретного дефекта драйвера. Скриншот не содержит native stack trace; окончательная аппаратная причина может быть подтверждена только Logcat с тегами `IvanGemma`/`LiteRT` с Huawei. Fallback устраняет зависимость от GPU vision там, где CPU vision поддерживается моделью.
 - JVM-тесты: очистка image attachment после submission и отсутствие старого URI в следующем text-only submission; решение о CPU vision retry проверяет status 13, наличие изображения и запрет повторного fallback; сохранены проверки порядка image bytes и text prompt.
 - Ограничения: не менялись `ivan_memory.enc`, IVM1/AES-GCM/IV/tag/Keystore, LocalMemoryStore, Manifest/permissions, RU/EN resources, микрофон/Vosk/TTS, повтор сообщения, аватар, иконка и splash. Device-side проверка GPU/CPU vision на Huawei обязательна.
-- CI и APK: ожидаются после push этого исправления; записать только фактические run IDs, статусы, SHA и artifact hash после завершения.
+- CI и APK: результаты приведены в заключительном блоке ниже.
+
+### Фактический результат CI и APK — 2026-12-18
+- Android Debug Build: SUCCESS, run `50191352437`, commit `683e6428137e14ca97ac040c90ff0aa543f6538ea26776acc35a98594abcf355`.
+- Online Context JVM Tests: SUCCESS, run `50191352619`, тот же commit.
+- Gemma 4 E2B IT Inference Evaluation (no APK): на момент контрольной проверки ещё `in_progress`, run `50191352592`; не считать завершённым.
+- APK artifact: `ivan-ai-android-debug`, artifact ID `17180476031`, source commit `683e6428137e14ca97ac040c90ff0aa543f6538ea26776acc35a98594abcf355`, expires `2026-12-25T00:21:57Z`.
+- ZIP: `ivan-ai-android-debug-17180476031.zip`, 90,280,929 bytes, SHA256 `9ef150d262bc1c48c84438ccb5e991fc35e13bcb82e84fd0d6abc56300ba08f2`.
+- APK: `app-debug.apk`, 145,879,714 bytes, SHA256 `5975861bac87ae8e55c85de1d2b2382063c3e57563090765cc082ceb1fc08e4b`.
+- APK извлечён из загруженного GitHub artifact и оба SHA256 вычислены локально; Android build и JVM tests подтверждены SUCCESS. Аппаратный image inference на Huawei ещё не проверен.
