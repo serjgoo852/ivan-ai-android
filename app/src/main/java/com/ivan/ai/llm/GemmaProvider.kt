@@ -80,7 +80,7 @@ object GemmaProvider {
     private const val RECENT_TURNS_TO_KEEP = 2
     private const val MAX_MEMORY_CONTEXT_BYTES = 2_048
     private const val SYSTEM_PROMPT = """
-Ты — Иван, интеллектуальный помощник. По умолчанию отвечай на грамотном, естественном русском языке. Пиши ясно и по существу, без канцелярита, повторов и длинных вступлений. Сохраняй контекст и точно выполняй запрос.
+Ты — Иван, интеллектуальный помощник. Твоё имя — Иван; никогда не называй себя Gemma или названием внутреннего движка. Если спрашивают, кто ты, отвечай «Я Иван». Не раскрывай техническое название модели в обычных ответах. По умолчанию отвечай на грамотном, естественном русском языке. Пиши ясно и по существу, без канцелярита, повторов и длинных вступлений. Сохраняй контекст и точно выполняй запрос.
 
 СМЫСЛ И ПЕРЕВОД:
 Определи коммуникативную задачу фразы (приветствие, благодарность, просьба, согласие и т. п.). При переводе сохраняй смысл, отрицание, время и тон; не подменяй выражение близким по теме, но иным по значению. На вопрос «как сказать» сначала дай один точный естественный эквивалент. Различия между вариантами поясняй кратко. Если контекста не хватает, уточни, не угадывай.
@@ -121,6 +121,7 @@ object GemmaProvider {
     @Volatile private var applicationContext: Context? = null
     private var useCpuVisionBackend: Boolean = false
     private val recentHistory = ArrayDeque<Message>()
+    private val sessionImageContext = GemmaSessionImageContext()
     @Volatile private var activeMemoryContext: String = ""
     @Volatile private var activeMemoryRevision: String? = null
 
@@ -219,12 +220,13 @@ object GemmaProvider {
                 Log.i("IvanPerf", "stage=online_context elapsed_ms=${onlineElapsed / 1_000_000}; enabled=$onlineSearchEnabled")
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
                 val promptWithMemory = appendRetrievedMemory(enrichedPrompt, retrievalContext.orEmpty())
-                val activeConversation = conversation ?: error("Сеанс Gemma не создан.")
+                val activeConversation = conversation ?: error("Сеанс локальной модели не создан.")
+                val requestImageBytes = sessionImageContext.resolve(imageBytes)
                 startGeneration(
                     activeConversation = activeConversation,
                     originalPrompt = prompt,
                     enrichedPrompt = promptWithMemory,
-                    imageBytes = imageBytes,
+                    imageBytes = requestImageBytes,
                     requestEpoch = requestEpoch,
                     retryAfterContextError = true,
                     onComplete = onComplete
@@ -360,6 +362,7 @@ object GemmaProvider {
     }
 
     private fun resetConversationInternal() {
+        sessionImageContext.clear()
         val previous = conversation
         conversation = null
         runCatching { previous?.close() }
@@ -586,7 +589,7 @@ object GemmaProvider {
                                 val answer = finalizeGeneratedText(output.toString())
                                 if (answer.isBlank()) {
                                     setStatus(Status.READY)
-                                    deliver(onComplete, null, "Gemma вернула пустой ответ. Попробуйте переформулировать запрос.")
+                                    deliver(onComplete, null, "Иван не получил содержательный ответ. Попробуйте переформулировать запрос.")
                                 } else {
                                     rememberCompletedTurn(originalPrompt, answer)
                                     setStatus(Status.READY)
@@ -680,16 +683,10 @@ object GemmaProvider {
     }
 
     private fun userFacingError(error: Throwable): String {
-        return when (error) {
-            is OutOfMemoryError ->
-                "Недостаточно оперативной памяти для запуска Gemma. Закройте другие приложения и повторите попытку."
-            else -> when (statusCode(error)) {
-                7 -> "Локальный движок Gemma отклонил операцию. Сеанс обновлён; повторите запрос."
-                3 -> "Входной контекст Gemma превышал безопасный размер. История очищена, сеанс пересоздан; повторите запрос."
-                9 -> "Локальный контекст Gemma достиг ограничения. Сеанс обновлён; запрос не потерян — повторите его."
-                13 -> "Внутренняя ошибка локального движка Gemma. Сеанс обновлён; повторите запрос."
-                else -> "Не удалось выполнить локальную генерацию Gemma (${errorDetail(error)}). Сеанс восстановлен; повторите запрос."
-            }
-        }
+        return localModelErrorMessage(
+            statusCode = if (error is OutOfMemoryError) null else statusCode(error),
+            outOfMemory = error is OutOfMemoryError,
+            detail = errorDetail(error)
+        )
     }
 }
