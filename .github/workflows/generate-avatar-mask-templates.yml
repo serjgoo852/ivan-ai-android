@@ -2,6 +2,12 @@ name: Generate avatar mask templates
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/avatar-motion
+    paths:
+      - .github/workflows/generate-avatar-mask-templates.yml
+      - scripts/generate_avatar_mask_templates.py
 
 permissions:
   contents: write
