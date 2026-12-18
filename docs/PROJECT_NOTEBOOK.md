@@ -2,9 +2,9 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **База локализации:** PR #16 в `main`; русский/English, 112 совпадающих строковых ключей.
-- **CI main:** Android Debug Build #626 / run `50197608353` — SUCCESS; Online Context JVM Tests #455 / run `50197608368` — SUCCESS (кодовый SHA `c6169c9b`).
-- **Последние code commits:** `db9e53c0` — удаление дубликата sessionImageContext; `18c08941` — удаление повторных helper-объявлений; `c6169c9b` — очистка повторных JVM-тестов и финальная компиляционная проверка.
-- **Свежий APK main:** artifact `17182117572` (run `50197608353`, source SHA `c6169c9b`); ZIP 90,284,889 bytes, SHA-256 `18829acdb3e33929c4acdc952f44a25d44ea6188d99adc49c2c39bb77cf89ef3`; внутри APK 145,879,714 bytes, SHA-256 `b9390b7c23525be9e34b4100926672d0332a71241532ea66a1a96e7e8c939991`; доступен до 2026-12-25 01:02:53 UTC.
+- **CI main:** Android Debug Build #629 / run `50199851173` — queued; Online Context JVM Tests #460 / run `50199851154` — in_progress (кодовый SHA `11b2fc59`); итог ожидается.
+- **Последние code commits:** `ec85229d` — image-response guidance; `647ff1aa` — output 512 tokens; `11b2fc59` — JVM tests и budget 512.
+- **Свежий APK main:** сборка #629 ожидается; предыдущий APK artifact `17182117572` относится к старому SHA `c6169c9b`, не к этой правке.
 - **Локализация:** русский/English; 112 ключей совпадают. В `values-en` единственное кириллическое значение — намеренная кнопка `Русский`.
 - **Скорость контекста:** JVM benchmark 250 записей, RU median 18.83 → 7.85–10.88 ms; EN 7.05 → 3.48–5.66 ms. `IvanPerf` измеряет реальные этапы на устройстве; inference time Huawei ещё не измерен.
 - **Live update:** сразу обновляются главный экран, экран модели при открытии, вся активная боковая панель, handle, подписи элементов чата и уведомление. Текст истории/ответов не переписывается.
@@ -14,12 +14,25 @@
 - **Модель:** Gemma 4 E2B IT; ожидаемый размер 2,588,147,712 bytes; URL закреплён на ревизии `6e5c4f1e395deb959c494953478fa5cec4b8008f`.
 - **Память:** ivan_memory.enc — лениво создаваемый блокнот во noBackupFilesDir, лимит 150 MiB (не preallocated); IVM1/AES-GCM/Keystore сохранены. Контекст по вопросу, лимит передачи Gemma 2,048 bytes.
 - **Память RU/EN:** исправлены парсинг имени/питомца и команды Remember/Запомни, выборка фактов и диагностика; формат IVM1/AES-GCM и Keystore alias сохранены.
-- **Защищено:** Manifest/permissions, LocalMemoryStore/ivan_memory.enc/Keystore, чат/persistence, STT/Vosk/TTS lifecycle, avatar source/animation, RU/EN и workflow logic. GemmaProvider менялся только в явно разрешённой задаче подключения vision; модель/hash и 2048/256/120000 ms сохранены.
-- **Следующий шаг:** установить artifact `17182117572` на Huawei и проверить GPU vision, анализ фото/скриншота с вопросом, а также повтор и микрофон. CI не заменяет проверку устройства.
+- **Защищено:** Manifest/permissions, LocalMemoryStore/ivan_memory.enc/Keystore, чат/persistence, STT/Vosk/TTS lifecycle, avatar source/animation, RU/EN, attachments и image-session lifecycle. Gemma: context 2048, output 512, timeout 120000 ms.
+- **Следующий шаг:** дождаться #629/#460, скачать свежий APK artifact и проверить завершение описаний/подсчёта по фото на Huawei. CI не заменяет проверку устройства.
 - **Последний ночной прогон:** #4 / run `50066666230`: JVM PASS (53.1 s), live data PASS (5.8 s), evaluator 106/107 PASS; Gemma inference не стартовал из-за unpinned model revision. Model revision pin и guardrail prompt исправлены; найдено и исправлено устаревшее ожидание evaluator 384 вместо защищённых 256 токенов.
 - **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
 - **Черновик ввода (2026-12-18):** вложения находятся внутри общего composer-контейнера над многострочным полем. `ChatDraft.Submission` связывает текст, preview и image URI; при отправке URI декодируется в PNG до 1024 px и передаётся в Gemma как `Content.ImageBytes` вместе с текстом. Ошибка чтения не приводит к text-only fallback.
+
+## 2026-12-18 — Завершение ответов по изображениям
+
+- База: `main`, исходный HEAD до правки `44c39549472852b7e739cbb7903bd86b88556dda96826e9511e97c2f6df5cb85`; кодовые коммиты: `ec85229df0f193c5cf1cf7e9e22d1feb00e94e676a48f5e6dc12f4882352e28a`, `647ff1aafd2b2fd5e4321b6a156322a50b0cb26d8ec765c7a9e9dd6e8bff5dfd`, `11b2fc5917d11bcd6ee9de9098fc2e33961ed7900ae8967506f1163a73d45ca7`.
+- Проверка генерации: `MAX_OUTPUT_TOKENS=256` применялся и в `ConversationConfig.maxOutputToken`, и в `sendMessageAsync(maxOutputToken)`. Это реальный предел вывода; при достижении модель может остановить генерацию посреди слова. `OverlayController` не обрезает ответ: передаёт полученную строку целиком в `finishAssistantReply()`.
+- Сборка потока: callback `onMessage` последовательно добавляет текстовые chunks; `onDone` завершает поток. Используемая библиотека LiteRT-LM `0.18.0` не предоставляет в `Message` поле `finishReason`/метаданные окончания хода, поэтому нельзя задним числом различить EOS и срабатывание max-output по одному callback. Это ограничение версии API, не ошибка сборки текста в overlay.
+- Исправление: лимит вывода поднят с 256 до 512 токенов в обоих местах через общую константу. Лимит контекста 2048, резерв безопасности 128, резерв изображения 512 и timeout 120000 ms сохранены; входной бюджет пересчитывается с новым output reserve.
+- Для запросов с изображением (включая follow-up, где картинка удерживается в сеансе) добавлена короткая инструкция: отвечать законченными фразами; при подсчёте называть и число, и объект; не завершать фразу одним числом; не додумывать неразборчивые детали. Для text-only запросов prompt остаётся без изменений.
+- JVM-тесты обновлены: проверены новые значения бюджета текста/изображения и наличие/отсутствие image-specific guidance. Проверки сохранения картинки для follow-up, замены новой картинкой и очистки при reset сохранены.
+- Изменены только: `GemmaMultimodalInput.kt`, `GemmaProvider.kt`, `GemmaMultimodalInputTest.kt`. `OverlayController.kt` и UI не менялись: проверено отсутствие обрезки ответа на UI-слое.
+- Защищённые зоны не менялись: IVM1/`ivan_memory.enc`/AES-GCM/IV/tag/Keystore alias `ivan_memory_key_v1`, LocalMemoryStore, Manifest/permissions, RU/EN, иконка/splash, чат/persistence, повтор сообщения, микрофон/Vosk/TTS, очистка вложения после отправки, session image lifecycle и имя «Иван».
+- На кодовом SHA `11b2fc5917d11bcd6ee9de9098fc2e33961ed7900ae8967506f1163a73d45ca7` запущены Android Debug Build #629 / run `50199851173` (queued) и Online Context JVM Tests #460 / run `50199851154` (in_progress) на момент этой записи. Итог CI и APK будут добавлены после завершения.
+- Huawei runtime-проверка новых ответов по картинке не выполнялась; её нельзя считать подтверждённой CI.
 
 ## 2026-12-18 — Multimodal image attachments and verified CI
 
