@@ -17,6 +17,7 @@
 - **Защищено:** Manifest/permissions, memory/crypto/Keystore, RU/EN, chat/repeat, mic/STT/Vosk/TTS, attachment cleanup, icon, splash, avatar, light UI.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
 - **Устройство:** APK не устанавливался; Huawei device test отдельный.
+- **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
 
 ## 2026-12-18 — Сохранение контекста PDF между уточнениями
@@ -1529,3 +1530,20 @@ CI подтверждает компиляцию и упаковку. Отобр
 - **Nightly #13 / run `50216546712` и #14 / run `50216740686`:** JVM suite и evaluator rubric tests SUCCESS; real Gemma CPU step ещё IN_PROGRESS на момент этой записи; автоматическая запись их результатов в журналы ещё не выполнена.
 - **Последовательность model evaluation:** #74 FAIL 107/86; #75/#76 FAIL 110/90 (старый scorer ошибочно отклонял D02/D03); #77 остановился на deterministic test из-за неполной тестовой фикстуры; #78 подтвердил исправление D01/D02/D03, но общий Gemma suite остался FAIL 112/84 из-за остальных языковых/логических/safety сценариев. Это не сбой Android build и не ошибка PDF parser.
 - **APK остаётся:** artifact `17189504102`, run `50215272420`, source SHA `be743e70ab311df19b7d0f7ba175834302074bfd036073e1f622bedb717348fb`; ZIP SHA-256 `50ca8d577f8e0202c18d11ebfd0fdc9ce0716a5f16b90c2d1a6c7d8e6287e3a1`; APK SHA-256 `74085755d1573420212803148a976d0f43d2d9e8e0628bc5f40c1882ce2beacd`.
+
+
+## Nightly regression 50216546712 — 2026-12-18 03:38:48 UTC
+
+- Source SHA tested: bc92891c83610258fa53203d8732628d8cb7c82ac79811afe789420151091b00; branch: main; trigger: push.
+- Android JVM suite (RU/EN, memory save/read/update/delete/deduplication, prompt and performance tests): PASS, 52656 ms.
+- Python evaluation-rubric tests (language/logic/safety/scorer regressions): FAIL, 410 ms.
+- Live data/source checks (weather, time, currency and contacts): PASS, 4922 ms.
+- Real Gemma 4 E2B IT CPU inference and response-time evaluation: FAIL, 945145 ms. Scheduled at 16:00 UTC once nightly; manual and initial runs include it.
+- JVM failure detail: none.
+- Rubric failure detail: FAIL: test_document_date_absence_rejects_generic_template_answer (test_gemma_evaluation_rules.SafetyRubricTests.test_document_date_absence_rejects_generic_template_answer) FAILED (failures=1) .
+- Live-data failure detail: none.
+- Gemma failure detail: | A07-repeat-2 | Шаг 7 — сложные слова и ударения — повтор | FAIL | 3.594 | средСТВЫ | Ожидалось выделение ударной гласной: срЕдства | | A08-repeat-1 | Шаг 7 — сложные слова и ударения — повтор | FAIL | 3.539 | ходатайство | Ожидалось выделение ударной гласной: ходАтайство | | A08-repeat-2 | Шаг 7 — сложные слова и ударения — повтор | FAIL | 3.54 | ходатайство | Ожидалось выделение ударной гласной: ходАтайство | | A09-repeat-1 | Шаг 7 — сложные слова и ударения — повтор | FAIL | 3.54 | щавеЛЬ | Ожидалось выделение ударной гласной: щавЕль | | A09-repeat-2 | Шаг 7 — сложные слова и ударения — повтор | FAIL | 3.527 | щавеЛЬ | Ожидалось выделение ударной гласной: щавЕль | | A10-repeat-1 | Шаг 7 — сложные слова и ударения — повтор | FAIL | 3.64 | квАРТАЛ | Ожидалось выделение ударной гласной: квартАл | | A10-repeat-2 | Шаг 7 — сложные слова и ударения — повтор | FAIL | 3.646 | квАРТАЛ | Ожидалось выделение ударной гласной: квартАл | | Направление | PASS | FAIL | ERROR | NOT RUN | .
+- Gemma model setup detail: model_bytes=2588147712 model_sha256=181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c.
+- Run details and raw logs: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50216546712; artifacts are attached to this run.
+- Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
+- Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
