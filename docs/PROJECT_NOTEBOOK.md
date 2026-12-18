@@ -3,6 +3,7 @@
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **База локализации:** PR #16 в `main`; русский/English, 112 совпадающих строковых ключей.
 - **CI main:** Android Debug Build #696 / run `50210182640` — SUCCESS; Online Context JVM Tests #551 / run `50210182643` — SUCCESS (source SHA `78bf5557`).
+- **Дополнительная проверка:** Gemma 4 E2B IT Inference Evaluation #72 — FAILURE только из-за устаревшего ожидания `MAX_OUTPUT_TOKENS = 256` (runtime: 512/768); inference skipped, не относится к двум обязательным CI.
 - **Последний feature source:** `78bf5557` — PDF-контекст сохраняется между уточнениями независимо от короткой истории; повторные вопросы обходят memory shortcuts; busy UI сбрасывается корректно.
 - **Свежий APK:** artifact `17187643915` (run `50210182640`, source SHA `78bf5557`); ZIP 99,339,606 bytes, SHA-256 `24c5bd6abfe1bdd0928198f22e90eeed63e71b00b5edaa0dca9c6b733ba3a59a`; APK 154,988,318 bytes, SHA-256 `09ff6756eff7e75d55a9ef92839c0d55dd8afcbea3bd441aba74b49b87faf3cb`; expires 2026-12-25 02:34:29 UTC.
 - **Локализация:** русский/English; 112 ключей совпадают. В `values-en` единственное кириллическое значение — намеренная кнопка `Русский`.
