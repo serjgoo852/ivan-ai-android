@@ -1,3 +1,14 @@
+## 2026-12-18 — Offline document reading and image follow-up
+
+- Work is in progress on `main`; baseline HEAD before this feature: `4be1c67d396ecabe46b2ca95f33b4729757145fceac8cb71dce75f5b9b87ef1e`.
+- Added offline PDF extraction with PdfBox-Android 2.0.27.0; text-bearing PDFs are extracted page by page (up to 200 pages / 200,000 characters), and scanned/image-only pages are rendered locally and routed through the existing Gemma vision input. A user can name a page number in the question to select that page.
+- Added DOCX OpenXML text extraction from document, header and footer parts; no Office app, cloud service, paid API or Google Play Services is required. TXT and existing plain-text formats now accept up to 20 MB, UTF-8/UTF-16 BOM and Windows-1251 fallback.
+- Document parsing runs on the existing background executor, not the overlay UI thread. File size and extracted text are bounded; PDF page rendering is scaled to at most 1024 px and 6 MiB PNG.
+- `ChatDraft.Submission` now carries PDF URIs alongside question and preview attachments. PDF page images are added to the same multimodal payload as user photos; the existing image-byte/session path is retained. A maximum of two visual inputs is enforced per request to fit the protected 2048-token context and current 512-token output reserve.
+- Attachment context now ranks text passages against the user's question and places the question last, so safe tail truncation is less likely to remove the question. Document attachments bypass personal-memory command shortcuts.
+- RU/EN notices now accurately say that image pixels reach Gemma; supported formats list includes PDF and DOCX. UI layout, chat persistence, attachment removal/clear-on-send, image decoder, voice, manifest, memory storage, model asset, context/output limits and avatar assets were not intentionally changed.
+- Added JVM tests for question-preserving context selection, relevant passage ordering, scanned-PDF guidance and PDF URI retention. CI and device validation are pending; do not treat this entry as a completed release until the exact final SHA has green Android Debug Build and Online Context JVM Tests.
+
 ## 2026-12-18 — Multimodal image attachments and verified CI
 
 - Baseline before this task: `main` at `cff714f67047d6160acaa9aef5bc2143d86b8b3304793b3fa2d2e1222517b703`; final application source SHA: `6eedf1142c3fcfc4c06cf86aab8835d42ad787f27b9adc0546912d0e077b124c`.
