@@ -111,6 +111,7 @@
     <string name="model_replace_error">Не удалось заменить предыдущий файл модели.</string>
     <string name="file_read_error">ошибка чтения</string>
     <string name="visual_attachments_limit">За один запрос можно передать не более двух изображений или страниц PDF. Отправьте остальные отдельным сообщением.</string>
+    <string name="pdf_page_limit_notice">Извлечены первые %1$d страниц из %2$d.</string>
     <string name="chat_stop_response">СТОП</string>
     <string name="chat_repeat">Повторить</string>
     <string name="chat_listen">Слушать</string>
