@@ -11,6 +11,20 @@ import org.junit.Test
 
 class ChatDraftTest {
     @Test
+    fun secondSubmissionIsBlockedWhileAnAssistantReplyIsGenerating() {
+        assertTrue(canStartChatSubmission(false))
+        assertFalse(canStartChatSubmission(true))
+    }
+
+    @Test
+    fun busyGenerationNoticeIsRecognizedForSuppressionNotAsAnAssistantReply() {
+        val notice = "Иван уже готовит ответ. Дождитесь завершения."
+        assertTrue(shouldIgnoreBusyGenerationNotice(notice, notice))
+        assertFalse(shouldIgnoreBusyGenerationNotice("Не удалось открыть файл.", notice))
+        assertFalse(shouldIgnoreBusyGenerationNotice(null, notice))
+    }
+
+    @Test
     fun repeatedMessageReplacesEditableDraftWithoutSubmitting() {
         val draft = ChatDraft()
         draft.replaceText("старый текст")
