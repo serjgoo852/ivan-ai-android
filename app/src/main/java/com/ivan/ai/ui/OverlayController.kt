@@ -27,7 +27,6 @@ import android.widget.SeekBar
 import android.widget.LinearLayout
 import android.widget.ImageView
 import android.provider.OpenableColumns
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -450,6 +449,7 @@ class OverlayController(private val context: Context) {
             Toast.makeText(localizedContext(), R.string.activation_not_verified_notice, Toast.LENGTH_LONG).show()
             return
         }
+
         val mimeType = context.contentResolver.getType(uri).orEmpty()
         val extension = displayName.substringAfterLast('.', "").lowercase()
         if (mimeType.startsWith("image/", ignoreCase = true) || extension in SUPPORTED_IMAGE_EXTENSIONS) {
@@ -459,33 +459,37 @@ class OverlayController(private val context: Context) {
                 displayName
             )
             refreshDraftAttachments()
-            Toast.makeText(localizedContext(), R.string.image_preview_only_notice, Toast.LENGTH_LONG).show()
+            Toast.makeText(localizedContext(), R.string.image_attached_notice, Toast.LENGTH_SHORT).show()
             return
         }
-        if (extension !in SUPPORTED_TEXT_EXTENSIONS && mimeType !in SUPPORTED_TEXT_MIME_TYPES) {
+
+        val isPdf = extension == "pdf" || mimeType.equals("application/pdf", ignoreCase = true)
+        val isDocx = extension == "docx" ||
+            mimeType.equals("application/vnd.openxmlformats-officedocument.wordprocessingml.document", ignoreCase = true)
+        val isSupportedText = extension in SUPPORTED_TEXT_EXTENSIONS || mimeType in SUPPORTED_TEXT_MIME_TYPES
+        if (!isPdf && !isDocx && !isSupportedText) {
             appendImportedMessage(ChatMessage(localizedContext().getString(R.string.unsupported_document_format, displayName), isFromUser = true))
             return
         }
+
         try {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-                val output = ByteArrayOutputStream()
-                val buffer = ByteArray(4096)
-                var total = 0
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    total += count
-                    if (total > MAX_IMPORTED_TEXT_BYTES) throw IOException(localizedContext().getString(R.string.file_too_large))
-                    output.write(buffer, 0, count)
-                }
-                output.toByteArray()
-            } ?: throw IOException(localizedContext().getString(R.string.file_open_error))
-            val text = String(bytes, Charsets.UTF_8).trim()
-            if (text.isBlank()) throw IOException(localizedContext().getString(R.string.file_empty_or_invalid))
+            val documentExtension = when {
+                isPdf -> "pdf"
+                isDocx -> "docx"
+                else -> extension
+            }
+            val result = DocumentAttachmentLoader.read(context, uri, documentExtension)
+            val attachmentContext = if (result.isScannedPdf) {
+                AttachmentPromptContext.scannedPdf(displayName, result.pageCount)
+            } else {
+                if (result.text.isBlank()) throw IOException(localizedContext().getString(R.string.file_empty_or_invalid))
+                AttachmentPromptContext.text(displayName, result.text)
+            }
             chatDraft.addAttachment(
-                AttachmentPromptContext.text(displayName, text),
+                attachmentContext,
                 ChatMessage(localizedContext().getString(R.string.file_attached_for_next_question, displayName), isFromUser = true),
-                displayName
+                displayName,
+                documentUri = if (isPdf) uri.toString() else null
             )
             refreshDraftAttachments()
             Toast.makeText(
@@ -494,14 +498,20 @@ class OverlayController(private val context: Context) {
                 Toast.LENGTH_SHORT
             ).show()
         } catch (error: Exception) {
-            appendImportedMessage(ChatMessage(localizedContext().getString(R.string.document_read_error, displayName, error.message ?: localizedContext().getString(R.string.file_read_error)), isFromUser = true))
+            Log.e("IvanDocuments", "DOCUMENT_IMPORT_FAILED: name=$displayName", error)
+            appendImportedMessage(
+                ChatMessage(
+                    localizedContext().getString(
+                        R.string.document_read_error,
+                        displayName,
+                        error.message ?: localizedContext().getString(R.string.file_read_error)
+                    ),
+                    isFromUser = true
+                )
+            )
         }
     }
 
-    /**
-     * Renders staged files beside the input field. They remain outside chat history
-     * until sendMessage() prepares the submission.
-     */
     private fun refreshDraftAttachments() {
         val root = panelView ?: return
         val strip = root.findViewById<android.widget.HorizontalScrollView>(R.id.draftAttachmentsScroll)
@@ -672,10 +682,14 @@ class OverlayController(private val context: Context) {
         preferences.edit().remove(KEY_STATE_RESET_AT).apply()
 
         updateAvatarState(AvatarState.THINKING)
-        scheduleDemoReply(submission.prompt, submission.imageUris)
+        scheduleDemoReply(submission.prompt, submission.imageUris, submission.documentUris)
     }
 
-    private fun scheduleDemoReply(prompt: String, imageUris: List<String> = emptyList()) {
+    private fun scheduleDemoReply(
+        prompt: String,
+        imageUris: List<String> = emptyList(),
+        documentUris: List<String> = emptyList()
+    ) {
         isGeneratingReply = true
         updateStopButtonVisibility()
         pendingReplyAt = 0L
@@ -689,15 +703,23 @@ class OverlayController(private val context: Context) {
         memoryPreparationExecutor.execute {
             val preparationStartedAt = SystemClock.elapsedRealtimeNanos()
             val imageBytes = try {
-                imageUris.map { uriString ->
+                val selectedImages = imageUris.map { uriString ->
                     ImageAttachmentLoader.loadPngBytes(context, Uri.parse(uriString))
                 }
+                val selectedDocumentPages = documentUris.mapNotNull { uriString ->
+                    DocumentAttachmentLoader.renderRelevantPdfPageBytes(context, Uri.parse(uriString), prompt)
+                }
+                val combined = selectedImages + selectedDocumentPages
+                if (combined.size > MAX_MULTIMODAL_IMAGES_PER_REQUEST) {
+                    throw IOException(localizedContext().getString(R.string.visual_attachments_limit))
+                }
+                combined
             } catch (error: Exception) {
-                Log.e("IvanGemma", "IMAGE_INPUT_READ_FAILED: count=${imageUris.size}", error)
+                Log.e("IvanGemma", "ATTACHMENT_INPUT_READ_FAILED: images=${imageUris.size}; documents=${documentUris.size}", error)
                 handler.post {
                     if (preparationEpoch != requestPreparationEpoch.get()) return@post
                     isGeneratingReply = false
-                    finishAssistantReply(localizedContext().getString(R.string.file_open_error))
+                    finishAssistantReply(error.message ?: localizedContext().getString(R.string.file_open_error))
                     updateStopButtonVisibility()
                 }
                 return@execute
@@ -707,7 +729,7 @@ class OverlayController(private val context: Context) {
             }
             // Resolve direct saved-fact lookups before generic memory commands or model generation.
             // This prevents short memory questions from being interpreted as translation/rephrasing tasks.
-            val directMemoryLookupReply = if (imageUris.isEmpty()) {
+            val directMemoryLookupReply = if (imageUris.isEmpty() && documentUris.isEmpty()) {
                 LocalMemoryStore.codeWordLookupResponse(context, prompt)
                     ?: LocalMemoryStore.phoneLookupResponse(context, prompt)
             } else null
@@ -1061,10 +1083,10 @@ class OverlayController(private val context: Context) {
         private const val KEY_TTS_PITCH = "tts_pitch"
         private const val KEY_ACTIVATION_FILE_URI = "activation_file_uri"
         private const val KEY_ACTIVATION_STATUS = "activation_status"
-        private const val MAX_IMPORTED_TEXT_BYTES = 4 * 1024
-        private val SUPPORTED_TEXT_EXTENSIONS = setOf("txt", "md", "csv", "json", "xml", "html", "htm", "log")
+        private val SUPPORTED_TEXT_EXTENSIONS = setOf("txt", "md", "csv", "json", "xml", "html", "htm", "log", "docx", "pdf")
         private val SUPPORTED_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
-        private val SUPPORTED_TEXT_MIME_TYPES = setOf("text/plain", "text/markdown", "text/csv", "application/json", "application/xml", "text/xml", "text/html")
+        private val SUPPORTED_TEXT_MIME_TYPES = setOf("text/plain", "text/markdown", "text/csv", "application/json", "application/xml", "text/xml", "text/html", "application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        private const val MAX_MULTIMODAL_IMAGES_PER_REQUEST = 2
         private const val JSON_CONTENT = "content"
         private const val JSON_TYPE = "type"
         private const val JSON_IS_FROM_USER = "isFromUser"
