@@ -45,9 +45,9 @@ internal class GemmaSessionDocumentContext {
         val retained = activeDocument
         if (retained.isBlank()) return prompt
         return buildString {
-            append("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\n")
+            append("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\n")
             append(retained)
-            append("\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\n")
+            append("\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\n")
             append(prompt.trim())
         }
     }
