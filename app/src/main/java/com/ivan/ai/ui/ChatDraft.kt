@@ -15,7 +15,8 @@ internal class ChatDraft {
     data class Submission(
         val message: String,
         val prompt: String,
-        val attachments: List<ChatMessage>
+        val attachments: List<ChatMessage>,
+        val imageUris: List<String>
     )
 
     private data class Entry(
@@ -72,7 +73,12 @@ internal class ChatDraft {
         val submission = Submission(
             message = message,
             prompt = AttachmentPromptContext.combine(message, entries.map { it.context }),
-            attachments = entries.map { it.attachment.message }
+            attachments = entries.map { it.attachment.message },
+            imageUris = entries.mapNotNull { entry ->
+                entry.attachment.message
+                    .takeIf { it.type == com.ivan.ai.model.ChatMessageType.IMAGE }
+                    ?.content
+            }
         )
         clear()
         return submission

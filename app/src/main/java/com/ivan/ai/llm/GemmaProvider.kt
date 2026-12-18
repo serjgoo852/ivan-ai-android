@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
@@ -29,6 +30,13 @@ internal fun containsCodeWordMemory(context: String): Boolean =
 
 internal fun containsPhoneMemory(context: String): Boolean =
     Regex("""(?iu)^\s*-\s*.*(?:номер\s+телефона|телефон|phone\s+number|mobile\s+number|telephone).*\d.*$""", RegexOption.MULTILINE).containsMatchIn(context)
+
+internal fun buildMultimodalContents(prompt: String, imageBytes: List<ByteArray>): Contents {
+    val parts = ArrayList<Content>(imageBytes.size + 1)
+    imageBytes.forEach { bytes -> parts += Content.ImageBytes(bytes) }
+    parts += Content.Text(prompt)
+    return Contents.of(parts)
+}
 
 internal fun appendRetrievedMemory(enrichedPrompt: String, memoryContext: String): String {
     if (memoryContext.isBlank()) return enrichedPrompt
@@ -151,6 +159,7 @@ object GemmaProvider {
         additionalContext: String? = null,
         retrievalContext: String? = additionalContext,
         memoryRevision: String? = null,
+        imageBytes: List<ByteArray> = emptyList(),
         onComplete: (String?, String?) -> Unit
     ) {
         val queuedAtNanos = System.nanoTime()
@@ -206,6 +215,7 @@ object GemmaProvider {
                     activeConversation = activeConversation,
                     originalPrompt = prompt,
                     enrichedPrompt = promptWithMemory,
+                    imageBytes = imageBytes,
                     requestEpoch = requestEpoch,
                     retryAfterContextError = true,
                     onComplete = onComplete
@@ -263,6 +273,8 @@ object GemmaProvider {
                 modelPath = file.absolutePath,
                 backend = Backend.CPU(),
                 maxNumTokens = CONTEXT_TOKENS,
+                visionBackend = Backend.GPU(),
+                maxNumImages = 4,
                 cacheDir = context.cacheDir.absolutePath
             )
         )
@@ -478,6 +490,7 @@ object GemmaProvider {
         activeConversation: Conversation,
         originalPrompt: String,
         enrichedPrompt: String,
+        imageBytes: List<ByteArray>,
         requestEpoch: Long,
         retryAfterContextError: Boolean,
         onComplete: (String?, String?) -> Unit
@@ -514,7 +527,7 @@ object GemmaProvider {
         mainHandler.postDelayed(timeout, GENERATION_TIMEOUT_MS)
         try {
             boundedConversation.sendMessageAsync(
-                Contents.of(boundedPrompt),
+                buildMultimodalContents(boundedPrompt, imageBytes),
                 object : MessageCallback {
                     override fun onMessage(message: Message) {
                         if (!generation.cancelRequested.get()) {
@@ -569,6 +582,7 @@ object GemmaProvider {
                                         activeConversation = conversation ?: return@execute,
                                         originalPrompt = originalPrompt,
                                         enrichedPrompt = enrichedPrompt,
+                                        imageBytes = imageBytes,
                                         requestEpoch = requestEpoch,
                                         retryAfterContextError = false,
                                         onComplete = onComplete
@@ -603,6 +617,7 @@ object GemmaProvider {
                         activeConversation = conversation ?: return,
                         originalPrompt = originalPrompt,
                         enrichedPrompt = enrichedPrompt,
+                        imageBytes = imageBytes,
                         requestEpoch = requestEpoch,
                         retryAfterContextError = false,
                         onComplete = onComplete

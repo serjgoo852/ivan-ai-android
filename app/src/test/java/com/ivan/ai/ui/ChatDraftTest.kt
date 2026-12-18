@@ -68,7 +68,8 @@ class ChatDraftTest {
         assertNotNull(submission)
         assertEquals(listOf(image), submission!!.attachments)
         assertTrue(submission.prompt.contains("photo.jpg"))
-        assertTrue(submission.prompt.contains("пиксели изображения не переданы"))
+        assertTrue(submission.prompt.contains("передаётся модели вместе с текстом запроса"))
+        assertEquals(listOf("content://photo"), submission.imageUris)
         assertEquals("Что изображено?", submission.message)
     }
 
@@ -124,6 +125,7 @@ class ChatDraftTest {
         assertTrue(submission.prompt.contains("итоговый отчёт"))
         assertTrue(submission.prompt.contains("screenshot.png"))
         assertEquals(listOf(textFile, image), submission.attachments)
+        assertEquals(listOf("content://screenshot"), submission.imageUris)
         assertTrue(draft.stagedAttachments().isEmpty())
     }
 

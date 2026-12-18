@@ -671,10 +671,10 @@ class OverlayController(private val context: Context) {
         preferences.edit().remove(KEY_STATE_RESET_AT).apply()
 
         updateAvatarState(AvatarState.THINKING)
-        scheduleDemoReply(submission.prompt)
+        scheduleDemoReply(submission.prompt, submission.imageUris)
     }
 
-    private fun scheduleDemoReply(prompt: String) {
+    private fun scheduleDemoReply(prompt: String, imageUris: List<String> = emptyList()) {
         isGeneratingReply = true
         updateStopButtonVisibility()
         pendingReplyAt = 0L
@@ -687,10 +687,29 @@ class OverlayController(private val context: Context) {
         val preparationEpoch = requestPreparationEpoch.incrementAndGet()
         memoryPreparationExecutor.execute {
             val preparationStartedAt = SystemClock.elapsedRealtimeNanos()
+            val imageBytes = try {
+                imageUris.map { uriString ->
+                    ImageAttachmentLoader.loadPngBytes(context, Uri.parse(uriString))
+                }
+            } catch (error: Exception) {
+                Log.e("IvanGemma", "IMAGE_INPUT_READ_FAILED: count=${imageUris.size}", error)
+                handler.post {
+                    if (preparationEpoch != requestPreparationEpoch.get()) return@post
+                    isGeneratingReply = false
+                    finishAssistantReply(localizedContext().getString(R.string.file_open_error))
+                    updateStopButtonVisibility()
+                }
+                return@execute
+            }
+            if (imageBytes.isNotEmpty()) {
+                Log.i("IvanGemma", "IMAGE_INPUT_READY: images=${imageBytes.size}; bytes=${imageBytes.sumOf { it.size }}")
+            }
             // Resolve direct saved-fact lookups before generic memory commands or model generation.
             // This prevents short memory questions from being interpreted as translation/rephrasing tasks.
-            val directMemoryLookupReply = LocalMemoryStore.codeWordLookupResponse(context, prompt)
-                ?: LocalMemoryStore.phoneLookupResponse(context, prompt)
+            val directMemoryLookupReply = if (imageUris.isEmpty()) {
+                LocalMemoryStore.codeWordLookupResponse(context, prompt)
+                    ?: LocalMemoryStore.phoneLookupResponse(context, prompt)
+            } else null
             if (directMemoryLookupReply != null) {
                 Log.i("IvanPerf", "stage=direct_memory_lookup elapsed_ms=${(SystemClock.elapsedRealtimeNanos() - preparationStartedAt) / 1_000_000}")
                 handler.post {
@@ -702,7 +721,9 @@ class OverlayController(private val context: Context) {
                 return@execute
             }
 
-            val memoryReply = LocalMemoryStore.handleExplicitCommand(context, prompt)
+            val memoryReply = if (imageUris.isEmpty()) {
+                LocalMemoryStore.handleExplicitCommand(context, prompt)
+            } else null
             if (memoryReply != null) {
                 Log.i("IvanPerf", "stage=memory_command elapsed_ms=${(SystemClock.elapsedRealtimeNanos() - preparationStartedAt) / 1_000_000}")
                 handler.post {
@@ -714,7 +735,9 @@ class OverlayController(private val context: Context) {
                 return@execute
             }
 
-            val phoneCapture = LocalMemoryStore.captureConversationalFacts(context, prompt)
+            val phoneCapture = if (imageUris.isEmpty()) {
+                LocalMemoryStore.captureConversationalFacts(context, prompt)
+            } else null
             if (phoneCapture != null) {
                 Log.i("IvanPerf", "stage=phone_memory_capture saved=${phoneCapture.saved}")
                 handler.post {
@@ -736,7 +759,8 @@ class OverlayController(private val context: Context) {
                     onlineSearchEnabled = internetMode,
                     additionalContext = memoryContext.stableContext,
                     retrievalContext = memoryContext.retrievedContext,
-                    memoryRevision = memoryContext.revision
+                    memoryRevision = memoryContext.revision,
+                    imageBytes = imageBytes
                 ) { answer, error ->
                     isGeneratingReply = false
                     if (answer != null || error != null) {
