@@ -27,6 +27,52 @@ internal fun selectOutputTokenLimit(
     documentOutputTokens: Int
 ): Int = if (hasDocumentAttachment) documentOutputTokens else defaultOutputTokens
 
+/**
+ * Keeps the most recently attached document available for follow-up questions.
+ * This is session-only state and deliberately independent of the short model
+ * conversation history, which may evict old turns or be rebuilt after errors.
+ */
+internal class GemmaSessionDocumentContext {
+    @Volatile private var activeDocument: String = ""
+
+    @Synchronized
+    fun resolve(prompt: String): String {
+        val incomingDocument = extractDocumentBlock(prompt)
+        if (incomingDocument != null) {
+            activeDocument = incomingDocument
+            return prompt
+        }
+        val retained = activeDocument
+        if (retained.isBlank()) return prompt
+        return buildString {
+            append("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\n")
+            append(retained)
+            append("\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\n")
+            append(prompt.trim())
+        }
+    }
+
+    @Synchronized
+    fun clear() {
+        activeDocument = ""
+    }
+
+    @Synchronized
+    fun hasDocument(): Boolean = activeDocument.isNotBlank()
+
+    private fun extractDocumentBlock(prompt: String): String? {
+        val marker = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]"
+        val questionMarker = "[ВОПРОС ПОЛЬЗОВАТЕЛЯ]"
+        val markerStart = prompt.indexOf(marker)
+        if (markerStart < 0) return null
+        val contentStart = markerStart + marker.length
+        val questionStart = prompt.indexOf(questionMarker, contentStart)
+        val contentEnd = if (questionStart >= 0) questionStart else prompt.length
+        return prompt.substring(contentStart, contentEnd).trim()
+            .takeIf { it.isNotBlank() }
+    }
+}
+
 /** Keep factual document answers short, but require complete values and sentences. */
 internal fun addDocumentResponseGuidance(prompt: String, hasDocumentAttachment: Boolean): String {
     if (!hasDocumentAttachment) return prompt
