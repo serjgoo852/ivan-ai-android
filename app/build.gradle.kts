@@ -86,6 +86,7 @@ dependencies {
     implementation(libs.google.material)
     implementation(libs.androidx.recyclerview)
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 }
 
 val VOSK_MODEL_URL =
