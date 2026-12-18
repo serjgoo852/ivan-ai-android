@@ -132,6 +132,10 @@ object GemmaProvider {
     /** True while a document remains attached to the active in-memory chat session. */
     fun hasActiveDocumentContext(): Boolean = sessionDocumentContext.hasDocument()
 
+    /** True while either a document or image is retained for follow-up questions. */
+    fun hasActiveAttachmentContext(): Boolean =
+        sessionDocumentContext.hasDocument() || sessionImageContext.hasImages()
+
     /**
      * A verified persistent-memory mutation invalidates both the cached system
      * instruction and recent turns immediately, before the next user request.

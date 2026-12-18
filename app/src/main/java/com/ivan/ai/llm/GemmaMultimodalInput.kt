@@ -158,6 +158,7 @@ internal class GemmaSessionImageContext {
         if (incomingImages.isNotEmpty()) activeImages = incomingImages.map { it.copyOf() }
         return activeImages.map { it.copyOf() }
     }
+    @Synchronized fun hasImages(): Boolean = activeImages.isNotEmpty()
     @Synchronized fun clear() { activeImages = emptyList() }
 }
 

@@ -201,6 +201,18 @@ class GemmaMultimodalInputTest {
     }
 
     @Test
+    fun retainedImageContextRemainsActiveForFollowUpShortcutRoutingUntilCleared() {
+        val context = GemmaSessionImageContext()
+        assertFalse(context.hasImages())
+        context.resolve(listOf(byteArrayOf(7, 8, 9)))
+        assertTrue(context.hasImages())
+        context.resolve(emptyList())
+        assertTrue(context.hasImages())
+        context.clear()
+        assertFalse(context.hasImages())
+    }
+
+    @Test
     fun attachingANewImageReplacesThePreviousActiveImage() {
         val context = GemmaSessionImageContext()
         val first = byteArrayOf(1, 2)

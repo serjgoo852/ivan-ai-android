@@ -746,10 +746,10 @@ class OverlayController(private val context: Context) {
             }
             // A document remains active for follow-up turns after its draft attachment is consumed.
             // Do not let memory shortcuts intercept questions that still refer to that document.
-            val hasDocumentContextForRequest = hasDocumentAttachments || GemmaProvider.hasActiveDocumentContext()
+            val hasAttachmentContextForRequest = hasDocumentAttachments || GemmaProvider.hasActiveAttachmentContext()
             // Resolve direct saved-fact lookups before generic memory commands or model generation.
             // This prevents short memory questions from being interpreted as translation/rephrasing tasks.
-            val directMemoryLookupReply = if (imageUris.isEmpty() && !hasDocumentContextForRequest) {
+            val directMemoryLookupReply = if (imageUris.isEmpty() && !hasAttachmentContextForRequest) {
                 LocalMemoryStore.codeWordLookupResponse(context, prompt)
                     ?: LocalMemoryStore.phoneLookupResponse(context, prompt)
             } else null
@@ -764,7 +764,7 @@ class OverlayController(private val context: Context) {
                 return@execute
             }
 
-            val memoryReply = if (imageUris.isEmpty() && !hasDocumentContextForRequest) {
+            val memoryReply = if (imageUris.isEmpty() && !hasAttachmentContextForRequest) {
                 LocalMemoryStore.handleExplicitCommand(context, prompt)
             } else null
             if (memoryReply != null) {
@@ -778,7 +778,7 @@ class OverlayController(private val context: Context) {
                 return@execute
             }
 
-            val phoneCapture = if (imageUris.isEmpty() && !hasDocumentContextForRequest) {
+            val phoneCapture = if (imageUris.isEmpty() && !hasAttachmentContextForRequest) {
                 LocalMemoryStore.captureConversationalFacts(context, prompt)
             } else null
             if (phoneCapture != null) {
