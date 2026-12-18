@@ -73,6 +73,8 @@ object GemmaProvider {
     private const val CONTEXT_TOKENS = 2048
     private const val MAX_OUTPUT_TOKENS = 512
     private const val DOCUMENT_OUTPUT_TOKENS = 768
+    // Image-only answers are short; preserve more context capacity for vision input.
+    private const val IMAGE_OUTPUT_TOKENS = 256
     private const val GENERATION_TIMEOUT_MS = 120_000L
     private const val CONTEXT_ROLLOVER_TOKENS = 1_150
     private const val CONTEXT_SAFETY_TOKENS = 128
@@ -568,7 +570,11 @@ object GemmaProvider {
         val prepareStartedAt = System.nanoTime()
         val hasDocumentAttachment = hasDocumentAttachmentPrompt(originalPrompt)
         val outputTokenLimit = selectOutputTokenLimit(
-            hasDocumentAttachment, MAX_OUTPUT_TOKENS, DOCUMENT_OUTPUT_TOKENS
+            hasDocumentAttachment,
+            imageBytes.isNotEmpty(),
+            MAX_OUTPUT_TOKENS,
+            DOCUMENT_OUTPUT_TOKENS,
+            IMAGE_OUTPUT_TOKENS
         )
         val promptWithDocumentGuidance = addDocumentResponseGuidance(enrichedPrompt, hasDocumentAttachment)
         val promptWithImageGuidance = addImageResponseGuidance(promptWithDocumentGuidance, imageBytes.isNotEmpty())
