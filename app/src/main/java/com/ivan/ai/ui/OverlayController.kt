@@ -805,6 +805,8 @@ class OverlayController(private val context: Context) {
                 ) { answer, error ->
                     if (shouldIgnoreBusyGenerationNotice(
                             error, localizedContext().getString(R.string.assistant_busy_wait)
+                        ) || shouldIgnoreBusyGenerationNotice(
+                            error, context.getString(R.string.assistant_busy_wait)
                         )
                     ) {
                         Log.i("IvanGemma", "GENERATION_NOTICE_SUPPRESSED: reason=model_busy")
