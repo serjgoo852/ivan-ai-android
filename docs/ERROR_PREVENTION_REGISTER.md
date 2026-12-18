@@ -1,5 +1,28 @@
 # ERROR PREVENTION REGISTER — Ivan AI Android
 
+## A-144 — Image preview must be connected to the actual model payload
+
+- A preview `ChatMessage` is not image understanding. Preserve the selected image URI in `ChatDraft.Submission` and pass decoded bytes to `GemmaProvider` in the same `Contents` as the user text.
+- Enable the model's vision backend (`Backend.GPU()` for the current Gemma 4 E2B model allowlist) and use `Content.ImageBytes`. If decoding fails, show an error; never silently send only the text.
+- Status: implemented in `6eedf114`; Huawei runtime validation still pending.
+
+## A-145 — BitmapFactory bounds-only decode returns null by design
+
+- When `BitmapFactory.Options.inJustDecodeBounds=true`, `decodeStream()` returns null after filling `outWidth/outHeight`. Do not use its return value as an open/decode success test; verify the stream separately.
+- Status: corrected in `8c316844` and covered by code review.
+
+## A-146 — Keep LiteRT-LM Content classes out of Java 17 JVM unit tests
+
+- Directly constructing LiteRT-LM `Content` classes in JVM tests produced `UnsupportedClassVersionError` under the repository's Java 17 runner.
+- Test the pure `GemmaInputPart` representation and exact byte/text ordering in JVM tests; keep the production conversion to `Content.ImageBytes` in `GemmaProvider` and validate compilation through Android Debug Build.
+- Status: fixed in `6eedf114`; final JVM suite SUCCESS.
+
+## A-147 — Attachment read errors must not degrade to text-only requests
+
+- A selected image is mandatory input for an image request. URI decode/EXIF/PNG conversion failures must stop the model call and surface an error rather than proceeding with the text prompt alone.
+- Status: implemented in `OverlayController` and `ImageAttachmentLoader` at `6eedf114`.
+
+
 
 ## A-140 — Image attachment preview is not visual understanding
 
