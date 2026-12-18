@@ -1,20 +1,21 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **HEAD до стабилизации:** `ea8a2d26e08a40328efd24ee5f6f6ff221fbdc0cae8a44385e9d89d681d36425`; базовый APK: artifact `17187643915`, run `50210182640`.
-- **Обязательные CI до этой задачи:** Android Debug Build #696 и Online Context JVM Tests #551 — SUCCESS.
-- **Gemma CPU Evaluation до этой задачи:** #72 — FAILURE из-за устаревшего ожидания 256 вместо 512/768; исправление включено в текущую стабилизацию.
-- **Runtime:** context 2048; обычный ответ 512; документ/PDF 768; timeout 120000 ms. Эти значения защищены от случайной правки.
-- **Вложения:** текст PDF/DOCX/TXT и изображения передаются локальной модели; PDF-контекст и изображение удерживаются между уточнениями в RAM активного сеанса.
-- **Дата во вложении:** при вопросе о дате сначала читать дату в документе/на фото; не подставлять календарную дату.
-- **Busy UI:** короткие служебные реплики ожидания, включая «Жду», не должны попадать в историю чата.
-- **Пользовательские подписи:** «Иван» и «локальная модель»; внутреннее название модели не показывать в RU/EN UI.
-- **Память:** `noBackupFilesDir/ivan_memory.enc`, контейнер IVM1, AES/GCM/NoPadding, IV 12 bytes, tag 128 bit, alias `ivan_memory_key_v1`.
-- **Защищено:** Manifest/permissions, memory store/crypto/Keystore, RU/EN mechanism, chat persistence/repeat, mic/STT/Vosk/TTS, attachment cleanup, document/image session context, icon, splash, avatar and light UI.
-- **GitHub:** [репозиторий](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
-- **Текущая стабилизация:** commit и CI запускаются; итоговые SHA, статусы и свежий APK будут вписаны после завершения проверок.
-- **Устройство:** Huawei Nova 12s; CI/APK не заменяют финальную проверку повторных вопросов по PDF/фото на телефоне.
-- **Журналы:** `GEMINI_MEMORY.md`, `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`.
+- **Кодовый SHA:** `8402e26ca363049272727fa3f7f490b4a8e381b8c7a8048f884dbb3a40e6d26d`; APK собран именно из этого SHA.
+- **Обязательные CI:** Android Debug Build #697 / run `50212364315` — SUCCESS; Online Context JVM Tests #562 / run `50212364345` — SUCCESS.
+- **Python evaluator:** #10 / run `50212364266` — SUCCESS, 108 tests. Live Data Evaluation #47 — SUCCESS.
+- **Gemma CPU Evaluation:** #73 / run `50212364301`; model + deterministic tests SUCCESS; real CPU inference ещё выполнялся при последней проверке.
+- **Свежий APK:** artifact `17189795884`; ZIP 99,340,299 bytes, SHA-256 `5d37e9ca58a0409bad907b49f82fa46b62112dc236e79f19ff7daa063cf02f01`; APK 154,988,378 bytes, SHA-256 `d724809877944c4bba403dba92dd5ad33b4f3bea9b9a38d690c474939418084e`; expires 2026-12-25 02:50:49 UTC.
+- **Runtime:** context 2048; ordinary output 512; document/PDF output 768; timeout 120000 ms.
+- **Вложения:** PDF/DOCX/TXT and photos are passed to local inference; document and image contexts remain available for follow-up turns in the active session.
+- **Дата во вложении:** first inspect the date printed in the active document/photo; do not substitute the current calendar date.
+- **Busy UI:** short wait-only replies including «Жду» are filtered from the chat feed.
+- **Пользовательские подписи:** «Иван» / “Ivan” and «локальная модель» / “local model”; no internal model brand in RU/EN UI.
+- **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`.
+- **Защищено:** Manifest/permissions, memory/crypto/Keystore, RU/EN mechanism, chat persistence/repeat, mic/STT/Vosk/TTS, attachment cleanup, document/image session context, icon, splash, avatar and light UI.
+- **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
+- **Устройство:** Huawei Nova 12s; APK/CI do not replace device testing of PDF/photo follow-ups and «Жду» suppression.
+- **Журналы:** `GEMINI_MEMORY.md` and four files under `docs/`.
 
 ## 2026-12-18 — Сохранение контекста PDF между уточнениями
 
@@ -1427,3 +1428,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Пользовательские строки RU/EN очищены от внутреннего названия модели; используются «локальная модель» / “local model”. Внутренние имена Kotlin-классов, package, логи и идентификатор файла модели не переименовывались.
 - Обновлены детерминированные Python-тесты и пути-триггеры Gemma Evaluation workflow, чтобы изменение production guidance/обработки busy-реплик запускало проверку.
 - На момент этого коммита CI и APK ожидают запуска; финальные run IDs, статусы, SHA и artifact данные будут добавлены после завершения обязательных workflow и Gemma CPU Evaluation.
+
+
+## 2026-12-18 — CI и APK после точечной стабилизации
+
+- Кодовый commit SHA: `8402e26ca363049272727fa3f7f490b4a8e381b8c7a8048f884dbb3a40e6d26d` (ветка `main`). Документационные изменения этой записи не меняют APK source SHA.
+- Обязательный Android Debug Build #697 / run `50212364315`: **SUCCESS**. `:app:testDebugUnitTest` завершился успешно; `:app:assembleDebug` завершился успешно; APK artifact загружен.
+- Обязательный Online Context JVM Tests #562 / run `50212364345`: **SUCCESS**; `:app:testDebugUnitTest` завершился успешно.
+- Evaluation Rules Python Tests #10 / run `50212364266`: **SUCCESS**, 108 тестов / 0 failures. В том числе подтверждены лимиты runtime 512/768, таймаут 120000 ms и отсутствие внутреннего названия модели в RU/EN пользовательских ресурсах.
+- Ivan Live Data Evaluation #47 / run `50212364281`: **SUCCESS**.
+- Gemma 4 E2B IT Inference Evaluation #73 / run `50212364301`: точные модель/ревизия/размер/SHA скачаны и проверены; deterministic rubric unit tests **SUCCESS**; реальный CPU inference был **IN_PROGRESS** при последней проверке журналов. Это дополнительный workflow, не один из двух обязательных CI; финальный вывод inference нельзя считать SUCCESS до завершения run.
+- Свежий APK artifact `ivan-ai-android-debug`, ID `17189795884`, run `50212364315`, branch `main`, source SHA `8402e26ca363049272727fa3f7f490b4a8e381b8c7a8048f884dbb3a40e6d26d`; ZIP 99,340,299 bytes, SHA-256 `5d37e9ca58a0409bad907b49f82fa46b62112dc236e79f19ff7daa063cf02f01`; внутри `app-debug.apk` 154,988,378 bytes, SHA-256 `d724809877944c4bba403dba92dd5ad33b4f3bea9b9a38d690c474939418084e`; expires `2026-12-25T02:50:49Z`.
+- Сборка подтверждает компиляцию, JVM-тесты и упаковку APK. Проверка на физическом Huawei (повторные вопросы по PDF/фото, видимость дат и отсутствие «Жду») остаётся отдельной ручной проверкой.

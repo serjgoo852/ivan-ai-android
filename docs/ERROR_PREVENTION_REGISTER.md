@@ -1785,3 +1785,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Keep evaluation runner contracts synchronized with production constants: context 2048, ordinary output 512, document output 768, generation timeout 120000 ms. Do not change runtime limits merely to satisfy stale evaluator expectations.
 - User-facing RU/EN resources must not expose internal model branding; use «локальная модель» / “local model”. Internal class names and logs may remain unchanged.
 - Status at documentation commit: code pushed to main; mandatory CI, Gemma CPU inference and fresh APK validation are pending. Record exact commit/run/artifact identifiers after completion.
+
+
+## A-154 — Record CI source SHA separately from later journal-only commits
+
+- APK provenance is the exact source SHA checked out by Android Debug Build, not a later documentation-only commit. Record both explicitly when journals are updated after CI.
+- Mandatory checks: Android Debug Build #697 / run 50212364315 and Online Context JVM Tests #562 / run 50212364345 both SUCCESS at source SHA 8402e26ca363049272727fa3f7f490b4a8e381b8c7a8048f884dbb3a40e6d26d. Python evaluator #10 passed 108 tests.
+- Artifact 17189795884 belongs to source SHA 8402e26ca363049272727fa3f7f490b4a8e381b8c7a8048f884dbb3a40e6d26d; ZIP SHA-256 5d37e9ca58a0409bad907b49f82fa46b62112dc236e79f19ff7daa063cf02f01; APK SHA-256 d724809877944c4bba403dba92dd5ad33b4f3bea9b9a38d690c474939418084e.
+- Do not mark the real CPU inference evaluation green merely because deterministic rubric tests passed; run #73 must finish its inference step before its final conclusion is recorded.

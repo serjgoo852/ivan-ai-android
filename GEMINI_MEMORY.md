@@ -2060,3 +2060,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Пользовательские строки RU/EN очищены от внутреннего названия модели; используются «локальная модель» / “local model”. Внутренние имена Kotlin-классов, package, логи и идентификатор файла модели не переименовывались.
 - Обновлены детерминированные Python-тесты и пути-триггеры Gemma Evaluation workflow, чтобы изменение production guidance/обработки busy-реплик запускало проверку.
 - На момент этого коммита CI и APK ожидают запуска; финальные run IDs, статусы, SHA и artifact данные будут добавлены после завершения обязательных workflow и Gemma CPU Evaluation.
+
+
+## 2026-12-18 — CI и APK после точечной стабилизации
+
+- Кодовый commit SHA: `8402e26ca363049272727fa3f7f490b4a8e381b8c7a8048f884dbb3a40e6d26d` (ветка `main`). Документационные изменения этой записи не меняют APK source SHA.
+- Обязательный Android Debug Build #697 / run `50212364315`: **SUCCESS**. `:app:testDebugUnitTest` завершился успешно; `:app:assembleDebug` завершился успешно; APK artifact загружен.
+- Обязательный Online Context JVM Tests #562 / run `50212364345`: **SUCCESS**; `:app:testDebugUnitTest` завершился успешно.
+- Evaluation Rules Python Tests #10 / run `50212364266`: **SUCCESS**, 108 тестов / 0 failures. В том числе подтверждены лимиты runtime 512/768, таймаут 120000 ms и отсутствие внутреннего названия модели в RU/EN пользовательских ресурсах.
+- Ivan Live Data Evaluation #47 / run `50212364281`: **SUCCESS**.
+- Gemma 4 E2B IT Inference Evaluation #73 / run `50212364301`: точные модель/ревизия/размер/SHA скачаны и проверены; deterministic rubric unit tests **SUCCESS**; реальный CPU inference был **IN_PROGRESS** при последней проверке журналов. Это дополнительный workflow, не один из двух обязательных CI; финальный вывод inference нельзя считать SUCCESS до завершения run.
+- Свежий APK artifact `ivan-ai-android-debug`, ID `17189795884`, run `50212364315`, branch `main`, source SHA `8402e26ca363049272727fa3f7f490b4a8e381b8c7a8048f884dbb3a40e6d26d`; ZIP 99,340,299 bytes, SHA-256 `5d37e9ca58a0409bad907b49f82fa46b62112dc236e79f19ff7daa063cf02f01`; внутри `app-debug.apk` 154,988,378 bytes, SHA-256 `d724809877944c4bba403dba92dd5ad33b4f3bea9b9a38d690c474939418084e`; expires `2026-12-25T02:50:49Z`.
+- Сборка подтверждает компиляцию, JVM-тесты и упаковку APK. Проверка на физическом Huawei (повторные вопросы по PDF/фото, видимость дат и отсутствие «Жду») остаётся отдельной ручной проверкой.
