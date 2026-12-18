@@ -74,6 +74,51 @@ class GemmaMultimodalInputTest {
     }
 
     @Test
+    fun documentContextSurvivesMoreThanTheTwoRetainedConversationTurns() {
+        val context = GemmaSessionDocumentContext()
+        val initial = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nТекст документа: Ряд 18, место 15. Дата 18 декабря.\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nЧто в билете?"
+        assertEquals(initial, context.resolve(initial))
+
+        val second = context.resolve("Где моё место?")
+        val third = context.resolve("Какая дата указана?")
+        val fourth = context.resolve("Повтори номер ряда.")
+
+        listOf(second, third, fourth).forEach { followUp ->
+            assertTrue(followUp.contains("Ряд 18, место 15"))
+            assertTrue(followUp.contains("Дата 18 декабря"))
+            assertTrue(followUp.contains("[ВОПРОС ПОЛЬЗОВАТЕЛЯ]"))
+            assertFalse(followUp.contains("Что в билете?"))
+        }
+        assertTrue(context.hasDocument())
+    }
+
+    @Test
+    fun attachingAnotherDocumentReplacesThePreviousSessionDocument() {
+        val context = GemmaSessionDocumentContext()
+        context.resolve("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nПервый файл: старое значение\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nПрочитай")
+        val nextDocument = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nВторой файл: новое значение\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nПрочитай"
+
+        assertEquals(nextDocument, context.resolve(nextDocument))
+        val followUp = context.resolve("Что там написано?")
+
+        assertTrue(followUp.contains("Второй файл: новое значение"))
+        assertFalse(followUp.contains("Первый файл: старое значение"))
+    }
+
+    @Test
+    fun sessionDocumentContextCanBeClearedWithoutChangingOrdinaryPrompts() {
+        val context = GemmaSessionDocumentContext()
+        assertEquals("Обычный вопрос", context.resolve("Обычный вопрос"))
+        context.resolve("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nТекст файла\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nВопрос")
+        assertTrue(context.hasDocument())
+
+        context.clear()
+
+        assertFalse(context.hasDocument())
+        assertEquals("Новый вопрос", context.resolve("Новый вопрос"))
+    }
+
+    @Test
     fun activeImageIsReusedForFollowUpQuestionsUntilSessionReset() {
         val context = GemmaSessionImageContext()
         val image = byteArrayOf(1, 2, 3)
