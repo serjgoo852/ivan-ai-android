@@ -68,14 +68,17 @@ internal class GemmaSessionDocumentContext {
     @Volatile private var activeDocument: String = ""
 
     @Synchronized
-    fun resolve(prompt: String): String {
+    fun resolve(prompt: String, hasIncomingImages: Boolean = false): String {
         val incomingDocument = extractDocumentBlock(prompt)
-        if (incomingDocument != null && hasDocumentAttachmentPrompt(prompt)) {
+        val hasIncomingDocument = hasDocumentAttachmentPrompt(prompt)
+        if (incomingDocument != null && hasIncomingDocument) {
             activeDocument = incomingDocument
             return prompt
         }
-        // A newly attached image starts a new visual task; do not retain an old PDF.
-        if (isImageOnlyAttachmentPrompt(prompt)) {
+        // Prefer the actual image payload over prompt-caption detection. This also
+        // handles image requests restored after OverlayController/config recreation.
+        // Keep a document when a scanned PDF page is submitted with its PDF marker.
+        if ((hasIncomingImages && !hasIncomingDocument) || isImageOnlyAttachmentPrompt(prompt)) {
             activeDocument = ""
             return prompt
         }

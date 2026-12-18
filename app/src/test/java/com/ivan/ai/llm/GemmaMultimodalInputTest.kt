@@ -222,6 +222,63 @@ class GemmaMultimodalInputTest {
     }
 
     @Test
+    fun pdfToPdfThenOverflowAndPhotoClearsRetainedDocumentAcrossControllerRecreation() {
+        // GemmaProvider owns this process-level cache; recreating the overlay/controller
+        // does not recreate the singleton or erase this state by itself.
+        val documentContext = GemmaSessionDocumentContext()
+        val imageContext = GemmaSessionImageContext()
+
+        val firstPdf = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nТекст документа «first.pdf»: старое заявление\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nПрочитай"
+        val secondPdf = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nТекст документа «second.pdf»: ряд 18, место 15\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nПрочитай"
+        documentContext.resolve(firstPdf)
+        documentContext.resolve(secondPdf)
+        assertTrue(documentContext.hasDocument())
+        assertTrue(documentContext.resolve("Где моё место?").contains("second.pdf"))
+        assertFalse(documentContext.resolve("Где моё место?").contains("first.pdf"))
+
+        // Match recoverAfterInputTooLong/resetConversationInternal: conversation history
+        // and image cache are reset, while the document cache deliberately survives so
+        // ordinary PDF follow-ups still work after a model-session rollover.
+        imageContext.resolve(listOf(byteArrayOf(1, 2, 3)))
+        imageContext.clear()
+        assertTrue(documentContext.hasDocument())
+        assertFalse(imageContext.hasImages())
+
+        // Simulate a recreated overlay sending a photo with no caption marker at all.
+        val photoPrompt = "Что ты видишь на фото?"
+        val photoBytes = listOf(byteArrayOf(9, 8, 7, 6))
+        val resolvedPhotoPrompt = documentContext.resolve(
+            photoPrompt,
+            hasIncomingImages = photoBytes.isNotEmpty()
+        )
+        val resolvedPhotoBytes = imageContext.resolve(photoBytes)
+
+        assertFalse(documentContext.hasDocument())
+        assertFalse(hasDocumentAttachmentPrompt(resolvedPhotoPrompt))
+        assertEquals(photoPrompt, resolvedPhotoPrompt)
+        assertEquals(1, resolvedPhotoBytes.size)
+        assertArrayEquals(photoBytes.single(), resolvedPhotoBytes.single())
+        assertEquals(512, selectOutputTokenLimit(
+            hasDocumentAttachmentPrompt(resolvedPhotoPrompt), 512, 768
+        ))
+        // With the old PDF incorrectly classified as active, the 768-token document
+        // output reserve plus one image reserve would leave no input budget here.
+        assertEquals(196, calculateSafeInputByteBudget(2048, 512, 128, 700, 1, 512))
+        assertEquals(0, calculateSafeInputByteBudget(2048, 768, 128, 700, 1, 512))
+    }
+
+    @Test
+    fun scannedPdfPageKeepsItsDocumentContextWhenImageBytesArePresent() {
+        val context = GemmaSessionDocumentContext()
+        val scannedPdfPrompt = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nPDF-документ «scan.pdf»: 3 стр.\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nПрочитай"
+        val resolved = context.resolve(scannedPdfPrompt, hasIncomingImages = true)
+
+        assertEquals(scannedPdfPrompt, resolved)
+        assertTrue(context.hasDocument())
+        assertTrue(hasDocumentAttachmentPrompt(resolved))
+    }
+
+    @Test
     fun userFacingErrorsNeverExposeInternalModelName() {
         val messages = listOf(
             localModelErrorMessage(null, outOfMemory = true),

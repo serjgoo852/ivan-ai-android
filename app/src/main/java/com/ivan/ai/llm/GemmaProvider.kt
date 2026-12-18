@@ -184,14 +184,19 @@ object GemmaProvider {
         clearImageContext: Boolean = false,
         onComplete: (String?, String?) -> Unit
     ) {
-        // A newly attached standalone image starts a new visual task. Clear an old
-        // document before resolving the prompt so it cannot leak into the image request.
-        if (imageBytes.isNotEmpty() && isImageOnlyAttachmentPrompt(prompt)) {
-            sessionDocumentContext.clear()
+        // The actual image payload is authoritative: a new photo replaces a retained
+        // PDF even if an attachment caption/marker is absent from the prompt. A scanned
+        // PDF page remains paired with its document because its prompt has a document marker.
+        val incomingImageOnly = imageBytes.isNotEmpty() && !hasDocumentAttachmentPrompt(prompt)
+        if (incomingImageOnly && sessionDocumentContext.hasDocument()) {
+            Log.i("IvanGemma", "DOCUMENT_CONTEXT_REPLACED: reason=new_image_payload")
         }
         // Capture document text synchronously before queueing: a busy model must not
         // discard the attachment after the draft has already been consumed by Send.
-        val promptWithSessionDocument = sessionDocumentContext.resolve(prompt)
+        val promptWithSessionDocument = sessionDocumentContext.resolve(
+            prompt,
+            hasIncomingImages = imageBytes.isNotEmpty()
+        )
         val queuedAtNanos = System.nanoTime()
         val requestEpoch = generationCancellationEpoch.get()
         executor.execute {

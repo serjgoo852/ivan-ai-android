@@ -1,5 +1,15 @@
 # ERROR PREVENTION REGISTER — Ivan AI Android
 
+## A-154 — Clear retained PDF state when a real standalone image replaces it
+
+- The document cache is process/session state owned by the Gemma provider singleton; recreating a conversation or overlay controller does not necessarily clear it.
+- When a request contains actual incoming image bytes and no new document attachment marker, clear the retained document before resolving the prompt. Do not rely only on a caption marker to detect a photo.
+- Preserve the document cache during ordinary context rollover so PDF follow-up questions continue to work. A scanned PDF image must retain its document context when its prompt still identifies the PDF.
+- Test the full transition: PDF A → PDF B replaces A → context overflow/session reset → standalone photo without an image-caption marker. Assert no old PDF remains, the photo is the only active image, the request uses ordinary output-token budgeting, and the image reserve is applied.
+- Add a companion regression test for scanned-PDF page bytes to ensure the document is not cleared when a PDF marker is present.
+- Do not modify UI draft/repeat/history, attachment removal, memory encryption, Manifest, permissions, language settings, microphone, avatar, icon, splash, or visual theme to fix this state leak.
+
+
 ## A-153 — Answer document questions directly on the first turn
 
 - When an attached PDF, DOCX or text file is present and the user asks what it says or asks for a summary, the system prompt must prioritize a plain-language summary of the document itself.

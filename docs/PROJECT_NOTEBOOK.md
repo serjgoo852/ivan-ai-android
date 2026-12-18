@@ -1,25 +1,36 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Кодовый SHA для APK:** текущий push с правкой PDF system prompt; исходный HEAD `00c3b7ffac6b23cf60d62ab62569908e817c7f433d434c76b9e49830b725c080`.
+- **Кодовый SHA для APK:** текущая правка PDF → фото после переполнения; исходный HEAD `1ad734a57d67d758186c71ddf0dcc3d73386b19f8c2afaae1104b26a16f20f96`.
 - **Последний evaluation SHA:** `15b051ffe490719081c69373cee92721cc387ee36ad90035c6177656547d86ce`; Python #13 — SUCCESS, 113 tests.
 - **Обязательные CI:** Android Debug #702 / run `50215272420` — SUCCESS; Online JVM #569 / run `50215272415` — SUCCESS; Online JVM #573 — SUCCESS.
 - **Live Data:** #50 — SUCCESS.
 - **Gemma CPU:** #74 FAIL 107/86 (run `50212944608`; arithmetic, grammar/stress, safety failures incl. breaker rating and gas-switch warning); #75/#76 FAIL 110/90; #78 FAIL 112/84, D01/D02/D03 PASS.
-- **Свежий APK:** artifact `17189504102`; ZIP 99,341,835 bytes SHA-256 `50ca8d577f8e0202c18d11ebfd0fdc9ce0716a5f16b90c2d1a6c7d8e6287e3a1`; APK 154,988,378 bytes SHA-256 `74085755d1573420212803148a976d0f43d2d9e8e0628bc5f40c1882ce2beacd`; expires 2026-12-25 03:13:41 UTC.
+- **Свежий APK:** ожидается сборка после исправления PDF → фото; параметры нового артефакта будут внесены после CI.
 - **Runtime:** context 2048; ordinary output 512; document/PDF output 768; timeout 120000 ms.
 - **PDF:** повреждённый текстовый слой отбрасывается; первая пустая/повреждённая страница идёт в visual fallback. Первый ответ — прямой краткий пересказ содержания простым языком, без методического разбора.
-- **Контекст:** PDF и изображения изолированы; follow-up по фото не перехватывается memory shortcuts.
+- **Контекст:** PDF-кэш переживает rollover для follow-up; реальный новый image payload без нового документа очищает старый PDF; scanned-PDF image сохраняет документ.
 - **Дата:** дата в документе/фото имеет приоритет; календарная дата не подставляется.
 - **Busy UI:** короткие wait-only ответы включая «Жду» подавляются.
 - **Ошибки:** внутренние названия модели не показываются пользователю.
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`.
 - **Защищено:** Manifest/permissions, memory/crypto/Keystore, RU/EN, chat/repeat, mic/STT/Vosk/TTS, attachment cleanup, icon, splash, avatar, light UI.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
-- **Устройство:** APK не устанавливался; Huawei device test отдельный.
+- **Устройство:** регрессия воспроизведена на Huawei; исправление ожидает повторной установки и device retest.
 - **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
 
+
+## 2026-12-18 — Сброс PDF-контекста при переключении на фото после переполнения
+
+- Исходный HEAD: `1ad734a57d67d758186c71ddf0dcc3d73386b19f8c2afaae1104b26a16f20f96`; ветка `main`; правка использует только фактическое наличие входных imageBytes и маркер нового документа.
+- Причина регрессии в коде: `GemmaSessionDocumentContext` живёт в singleton `GemmaProvider` и намеренно переживает пересоздание `Conversation`, тогда как старый путь очищал PDF только при наличии текстового маркера изображения. После context rollover документ мог остаться в кэше и ошибочно классифицировать следующий запрос с фото как документный (output reserve 768 вместо 512); вместе с резервом на изображение это могло обнулить безопасный бюджет текста.
+- Исправление: при реальном входном image payload очищать прежний PDF-контекст, если текущий prompt не содержит нового документа. Сканированный PDF не очищается: наличие PDF/document-маркера сохраняет пару «текст документа + изображение страницы».
+- Сохранено поведение PDF follow-up после обычного пересоздания диалога: документный кэш не очищается самим rollover; он заменяется новым PDF или явно очищается при переходе к самостоятельному фото.
+- Добавлены JVM-тесты цепочки PDF → PDF (замена старого документа) → overflow/session reset → фото без caption marker; проверены очистка изображения при reset, обычный лимит вывода 512, image reserve и отсутствие нулевого бюджета. Добавлен отдельный тест scanned-PDF+image, чтобы не потерять визуальный fallback.
+- Поворот/пересоздание overlay не должно возвращать старый PDF: кэш принадлежит singleton `GemmaProvider`, а очистка теперь опирается на фактические imageBytes, не на UI/draft state.
+- Не менялись `GemmaSessionDocumentContext` lifecycle для PDF follow-up, история/черновик «Повторить», очистка UI-вложений, IVM1/AES-GCM/Keystore, Manifest/permissions, RU/EN, микрофон, иконка, заставка и UI.
+- Проверки и APK после push: ожидаются; фиксируются по run SHA после завершения обязательных CI.
 
 ## 2026-12-18 — Прямой первый ответ по прикреплённым документам
 
