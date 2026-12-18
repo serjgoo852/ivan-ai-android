@@ -5,13 +5,13 @@
 - PDF/DOCX selection alone is not reading. Extract selectable PDF text page by page, extract DOCX OpenXML text, and keep the original user question in the final bounded prompt.
 - Scanned PDFs have no selectable text; render the requested or first image-only page locally and pass actual image bytes through the established Gemma vision path. Never imply that unrendered pages were analyzed.
 - Keep parsing/rendering off the UI thread, cap source size, extracted text and rendered dimensions, and surface parse failures instead of silently sending an empty prompt.
-- Status: implementation added on main; CI and Huawei runtime verification pending.
+- Status: implementation merged on main; Android Debug Build #50204524145 SUCCESS and Online Context JVM Tests #50204524162 SUCCESS at source SHA `4a0054f2...`; Huawei runtime verification pending.
 
 ## A-149 — Attachment relevance must survive Gemma input budgeting
 
 - Do not truncate a long attachment blindly from the end: select passages relevant to the user's question, rank them so the most relevant content is nearest the end, and place the actual question after the attachment context.
-- Preserve the original image-byte path and follow-up session behavior. Limit the number of simultaneous visual inputs to what the protected context budget can safely accommodate.
-- Status: JVM tests added; CI pending.
+- Preserve the original image-byte path and follow-up session behavior. A new text document clears stale image-session context; a new photo or rendered PDF page replaces it. Limit simultaneous visual inputs to two for the protected context budget.
+- Status: JVM tests pass; both CI workflows are green at source SHA `4a0054f2...`; Huawei runtime verification pending.
 
 ## A-144 — Image preview must be connected to the actual model payload
 

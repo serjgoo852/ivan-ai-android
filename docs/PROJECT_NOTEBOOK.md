@@ -19,7 +19,7 @@
 - **Последний ночной прогон:** #4 / run `50066666230`: JVM PASS (53.1 s), live data PASS (5.8 s), evaluator 106/107 PASS; Gemma inference не стартовал из-за unpinned model revision. Model revision pin и guardrail prompt исправлены; найдено и исправлено устаревшее ожидание evaluator 384 вместо защищённых 256 токенов.
 - **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
-- **Вложения:** фото передаются в Gemma как `Content.ImageBytes`; PDF (текст и сканы), DOCX и TXT читаются офлайн. Парсинг в фоне, лимит файла 20 МБ, контекст документов выбирает релевантные фрагменты. CI/Huawei validation текущей доработки pending.
+- **Вложения:** фото передаются в Gemma как `Content.ImageBytes`; PDF (текст и сканы), DOCX и TXT читаются офлайн. Парсинг в фоне, лимит файла 20 МБ, контекст документов выбирает релевантные фрагменты. CI green: Android Debug Build #50204524145 и Online Context JVM Tests #50204524162; проверка на Huawei с реальными файлами ещё pending.
 
 ## 2026-12-18 — Завершение ответов по изображениям
 

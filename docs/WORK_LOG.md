@@ -5,9 +5,9 @@
 - Added DOCX OpenXML text extraction from document, header and footer parts; no Office app, cloud service, paid API or Google Play Services is required. TXT and existing plain-text formats now accept up to 20 MB, UTF-8/UTF-16 BOM and Windows-1251 fallback.
 - Document parsing runs on the existing background executor, not the overlay UI thread. File size and extracted text are bounded; PDF page rendering is scaled to at most 1024 px and 6 MiB PNG.
 - `ChatDraft.Submission` now carries PDF URIs alongside question and preview attachments. PDF page images are added to the same multimodal payload as user photos; the existing image-byte/session path is retained. A maximum of two visual inputs is enforced per request to fit the protected 2048-token context and current 512-token output reserve.
-- Attachment context now ranks text passages against the user's question and places the question last, so safe tail truncation is less likely to remove the question. Document attachments bypass personal-memory command shortcuts.
+- Attachment context ranks/selects the highest-relevance passages against the user's question, puts the most relevant content nearest the end and keeps the question last. Document attachments bypass personal-memory command shortcuts. A new text document clears stale image-session context; a new photo/PDF page replaces it.
 - RU/EN notices now accurately say that image pixels reach Gemma; supported formats list includes PDF and DOCX. UI layout, chat persistence, attachment removal/clear-on-send, image decoder, voice, manifest, memory storage, model asset, context/output limits and avatar assets were not intentionally changed.
-- Added JVM tests for question-preserving context selection, relevant passage ordering, scanned-PDF guidance and PDF URI retention. CI and device validation are pending; do not treat this entry as a completed release until the exact final SHA has green Android Debug Build and Online Context JVM Tests.
+- Added JVM tests for question-preserving context selection, relevant passage ordering, scanned-PDF guidance and PDF URI retention. CI green on source SHA `4a0054f2ec7a3f38ecf3f7dbe68ae7e6310677c45aa7719b7ad43e709cd007ff`: Android Debug Build #50204524145 SUCCESS and Online Context JVM Tests #50204524162 SUCCESS. Huawei runtime test with real PDF/DOCX/photo files remains pending.
 
 ## 2026-12-18 — Multimodal image attachments and verified CI
 
@@ -2348,3 +2348,5 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Финальный CI на кодовом SHA `11b2fc5917d11bcd6ee9de9098fc2e33961ed7900ae8967506f1163a73d45ca7`: Android Debug Build #629 / run `50199851173` — SUCCESS; Online Context JVM Tests #460 / run `50199851154` — SUCCESS.
 - APK artifact `ivan-ai-android-debug`, ID `17183627241`, run `50199851173`, source SHA `11b2fc5917d11bcd6ee9de9098fc2e33961ed7900ae8967506f1163a73d45ca7`; ZIP 90,285,560 bytes, SHA-256 `4cc060d3ae2b55bb3566616c634a441070f925d2bc1dfabe60f263b7ef1eaca6`; внутри `app-debug.apk` 145,879,714 bytes, SHA-256 `ec170caba1bb8035efc429fe05b334bdaea2a808a6542ef8d7b5eeba5dda028e`; expires `2026-12-25T01:18:53Z`.
 - Huawei runtime-проверка новых ответов по картинке не выполнялась; её нельзя считать подтверждённой CI.
+
+- Verified CI artifact: run `50204524145`, artifact `17184963283`, ZIP SHA-256 `2a7279e4f036e997230b0d0902c1d25490de5662c1d9e693f63c73bd74c374cf`, APK `154,988,318` bytes, APK SHA-256 `2d7273f7d5cce583180624b0bcb0c9637e9164385e8e1788e05d4b75deafecf5`; expires `2026-12-25T01:52:21Z`. Huawei device validation is still required.
