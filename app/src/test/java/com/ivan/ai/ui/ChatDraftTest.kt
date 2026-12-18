@@ -89,7 +89,7 @@ class ChatDraftTest {
 
         assertNotNull(submission)
         assertEquals(listOf("content://documents/contract"), submission!!.documentUris)
-        assertTrue(submission.prompt.contains("страница будет передана"))
+        assertTrue(submission.prompt.contains("первая страница"))
         assertEquals(listOf(pdf), submission.attachments)
         assertTrue(draft.stagedAttachments().isEmpty())
     }
