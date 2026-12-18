@@ -2,9 +2,9 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **База локализации:** PR #16 в `main`; русский/English, 112 совпадающих строковых ключей.
-- **CI main:** Android Debug Build #629 / run `50199851173` — queued; Online Context JVM Tests #460 / run `50199851154` — in_progress (кодовый SHA `11b2fc59`); итог ожидается.
+- **CI main:** Android Debug Build #629 / run `50199851173` — SUCCESS; Online Context JVM Tests #460 / run `50199851154` — SUCCESS (source SHA `11b2fc59`).
 - **Последние code commits:** `ec85229d` — image-response guidance; `647ff1aa` — output 512 tokens; `11b2fc59` — JVM tests и budget 512.
-- **Свежий APK main:** сборка #629 ожидается; предыдущий APK artifact `17182117572` относится к старому SHA `c6169c9b`, не к этой правке.
+- **Свежий APK main:** artifact `17183627241` (run `50199851173`, SHA `11b2fc59`); ZIP 90,285,560 bytes, SHA-256 `4cc060d3ae2b55bb3566616c634a441070f925d2bc1dfabe60f263b7ef1eaca6`; APK 145,879,714 bytes, SHA-256 `ec170caba1bb8035efc429fe05b334bdaea2a808a6542ef8d7b5eeba5dda028e`; expires 2026-12-25 01:18:53 UTC.
 - **Локализация:** русский/English; 112 ключей совпадают. В `values-en` единственное кириллическое значение — намеренная кнопка `Русский`.
 - **Скорость контекста:** JVM benchmark 250 записей, RU median 18.83 → 7.85–10.88 ms; EN 7.05 → 3.48–5.66 ms. `IvanPerf` измеряет реальные этапы на устройстве; inference time Huawei ещё не измерен.
 - **Live update:** сразу обновляются главный экран, экран модели при открытии, вся активная боковая панель, handle, подписи элементов чата и уведомление. Текст истории/ответов не переписывается.
@@ -15,7 +15,7 @@
 - **Память:** ivan_memory.enc — лениво создаваемый блокнот во noBackupFilesDir, лимит 150 MiB (не preallocated); IVM1/AES-GCM/Keystore сохранены. Контекст по вопросу, лимит передачи Gemma 2,048 bytes.
 - **Память RU/EN:** исправлены парсинг имени/питомца и команды Remember/Запомни, выборка фактов и диагностика; формат IVM1/AES-GCM и Keystore alias сохранены.
 - **Защищено:** Manifest/permissions, LocalMemoryStore/ivan_memory.enc/Keystore, чат/persistence, STT/Vosk/TTS lifecycle, avatar source/animation, RU/EN, attachments и image-session lifecycle. Gemma: context 2048, output 512, timeout 120000 ms.
-- **Следующий шаг:** дождаться #629/#460, скачать свежий APK artifact и проверить завершение описаний/подсчёта по фото на Huawei. CI не заменяет проверку устройства.
+- **Следующий шаг:** установить APK artifact `17183627241` на Huawei и проверить завершение описаний/подсчёта по фото. CI не заменяет проверку устройства.
 - **Последний ночной прогон:** #4 / run `50066666230`: JVM PASS (53.1 s), live data PASS (5.8 s), evaluator 106/107 PASS; Gemma inference не стартовал из-за unpinned model revision. Model revision pin и guardrail prompt исправлены; найдено и исправлено устаревшее ожидание evaluator 384 вместо защищённых 256 токенов.
 - **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
@@ -31,7 +31,8 @@
 - JVM-тесты обновлены: проверены новые значения бюджета текста/изображения и наличие/отсутствие image-specific guidance. Проверки сохранения картинки для follow-up, замены новой картинкой и очистки при reset сохранены.
 - Изменены только: `GemmaMultimodalInput.kt`, `GemmaProvider.kt`, `GemmaMultimodalInputTest.kt`. `OverlayController.kt` и UI не менялись: проверено отсутствие обрезки ответа на UI-слое.
 - Защищённые зоны не менялись: IVM1/`ivan_memory.enc`/AES-GCM/IV/tag/Keystore alias `ivan_memory_key_v1`, LocalMemoryStore, Manifest/permissions, RU/EN, иконка/splash, чат/persistence, повтор сообщения, микрофон/Vosk/TTS, очистка вложения после отправки, session image lifecycle и имя «Иван».
-- На кодовом SHA `11b2fc5917d11bcd6ee9de9098fc2e33961ed7900ae8967506f1163a73d45ca7` запущены Android Debug Build #629 / run `50199851173` (queued) и Online Context JVM Tests #460 / run `50199851154` (in_progress) на момент этой записи. Итог CI и APK будут добавлены после завершения.
+- Финальный CI на кодовом SHA `11b2fc5917d11bcd6ee9de9098fc2e33961ed7900ae8967506f1163a73d45ca7`: Android Debug Build #629 / run `50199851173` — SUCCESS; Online Context JVM Tests #460 / run `50199851154` — SUCCESS.
+- APK artifact `ivan-ai-android-debug`, ID `17183627241`, run `50199851173`, source SHA `11b2fc5917d11bcd6ee9de9098fc2e33961ed7900ae8967506f1163a73d45ca7`; ZIP 90,285,560 bytes, SHA-256 `4cc060d3ae2b55bb3566616c634a441070f925d2bc1dfabe60f263b7ef1eaca6`; внутри `app-debug.apk` 145,879,714 bytes, SHA-256 `ec170caba1bb8035efc429fe05b334bdaea2a808a6542ef8d7b5eeba5dda028e`; expires `2026-12-25T01:18:53Z`.
 - Huawei runtime-проверка новых ответов по картинке не выполнялась; её нельзя считать подтверждённой CI.
 
 ## 2026-12-18 — Multimodal image attachments and verified CI
