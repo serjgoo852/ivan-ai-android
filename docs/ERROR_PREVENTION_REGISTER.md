@@ -1,5 +1,10 @@
 # ERROR PREVENTION REGISTER — Ivan AI Android
 
+## A-152 — Keep the Gemma evaluation rubric aligned with runtime token limits
+
+- When changing runtime output budgets, update the separate deterministic Gemma evaluation rubric's source assertions in the same scoped change or clearly track the mismatch. A stale assertion must not be confused with an Android build or Online Context JVM failure.
+- Current observation: Gemma 4 E2B IT Inference Evaluation #72 failed only `test_production_system_prompt_contains_reliability_guardrails`, which expects `MAX_OUTPUT_TOKENS = 256`; the app runtime uses 512 ordinary / 768 document tokens. Real model inference was skipped. This workflow is additional to the two required CI checks.
+
 ## A-151 — Keep PDF context alive across follow-up turns
 
 - Do not rely on the two-turn `recentHistory` deque as the only storage for an attached document. A PDF payload inside the first user prompt is evicted after subsequent turns; context-recovery paths may clear the deque entirely.
