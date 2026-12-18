@@ -927,8 +927,8 @@ class AvatarLayerRendererTest {
     @Test
     fun facialPoseProducesClosedPartialAndOpenMouthFramesFromSpeechEnvelope() {
         val silent = AvatarLayerRenderer.calculateFacialPose(90L, speaking = false)
-        val partial = AvatarLayerRenderer.calculateFacialPose(90L, speaking = true)
-        val open = AvatarLayerRenderer.calculateFacialPose(135L, speaking = true)
+        val partial = AvatarLayerRenderer.calculateFacialPose(45L, speaking = true)
+        val open = AvatarLayerRenderer.calculateFacialPose(90L, speaking = true)
 
         assertEquals(AvatarLayerRenderer.MouthFrame.CLOSED, silent.mouthFrame)
         assertEquals(AvatarLayerRenderer.MouthFrame.PARTIAL, partial.mouthFrame)
