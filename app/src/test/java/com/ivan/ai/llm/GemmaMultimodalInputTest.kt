@@ -36,19 +36,19 @@ class GemmaMultimodalInputTest {
 
     @Test
     fun imageTokensAreReservedBeforeBoundingTheTextPrompt() {
-        val textOnlyBudget = calculateSafeInputByteBudget(2048, 256, 128, 700, 0, 512)
-        val oneImageBudget = calculateSafeInputByteBudget(2048, 256, 128, 700, 1, 512)
-        val twoImageBudget = calculateSafeInputByteBudget(2048, 256, 128, 700, 2, 512)
+        val textOnlyBudget = calculateSafeInputByteBudget(2048, 512, 128, 700, 0, 512)
+        val oneImageBudget = calculateSafeInputByteBudget(2048, 512, 128, 700, 1, 512)
+        val twoImageBudget = calculateSafeInputByteBudget(2048, 512, 128, 700, 2, 512)
 
-        assertEquals(964, textOnlyBudget)
-        assertEquals(452, oneImageBudget)
+        assertEquals(708, textOnlyBudget)
+        assertEquals(196, oneImageBudget)
         assertEquals(0, twoImageBudget)
         assertTrue(oneImageBudget < textOnlyBudget)
     }
 
     @Test
     fun textOnlyBudgetRemainsUnchangedWhenNoImagesAreAttached() {
-        assertEquals(1664, calculateSafeInputByteBudget(2048, 256, 128, 0, 0, 512))
+        assertEquals(1408, calculateSafeInputByteBudget(2048, 512, 128, 0, 0, 512))
     }
 
     @Test
@@ -84,6 +84,18 @@ class GemmaMultimodalInputTest {
         assertTrue(messages.all { !it.contains("Gemma", ignoreCase = true) })
         assertTrue(messages.all { !it.contains("джемма", ignoreCase = true) })
     }    @Test
+    fun imageRequestsAskForCompleteSentencesAndNamedCounts() {
+        val prompt = "Посчитай печати"
+        assertEquals(prompt, addImageResponseGuidance(prompt, hasImage = false))
+
+        val guided = addImageResponseGuidance(prompt, hasImage = true)
+        assertTrue(guided.contains("законченными, грамматически полными фразами"))
+        assertTrue(guided.contains("число, и сам объект"))
+        assertTrue(guided.contains("не заканчивай ответ сразу после числа"))
+        assertTrue(guided.contains("Вижу 1 печать"))
+    }
+
+    @Test
     fun textOnlyRequestKeepsTheExistingTextContentShape() {
         val parts = buildMultimodalParts("Обычный вопрос", emptyList())
 
