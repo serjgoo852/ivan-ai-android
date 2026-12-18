@@ -47,7 +47,7 @@ class GemmaMultimodalInputTest {
         val guided = addDocumentResponseGuidance(prompt, true)
         assertTrue(guided.contains("переписывай дату, имя, адрес и числовые значения полностью"))
         assertTrue(guided.contains("не обрывай ответ посреди слова, даты или числа"))
-        assertTrue(guided.contains("\\n\\n[ТРЕБОВАНИЕ К ОТВЕТУ ПО ДОКУМЕНТУ]\\n"))
+        assertTrue(guided.contains("\n\n[ТРЕБОВАНИЕ К ОТВЕТУ ПО ДОКУМЕНТУ]\n"))
     }
 
     @Test
