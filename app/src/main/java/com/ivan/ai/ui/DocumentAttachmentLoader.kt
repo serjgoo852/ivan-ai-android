@@ -50,8 +50,11 @@ internal object DocumentAttachmentLoader {
             val pageCount = document.numberOfPages
             if (pageCount <= 0) throw IOException(context.getString(R.string.file_empty_or_invalid))
             val requestedPage = requestedPageNumber(question)?.minus(1)
+            if (requestedPage != null && requestedPage !in 0 until pageCount) {
+                throw IOException(context.getString(R.string.pdf_page_not_found, pageCount))
+            }
             val pageIndex = if (requestedPage != null) {
-                requestedPage.coerceIn(0, pageCount - 1)
+                requestedPage
             } else {
                 (0 until minOf(pageCount, MAX_PDF_PAGES))
                     .firstOrNull { extractPageText(document, it).isBlank() }
