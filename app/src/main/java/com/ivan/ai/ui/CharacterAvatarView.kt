@@ -40,7 +40,7 @@ class CharacterAvatarView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val destination = RectF()
-    // Empty until the approved full-canvas RGBA mask PNGs are added to assets.
+    // Populated only as a complete, validated six-mask set.
     private val facialLayerBitmaps = mutableMapOf<AvatarLayerRenderer.FaceLayer, Bitmap>()
     private var animator: ValueAnimator? = null
     private var motionFrom = motionAmplitudeFor(AvatarState.IDLE)
@@ -57,8 +57,12 @@ class CharacterAvatarView @JvmOverloads constructor(
 
     init {
         // Asset decoding and crop/copy happen on AvatarBitmapProvider's worker.
-        AvatarBitmapProvider.requestPortrait(context.applicationContext) { bitmap ->
-            portrait = bitmap
+        AvatarBitmapProvider.requestAvatarAssets(context.applicationContext) { assets ->
+            portrait = assets?.portrait
+            facialLayerBitmaps.clear()
+            if (assets != null && assets.facialLayers.size == AvatarLayerRenderer.FaceLayer.entries.size) {
+                facialLayerBitmaps.putAll(assets.facialLayers)
+            }
             if (isAttachedToWindow) postInvalidateOnAnimation()
         }
     }
@@ -154,8 +158,8 @@ class CharacterAvatarView @JvmOverloads constructor(
             fromState = motionFromState,
             transitionProgress = transitionProgressAt(now)
         )
-        // Speech and blink poses are ready; actual compositing remains disabled
-        // until correctly aligned RGBA masks are supplied.
+        // Speech and blink poses are computed independently of asset availability.
+        // Facial compositing is enabled only for a complete validated mask set.
         speechPoseForLayer = motion.speechPose
         val facePose = AvatarLayerRenderer.calculateFacialPose(now, speaking)
 
@@ -183,8 +187,13 @@ class CharacterAvatarView @JvmOverloads constructor(
         bounds: RectF,
         pose: AvatarLayerRenderer.FacialPose
     ) {
+        // The flattened portrait already contains its original eyes and mouth.
+        // Without every approved overlay, draw none of them to avoid doubles.
+        if (facialLayerBitmaps.size != AvatarLayerRenderer.FaceLayer.entries.size) return
+
         val restore = facialLayerBitmaps[AvatarLayerRenderer.FaceLayer.FACE_RESTORE]
-        restore?.let { canvas.drawBitmap(it, null, bounds, bitmapPaint) }
+            ?: return
+        canvas.drawBitmap(restore, null, bounds, bitmapPaint)
 
         val openEyes = facialLayerBitmaps[AvatarLayerRenderer.FaceLayer.EYES_OPEN]
         val closedEyes = facialLayerBitmaps[AvatarLayerRenderer.FaceLayer.EYES_CLOSED]
