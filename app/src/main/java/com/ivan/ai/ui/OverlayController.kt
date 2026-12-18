@@ -744,9 +744,12 @@ class OverlayController(private val context: Context) {
             if (imageBytes.isNotEmpty()) {
                 Log.i("IvanGemma", "IMAGE_INPUT_READY: images=${imageBytes.size}; bytes=${imageBytes.sumOf { it.size }}")
             }
+            // A document remains active for follow-up turns after its draft attachment is consumed.
+            // Do not let memory shortcuts intercept questions that still refer to that document.
+            val hasDocumentContextForRequest = hasDocumentAttachments || GemmaProvider.hasActiveDocumentContext()
             // Resolve direct saved-fact lookups before generic memory commands or model generation.
             // This prevents short memory questions from being interpreted as translation/rephrasing tasks.
-            val directMemoryLookupReply = if (imageUris.isEmpty() && !hasDocumentAttachments) {
+            val directMemoryLookupReply = if (imageUris.isEmpty() && !hasDocumentContextForRequest) {
                 LocalMemoryStore.codeWordLookupResponse(context, prompt)
                     ?: LocalMemoryStore.phoneLookupResponse(context, prompt)
             } else null
@@ -761,7 +764,7 @@ class OverlayController(private val context: Context) {
                 return@execute
             }
 
-            val memoryReply = if (imageUris.isEmpty() && !hasDocumentAttachments) {
+            val memoryReply = if (imageUris.isEmpty() && !hasDocumentContextForRequest) {
                 LocalMemoryStore.handleExplicitCommand(context, prompt)
             } else null
             if (memoryReply != null) {
@@ -775,7 +778,7 @@ class OverlayController(private val context: Context) {
                 return@execute
             }
 
-            val phoneCapture = if (imageUris.isEmpty() && !hasDocumentAttachments) {
+            val phoneCapture = if (imageUris.isEmpty() && !hasDocumentContextForRequest) {
                 LocalMemoryStore.captureConversationalFacts(context, prompt)
             } else null
             if (phoneCapture != null) {
