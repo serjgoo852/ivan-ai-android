@@ -1,6 +1,6 @@
 ## 2026-12-18 — Offline document reading and image follow-up
 
-- Work is in progress on `main`; baseline HEAD before this feature: `4be1c67d396ecabe46b2ca95f33b4729757145fceac8cb71dce75f5b9b87ef1e`.
+- Implementation is committed on `main`; baseline HEAD before this feature: `4be1c67d396ecabe46b2ca95f33b4729757145fceac8cb71dce75f5b9b87ef1e`. Feature source SHA `4a0054f2ec7a3f38ecf3f7dbe68ae7e6310677c45aa7719b7ad43e709cd007ff` passed both CI workflows. Huawei runtime test with real PDF/DOCX/photo files remains pending.
 - Added offline PDF extraction with PdfBox-Android 2.0.27.0; text-bearing PDFs are extracted page by page (up to 200 pages / 200,000 characters), and scanned/image-only pages are rendered locally and routed through the existing Gemma vision input. A user can name a page number in the question to select that page.
 - Added DOCX OpenXML text extraction from document, header and footer parts; no Office app, cloud service, paid API or Google Play Services is required. TXT and existing plain-text formats now accept up to 20 MB, UTF-8/UTF-16 BOM and Windows-1251 fallback.
 - Document parsing runs on the existing background executor, not the overlay UI thread. File size and extracted text are bounded; PDF page rendering is scaled to at most 1024 px and 6 MiB PNG.
