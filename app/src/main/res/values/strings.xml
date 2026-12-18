@@ -113,6 +113,7 @@
     <string name="visual_attachments_limit">За один запрос можно передать не более двух изображений или страниц PDF. Отправьте остальные отдельным сообщением.</string>
     <string name="pdf_page_limit_notice">Извлечены первые %1$d страниц из %2$d.</string>
     <string name="scanned_pdf_attached_notice">PDF прикреплён. Это скан на %1$d стр.; укажи номер страницы, которую нужно прочитать.</string>
+    <string name="pdf_page_not_found">В PDF только %1$d стр. Укажи существующую страницу.</string>
     <string name="chat_stop_response">СТОП</string>
     <string name="chat_repeat">Повторить</string>
     <string name="chat_listen">Слушать</string>
