@@ -37,7 +37,7 @@ class AttachmentPromptContextTest {
         )
         assertTrue(prompt.contains("scan.pdf"))
         assertTrue(prompt.contains("12 стр."))
-        assertTrue(prompt.contains("визуального чтения"))
+        assertTrue(prompt.contains("Для визуального чтения передаётся первая страница"))
     }
 
     @Test
