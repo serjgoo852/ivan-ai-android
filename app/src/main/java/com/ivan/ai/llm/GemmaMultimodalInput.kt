@@ -20,6 +20,21 @@ internal fun buildMultimodalParts(
 internal fun shouldRetryImageWithCpuVision(statusCode: Int?, hasImages: Boolean, cpuVisionAlreadyUsed: Boolean): Boolean =
     statusCode == 13 && hasImages && !cpuVisionAlreadyUsed
 
+/** Documents receive a larger per-request decode allowance; ordinary chat stays unchanged. */
+internal fun selectOutputTokenLimit(
+    hasDocumentAttachment: Boolean,
+    defaultOutputTokens: Int,
+    documentOutputTokens: Int
+): Int = if (hasDocumentAttachment) documentOutputTokens else defaultOutputTokens
+
+/** Keep factual document answers short, but require complete values and sentences. */
+internal fun addDocumentResponseGuidance(prompt: String, hasDocumentAttachment: Boolean): String {
+    if (!hasDocumentAttachment) return prompt
+    return prompt + "\\n\\n[ТРЕБОВАНИЕ К ОТВЕТУ ПО ДОКУМЕНТУ]\\n" +
+        "Сначала дай прямой ответ на вопрос. Переписывай дату, имя, адрес и числовые значения полностью. " +
+        "Заверши каждую фразу; не обрывай ответ посреди слова, даты или числа. Если точного значения в документе нет, так и скажи."
+}
+
 /** Adds a concise completion instruction only when the request actually carries an image. */
 internal fun addImageResponseGuidance(prompt: String, hasImage: Boolean): String {
     if (!hasImage) return prompt
