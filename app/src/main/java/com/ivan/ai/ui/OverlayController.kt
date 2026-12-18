@@ -741,7 +741,7 @@ class OverlayController(private val context: Context) {
             }
             // Resolve direct saved-fact lookups before generic memory commands or model generation.
             // This prevents short memory questions from being interpreted as translation/rephrasing tasks.
-            val directMemoryLookupReply = if (imageUris.isEmpty() && documentUris.isEmpty()) {
+            val directMemoryLookupReply = if (imageUris.isEmpty() && !hasDocumentAttachments) {
                 LocalMemoryStore.codeWordLookupResponse(context, prompt)
                     ?: LocalMemoryStore.phoneLookupResponse(context, prompt)
             } else null
