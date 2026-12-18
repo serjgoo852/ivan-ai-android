@@ -93,6 +93,14 @@ class GemmaMultimodalInputTest {
     }
 
     @Test
+    fun conversationHistoryStoresOnlyQuestionInsteadOfDuplicatingPdfPayload() {
+        val prompt = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\\nПолный текст билета: Ряд 18, место 15.\\n\\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\\nГде моё место?"
+
+        assertEquals("Где моё место?", promptForConversationHistory(prompt))
+        assertEquals("Обычный вопрос", promptForConversationHistory("Обычный вопрос"))
+    }
+
+    @Test
     fun attachingAnotherDocumentReplacesThePreviousSessionDocument() {
         val context = GemmaSessionDocumentContext()
         context.resolve("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nПервый файл: старое значение\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nПрочитай")
