@@ -93,6 +93,18 @@ class GemmaMultimodalInputTest {
     }
 
     @Test
+    fun retainedDocumentFollowUpStillUsesDocumentOutputBudget() {
+        val context = GemmaSessionDocumentContext()
+        context.resolve("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nТекст билета: ряд 18, место 15.\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nПрочитай билет")
+        val followUpPrompt = context.resolve("Где моё место?")
+
+        assertTrue(followUpPrompt.contains("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]"))
+        assertEquals(768, selectOutputTokenLimit(
+            followUpPrompt.contains("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]"), 512, 768
+        ))
+    }
+
+    @Test
     fun conversationHistoryStoresOnlyQuestionInsteadOfDuplicatingPdfPayload() {
         val prompt = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nПолный текст билета: Ряд 18, место 15.\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nГде моё место?"
 
