@@ -494,11 +494,12 @@ class OverlayController(private val context: Context) {
                         documentUri = if (isPdf) uri.toString() else null
                     )
                     refreshDraftAttachments()
-                    Toast.makeText(
-                        localizedContext(),
-                        localizedContext().getString(R.string.file_attached_for_next_question, displayName),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    val attachedNotice = if (result.isScannedPdf) {
+                        localizedContext().getString(R.string.scanned_pdf_attached_notice, result.pageCount)
+                    } else {
+                        localizedContext().getString(R.string.file_attached_for_next_question, displayName)
+                    }
+                    Toast.makeText(localizedContext(), attachedNotice, Toast.LENGTH_LONG).show()
                 }
             } catch (error: Exception) {
                 Log.e("IvanDocuments", "DOCUMENT_IMPORT_FAILED: name=$displayName", error)
