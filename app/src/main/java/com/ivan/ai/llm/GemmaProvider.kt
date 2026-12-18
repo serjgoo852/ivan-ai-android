@@ -496,7 +496,9 @@ object GemmaProvider {
     }
 
     private fun rememberCompletedTurn(prompt: String, answer: String) {
-        recentHistory.addLast(Message.user(prompt))
+        // Document text lives in sessionDocumentContext; only retain the user's
+        // actual question in turn history to avoid duplicating a large PDF on every turn.
+        recentHistory.addLast(Message.user(promptForConversationHistory(prompt)))
         recentHistory.addLast(Message.model(answer))
         while (recentHistory.size > RECENT_TURNS_TO_KEEP * 2) {
             recentHistory.removeFirst()
