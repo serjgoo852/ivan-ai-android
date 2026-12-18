@@ -2,6 +2,11 @@ package com.ivan.ai.ui
 
 import com.ivan.ai.model.ChatMessage
 
+internal fun canStartChatSubmission(isGeneratingReply: Boolean): Boolean = !isGeneratingReply
+
+internal fun shouldIgnoreBusyGenerationNotice(error: String?, busyNotice: String): Boolean =
+    !error.isNullOrBlank() && error == busyNotice
+
 /**
  * Holds editable chat input and staged attachments until the user explicitly sends.
  * Adding or editing draft content has no chat/history or model-generation side effects.
