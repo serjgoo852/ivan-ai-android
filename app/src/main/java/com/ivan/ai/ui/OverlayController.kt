@@ -640,6 +640,10 @@ class OverlayController(private val context: Context) {
     }
 
     private fun sendMessage(input: EditText) {
+        if (!canStartChatSubmission(isGeneratingReply)) {
+            Log.i("IvanGemma", "SEND_IGNORED: reason=reply_in_progress")
+            return
+        }
         chatDraft.replaceText(input.text.toString())
         val submission = chatDraft.prepareSubmission() ?: return
         input.text.clear()
@@ -799,6 +803,14 @@ class OverlayController(private val context: Context) {
                     imageBytes = imageBytes,
                     clearImageContext = hasDocumentAttachments
                 ) { answer, error ->
+                    if (shouldIgnoreBusyGenerationNotice(
+                            error, localizedContext().getString(R.string.assistant_busy_wait)
+                        )
+                    ) {
+                        Log.i("IvanGemma", "GENERATION_NOTICE_SUPPRESSED: reason=model_busy")
+                        updateStopButtonVisibility()
+                        return@generate
+                    }
                     isGeneratingReply = false
                     if (answer != null || error != null) {
                         finishAssistantReply(answer?.takeIf { it.isNotBlank() } ?: error ?: localizedContext().getString(R.string.model_generation_failed))
