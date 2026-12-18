@@ -20,6 +20,13 @@ internal fun buildMultimodalParts(
 internal fun shouldRetryImageWithCpuVision(statusCode: Int?, hasImages: Boolean, cpuVisionAlreadyUsed: Boolean): Boolean =
     statusCode == 13 && hasImages && !cpuVisionAlreadyUsed
 
+/** Adds a concise completion instruction only when the request actually carries an image. */
+internal fun addImageResponseGuidance(prompt: String, hasImage: Boolean): String {
+    if (!hasImage) return prompt
+    return prompt + "\n\n[ТРЕБОВАНИЕ К ОТВЕТУ ПО ИЗОБРАЖЕНИЮ]\n" +
+        "Отвечай законченными, грамматически полными фразами. При подсчёте всегда называй и число, и сам объект (например: «Вижу 1 печать»), не заканчивай ответ сразу после числа. Не обрывай слова или предложения. Если надпись или деталь неразборчива, прямо укажи это, не додумывай."
+}
+
 /**
  * Computes the conservative UTF-8 input-byte budget after reserving model context
  * for output, safety margin, cached conversation tokens and visual image tokens.
