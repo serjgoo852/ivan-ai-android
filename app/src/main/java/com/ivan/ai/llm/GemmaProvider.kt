@@ -169,6 +169,7 @@ object GemmaProvider {
         retrievalContext: String? = additionalContext,
         memoryRevision: String? = null,
         imageBytes: List<ByteArray> = emptyList(),
+        clearImageContext: Boolean = false,
         onComplete: (String?, String?) -> Unit
     ) {
         val queuedAtNanos = System.nanoTime()
@@ -221,6 +222,7 @@ object GemmaProvider {
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
                 val promptWithMemory = appendRetrievedMemory(enrichedPrompt, retrievalContext.orEmpty())
                 val activeConversation = conversation ?: error("Сеанс локальной модели не создан.")
+                if (clearImageContext && imageBytes.isEmpty()) sessionImageContext.clear()
                 val requestImageBytes = sessionImageContext.resolve(imageBytes)
                 startGeneration(
                     activeConversation = activeConversation,
