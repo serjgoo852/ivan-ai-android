@@ -72,6 +72,7 @@ object GemmaProvider {
 
     private const val CONTEXT_TOKENS = 2048
     private const val MAX_OUTPUT_TOKENS = 512
+    private const val DOCUMENT_OUTPUT_TOKENS = 768
     private const val GENERATION_TIMEOUT_MS = 120_000L
     private const val CONTEXT_ROLLOVER_TOKENS = 1_150
     private const val CONTEXT_SAFETY_TOKENS = 128
@@ -440,7 +441,8 @@ object GemmaProvider {
     private fun prepareBoundedInput(
         initialConversation: Conversation,
         enrichedPrompt: String,
-        imageCount: Int
+        imageCount: Int,
+        outputTokenLimit: Int
     ): Pair<Conversation, String> {
         var target = initialConversation
         var cachedTokens = runCatching { target.getTokenCount() }.getOrElse {
@@ -456,7 +458,7 @@ object GemmaProvider {
             cachedTokens = target.getTokenCount()
         }
         var availableBytes = calculateSafeInputByteBudget(
-            CONTEXT_TOKENS, MAX_OUTPUT_TOKENS, CONTEXT_SAFETY_TOKENS, cachedTokens,
+            CONTEXT_TOKENS, outputTokenLimit, CONTEXT_SAFETY_TOKENS, cachedTokens,
             imageCount, IMAGE_CONTEXT_TOKEN_RESERVE
         )
         if (availableBytes <= 0) {
@@ -466,7 +468,7 @@ object GemmaProvider {
             target = conversation ?: error("Не удалось пересоздать диалог Gemma.")
             cachedTokens = target.getTokenCount()
             availableBytes = calculateSafeInputByteBudget(
-                CONTEXT_TOKENS, MAX_OUTPUT_TOKENS, CONTEXT_SAFETY_TOKENS, cachedTokens,
+                CONTEXT_TOKENS, outputTokenLimit, CONTEXT_SAFETY_TOKENS, cachedTokens,
                 imageCount, IMAGE_CONTEXT_TOKEN_RESERVE
             )
         }
@@ -538,8 +540,16 @@ object GemmaProvider {
     ) {
         if (requestEpoch != generationCancellationEpoch.get()) return
         val prepareStartedAt = System.nanoTime()
-        val promptWithImageGuidance = addImageResponseGuidance(enrichedPrompt, imageBytes.isNotEmpty())
-        val (boundedConversation, boundedPrompt) = prepareBoundedInput(activeConversation, promptWithImageGuidance, imageBytes.size)
+        val hasDocumentAttachment = originalPrompt.contains("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]")
+        val outputTokenLimit = selectOutputTokenLimit(
+            hasDocumentAttachment, MAX_OUTPUT_TOKENS, DOCUMENT_OUTPUT_TOKENS
+        )
+        val promptWithDocumentGuidance = addDocumentResponseGuidance(enrichedPrompt, hasDocumentAttachment)
+        val promptWithImageGuidance = addImageResponseGuidance(promptWithDocumentGuidance, imageBytes.isNotEmpty())
+        val (boundedConversation, boundedPrompt) = prepareBoundedInput(
+            activeConversation, promptWithImageGuidance, imageBytes.size, outputTokenLimit
+        )
+        Log.i("IvanGemma", "GENERATION_BUDGET: document=$hasDocumentAttachment; output_tokens=$outputTokenLimit; context_tokens=$CONTEXT_TOKENS")
         Log.i("IvanPerf", "stage=bounded_prompt_prepare elapsed_ms=${(System.nanoTime() - prepareStartedAt) / 1_000_000}; input_bytes=${boundedPrompt.toByteArray(Charsets.UTF_8).size}; history_messages=${recentHistory.size}")
         val generationStartedAt = System.nanoTime()
         val firstTokenLogged = AtomicBoolean(false)
@@ -588,7 +598,7 @@ object GemmaProvider {
                                 mainHandler.removeCallbacks(timeout)
                                 activeGeneration = null
                                 busy = false
-                                Log.i("IvanPerf", "stage=model_generation_complete elapsed_ms=${(System.nanoTime() - generationStartedAt) / 1_000_000}; output_chars=${output.length}; first_chunk=${firstTokenLogged.get()}")
+                                Log.i("IvanPerf", "stage=model_generation_complete elapsed_ms=${(System.nanoTime() - generationStartedAt) / 1_000_000}; output_chars=${output.length}; output_token_limit=$outputTokenLimit; first_chunk=${firstTokenLogged.get()}")
                                 val answer = finalizeGeneratedText(output.toString())
                                 if (answer.isBlank()) {
                                     setStatus(Status.READY)
@@ -645,7 +655,7 @@ object GemmaProvider {
                         }
                     }
                 },
-                maxOutputToken = MAX_OUTPUT_TOKENS
+                maxOutputToken = outputTokenLimit
             )
         } catch (error: Throwable) {
             mainHandler.removeCallbacks(timeout)
