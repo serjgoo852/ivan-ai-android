@@ -10,6 +10,16 @@
 - Do not modify UI draft/repeat/history, attachment removal, memory encryption, Manifest, permissions, language settings, microphone, avatar, icon, splash, or visual theme to fix this state leak.
 
 
+### Validation record — 2026-12-18
+
+- Android Debug Build #705 / run `50243559774`: SUCCESS; JVM unit tests, APK assembly and artifact upload passed.
+- Online Context JVM Tests #577 / run `50243559801`: SUCCESS.
+- Gemma CPU Evaluation #79 / run `50241677645`: FAIL 110/88, 0 ERROR, 0 NOT RUN; real inference/scoring quality failures, deterministic rubric tests passed. Electrical-breaker and gas-safety checks passed in this run.
+- Gemma CPU Evaluation #80 / run `50243458778`: in progress at the time of this record.
+- APK artifact `17203002976`; run `50243559774`; APK size 154,988,378 bytes; SHA-256 `bf055e42317d2fdf21735c8c169a90576a4b8b56a0d1207aac003befd0ef228c`.
+- Huawei device retest remains outstanding.
+
+
 ## A-153 — Answer document questions directly on the first turn
 
 - When an attached PDF, DOCX or text file is present and the user asks what it says or asks for a summary, the system prompt must prioritize a plain-language summary of the document itself.
