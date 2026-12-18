@@ -38,19 +38,21 @@ internal object AttachmentPromptContext {
         }
         if (passages.isEmpty()) return attachments.joinToString("\n\n").takeLast(MAX_ATTACHMENT_CONTEXT_CHARS)
         val ranked = passages.sortedWith(
-            compareBy<Passage> { it.score }.thenBy { it.fileIndex }.thenBy { it.passageIndex }
+            compareByDescending<Passage> { it.score }.thenBy { it.fileIndex }.thenBy { it.passageIndex }
         )
-        val selected = mutableListOf<String>()
+        val selected = mutableListOf<Passage>()
         var used = 0
         for (passage in ranked) {
             val addition = passage.text.trim()
             if (addition.isBlank()) continue
             val cost = addition.length + if (selected.isEmpty()) 0 else 2
             if (used + cost > MAX_ATTACHMENT_CONTEXT_CHARS) continue
-            selected += addition
+            selected += passage
             used += cost
         }
-        return selected.joinToString("\n\n").ifBlank {
+        return selected.sortedWith(
+            compareBy<Passage> { it.score }.thenBy { it.fileIndex }.thenBy { it.passageIndex }
+        ).joinToString("\n\n") { it.text.trim() }.ifBlank {
             attachments.joinToString("\n\n").takeLast(MAX_ATTACHMENT_CONTEXT_CHARS)
         }
     }
