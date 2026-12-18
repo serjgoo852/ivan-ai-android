@@ -83,43 +83,7 @@ class GemmaMultimodalInputTest {
         )
         assertTrue(messages.all { !it.contains("Gemma", ignoreCase = true) })
         assertTrue(messages.all { !it.contains("джемма", ignoreCase = true) })
-    }
-
-    @Test
-    fun activeImageIsReusedForFollowUpQuestionsUntilSessionReset() {
-        val context = GemmaSessionImageContext()
-        val image = byteArrayOf(1, 2, 3)
-        assertArrayEquals(image, context.resolve(listOf(image)).single())
-        val followUp = context.resolve(emptyList())
-        assertEquals(1, followUp.size)
-        assertArrayEquals(image, followUp.single())
-        assertNotSame(image, followUp.single())
-        context.clear()
-        assertTrue(context.resolve(emptyList()).isEmpty())
-    }
-
-    @Test
-    fun attachingANewImageReplacesThePreviousActiveImage() {
-        val context = GemmaSessionImageContext()
-        val first = byteArrayOf(1, 2)
-        val second = byteArrayOf(3, 4)
-        context.resolve(listOf(first))
-        assertArrayEquals(second, context.resolve(listOf(second)).single())
-    }
-
-    @Test
-    fun userFacingErrorsNeverExposeInternalModelName() {
-        val messages = listOf(
-            localModelErrorMessage(null, outOfMemory = true),
-            localModelErrorMessage(7), localModelErrorMessage(3),
-            localModelErrorMessage(9), localModelErrorMessage(13),
-            localModelErrorMessage(99, detail = "Native failure")
-        )
-        assertTrue(messages.all { !it.contains("Gemma", ignoreCase = true) })
-        assertTrue(messages.all { !it.contains("джемма", ignoreCase = true) })
-    }
-
-    @Test
+    }    @Test
     fun textOnlyRequestKeepsTheExistingTextContentShape() {
         val parts = buildMultimodalParts("Обычный вопрос", emptyList())
 
