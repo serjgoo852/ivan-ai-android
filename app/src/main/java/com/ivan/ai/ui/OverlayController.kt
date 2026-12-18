@@ -479,7 +479,7 @@ class OverlayController(private val context: Context) {
                     isDocx -> "docx"
                     else -> extension
                 }
-                val result = DocumentAttachmentLoader.read(context, uri, documentExtension)
+                val result = DocumentAttachmentLoader.read(localizedContext(), uri, documentExtension)
                 val attachmentContext = if (result.isScannedPdf) {
                     AttachmentPromptContext.scannedPdf(displayName, result.pageCount)
                 } else {
@@ -688,7 +688,7 @@ class OverlayController(private val context: Context) {
         preferences.edit().remove(KEY_STATE_RESET_AT).apply()
 
         updateAvatarState(AvatarState.THINKING)
-        scheduleDemoReply(submission.prompt, submission.imageUris, submission.documentUris)
+        scheduleDemoReply(\n            submission.prompt,\n            submission.imageUris,\n            submission.documentUris,\n            submission.attachments.any { it.type != ChatMessageType.IMAGE }\n        )
     }
 
     private fun scheduleDemoReply(
