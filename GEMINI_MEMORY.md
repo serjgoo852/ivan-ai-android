@@ -2269,3 +2269,21 @@ CI подтверждает компиляцию и упаковку. Отобр
 - APK artifact ID `17205300863`, expires 2026-12-25 07:30:33 UTC. ZIP size 99,344,536 bytes, SHA-256 `cafa29d09f78b59798a1ca396a2e733766b14e62b2e3b93c67d0d9f3e6bd1b04`. Extracted `app-debug.apk` size 154,988,378 bytes, SHA-256 `5ae27ca8fcbcd88ec149ca7cdee6862058bbc64e4a288943d8728b82e39abe88`.
 - Gemma CPU #80: `FAIL` (real inference/evaluation gate); Online JVM #578: `SUCCESS`. Gemma CPU #82, triggered by the provider change SHA `96a3efc8ee2a5f30df83ea4605211d9b71725f531d6a82c1934d37745ed25657`, was still `in_progress` at this verification; it is not the Android/JVM gate.
 - Device verification remains pending: install this APK on Huawei and repeat PDF → overflow → new standalone room photo, including a rotation before the photo. CI does not establish physical-device vision inference success.
+
+
+## Nightly regression 50355424761 — 2026-12-18 18:01:00 UTC
+
+- Source SHA tested: a3224ba5aa7b25649cabb84facbc7c296bc5fbde6a6a0ce706985da32f0aded2; branch: main; trigger: schedule.
+- Android JVM suite (RU/EN, memory save/read/update/delete/deduplication, prompt and performance tests): PASS, 53271 ms.
+- Python evaluation-rubric tests (language/logic/safety/scorer regressions): PASS, 1742 ms.
+- Live data/source checks (weather, time, currency and contacts): PASS, 9913 ms.
+- Real Gemma 4 E2B IT CPU inference and response-time evaluation: SKIPPED, 0 ms. Scheduled at 16:00 UTC once nightly; manual and initial runs include it.
+- JVM failure detail: none.
+- Rubric failure detail: none.
+- Live-data failure detail: none.
+- Gemma failure detail: none.
+- Gemma model setup detail: none.
+- Run details and raw logs: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50355424761; artifacts are attached to this run.
+- Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
+- Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
+
