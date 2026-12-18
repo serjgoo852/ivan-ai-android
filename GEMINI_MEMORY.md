@@ -1,3 +1,14 @@
+## 2026-12-18 — Offline document reading and image follow-up
+
+- Work is in progress on `main`; baseline HEAD before this feature: `4be1c67d396ecabe46b2ca95f33b4729757145fceac8cb71dce75f5b9b87ef1e`.
+- Added offline PDF extraction with PdfBox-Android 2.0.27.0; text-bearing PDFs are extracted page by page (up to 200 pages / 200,000 characters), and scanned/image-only pages are rendered locally and routed through the existing Gemma vision input. A user can name a page number in the question to select that page.
+- Added DOCX OpenXML text extraction from document, header and footer parts; no Office app, cloud service, paid API or Google Play Services is required. TXT and existing plain-text formats now accept up to 20 MB, UTF-8/UTF-16 BOM and Windows-1251 fallback.
+- Document parsing runs on the existing background executor, not the overlay UI thread. File size and extracted text are bounded; PDF page rendering is scaled to at most 1024 px and 6 MiB PNG.
+- `ChatDraft.Submission` now carries PDF URIs alongside question and preview attachments. PDF page images are added to the same multimodal payload as user photos; the existing image-byte/session path is retained. A maximum of two visual inputs is enforced per request to fit the protected 2048-token context and current 512-token output reserve.
+- Attachment context now ranks text passages against the user's question and places the question last, so safe tail truncation is less likely to remove the question. Document attachments bypass personal-memory command shortcuts.
+- RU/EN notices now accurately say that image pixels reach Gemma; supported formats list includes PDF and DOCX. UI layout, chat persistence, attachment removal/clear-on-send, image decoder, voice, manifest, memory storage, model asset, context/output limits and avatar assets were not intentionally changed.
+- Added JVM tests for question-preserving context selection, relevant passage ordering, scanned-PDF guidance and PDF URI retention. CI and device validation are pending; do not treat this entry as a completed release until the exact final SHA has green Android Debug Build and Online Context JVM Tests.
+
 ## 2026-12-18 — Завершение ответов по изображениям
 
 - База: `main`, исходный HEAD до правки `44c39549472852b7e739cbb7903bd86b88556dda96826e9511e97c2f6df5cb85`; кодовые коммиты: `ec85229df0f193c5cf1cf7e9e22d1feb00e94e676a48f5e6dc12f4882352e28a`, `647ff1aafd2b2fd5e4321b6a156322a50b0cb26d8ec765c7a9e9dd6e8bff5dfd`, `11b2fc5917d11bcd6ee9de9098fc2e33961ed7900ae8967506f1163a73d45ca7`.
