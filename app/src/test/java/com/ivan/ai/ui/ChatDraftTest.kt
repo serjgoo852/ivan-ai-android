@@ -68,7 +68,7 @@ class ChatDraftTest {
         assertNotNull(submission)
         assertEquals(listOf(image), submission!!.attachments)
         assertTrue(submission.prompt.contains("photo.jpg"))
-        assertTrue(submission.prompt.contains("передаётся модели вместе с текстом запроса"))
+        assertTrue(submission.prompt.contains("Пиксели изображения передаются модели"))
         assertEquals(listOf("content://photo"), submission.imageUris)
         assertEquals("Что изображено?", submission.message)
     }
