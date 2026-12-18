@@ -1,0 +1,23 @@
+name: Avatar asset smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-avatar-assets:
+    name: Validate portrait and face masks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install image decoder
+        run: python -m pip install --disable-pip-version-check Pillow
+      - name: Validate avatar assets
+        run: python scripts/check_avatar_assets.py
