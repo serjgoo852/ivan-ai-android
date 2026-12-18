@@ -57,7 +57,8 @@ class AttachmentPromptContextTest {
     fun longAttachmentContextDoesNotDropUserQuestion() {
         val longAttachment = AttachmentPromptContext.text("large.txt", "абзац ".repeat(5000))
         val prompt = AttachmentPromptContext.combine("Найди итоговую сумму", listOf(longAttachment))
-        assertTrue(prompt.length > AttachmentPromptContext.MAX_ATTACHMENT_CONTEXT_CHARS)
+        val context = prompt.substringAfter("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]").substringBefore("[ВОПРОС ПОЛЬЗОВАТЕЛЯ]")
+        assertTrue(context.length <= AttachmentPromptContext.MAX_ATTACHMENT_CONTEXT_CHARS + 1)
         assertTrue(prompt.endsWith("Найди итоговую сумму"))
     }
 
