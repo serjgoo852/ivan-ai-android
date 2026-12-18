@@ -17,6 +17,7 @@ import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 import java.util.Locale
+import kotlin.math.max
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipInputStream
 
@@ -55,7 +56,10 @@ internal object DocumentAttachmentLoader {
                     .firstOrNull { extractPageText(document, it).isBlank() }
                     ?: return null
             }
-            return PDFRenderer(document).renderImage(pageIndex, 1.25f, ImageType.RGB).toBoundedPng()
+            val pageBox = document.getPage(pageIndex).mediaBox
+            val longestSide = max(pageBox.width, pageBox.height).coerceAtLeast(1f)
+            val renderScale = minOf(1.25f, MAX_RENDER_DIMENSION / longestSide)
+            return PDFRenderer(document).renderImage(pageIndex, renderScale, ImageType.RGB).toBoundedPng()
         }
     }
 
@@ -197,7 +201,7 @@ internal object DocumentAttachmentLoader {
             val count = read(buffer)
             if (count < 0) break
             total += count
-            if (total > limit) throw IOException("Файл превышает допустимый размер 20 МБ.")
+            if (total > limit) throw IOException("Document exceeds the 20 MB import limit.")
             output.write(buffer, 0, count)
         }
         return output.toByteArray()
