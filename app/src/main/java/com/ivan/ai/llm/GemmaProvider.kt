@@ -177,6 +177,9 @@ object GemmaProvider {
         clearImageContext: Boolean = false,
         onComplete: (String?, String?) -> Unit
     ) {
+        // Capture document text synchronously before queueing: a busy model must not
+        // discard the attachment after the draft has already been consumed by Send.
+        val promptWithSessionDocument = sessionDocumentContext.resolve(prompt)
         val queuedAtNanos = System.nanoTime()
         val requestEpoch = generationCancellationEpoch.get()
         executor.execute {
@@ -218,14 +221,10 @@ object GemmaProvider {
                 }
                 Log.i("IvanPerf", "stage=model_session_check elapsed_ms=${(System.nanoTime() - initializeStarted) / 1_000_000}; initialized=${conversation != null}")
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
-                // A newly attached standalone image starts a new visual task; a new document
-                // replaces the prior document below. Text follow-ups keep the active document.
+                // A newly attached standalone image starts a new visual task.
                 if (imageBytes.isNotEmpty() && !prompt.contains("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]")) {
                     sessionDocumentContext.clear()
                 }
-                // Preserve the last attached document independently of the bounded two-turn chat history.
-                // This lets later questions refer to the same PDF even after history rollover/recovery.
-                val promptWithSessionDocument = sessionDocumentContext.resolve(prompt)
                 val onlineStarted = System.nanoTime()
                 val enrichedPrompt = OnlineContextProvider.enrichPrompt(promptWithSessionDocument, onlineSearchEnabled) {
                     requestEpoch != generationCancellationEpoch.get()
