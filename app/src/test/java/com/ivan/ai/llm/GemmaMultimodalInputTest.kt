@@ -35,6 +35,21 @@ class GemmaMultimodalInputTest {
     }
 
     @Test
+    fun documentRequestsGetLargerOutputBudgetWithoutChangingNormalChat() {
+        assertEquals(512, selectOutputTokenLimit(false, 512, 768))
+        assertEquals(768, selectOutputTokenLimit(true, 512, 768))
+    }
+
+    @Test
+    fun documentGuidanceRequiresCompleteDatesNumbersAndSentences() {
+        val prompt = "Вопрос: дата рождения?"
+        assertEquals(prompt, addDocumentResponseGuidance(prompt, false))
+        val guided = addDocumentResponseGuidance(prompt, true)
+        assertTrue(guided.contains("переписывай дату, имя, адрес и числовые значения полностью"))
+        assertTrue(guided.contains("не обрывай ответ посреди слова, даты или числа"))
+    }
+
+    @Test
     fun imageTokensAreReservedBeforeBoundingTheTextPrompt() {
         val textOnlyBudget = calculateSafeInputByteBudget(2048, 512, 128, 700, 0, 512)
         val oneImageBudget = calculateSafeInputByteBudget(2048, 512, 128, 700, 1, 512)
