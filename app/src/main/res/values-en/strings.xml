@@ -109,6 +109,7 @@
     <string name="model_replace_error">Could not replace the previous model file.</string>
     <string name="file_read_error">read error</string>
     <string name="visual_attachments_limit">You can send at most two images or PDF pages per request. Send the remaining items in a separate message.</string>
+    <string name="pdf_page_limit_notice">Extracted the first %1$d pages out of %2$d.</string>
     <string name="chat_stop_response">STOP</string>
     <string name="chat_repeat">Repeat</string>
     <string name="chat_listen">Listen</string>
