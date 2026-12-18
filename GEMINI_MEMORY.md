@@ -2259,3 +2259,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Не затронуты: IVM1/AES-GCM/Keystore, Manifest/permissions, RU/EN, UI/layout, microphone/STT/Vosk/TTS, chat/history/repeat и реализация document context.
 - Проверка предыдущих workflow: Gemma CPU #80 — FAILURE на этапе реального inference/quality evaluation (не Android build/JVM); Online Context JVM #578 — SUCCESS.
 - Физический Huawei-тест новой сборки ещё обязателен: JVM/CI не доказывают, что аппаратная vision-инференция на устройстве исправлена.
+
+
+## CI and APK verification — 2026-12-18 (A-161)
+
+- Code/test SHA: `c8592db89ea167c20f7e2a639132f91a241d9f8fcedc3d72617e8098f5db04b9`, branch `main`.
+- Android Debug Build #710, run `50248470165`: `SUCCESS`; JVM unit tests, debug APK assembly and artifact upload all passed.
+- Online Context JVM Tests #588, run `50248470049`: `SUCCESS`.
+- APK artifact ID `17205300863`, expires 2026-12-25 07:30:33 UTC. ZIP size 99,344,536 bytes, SHA-256 `cafa29d09f78b59798a1ca396a2e733766b14e62b2e3b93c67d0d9f3e6bd1b04`. Extracted `app-debug.apk` size 154,988,378 bytes, SHA-256 `5ae27ca8fcbcd88ec149ca7cdee6862058bbc64e4a288943d8728b82e39abe88`.
+- Gemma CPU #80: `FAIL` (real inference/evaluation gate); Online JVM #578: `SUCCESS`. Gemma CPU #82, triggered by the provider change SHA `96a3efc8ee2a5f30df83ea4605211d9b71725f531d6a82c1934d37745ed25657`, was still `in_progress` at this verification; it is not the Android/JVM gate.
+- Device verification remains pending: install this APK on Huawei and repeat PDF → overflow → new standalone room photo, including a rotation before the photo. CI does not establish physical-device vision inference success.
