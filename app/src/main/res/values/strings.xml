@@ -71,8 +71,8 @@
     <string name="pitch_preview_text">Привет! Проверяем высоту моего голоса.</string>
     <string name="stop_overlay_completely">Выключить оверлей</string>
     <string name="file_picker_unavailable">Не удалось открыть выбор файла.</string>
-    <string name="image_preview_only_notice">Изображение прикреплено и показано в чате. Gemma получает отметку о вложении, но не пиксели изображения; визуальный анализ пока не поддерживается.</string>
-    <string name="unsupported_document_format">Файл %1$s не читается. Поддерживаются TXT, MD, CSV, JSON, XML, HTML и LOG.</string>
+    <string name="image_attached_notice">Изображение прикреплено. При отправке Иван получит само изображение и сможет описать видимое, прочитать различимые надписи и ответить на вопросы.</string>
+    <string name="unsupported_document_format">Файл %1$s не читается. Поддерживаются PDF, DOCX, TXT, MD, CSV, JSON, XML, HTML и LOG.</string>
     <string name="imported_document_prompt">Прочитай и проанализируй документ «%1$s». Содержимое:\n%2$s</string>
     <string name="document_read_error">Не удалось прочитать «%1$s»: %2$s.</string>
     <string name="main_brand_badge">ПЕРСОНАЛЬНЫЙ ИНТЕЛЛЕКТ</string>
@@ -99,9 +99,9 @@
     <string name="model_retry_verification">Повторить проверку</string>
     <string name="model_ready_message">Ваш помощник готов</string>
     <string name="model_gigabytes_format">%.2f ГБ</string>
-    <string name="file_too_large">Файл превышает лимит 4 КБ</string>
+    <string name="file_too_large">Файл превышает допустимый размер 20 МБ</string>
     <string name="file_open_error">Не удалось открыть файл</string>
-    <string name="file_empty_or_invalid">Файл пустой или не содержит UTF-8 текста</string>
+    <string name="file_empty_or_invalid">Файл пустой или не содержит читаемого текста</string>
     <string name="file_unknown">файл</string>
     <string name="microphone_starting">Микрофон: запуск распознавания</string>
     <string name="microphone_stopping">Микрофон: остановка распознавания</string>
@@ -110,6 +110,7 @@
     <string name="speech_disabled_notice">Озвучивание выключено. Включите звук в верхней части чата.</string>
     <string name="model_replace_error">Не удалось заменить предыдущий файл модели.</string>
     <string name="file_read_error">ошибка чтения</string>
+    <string name="visual_attachments_limit">За один запрос можно передать не более двух изображений или страниц PDF. Отправьте остальные отдельным сообщением.</string>
     <string name="chat_stop_response">СТОП</string>
     <string name="chat_repeat">Повторить</string>
     <string name="chat_listen">Слушать</string>
