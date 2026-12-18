@@ -17,6 +17,25 @@ import kotlin.math.sin
 internal object AvatarLayerRenderer {
     enum class Part { PORTRAIT }
 
+    /** Full-canvas transparent overlays; coordinates are pixel-aligned to the source PNG. */
+    enum class FaceLayer {
+        FACE_RESTORE,
+        EYES_OPEN,
+        EYES_CLOSED,
+        MOUTH_CLOSED,
+        MOUTH_PARTIAL,
+        MOUTH_OPEN
+    }
+
+    enum class MouthFrame { CLOSED, PARTIAL, OPEN }
+
+    data class FacialPose(
+        /** 0 = open eyes, 1 = fully closed eyes. */
+        val blinkClosed: Float,
+        val mouthFrame: MouthFrame,
+        val mouthOpen: Float
+    )
+
     data class NormalizedBounds(
         val left: Float,
         val top: Float,
@@ -78,6 +97,26 @@ internal object AvatarLayerRenderer {
     fun hasValidPivots(layers: List<Layer>): Boolean = layers.all { layer ->
         layer.pivot.x.isFinite() && layer.pivot.y.isFinite() &&
             layer.pivot.x in 0f..1f && layer.pivot.y in 0f..1f
+    }
+
+    /**
+     * Calculates deterministic blink and speech mouth states. Rendering is
+     * deliberately separated: actual facial overlays require supplied masks.
+     */
+    fun calculateFacialPose(nowMs: Long, speaking: Boolean): FacialPose {
+        val blinkPhase = Math.floorMod(nowMs, BLINK_PERIOD_MS).toFloat()
+        val blinkClosed = if (blinkPhase < BLINK_DURATION_MS) {
+            sin((blinkPhase / BLINK_DURATION_MS) * PI.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+        val mouthOpen = calculateSpeechPose(nowMs, speaking).mouthOpen
+        val mouthFrame = when {
+            mouthOpen < MOUTH_PARTIAL_THRESHOLD -> MouthFrame.CLOSED
+            mouthOpen < MOUTH_OPEN_THRESHOLD -> MouthFrame.PARTIAL
+            else -> MouthFrame.OPEN
+        }
+        return FacialPose(blinkClosed, mouthFrame, mouthOpen)
     }
 
     /**
@@ -207,4 +246,8 @@ internal object AvatarLayerRenderer {
     private const val SPEECH_PERIOD_MS = 360L
     private const val SPEECH_TILT_DEGREES = 0.12f
     private const val SPEECH_OPENING_EASE = 1.6f
+    private const val BLINK_PERIOD_MS = 4_200L
+    private const val BLINK_DURATION_MS = 180f
+    private const val MOUTH_PARTIAL_THRESHOLD = 0.18f
+    private const val MOUTH_OPEN_THRESHOLD = 0.68f
 }

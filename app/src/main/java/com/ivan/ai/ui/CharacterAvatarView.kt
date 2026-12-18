@@ -40,6 +40,8 @@ class CharacterAvatarView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val destination = RectF()
+    // Empty until the approved full-canvas RGBA mask PNGs are added to assets.
+    private val facialLayerBitmaps = mutableMapOf<AvatarLayerRenderer.FaceLayer, Bitmap>()
     private var animator: ValueAnimator? = null
     private var motionFrom = motionAmplitudeFor(AvatarState.IDLE)
     private var motionTarget = motionFrom
@@ -152,9 +154,10 @@ class CharacterAvatarView @JvmOverloads constructor(
             fromState = motionFromState,
             transitionProgress = transitionProgressAt(now)
         )
-        // Speech phase is retained for a future independently masked mouth.
-        // Never paint a mouth over the flattened RGB portrait.
+        // Speech and blink poses are ready; actual compositing remains disabled
+        // until correctly aligned RGBA masks are supplied.
         speechPoseForLayer = motion.speechPose
+        val facePose = AvatarLayerRenderer.calculateFacialPose(now, speaking)
 
         val pivot = AvatarLayerRenderer.layers().single().pivot
         val pivotX = destination.left + destination.width() * pivot.x
@@ -166,7 +169,52 @@ class CharacterAvatarView @JvmOverloads constructor(
         // One continuous portrait only: no atlas switching, cross-fades or
         // duplicate facial/body layers. All expensive asset work stays off draw.
         canvas.drawBitmap(image, null, destination, bitmapPaint)
+        drawFacialLayers(canvas, destination, facePose)
         canvas.restoreToCount(saveCount)
+    }
+
+    /**
+     * Composites only validated, full-canvas overlays. The map intentionally
+     * remains empty until the matching PNG assets are committed; no guessed
+     * facial coordinates or synthetic features are drawn.
+     */
+    private fun drawFacialLayers(
+        canvas: Canvas,
+        bounds: RectF,
+        pose: AvatarLayerRenderer.FacialPose
+    ) {
+        val restore = facialLayerBitmaps[AvatarLayerRenderer.FaceLayer.FACE_RESTORE]
+        restore?.let { canvas.drawBitmap(it, null, bounds, bitmapPaint) }
+
+        val openEyes = facialLayerBitmaps[AvatarLayerRenderer.FaceLayer.EYES_OPEN]
+        val closedEyes = facialLayerBitmaps[AvatarLayerRenderer.FaceLayer.EYES_CLOSED]
+        drawLayerWithAlpha(canvas, openEyes, bounds, (1f - pose.blinkClosed).coerceIn(0f, 1f))
+        drawLayerWithAlpha(canvas, closedEyes, bounds, pose.blinkClosed.coerceIn(0f, 1f))
+
+        val mouthLayer = when (pose.mouthFrame) {
+            AvatarLayerRenderer.MouthFrame.CLOSED ->
+                AvatarLayerRenderer.FaceLayer.MOUTH_CLOSED
+            AvatarLayerRenderer.MouthFrame.PARTIAL ->
+                AvatarLayerRenderer.FaceLayer.MOUTH_PARTIAL
+            AvatarLayerRenderer.MouthFrame.OPEN ->
+                AvatarLayerRenderer.FaceLayer.MOUTH_OPEN
+        }
+        facialLayerBitmaps[mouthLayer]?.let {
+            canvas.drawBitmap(it, null, bounds, bitmapPaint)
+        }
+    }
+
+    private fun drawLayerWithAlpha(
+        canvas: Canvas,
+        bitmap: Bitmap?,
+        bounds: RectF,
+        opacity: Float
+    ) {
+        if (bitmap == null || opacity <= 0f) return
+        val previousAlpha = bitmapPaint.alpha
+        bitmapPaint.alpha = (opacity * 255f).toInt().coerceIn(0, 255)
+        canvas.drawBitmap(bitmap, null, bounds, bitmapPaint)
+        bitmapPaint.alpha = previousAlpha
     }
 
     private fun motionAmplitudeFor(state: AvatarState): Float = when (state) {
@@ -179,6 +227,6 @@ class CharacterAvatarView @JvmOverloads constructor(
     private companion object {
         const val MIN_ANIMATED_SIZE_DP = 32f
         const val STATE_TRANSITION_MS = 420L
-        const val INVALIDATION_TICK_MS = 50L
+        const val INVALIDATION_TICK_MS = 16L
     }
 }

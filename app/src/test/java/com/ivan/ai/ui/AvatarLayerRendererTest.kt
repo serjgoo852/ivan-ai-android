@@ -923,4 +923,43 @@ class AvatarLayerRendererTest {
         assertEquals(0f, silentSecondHalf.speechPose.mouthOpen, 0f)
     }
 
+
+    @Test
+    fun facialPoseProducesClosedPartialAndOpenMouthFramesFromSpeechEnvelope() {
+        val silent = AvatarLayerRenderer.calculateFacialPose(90L, speaking = false)
+        val partial = AvatarLayerRenderer.calculateFacialPose(90L, speaking = true)
+        val open = AvatarLayerRenderer.calculateFacialPose(135L, speaking = true)
+
+        assertEquals(AvatarLayerRenderer.MouthFrame.CLOSED, silent.mouthFrame)
+        assertEquals(AvatarLayerRenderer.MouthFrame.PARTIAL, partial.mouthFrame)
+        assertEquals(AvatarLayerRenderer.MouthFrame.OPEN, open.mouthFrame)
+        assertEquals(0f, silent.mouthOpen, 0f)
+        assertTrue(partial.mouthOpen in 0f..1f)
+        assertTrue(open.mouthOpen in 0f..1f)
+    }
+
+    @Test
+    fun blinkPoseIsBoundedAndReturnsToOpenEyesBetweenBlinkCycles() {
+        val closedAtPeak = AvatarLayerRenderer.calculateFacialPose(90L, speaking = false)
+        val openBetweenBlinks = AvatarLayerRenderer.calculateFacialPose(500L, speaking = false)
+        val nextCycle = AvatarLayerRenderer.calculateFacialPose(4_290L, speaking = false)
+
+        assertEquals(1f, closedAtPeak.blinkClosed, 0.0001f)
+        assertEquals(0f, openBetweenBlinks.blinkClosed, 0f)
+        assertEquals(closedAtPeak.blinkClosed, nextCycle.blinkClosed, 0.0001f)
+        assertTrue(closedAtPeak.blinkClosed in 0f..1f)
+    }
+
+    @Test
+    fun facialPoseWrapsDeterministicallyAndDoesNotAnimateMouthWhenSilent() {
+        val first = AvatarLayerRenderer.calculateFacialPose(135L, speaking = true)
+        val wrapped = AvatarLayerRenderer.calculateFacialPose(4_335L, speaking = true)
+        val silent = AvatarLayerRenderer.calculateFacialPose(135L, speaking = false)
+
+        assertEquals(first.blinkClosed, wrapped.blinkClosed, 0.0001f)
+        assertEquals(first.mouthOpen, wrapped.mouthOpen, 0.0001f)
+        assertEquals(AvatarLayerRenderer.MouthFrame.CLOSED, silent.mouthFrame)
+        assertEquals(0f, silent.mouthOpen, 0f)
+    }
+
 }
