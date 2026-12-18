@@ -20,6 +20,7 @@ class ChatDraftTest {
     fun busyGenerationNoticeIsRecognizedForSuppressionNotAsAnAssistantReply() {
         val notice = "Иван уже готовит ответ. Дождитесь завершения."
         assertTrue(shouldIgnoreBusyGenerationNotice(notice, notice))
+        assertTrue(shouldIgnoreBusyGenerationNotice("  Иван уже готовит ответ. Дождитесь завершения!  ", notice))
         assertFalse(shouldIgnoreBusyGenerationNotice("Не удалось открыть файл.", notice))
         assertFalse(shouldIgnoreBusyGenerationNotice(null, notice))
     }
