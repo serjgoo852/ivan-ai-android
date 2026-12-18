@@ -130,6 +130,22 @@ class ChatDraftTest {
     }
 
     @Test
+    fun imageIsClearedAfterSubmissionAndDoesNotLeakIntoNextTextTurn() {
+        val draft = ChatDraft()
+        val image = ChatMessage("content://photo", ChatMessageType.IMAGE, true)
+        draft.addAttachment(AttachmentPromptContext.image("photo.jpg"), image)
+        draft.replaceText("Что на фото?")
+        val first = draft.prepareSubmission()
+        assertEquals(listOf("content://photo"), first!!.imageUris)
+        assertTrue(draft.stagedAttachments().isEmpty())
+        draft.replaceText("Уточняющий вопрос")
+        val second = draft.prepareSubmission()
+        assertNotNull(second)
+        assertTrue(second!!.imageUris.isEmpty())
+        assertEquals("Уточняющий вопрос", second.message)
+    }
+
+    @Test
     fun emptyDraftCannotBeSubmitted() {
         val draft = ChatDraft()
 

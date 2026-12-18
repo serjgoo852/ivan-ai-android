@@ -626,6 +626,7 @@ class OverlayController(private val context: Context) {
         chatDraft.replaceText(input.text.toString())
         val submission = chatDraft.prepareSubmission() ?: return
         input.text.clear()
+        refreshDraftAttachments()
         submitDraft(submission)
     }
 

@@ -116,6 +116,8 @@ object GemmaProvider {
     private var engine: Engine? = null
     private var conversation: Conversation? = null
     private var loadedPath: String? = null
+    @Volatile private var applicationContext: Context? = null
+    private var useCpuVisionBackend: Boolean = false
     private val recentHistory = ArrayDeque<Message>()
     @Volatile private var activeMemoryContext: String = ""
     @Volatile private var activeMemoryRevision: String? = null
@@ -142,6 +144,7 @@ object GemmaProvider {
     }
 
     fun initialize(context: Context, modelFile: File, onComplete: ((Boolean, String?) -> Unit)? = null) {
+        applicationContext = context.applicationContext
         executor.execute {
             try {
                 initializeInternal(context.applicationContext, modelFile)
@@ -168,6 +171,7 @@ object GemmaProvider {
         val queuedAtNanos = System.nanoTime()
         val requestEpoch = generationCancellationEpoch.get()
         executor.execute {
+            applicationContext = context.applicationContext
             if (requestEpoch != generationCancellationEpoch.get()) return@execute
             val requestStartedAt = System.nanoTime()
             Log.i("IvanPerf", "stage=executor_queue_wait elapsed_ms=${(requestStartedAt - queuedAtNanos) / 1_000_000}")
@@ -276,7 +280,7 @@ object GemmaProvider {
                 modelPath = file.absolutePath,
                 backend = Backend.CPU(),
                 maxNumTokens = CONTEXT_TOKENS,
-                visionBackend = Backend.GPU(),
+                visionBackend = if (useCpuVisionBackend) Backend.CPU() else Backend.GPU(),
                 maxNumImages = 4,
                 cacheDir = context.cacheDir.absolutePath
             )
@@ -303,6 +307,26 @@ object GemmaProvider {
         }
     }
 
+    /** Retry a failed GPU vision request with CPU vision, preserving the original image bytes. */
+    private fun recoverWithCpuVisionBackend(): Boolean {
+        if (useCpuVisionBackend) return false
+        val context = applicationContext ?: return false
+        val modelPath = loadedPath ?: return false
+        releaseLoadedEngine()
+        useCpuVisionBackend = true
+        return try {
+            initializeInternal(context, File(modelPath))
+            Log.w("IvanGemma", "VISION_BACKEND_FALLBACK: retrying multimodal request with CPU vision.")
+            true
+        } catch (cpuError: Throwable) {
+            Log.e("IvanGemma", "VISION_CPU_FALLBACK_FAILED", cpuError)
+            releaseLoadedEngine()
+            useCpuVisionBackend = false
+            runCatching { initializeInternal(context, File(modelPath)) }
+                .onFailure { Log.e("IvanGemma", "VISION_GPU_ENGINE_RESTORE_FAILED", it) }
+            false
+        }
+    }
     private fun releaseLoadedEngine() {
         conversation?.close()
         conversation = null
@@ -575,6 +599,11 @@ object GemmaProvider {
                                 Log.i("IvanPerf", "stage=model_generation_error elapsed_ms=${(System.nanoTime() - generationStartedAt) / 1_000_000}; output_chars=${output.length}")
                                 val code = statusCode(error)
                                 Log.e("IvanGemma", "Generation error details: ${errorDetail(error)}")
+                                val fallbackRequested = shouldRetryImageWithCpuVision(code, imageBytes.isNotEmpty(), useCpuVisionBackend)
+                                if (fallbackRequested && recoverWithCpuVisionBackend() && requestEpoch == generationCancellationEpoch.get()) {
+                                    startGeneration(conversation ?: return@execute, originalPrompt, enrichedPrompt, imageBytes, requestEpoch, false, onComplete)
+                                    return@execute
+                                }
                                 val recovered = if (code == 3) recoverAfterInputTooLong()
                                     else runCatching { resetConversationInternal() }.isSuccess
                                 if (code in setOf(3, 9) && retryAfterContextError && recovered &&
@@ -611,6 +640,11 @@ object GemmaProvider {
                 Log.e("IvanGemma", "LiteRT-LM failed to start generation", error)
                 Log.e("IvanGemma", "Generation start error details: ${errorDetail(error)}")
                 val code = statusCode(error)
+                val fallbackRequested = shouldRetryImageWithCpuVision(code, imageBytes.isNotEmpty(), useCpuVisionBackend)
+                if (fallbackRequested && recoverWithCpuVisionBackend() && requestEpoch == generationCancellationEpoch.get()) {
+                    startGeneration(conversation ?: return, originalPrompt, enrichedPrompt, imageBytes, requestEpoch, false, onComplete)
+                    return
+                }
                 val recovered = if (code == 3) recoverAfterInputTooLong()
                     else runCatching { resetConversationInternal() }.isSuccess
                 if (code in setOf(3, 9) && retryAfterContextError && recovered &&

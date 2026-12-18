@@ -16,3 +16,6 @@ internal fun buildMultimodalParts(
     imageBytes.forEach { bytes -> add(GemmaInputPart.ImageBytes(bytes)) }
     add(GemmaInputPart.Text(prompt))
 }
+
+internal fun shouldRetryImageWithCpuVision(statusCode: Int?, hasImages: Boolean, cpuVisionAlreadyUsed: Boolean): Boolean =
+    statusCode == 13 && hasImages && !cpuVisionAlreadyUsed

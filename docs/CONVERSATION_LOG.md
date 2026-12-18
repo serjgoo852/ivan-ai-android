@@ -1991,3 +1991,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Первый CI-прогон промежуточного коммита 96d9871 обнаружил ссылку на несуществующий R.string.remove_attachment_accessibility; ошибка устранена в a757289e без изменения локализации. Финальные JVM и APK workflows прошли.
 - APK artifact 17178235142, 90,277,003 bytes, ZIP SHA-256 e3f96dd1f14bbf75e15c420d8b9560c2effcd3ae3be25ff3b21cb0f4d0ccb34e, expires 2026-12-24 23:49:42 UTC.
 - Не менялись ivan_memory.enc, IVM1/AES-GCM/IV/tag/Keystore, LocalMemoryStore, Manifest/permissions, RU/EN resources, VoiceController/Vosk/TTS, повтор сообщения, иконка, заставка и avatar. Huawei runtime test pending.
+
+
+## 2026-12-18 — Очистка вложения и восстановление image inference
+
+- База: `main` на момент исправления; подтверждённый скриншот новой сборки показывает, что preview изображения уже попадает в историю чата, но прежняя карточка остаётся в composer.
+- Причина зависшей карточки: `ChatDraft.prepareSubmission()` очищает staged entries, а `OverlayController.sendMessage()` очищал только текст `EditText` и не вызывал `refreshDraftAttachments()`. Исправление — синхронно обновлять полосу вложений сразу после подготовки submission; URI и preview в истории чата остаются нетронутыми.
+- Причина потери изображения в следующем запросе: после `prepareSubmission()` вложения удаляются из текущего черновика штатно. Следующий текстовый запрос поэтому не содержит image URI. Если предыдущая multimodal генерация завершилась внутренней ошибкой и сеанс был пересоздан, предыдущие пиксели не являются автоматически частью нового запроса. Для повторного image inference добавлен однократный fallback: при LiteRT-LM status 13 только для запроса с image bytes пересоздать движок с `visionBackend=CPU()` и повторить исходный запрос с теми же байтами; текстовый backend остаётся CPU. При неудаче CPU fallback исходный GPU engine восстанавливается.
+- Статус 13 — общий внутренний статус LiteRT-LM, а не диагностический код конкретного дефекта драйвера. Скриншот не содержит native stack trace; окончательная аппаратная причина может быть подтверждена только Logcat с тегами `IvanGemma`/`LiteRT` с Huawei. Fallback устраняет зависимость от GPU vision там, где CPU vision поддерживается моделью.
+- JVM-тесты: очистка image attachment после submission и отсутствие старого URI в следующем text-only submission; решение о CPU vision retry проверяет status 13, наличие изображения и запрет повторного fallback; сохранены проверки порядка image bytes и text prompt.
+- Ограничения: не менялись `ivan_memory.enc`, IVM1/AES-GCM/IV/tag/Keystore, LocalMemoryStore, Manifest/permissions, RU/EN resources, микрофон/Vosk/TTS, повтор сообщения, аватар, иконка и splash. Device-side проверка GPU/CPU vision на Huawei обязательна.
+- CI и APK: ожидаются после push этого исправления; записать только фактические run IDs, статусы, SHA и artifact hash после завершения.
