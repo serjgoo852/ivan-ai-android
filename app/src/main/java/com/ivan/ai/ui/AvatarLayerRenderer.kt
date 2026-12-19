@@ -103,14 +103,22 @@ internal object AvatarLayerRenderer {
      * Calculates deterministic blink and speech mouth states. Rendering is
      * deliberately separated: actual facial overlays require supplied masks.
      */
-    fun calculateFacialPose(nowMs: Long, speaking: Boolean): FacialPose {
+    fun calculateFacialPose(
+        nowMs: Long,
+        speaking: Boolean,
+        mouthOpenOverride: Float? = null
+    ): FacialPose {
         val blinkPhase = Math.floorMod(nowMs, BLINK_PERIOD_MS).toFloat()
         val blinkClosed = if (blinkPhase < BLINK_DURATION_MS) {
             sin((blinkPhase / BLINK_DURATION_MS) * PI.toFloat()).coerceIn(0f, 1f)
         } else {
             0f
         }
-        val mouthOpen = calculateSpeechPose(nowMs, speaking).mouthOpen
+        val calculatedMouthOpen = calculateSpeechPose(nowMs, speaking).mouthOpen
+        val mouthOpen = (mouthOpenOverride ?: calculatedMouthOpen)
+            .takeIf { it.isFinite() }
+            ?.coerceIn(0f, 1f)
+            ?: 0f
         val mouthFrame = when {
             mouthOpen < MOUTH_PARTIAL_THRESHOLD -> MouthFrame.CLOSED
             mouthOpen < MOUTH_OPEN_THRESHOLD -> MouthFrame.PARTIAL
