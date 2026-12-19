@@ -184,7 +184,9 @@ class CharacterAvatarView @JvmOverloads constructor(
         // Draw the continuous portrait first, then pixel-aligned facial overlays.
         // Asset decoding stays off the UI thread; only bitmap compositing occurs here.
         canvas.drawBitmap(image, null, destination, bitmapPaint)
-        drawFacialLayers(canvas, destination, facePose)
+        // Facial PNG overlays are temporarily disabled: the current device build
+        // composites a magnified eye/skin fragment over the approved portrait.
+        // Keep the original portrait intact until every mask's pixel bounds are verified.
         canvas.restoreToCount(saveCount)
     }
 
