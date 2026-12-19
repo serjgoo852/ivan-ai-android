@@ -981,13 +981,15 @@ class AvatarLayerRendererTest {
     }
 
     @Test
-    fun facialPoseWrapsDeterministicallyAndDoesNotAnimateMouthWhenSilent() {
+    fun facialPoseWrapsBlinkAndSpeechCyclesIndependentlyAndStaysSilent() {
         val first = AvatarLayerRenderer.calculateFacialPose(135L, speaking = true)
-        val wrapped = AvatarLayerRenderer.calculateFacialPose(4_335L, speaking = true)
+        val blinkWrapped = AvatarLayerRenderer.calculateFacialPose(4_335L, speaking = true)
+        val mouthWrapped = AvatarLayerRenderer.calculateFacialPose(495L, speaking = true)
         val silent = AvatarLayerRenderer.calculateFacialPose(135L, speaking = false)
 
-        assertEquals(first.blinkClosed, wrapped.blinkClosed, 0.0001f)
-        assertEquals(first.mouthOpen, wrapped.mouthOpen, 0.0001f)
+        // Blink repeats every 4,200 ms; speech mouth phase repeats every 360 ms.
+        assertEquals(first.blinkClosed, blinkWrapped.blinkClosed, 0.0001f)
+        assertEquals(first.mouthOpen, mouthWrapped.mouthOpen, 0.0001f)
         assertEquals(AvatarLayerRenderer.MouthFrame.CLOSED, silent.mouthFrame)
         assertEquals(0f, silent.mouthOpen, 0f)
     }
