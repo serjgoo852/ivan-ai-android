@@ -181,10 +181,10 @@ class CharacterAvatarView @JvmOverloads constructor(
         canvas.translate(motion.translationX, motion.translationY)
         canvas.rotate(motion.rotationDegrees, pivotX, pivotY)
         canvas.scale(motion.scale, motion.scale, pivotX, pivotY)
-        // Draw the continuous portrait first, then its registered facial layers.
-        // All six layers are decoded with the same source dimensions and crop.
+        // Keep the approved flattened portrait intact until facial masks are
+        // pixel-verified against it. Drawing unverified overlays caused the
+        // oversized duplicate face fragment on device.
         canvas.drawBitmap(image, null, destination, bitmapPaint)
-        drawFacialLayers(canvas, destination, facePose)
         canvas.restoreToCount(saveCount)
     }
 
