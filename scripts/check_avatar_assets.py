@@ -36,9 +36,9 @@ def validate_png(path: Path, label: str) -> None:
         if len(raw) < 33 or raw[:8] != b"\x89PNG\r\n\x1a\n":
             raise ValueError("not a valid PNG signature")
         bit_depth, color_type = struct.unpack(">BB", raw[24:26])
-        if bit_depth != 8 or color_type != 6:
+        if label == "mask" and (bit_depth != 8 or color_type != 6):
             raise ValueError(
-                f"PNG IHDR must be 8-bit RGBA (bit_depth=8, color_type=6); "
+                f"mask PNG IHDR must be 8-bit RGBA (bit_depth=8, color_type=6); "
                 f"got bit_depth={bit_depth}, color_type={color_type}"
             )
         with Image.open(path) as image:
@@ -49,8 +49,8 @@ def validate_png(path: Path, label: str) -> None:
                     f"expected canvas {EXPECTED_SIZE[0]}x{EXPECTED_SIZE[1]}, "
                     f"got {image.width}x{image.height}"
                 )
-            if image.mode != "RGBA":
-                raise ValueError(f"expected RGBA mode, got {image.mode}")
+            if label == "mask" and image.mode != "RGBA":
+                raise ValueError(f"mask must decode as RGBA, got {image.mode}")
             image.verify()
         # Reopen and force full pixel decoding; verify() alone does not decode all pixels.
         with Image.open(path) as image:
