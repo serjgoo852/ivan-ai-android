@@ -48,7 +48,7 @@ class CharacterAvatarView @JvmOverloads constructor(
     private var motionFromState = AvatarState.IDLE
     private var transitionStartedAt = SystemClock.uptimeMillis()
 
-    /** Latest speech envelope for a future validated mouth layer; never drawn here. */
+    /** Latest transition-smoothed speech envelope used by the validated mouth layer. */
     internal var speechPoseForLayer = AvatarLayerRenderer.SpeechPose(
         phaseRadians = 0f,
         mouthOpen = 0f
@@ -158,10 +158,14 @@ class CharacterAvatarView @JvmOverloads constructor(
             fromState = motionFromState,
             transitionProgress = transitionProgressAt(now)
         )
-        // Speech and blink poses are computed independently of asset availability.
+        // The same transition-smoothed envelope drives both motion and mouth frames.
         // Facial compositing is enabled only for a complete validated mask set.
         speechPoseForLayer = motion.speechPose
-        val facePose = AvatarLayerRenderer.calculateFacialPose(now, speaking)
+        val facePose = AvatarLayerRenderer.calculateFacialPose(
+            nowMs = now,
+            speaking = speaking,
+            mouthOpenOverride = motion.speechPose.mouthOpen
+        )
 
         val pivot = AvatarLayerRenderer.layers().single().pivot
         val pivotX = destination.left + destination.width() * pivot.x
@@ -170,17 +174,17 @@ class CharacterAvatarView @JvmOverloads constructor(
         canvas.translate(motion.translationX, motion.translationY)
         canvas.rotate(motion.rotationDegrees, pivotX, pivotY)
         canvas.scale(motion.scale, motion.scale, pivotX, pivotY)
-        // One continuous portrait only: no atlas switching, cross-fades or
-        // duplicate facial/body layers. All expensive asset work stays off draw.
+        // Draw the continuous portrait first, then pixel-aligned facial overlays.
+        // Asset decoding stays off the UI thread; only bitmap compositing occurs here.
         canvas.drawBitmap(image, null, destination, bitmapPaint)
         drawFacialLayers(canvas, destination, facePose)
         canvas.restoreToCount(saveCount)
     }
 
     /**
-     * Composites only validated, full-canvas overlays. The map intentionally
-     * remains empty until the matching PNG assets are committed; no guessed
-     * facial coordinates or synthetic features are drawn.
+     * Composites only the complete validated set of full-canvas overlays.
+     * The restore patch hides the flattened original features before the
+     * replacement eye and mouth layers are drawn at their original coordinates.
      */
     private fun drawFacialLayers(
         canvas: Canvas,
