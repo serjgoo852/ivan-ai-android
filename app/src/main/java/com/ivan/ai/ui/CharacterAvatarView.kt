@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
+import android.util.Log
 import com.ivan.ai.model.AvatarState
 
 /**
@@ -60,8 +61,14 @@ class CharacterAvatarView @JvmOverloads constructor(
         AvatarBitmapProvider.requestAvatarAssets(context.applicationContext) { assets ->
             portrait = assets?.portrait
             facialLayerBitmaps.clear()
-            if (assets != null && assets.facialLayers.size == AvatarLayerRenderer.FaceLayer.entries.size) {
-                facialLayerBitmaps.putAll(assets.facialLayers)
+            if (assets != null) {
+                logBitmapAlphaBounds("portrait", assets.portrait)
+                assets.facialLayers.forEach { (layer, bitmap) ->
+                    logBitmapAlphaBounds(layer.name.lowercase(), bitmap)
+                }
+                if (assets.facialLayers.size == AvatarLayerRenderer.FaceLayer.entries.size) {
+                    facialLayerBitmaps.putAll(assets.facialLayers)
+                }
             }
             if (isAttachedToWindow) postInvalidateOnAnimation()
         }
@@ -217,6 +224,58 @@ class CharacterAvatarView @JvmOverloads constructor(
         }
     }
 
+    /**
+     * One-shot diagnostics for each decoded/cropped bitmap, logged before its
+     * first draw. Coordinates are relative to the cropped bitmap.
+     */
+    private fun logBitmapAlphaBounds(label: String, bitmap: Bitmap) {
+        var minX = bitmap.width
+        var minY = bitmap.height
+        var maxX = -1
+        var maxY = -1
+        var partialMinX = bitmap.width
+        var partialMinY = bitmap.height
+        var partialMaxX = -1
+        var partialMaxY = -1
+        var nonZeroAlpha = 0
+        var partialAlpha = 0
+        val row = IntArray(bitmap.width)
+
+        for (y in 0 until bitmap.height) {
+            bitmap.getPixels(row, 0, bitmap.width, 0, y, bitmap.width, 1)
+            for (x in row.indices) {
+                val alpha = (row[x] ushr 24) and 0xFF
+                if (alpha > 0) {
+                    nonZeroAlpha++
+                    minX = minOf(minX, x)
+                    minY = minOf(minY, y)
+                    maxX = maxOf(maxX, x)
+                    maxY = maxOf(maxY, y)
+                }
+                if (alpha in 1..254) {
+                    partialAlpha++
+                    partialMinX = minOf(partialMinX, x)
+                    partialMinY = minOf(partialMinY, y)
+                    partialMaxX = maxOf(partialMaxX, x)
+                    partialMaxY = maxOf(partialMaxY, y)
+                }
+            }
+        }
+
+        val opaqueBounds = if (maxX >= 0) "[$minX,$minY..$maxX,$maxY]" else "empty"
+        val partialBounds = if (partialMaxX >= 0) {
+            "[$partialMinX,$partialMinY..$partialMaxX,$partialMaxY]"
+        } else {
+            "empty"
+        }
+        Log.i(
+            AVATAR_DIAGNOSTICS_TAG,
+            "bitmap=$label size=${bitmap.width}x${bitmap.height} " +
+                "alphaNonZero=$nonZeroAlpha bboxNonZero=$opaqueBounds " +
+                "alphaPartial=$partialAlpha bboxPartial=$partialBounds"
+        )
+    }
+
     private fun drawLayerWithAlpha(
         canvas: Canvas,
         bitmap: Bitmap?,
@@ -238,6 +297,7 @@ class CharacterAvatarView @JvmOverloads constructor(
     }
 
     private companion object {
+        const val AVATAR_DIAGNOSTICS_TAG = "IvanAvatarAlpha"
         const val MIN_ANIMATED_SIZE_DP = 32f
         const val STATE_TRANSITION_MS = 420L
         const val INVALIDATION_TICK_MS = 16L
