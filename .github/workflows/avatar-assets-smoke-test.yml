@@ -23,6 +23,8 @@ jobs:
     name: Validate portrait and face masks
     runs-on: ubuntu-latest
     steps:
+      - name: Configure Git for SHA-256 repositories
+        run: git config --global init.defaultObjectFormat sha256
       - name: Checkout branch
         uses: actions/checkout@v4
         with:
@@ -40,6 +42,8 @@ jobs:
     name: Avatar motion JVM tests
     runs-on: ubuntu-latest
     steps:
+      - name: Configure Git for SHA-256 repositories
+        run: git config --global init.defaultObjectFormat sha256
       - name: Checkout feature branch
         uses: actions/checkout@v4
         with:
