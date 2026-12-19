@@ -181,12 +181,10 @@ class CharacterAvatarView @JvmOverloads constructor(
         canvas.translate(motion.translationX, motion.translationY)
         canvas.rotate(motion.rotationDegrees, pivotX, pivotY)
         canvas.scale(motion.scale, motion.scale, pivotX, pivotY)
-        // Draw the continuous portrait first, then pixel-aligned facial overlays.
-        // Asset decoding stays off the UI thread; only bitmap compositing occurs here.
+        // Draw the continuous portrait first, then its registered facial layers.
+        // All six layers are decoded with the same source dimensions and crop.
         canvas.drawBitmap(image, null, destination, bitmapPaint)
-        // Facial PNG overlays are temporarily disabled: the current device build
-        // composites a magnified eye/skin fragment over the approved portrait.
-        // Keep the original portrait intact until every mask's pixel bounds are verified.
+        drawFacialLayers(canvas, destination, facePose)
         canvas.restoreToCount(saveCount)
     }
 
@@ -208,10 +206,14 @@ class CharacterAvatarView @JvmOverloads constructor(
             ?: return
         canvas.drawBitmap(restore, null, bounds, bitmapPaint)
 
-        val openEyes = facialLayerBitmaps[AvatarLayerRenderer.FaceLayer.EYES_OPEN]
-        val closedEyes = facialLayerBitmaps[AvatarLayerRenderer.FaceLayer.EYES_CLOSED]
-        drawLayerWithAlpha(canvas, openEyes, bounds, (1f - pose.blinkClosed).coerceIn(0f, 1f))
-        drawLayerWithAlpha(canvas, closedEyes, bounds, pose.blinkClosed.coerceIn(0f, 1f))
+        val eyeLayer = if (pose.blinkClosed >= EYE_CLOSED_FRAME_THRESHOLD) {
+            AvatarLayerRenderer.FaceLayer.EYES_CLOSED
+        } else {
+            AvatarLayerRenderer.FaceLayer.EYES_OPEN
+        }
+        facialLayerBitmaps[eyeLayer]?.let {
+            canvas.drawBitmap(it, null, bounds, bitmapPaint)
+        }
 
         val mouthLayer = when (pose.mouthFrame) {
             AvatarLayerRenderer.MouthFrame.CLOSED ->
@@ -300,6 +302,8 @@ class CharacterAvatarView @JvmOverloads constructor(
 
     private companion object {
         const val AVATAR_DIAGNOSTICS_TAG = "IvanAvatarAlpha"
+        // Avoid compositing two partially transparent eye images over one another.
+        const val EYE_CLOSED_FRAME_THRESHOLD = 0.5f
         const val MIN_ANIMATED_SIZE_DP = 32f
         const val STATE_TRANSITION_MS = 420L
         const val INVALIDATION_TICK_MS = 16L
