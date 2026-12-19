@@ -101,7 +101,7 @@ internal object AvatarLayerRenderer {
 
     /**
      * Calculates deterministic blink and speech mouth states. Rendering is
-     * deliberately separated: actual facial overlays require supplied masks.
+     * deliberately separated: the view composites the supplied aligned masks.
      */
     fun calculateFacialPose(
         nowMs: Long,
