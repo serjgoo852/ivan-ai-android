@@ -2,6 +2,14 @@ name: Avatar asset smoke test
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/avatar-motion
+    paths:
+      - "app/src/main/assets/avatar_face_masks/**"
+      - "app/src/main/assets/f057f76e-3300-4d03-8aeb-c550385ad345.png"
+      - "scripts/check_avatar_assets.py"
+      - ".github/workflows/avatar-assets-smoke-test.yml"
 
 permissions:
   contents: read
