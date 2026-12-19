@@ -939,6 +939,36 @@ class AvatarLayerRendererTest {
     }
 
     @Test
+    fun facialPoseUsesTransitionSmoothedMouthEnvelopeWhenProvided() {
+        val closed = AvatarLayerRenderer.calculateFacialPose(
+            nowMs = 90L,
+            speaking = true,
+            mouthOpenOverride = 0f
+        )
+        val partial = AvatarLayerRenderer.calculateFacialPose(
+            nowMs = 90L,
+            speaking = true,
+            mouthOpenOverride = 0.4f
+        )
+        val open = AvatarLayerRenderer.calculateFacialPose(
+            nowMs = 90L,
+            speaking = true,
+            mouthOpenOverride = 1f
+        )
+        val invalid = AvatarLayerRenderer.calculateFacialPose(
+            nowMs = 90L,
+            speaking = true,
+            mouthOpenOverride = Float.NaN
+        )
+
+        assertEquals(AvatarLayerRenderer.MouthFrame.CLOSED, closed.mouthFrame)
+        assertEquals(AvatarLayerRenderer.MouthFrame.PARTIAL, partial.mouthFrame)
+        assertEquals(AvatarLayerRenderer.MouthFrame.OPEN, open.mouthFrame)
+        assertEquals(AvatarLayerRenderer.MouthFrame.CLOSED, invalid.mouthFrame)
+        assertEquals(0f, invalid.mouthOpen, 0f)
+    }
+
+    @Test
     fun blinkPoseIsBoundedAndReturnsToOpenEyesBetweenBlinkCycles() {
         val closedAtPeak = AvatarLayerRenderer.calculateFacialPose(90L, speaking = false)
         val openBetweenBlinks = AvatarLayerRenderer.calculateFacialPose(500L, speaking = false)
