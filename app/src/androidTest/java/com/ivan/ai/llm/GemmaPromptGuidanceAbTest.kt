@@ -116,6 +116,9 @@ class GemmaPromptGuidanceAbTest {
                             runCatching { conversation.cancelProcess() }
                         } else if (failure != null) {
                             generationErrors++
+                        } else if (output.toString().isBlank()) {
+                            generationErrors++
+                            failure = "EMPTY_RESPONSE"
                         }
                         report.appendLine("## $variant / ${case.id}")
                         report.appendLine("elapsed_ms=$elapsed")
@@ -154,12 +157,12 @@ class GemmaPromptGuidanceAbTest {
             },
             Charsets.UTF_8
         )
+        Log.i(TAG, "REPORT_PATH=${outputFile.absolutePath}")
+        Log.i(TAG, "REPORT_CONTENTS_BEGIN\n${outputFile.readText(Charsets.UTF_8)}\nREPORT_CONTENTS_END")
         assertTrue(
             "A/B inference failed. Report: ${outputFile.absolutePath}",
             generationErrors == 0
         )
-        Log.i(TAG, "REPORT_PATH=${outputFile.absolutePath}")
-        Log.i(TAG, "REPORT_CONTENTS_BEGIN\n${outputFile.readText(Charsets.UTF_8)}\nREPORT_CONTENTS_END")
     }
 
     companion object {
