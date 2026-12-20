@@ -171,7 +171,7 @@ class MainActivity : AppCompatActivity() {
                 gravity = android.view.Gravity.CENTER
                 background = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(ContextCompat.getColor(this@MainActivity, R.color.colorAccent))
+                    setColor(ContextCompat.getColor(this@MainActivity, R.color.teal_500))
                 }
                 layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
             })
