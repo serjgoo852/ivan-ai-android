@@ -125,7 +125,7 @@ internal class GemmaSessionDocumentContext {
     }
 
     @Synchronized
-    fun suspend() {
+    fun pause() {
         if (activeDocument.isNotBlank()) enabled = false
     }
 
@@ -214,7 +214,7 @@ internal class GemmaSessionImageContext {
     }
     @Synchronized fun hasImages(): Boolean = activeImages.isNotEmpty()
     @Synchronized fun isEnabled(): Boolean = activeImages.isNotEmpty() && enabled
-    @Synchronized fun suspend() { if (activeImages.isNotEmpty()) enabled = false }
+    @Synchronized fun pause() { if (activeImages.isNotEmpty()) enabled = false }
     @Synchronized fun resume(): Boolean { enabled = activeImages.isNotEmpty(); return enabled }
     @Synchronized fun clear() { activeImages = emptyList(); enabled = true }
 }
