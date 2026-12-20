@@ -1,0 +1,42 @@
+# Gemma science-answer A/B follow-up — 2026-12-21
+
+## Scope
+- Branch: `test/gemma-self-test-scoring`.
+- Base before this change: `8ca13422ec8c1b5be3e581331cdd86cdcaed2582b14f29fb7c04147584e700e8`.
+- Changed only: `app/src/androidTest/java/com/ivan/ai/llm/GemmaPromptGuidanceAbTest.kt`.
+- `main` was not changed; no merge was performed.
+
+## Change
+The existing device-only A/B test still compares:
+- BASELINE: unchanged production system prompt.
+- GUIDED: the same production prompt plus temporary science guidance supplied only to the isolated test conversation.
+
+The report now adds a test-only evaluation for both targeted answers:
+1. Atmospheric-pressure definition:
+   - FAIL if the answer affirmatively claims pressure rises with altitude.
+   - PASS if it gives a clear basic definition without that false claim.
+   - REVIEW if the definition is too unclear for reliable automatic grading.
+   - A negated phrase such as “pressure does not increase with altitude” is not treated as a false claim.
+2. Weather factors:
+   - FAIL if one or more of temperature, pressure, humidity, and wind are omitted.
+   - PASS if all four are named and their roles are explained.
+   - REVIEW if all four are named but one or more roles are not explained clearly enough.
+
+The evaluator is diagnostic only; it does not rewrite, filter, or alter model output.
+
+## Protected areas
+No changes to:
+- production `SYSTEM_PROMPT` text or normal chat behavior;
+- `GemmaProvider.kt`, production scorer, model parameters, or inference settings;
+- AndroidManifest/permissions, UI/IME, chat/history, persistent memory, STT/TTS, avatar, or workflows unrelated to the test.
+
+The test-only guidance is confined to the A/B instrumentation conversation. It does not fix the production model's answer by itself; the physical-device A/B inference is needed to establish whether the guidance improves the answer.
+
+## Validation
+- Code commit: `4738f5fd5626511809a1210d9da440f77a6f9cd37f8f59de6b1bbb10457b23fd`.
+- Compile workflow: [Gemma prompt guidance A/B test compile](https://github.com/serjgoo852/ivan-ai-android/actions/runs/50680327456) — queued when recorded.
+- This workflow compiles instrumentation Kotlin only. It does not run Gemma inference and does not build an APK.
+- The same 10-scenario device suite has not been rerun by this change. A Huawei run is still required to compare BASELINE and GUIDED outputs, then repeat the device self-test.
+
+## Next verification
+Run `GemmaPromptGuidanceAbTest.compareBaselineAndGuidedResponses` on Huawei and inspect `gemma_prompt_guidance_ab_report.txt`. Only after reviewing those real model outputs should any production behavior change be considered.
