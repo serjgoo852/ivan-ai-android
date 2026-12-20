@@ -114,6 +114,7 @@ class OverlayController(private val context: Context) {
     private var stateResetRunnable: Runnable? = null
     private var speakingLayoutExpanded = false
     private val chatDraft = ChatDraft()
+    private var clearImageContextForNextSubmission = false
 
     private var downRawX = 0f
     private var downRawY = 0f
@@ -294,7 +295,7 @@ class OverlayController(private val context: Context) {
         val pitchResetButton = view.findViewById<Button>(R.id.pitchResetButton)
         val pitchPreviewButton = view.findViewById<Button>(R.id.pitchPreviewButton)
         val stopOverlayButton = view.findViewById<Button>(R.id.stopOverlayButton)
-        val adapter = ChatAdapter(chatMessages, ::openLink, { text -> replaceInputDraft(input, text) }, ::replayAssistantSpeech)
+        val adapter = ChatAdapter(chatMessages, ::openLink, { text, imageUris -> repeatMessage(input, text, imageUris) }, ::replayAssistantSpeech)
 
         recyclerView.layoutManager = LinearLayoutManager(context)
         recyclerView.adapter = adapter
@@ -651,8 +652,19 @@ class OverlayController(private val context: Context) {
         submitDraft(submission)
     }
 
-    private fun replaceInputDraft(input: EditText?, text: String) {
+    private fun repeatMessage(input: EditText?, text: String, imageUris: List<String>) {
         chatDraft.replaceText(text)
+        imageUris.forEach { uriString ->
+            val uri = Uri.parse(uriString)
+            val displayName = queryDisplayName(uri)
+            chatDraft.addAttachment(
+                AttachmentPromptContext.image(displayName),
+                ChatMessage(uriString, ChatMessageType.IMAGE, true),
+                displayName
+            )
+        }
+        clearImageContextForNextSubmission = imageUris.isEmpty()
+        refreshDraftAttachments()
         input?.let {
             it.setText(text)
             it.setSelection(it.text.length)
@@ -693,11 +705,14 @@ class OverlayController(private val context: Context) {
         preferences.edit().remove(KEY_STATE_RESET_AT).apply()
 
         updateAvatarState(AvatarState.THINKING)
+        val clearImageContext = clearImageContextForNextSubmission
+        clearImageContextForNextSubmission = false
         scheduleDemoReply(
             submission.prompt,
             submission.imageUris,
             submission.documentUris,
-            submission.attachments.any { it.type != ChatMessageType.IMAGE }
+            submission.attachments.any { it.type != ChatMessageType.IMAGE },
+            clearImageContext
         )
     }
 
@@ -705,7 +720,8 @@ class OverlayController(private val context: Context) {
         prompt: String,
         imageUris: List<String> = emptyList(),
         documentUris: List<String> = emptyList(),
-        hasDocumentAttachments: Boolean = false
+        hasDocumentAttachments: Boolean = false,
+        clearImageContext: Boolean = false
     ) {
         isGeneratingReply = true
         updateStopButtonVisibility()
@@ -804,7 +820,7 @@ class OverlayController(private val context: Context) {
                     retrievalContext = memoryContext.retrievedContext,
                     memoryRevision = memoryContext.revision,
                     imageBytes = imageBytes,
-                    clearImageContext = hasDocumentAttachments
+                    clearImageContext = hasDocumentAttachments || clearImageContext
                 ) { answer, error ->
                     if (shouldIgnoreBusyGenerationNotice(
                             answer, localizedContext().getString(R.string.assistant_busy_wait)
