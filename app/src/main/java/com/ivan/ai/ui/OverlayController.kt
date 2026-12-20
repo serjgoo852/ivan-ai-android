@@ -161,7 +161,7 @@ class OverlayController(private val context: Context) {
         root.findViewById<Button>(R.id.stopButton)?.text = localized.getString(R.string.chat_stop_response)
         root.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
         root.findViewById<CharacterAvatarView>(R.id.speakingAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
-        root.findViewById<TextView>(R.id.assistantPhaseLabel)?.text = assistantPhase.label
+        root.findViewById<TextView>(R.id.assistantPhaseLabel)?.text = assistantPhaseText(assistantPhase)
         root.findViewById<TextView>(R.id.assistantTraceText)?.text = assistantTraceEntries.joinToString("\n")
         root.findViewById<View>(R.id.assistantActivityPanel)?.visibility =
             if (assistantTraceEntries.isNotEmpty() || assistantPhase != AssistantPhase.IDLE) View.VISIBLE else View.GONE
@@ -282,7 +282,7 @@ class OverlayController(private val context: Context) {
         if (panelAttached) return
 
         val view = LayoutInflater.from(localizedContext()).inflate(R.layout.view_overlay_panel, null)
-        view.findViewById<TextView>(R.id.assistantPhaseLabel).text = assistantPhase.label
+        view.findViewById<TextView>(R.id.assistantPhaseLabel).text = assistantPhaseText(assistantPhase)
         view.findViewById<TextView>(R.id.assistantTraceText).text = assistantTraceEntries.joinToString("\n")
         view.findViewById<View>(R.id.assistantActivityPanel).visibility =
             if (assistantTraceEntries.isNotEmpty() || assistantPhase != AssistantPhase.IDLE) View.VISIBLE else View.GONE
@@ -890,7 +890,7 @@ class OverlayController(private val context: Context) {
     private fun appendAssistantTrace(messageRes: Int) {
         val action = {
             assistantTraceEntries.add(localizedContext().getString(messageRes))
-            while (assistantTraceEntries.size > 6) assistantTraceEntries.removeAt(0)
+            while (assistantTraceEntries.size > 10) assistantTraceEntries.removeAt(0)
             val traceText = panelView?.findViewById<TextView>(R.id.assistantTraceText)
             traceText?.text = assistantTraceEntries.joinToString("\n")
             panelView?.findViewById<View>(R.id.assistantActivityPanel)?.visibility = View.VISIBLE
@@ -1061,10 +1061,22 @@ class OverlayController(private val context: Context) {
         }
     }
 
+    private fun assistantPhaseText(phase: AssistantPhase): String {
+        val labelRes = when (phase) {
+            AssistantPhase.IDLE -> R.string.assistant_phase_idle
+            AssistantPhase.THINKING -> R.string.assistant_phase_thinking
+            AssistantPhase.SEARCHING -> R.string.assistant_phase_searching
+            AssistantPhase.READING_SITE -> R.string.assistant_phase_reading
+            AssistantPhase.WRITING -> R.string.assistant_phase_writing
+            AssistantPhase.SPEAKING -> R.string.assistant_phase_speaking
+        }
+        return localizedContext().getString(labelRes)
+    }
+
     private fun updateAssistantPhase(phase: AssistantPhase) {
         assistantPhase = phase
         val label = panelView?.findViewById<TextView>(R.id.assistantPhaseLabel) ?: return
-        label.text = phase.label
+        label.text = assistantPhaseText(phase)
         phasePulseAnimator?.cancel()
         phasePulseAnimator = null
         label.alpha = 1f
