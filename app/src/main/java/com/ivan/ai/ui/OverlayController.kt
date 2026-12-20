@@ -774,6 +774,7 @@ class OverlayController(private val context: Context) {
                 combined
             } catch (error: Exception) {
                 Log.e("IvanGemma", "ATTACHMENT_INPUT_READ_FAILED: images=${imageUris.size}; documents=${documentUris.size}", error)
+                appendAssistantTrace(R.string.trace_failed)
                 handler.post {
                     if (preparationEpoch != requestPreparationEpoch.get()) return@post
                     isGeneratingReply = false
