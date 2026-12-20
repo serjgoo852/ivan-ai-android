@@ -141,6 +141,13 @@ object GemmaProvider {
     fun hasActiveAttachmentContext(): Boolean =
         sessionDocumentContext.hasDocument() || sessionImageContext.hasImages()
 
+    /** Detach the retained file/photo when the user clearly starts another topic. */
+    fun clearActiveAttachmentContext() {
+        sessionDocumentContext.clear()
+        sessionImageContext.clear()
+        Log.i("IvanGemma", "ATTACHMENT_CONTEXT_CLEARED: reason=topic_switch")
+    }
+
     /**
      * A verified persistent-memory mutation invalidates both the cached system
      * instruction and recent turns immediately, before the next user request.
