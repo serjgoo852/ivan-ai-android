@@ -391,7 +391,8 @@ object GemmaProvider {
     }
 
     private fun resetConversationInternal() {
-        sessionImageContext.clear()
+        // A model-session reset is not a new chat: keep the active image payload so
+        // follow-up questions and context recovery can reattach it to the new session.
         val previous = conversation
         conversation = null
         runCatching { previous?.close() }
