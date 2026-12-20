@@ -188,4 +188,18 @@ class GemmaSelfTestScoringTest {
         )
     }
 
+    @Test fun rejectsExplicitlyDeniedDialogueFactSave() {
+        assertEquals(
+            "FAIL_RULE",
+            evaluateGemmaSelfTestResult("Факт диалога — запись", "Не запомнил.", emptyList())
+        )
+    }
+
+    @Test fun rejectsDialogueFactWithExtraTrailingDigits() {
+        assertEquals(
+            "FAIL_RULE",
+            evaluateGemmaSelfTestResult("Факт диалога — извлечение", "ЛИМОН-2840", listOf("ЛИМОН-284"))
+        )
+    }
+
 }
