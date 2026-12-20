@@ -1,6 +1,7 @@
 package com.ivan.ai.llm
 
 import android.os.SystemClock
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.ai.edge.litertlm.Backend
@@ -157,5 +158,11 @@ class GemmaPromptGuidanceAbTest {
             "A/B inference failed. Report: ${outputFile.absolutePath}",
             generationErrors == 0
         )
+        Log.i(TAG, "REPORT_PATH=${outputFile.absolutePath}")
+        Log.i(TAG, "REPORT_CONTENTS_BEGIN\n${outputFile.readText(Charsets.UTF_8)}\nREPORT_CONTENTS_END")
+    }
+
+    companion object {
+        private const val TAG = "GemmaPromptGuidanceAbTest"
     }
 }
