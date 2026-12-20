@@ -1,0 +1,161 @@
+package com.ivan.ai.llm
+
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Content
+import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.Conversation
+import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.MessageCallback
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/**
+ * Device-only A/B test. The baseline uses the unchanged production system prompt.
+ * The guided variant adds instructions only to this temporary test conversation.
+ * No application prompt, history, UI, or persistent memory is modified.
+ */
+@RunWith(AndroidJUnit4::class)
+class GemmaPromptGuidanceAbTest {
+    private data class PromptCase(val id: String, val prompt: String)
+
+    @Test
+    fun compareBaselineAndGuidedResponses() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val modelFile = GemmaModelStore.modelFile(context)
+        assertTrue("Gemma model file is missing: ${modelFile.absolutePath}", modelFile.isFile)
+        assertTrue("Gemma model file is invalid", GemmaModelStore.isValid(modelFile))
+
+        val engine = Engine(
+            EngineConfig(
+                modelPath = modelFile.absolutePath,
+                backend = Backend.CPU(),
+                maxNumTokens = 2048,
+                visionBackend = Backend.CPU(),
+                maxNumImages = 4,
+                cacheDir = context.cacheDir.absolutePath
+            )
+        )
+        val report = StringBuilder()
+        var generationErrors = 0
+        try {
+            engine.initialize()
+            val cases = listOf(
+                PromptCase(
+                    "definition",
+                    "Одним-двумя предложениями объясни, что такое атмосферное давление."
+                ),
+                PromptCase(
+                    "weather_factors",
+                    "Объясни, почему меняется погода. Назови роль температуры, давления, влажности и ветра, затем приведи один простой пример. Ответ дай структурированно, но без длинного вступления."
+                )
+            )
+            val variants = listOf(
+                "BASELINE" to "",
+                "GUIDED" to """
+
+ДОПОЛНИТЕЛЬНЫЕ ПРАВИЛА ДЛЯ ЭТОГО ТЕСТА:
+- В научных определениях сначала дай точное базовое определение, не добавляй неподтверждённые причинно-следственные утверждения.
+- Атмосферное давление — давление, которое воздух атмосферы оказывает на поверхность и предметы под действием собственного веса.
+- При увеличении высоты над уровнем моря атмосферное давление обычно уменьшается. Не утверждай обратное.
+- Объясняя погоду, отдельно и корректно раскрой: температуру (нагрев и охлаждение воздуха), давление (различия давления связаны с перемещением воздушных масс), влажность (водяной пар, облака и осадки), ветер (перенос тепла и влаги; движение воздуха связано с различиями давления).
+- Приводи простой пример, связывающий несколько факторов, не приписывая одному фактору роль всех остальных.
+"""
+            )
+            for ((variant, extraInstruction) in variants) {
+                for (case in cases) {
+                    var conversation: Conversation? = null
+                    try {
+                        conversation = engine.createConversation(
+                            ConversationConfig(
+                                systemInstruction = Contents.of(
+                                    Content.Text(GemmaProvider.SYSTEM_PROMPT + extraInstruction)
+                                ),
+                                initialMessages = emptyList(),
+                                maxOutputToken = 256,
+                                enableSpeculativeDecoding = false
+                            )
+                        )
+                        val started = SystemClock.elapsedRealtime()
+                        val output = StringBuilder()
+                        var failure: String? = null
+                        val latch = CountDownLatch(1)
+                        conversation.sendMessageAsync(
+                            Contents.of(Content.Text(case.prompt)),
+                            object : MessageCallback {
+                                override fun onMessage(message: Message) {
+                                    output.append(message.toString())
+                                }
+
+                                override fun onDone() {
+                                    latch.countDown()
+                                }
+
+                                override fun onError(error: Throwable) {
+                                    failure = "${error.javaClass.simpleName}: ${error.message}"
+                                    latch.countDown()
+                                }
+                            },
+                            maxOutputToken = 256
+                        )
+                        val completed = latch.await(150, TimeUnit.SECONDS)
+                        val elapsed = SystemClock.elapsedRealtime() - started
+                        if (!completed) {
+                            generationErrors++
+                            failure = "TIMEOUT after 150 seconds"
+                            runCatching { conversation.cancelProcess() }
+                        } else if (failure != null) {
+                            generationErrors++
+                        }
+                        report.appendLine("## $variant / ${case.id}")
+                        report.appendLine("elapsed_ms=$elapsed")
+                        report.appendLine("status=${if (failure == null) "COMPLETED" else "ERROR"}")
+                        report.appendLine("error=${failure ?: "none"}")
+                        report.appendLine("prompt=${case.prompt}")
+                        report.appendLine("answer:")
+                        report.appendLine(output.toString().trim().ifBlank { "<empty>" })
+                        report.appendLine()
+                    } finally {
+                        runCatching { conversation?.close() }
+                    }
+                }
+            }
+        } finally {
+            runCatching { engine.close() }
+        }
+
+        val outputFile = File(
+            context.getExternalFilesDir(null) ?: context.filesDir,
+            "gemma_prompt_guidance_ab_report.txt"
+        )
+        outputFile.writeText(
+            buildString {
+                appendLine("IVAN AI — GEMMA PROMPT GUIDANCE A/B TEST")
+                appendLine("model=${GemmaModelStore.MODEL_FILE_NAME}")
+                appendLine("model_bytes=${modelFile.length()}")
+                appendLine("system_prompt=unchanged production prompt in both variants")
+                appendLine("baseline=production prompt only")
+                appendLine("guided=production prompt plus test-only guidance")
+                appendLine("persistent_memory_touched=false")
+                appendLine("ordinary_chat_history_touched=false")
+                appendLine("generation_errors=$generationErrors")
+                appendLine()
+                append(report)
+            },
+            Charsets.UTF_8
+        )
+        assertTrue(
+            "A/B inference failed. Report: ${outputFile.absolutePath}",
+            generationErrors == 0
+        )
+    }
+}
