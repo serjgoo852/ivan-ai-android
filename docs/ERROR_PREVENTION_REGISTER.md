@@ -2032,3 +2032,8 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Carry page metadata through explicit callbacks; do not infer a title or favicon from the domain. Display the result title and parsed host only when both are grounded in the search result URL/title.
 - Keep the page event separate from chat messages and cap the visible activity history. Reset the activity phase to IDLE when generation is stopped.
 - Test cancellation, empty response, HTTP failure, successful HTML fetch, RU/EN formatting, and stop while searching/reading. Device layout and keyboard behavior still require Huawei verification.
+
+## A-156 — Keep phase feedback visible and reset on stop
+
+- Use a compact phase-specific symbol alongside localized phase text; reuse the existing lightweight pulse animation rather than introducing a new animation framework.
+- Stop/cancel must always transition the phase indicator to IDLE and cancel the pulse animator.
