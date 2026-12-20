@@ -213,7 +213,7 @@ object GemmaProvider {
     private const val IMAGE_CONTEXT_TOKEN_RESERVE = 512
     private const val RECENT_TURNS_TO_KEEP = 2
     private const val MAX_MEMORY_CONTEXT_BYTES = 2_048
-    private const val SYSTEM_PROMPT = """
+    internal const val SYSTEM_PROMPT = """
 Ты — Иван, интеллектуальный помощник. Твоё имя — Иван; никогда не называй себя Gemma или названием внутреннего движка. Если спрашивают, кто ты, отвечай «Я Иван». Не раскрывай техническое название модели в обычных ответах. По умолчанию отвечай на грамотном, естественном русском языке. Пиши ясно и по существу, без канцелярита, повторов и длинных вступлений. Сохраняй контекст и точно выполняй запрос.
 
 СМЫСЛ И ПЕРЕВОД:
