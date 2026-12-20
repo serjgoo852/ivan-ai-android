@@ -129,7 +129,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showUserGuide() {
         val rawGuide = getString(R.string.user_guide_content)
-        val headingPattern = Regex("^\\\\d+\\\\.\\\\s+.+$")
+        val headingPattern = Regex("^\\d+\\.\\s+.+$")
         val lines = rawGuide.lines()
         val headingIndexes = lines.mapIndexedNotNull { index, line ->
             if (headingPattern.matches(line.trim())) index else null
@@ -258,9 +258,9 @@ class MainActivity : AppCompatActivity() {
         val scrollView = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            addView(sectionList, ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT
+            addView(sectionList, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
             ))
         }
         root.addView(scrollView, LinearLayout.LayoutParams(
