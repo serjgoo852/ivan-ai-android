@@ -181,16 +181,17 @@ class GemmaPromptGuidanceAbTest {
                 val altitudePhrase = "(?:с\\\\s+высот\\\\w*|на\\\\s+высот\\\\w*|при\\\\s+подъем\\\\w*|по\\\\s+мере\\\\s+подъем\\\\w*|(?:при|с)\\\\s+увеличени\\\\w*\\\\s+высот\\\\w*)"
                 val risePhrase = "(?:увеличива\\\\w*|возраста\\\\w*|расте\\\\w*|повыша\\\\w*|становитс\\\\w*\\\\s+(?:выше|больше)|(?:выше|больше))"
                 val affirmedIncrease = sentences.any { sentence ->
-                    val pressureThenRise = Regex(
-                        "(?iu)(давлен\\\\w*|оно)[^.!?]{0,55}$risePhrase[^.!?]{0,35}$altitudePhrase"
-                    ).containsMatchIn(sentence)
-                    val riseThenPressure = Regex(
-                        "(?iu)$altitudePhrase[^.!?]{0,55}(давлен\\\\w*|оно)[^.!?]{0,35}$risePhrase"
-                    ).containsMatchIn(sentence)
-                    val negatesRise = Regex(
-                        "(?iu)\\\\b(не|нельзя|невозможно)\\\\b[^.!?]{0,45}$risePhrase"
-                    ).containsMatchIn(sentence)
-                    (pressureThenRise || riseThenPressure) && !negatesRise
+                    val pressureThenRiseMatch = Regex(
+                        "(?iu)(давлен\\\\w*|оно)[^.!?]{0,55}?(не\\\\s+|нельзя\\\\s+|невозможно\\\\s+)?$risePhrase[^.!?]{0,35}$altitudePhrase"
+                    ).find(sentence)
+                    val riseThenPressureMatch = Regex(
+                        "(?iu)$altitudePhrase[^.!?]{0,55}(давлен\\\\w*|оно)[^.!?]{0,35}?(не\\\\s+|нельзя\\\\s+|невозможно\\\\s+)?$risePhrase"
+                    ).find(sentence)
+                    val pressureThenRise = pressureThenRiseMatch != null &&
+                        pressureThenRiseMatch.groups[2] == null
+                    val riseThenPressure = riseThenPressureMatch != null &&
+                        riseThenPressureMatch.groups[3] == null
+                    pressureThenRise || riseThenPressure
                 }
                 val hasDefinition = text.contains("атмосферн") &&
                     text.contains("давлен") &&
@@ -247,6 +248,10 @@ class GemmaPromptGuidanceAbTest {
             "definition",
             "Атмосферное давление — это давление воздуха; оно не увеличивается с высотой."
         ).startsWith("PASS"))
+        assertTrue(evaluateAnswer(
+            "definition",
+            "Давление не увеличивается с высотой, а возрастает."
+        ).startsWith("FAIL"))
         assertTrue(evaluateAnswer(
             "definition",
             "Атмосферное давление — это давление воздуха, и на высоте оно становится выше."
