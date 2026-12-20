@@ -55,6 +55,12 @@
     <string name="assistant_busy_wait">Ivan is already preparing a reply. Please wait until it finishes.</string>
     <string name="avatar_state_thinking">Thinking</string>
     <string name="avatar_state_speaking">Speaking</string>
+    <string name="assistant_phase_idle">Waiting</string>
+    <string name="assistant_phase_thinking">Thinking…</string>
+    <string name="assistant_phase_searching">Searching the internet…</string>
+    <string name="assistant_phase_reading">Reading website…</string>
+    <string name="assistant_phase_writing">Writing…</string>
+    <string name="assistant_phase_speaking">Speaking</string>
     <string name="settings_short">SET.</string>
     <string name="import_file">Import file</string>
     <string name="import_file_short">FILE</string>
