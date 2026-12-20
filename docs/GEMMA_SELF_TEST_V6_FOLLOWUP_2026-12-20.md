@@ -33,4 +33,11 @@
 - Scorer JVM run: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50609506489
 - APK + JVM run: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50609506518
 - Commit с изменениями: cd17b788d4f596b2cd62e5d110df0ae75a4834ba03b07c6fbeb860161cc5d79a
-- На момент записи оба workflow выполнялись; итоговые результаты и идентификатор APK-артефакта будут добавлены после завершения CI.
+- Scorer JVM run #24: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50609506489 — SUCCESS.
+- APK workflow run #3: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50609506518 — SUCCESS; JVM tests and APK build/upload completed.
+- Итог JVM suite из APK workflow: 212 tests, 0 failures, 0 errors, 0 skipped.
+- GemmaSelfTestScoringTest: 27/27 PASS.
+- APK artifact: ivan-ai-test-gemma-scorer-v6, ID 17359800795, ZIP 104,457,088 bytes; внутри app-debug.apk (160,147,343 bytes).
+- SHA-256 app-debug.apk: 960748e52f84fc3e18d9b931b504d9bea32e25df2a65400b19436817e14ecff3.
+- Отчёт тестов: artifact ID 17359631512.
+- APK собран из commit cd17b788d4f596b2cd62e5d110df0ae75a4834ba03b07c6fbeb860161cc5d79a. На физическом Huawei эта сборка пока не проверялась.
