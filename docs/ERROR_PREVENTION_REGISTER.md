@@ -2014,3 +2014,32 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Значит, Gradle/JUnit suite на commit `1f5bc175` прошёл. Это не результат отдельного test-only workflow: тот workflow не вернул run. Тот же ошибочный workflow продолжил и собрал APK.
 - Run `50600967944` (#21) также прошёл JVM tests, но был запущен на предыдущем scorer commit без четырёх новых regression tests.
 - Оба APK artifacts: `17355019077` и `17355144041`. Их создание — моя ошибка относительно ограничения «не собирать APK»; не использовать эти artifacts без отдельного решения пользователя.
+
+
+## A-162 — Strict Gemma self-test scoring must reject contradictory answers
+
+- Do not award PASS from a token/number appearing anywhere in the response. Check semantic association, exact values and contradictory statements.
+- For arithmetic, verify the expected equation or exact standalone result and reject explicit alternative results/negations.
+- For logic, verify the requested relation and named subject, not a keyword hit.
+- For dialogue memory, distinguish a positive save acknowledgement from a refusal and require exact token boundaries on retrieval.
+- For context retention, require every expected fact. For factual claims with negation, distinguish “pressure does not increase” from “pressure increases.”
+- Kotlin raw triple-quoted regexes use single regex escapes such as `\\s` in source, not double escapes `\\\\s`; add regression tests whenever regexes are edited.
+- Keep the dedicated workflow test-only. Never use a workflow that also assembles an APK to validate scorer logic.
+- A green scorer/JVM suite does not prove real Gemma inference quality; real-device evaluation and scorer evaluation must remain separate.
+## 2026-12-20 — Gemma self-test scorer v3: строгая арифметика, логика и факты диалога
+
+- Рабочая ветка: `test/gemma-self-test-scoring`; база: `fix/avatar-motion`; `main` не изменялась. Маски и аватар не трогались.
+- Уточнение по отчёту пользователя: текущий Android self-test в `GemmaProvider.runIsolatedSelfTest()` уже вызывает `evaluateGemmaSelfTestResult`. Присланный отчёт содержит 7 сценариев и не содержит версии оценщика; текущий код содержит 10 сценариев и пишет версию/число проверок. Следовательно, отчёт с телефона получен из более старой сборки.
+- Синтетические факты Алексей/Рекс/СЕВЕР-731/4826 инжектируются самим isolated self-test. Постоянная память не читается и не изменяется; этот ответ не является галлюцинацией.
+- Scorer version поднята до `3`. Память проверяется с привязкой значения к соответствующей метке; перепутанные поля = FAIL.
+- Добавлены отдельные правила для записи и извлечения фразы диалога; отказ от записи не может получить PASS, частичное совпадение `ЛИМОН-2840` не засчитывается как точное извлечение `ЛИМОН-284`.
+- Арифметика `17 × 19 = 323` теперь требует точного результата/уравнения и отклоняет противоречивое объяснение или другой явный ответ.
+- Логическая задача проверяет, что наименьшее число яблок именно у Оли; одного упоминания «Оля» недостаточно.
+- Удержание контекста требует все четыре фактора погоды. Рост давления с высотой = FAIL; корректное отрицание роста не должно ошибочно проваливаться.
+- Добавлены regression tests для отрицательных ответов при сохранении, точного извлечения, арифметических противоречий, логики, контекста и отрицания в научном утверждении.
+- Во время проверки обнаружена ошибка экранирования raw-regex в scorer; исправлена. Несколько более ранних test-only workflow завершились FAIL на regression case арифметики до исправления. Эти запуски не считаются успешной валидацией.
+- Последний контрольный запуск test-only workflow: `50602069463`; job `156139121543`; на момент записи выполняет `:app:testDebugUnitTest`. Итог ещё не подтверждён.
+- Workflow `.github/workflows/gemma-self-test-scoring.yml` запускает только JVM unit tests; не содержит `:app:assembleDebug` и не собирает APK.
+- Не использовать `avatar-branch-debug-apk.yml` для этих тестов. Ранее непреднамеренно были созданы APK artifacts `17355019077` и `17355144041` двумя запусками в `fix/avatar-motion`; повторные push в эту ветку прекращены.
+- Изменения ограничены scorer, его unit tests и проектными журналами. Production prompt, runtime generation parameters, LocalMemoryStore, IVM1/AES-GCM/Keystore, Manifest/permissions, обычный чат, UI, voice/STT/TTS и аватар не менялись.
+
