@@ -121,133 +121,130 @@ class MainActivity : AppCompatActivity() {
 
     private fun showUserGuide() {
         val sections = parseGuideSections(getString(R.string.user_guide_content))
-        val intro = sections.firstOrNull()?.first.orEmpty()
-        val guideSections = sections.drop(1)
-
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setPadding(dp(14), dp(10), dp(14), dp(14))
         }
 
-        if (intro.isNotBlank()) {
+        fun addGuideText(
+            value: String,
+            size: Float,
+            color: Int,
+            bold: Boolean = false,
+            left: Int = 0,
+            top: Int = 0,
+            bottom: Int = 8
+        ) {
+            if (value.isBlank()) return
             root.addView(TextView(this).apply {
-                text = intro
-                textSize = 14f
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.white))
-                setPadding(dp(4), dp(4), dp(4), dp(10))
+                text = value
+                textSize = size
+                setTextColor(ContextCompat.getColor(this@MainActivity, color))
+                if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setLineSpacing(dp(3).toFloat(), 1.04f)
+                setPadding(dp(left), dp(top), dp(4), dp(bottom))
+                setTextIsSelectable(true)
             }, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ))
         }
 
-        val list = android.widget.ExpandableListView(this).apply {
-            setGroupIndicator(null)
-            divider = android.graphics.drawable.ColorDrawable(
-                ContextCompat.getColor(this@MainActivity, R.color.main_text_muted)
-            )
-            dividerHeight = dp(1)
+        val intro = sections.firstOrNull()?.first.orEmpty()
+        if (intro.isNotBlank()) {
+            addGuideText(intro, 14f, R.color.white, bold = true, bottom = 14)
         }
 
-        val adapter = object : android.widget.BaseExpandableListAdapter() {
-            override fun getGroupCount(): Int = guideSections.size
-            override fun getChildrenCount(groupPosition: Int): Int = 1
-            override fun getGroup(groupPosition: Int): Any = guideSections[groupPosition].first
-            override fun getChild(groupPosition: Int, childPosition: Int): Any =
-                guideSections[groupPosition].second
-            override fun getGroupId(groupPosition: Int): Long = groupPosition.toLong()
-            override fun getChildId(groupPosition: Int, childPosition: Int): Long =
-                (groupPosition * 1000L) + childPosition
-            override fun hasStableIds(): Boolean = true
-            override fun isChildSelectable(groupPosition: Int, childPosition: Int): Boolean = false
-
-            override fun getGroupView(
-                groupPosition: Int,
-                isExpanded: Boolean,
-                convertView: android.view.View?,
-                parent: android.view.ViewGroup
-            ): android.view.View {
-                val row = (convertView as? TextView) ?: TextView(this@MainActivity)
-                row.text = (if (isExpanded) "▼  " else "＋  ") + guideSections[groupPosition].first
-                row.textSize = 14f
-                row.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.white))
-                row.gravity = android.view.Gravity.CENTER_VERTICAL
-                row.setPadding(dp(14), dp(14), dp(12), dp(14))
-                row.minHeight = dp(56)
-                row.isFocusable = false
-                row.isClickable = false
-                row.setBackgroundResource(R.drawable.bg_main_info)
-                return row
+        sections.drop(1).forEachIndexed { index, section ->
+            val heading = section.first.replace(Regex("^\\d+\\.\\s*"), "").trim()
+            val headingRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(12), dp(10), dp(12))
+                setBackgroundResource(R.drawable.bg_main_info)
             }
-
-            override fun getChildView(
-                groupPosition: Int,
-                childPosition: Int,
-                isLastChild: Boolean,
-                convertView: android.view.View?,
-                parent: android.view.ViewGroup
-            ): android.view.View {
-                val row = (convertView as? TextView) ?: TextView(this@MainActivity)
-                row.text = guideSections[groupPosition].second
-                row.textSize = 14f
-                row.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.main_text_muted))
-                row.setLineSpacing(dp(5).toFloat(), 1.05f)
-                row.setPadding(dp(18), dp(12), dp(14), dp(18))
-                row.isFocusable = false
-                row.isClickable = false
-                row.setTextIsSelectable(true)
-                row.setBackgroundResource(R.drawable.bg_main_info)
-                return row
-            }
-        }
-        list.setAdapter(adapter)
-
-        val controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER
-        }
-
-        fun guideControl(label: String, action: () -> Unit): android.widget.Button =
-            android.widget.Button(this).apply {
-                text = label
-                isAllCaps = false
-                textSize = 13f
-                minHeight = dp(48)
-                setPadding(dp(6), dp(4), dp(6), dp(4))
+            headingRow.addView(TextView(this).apply {
+                text = (index + 1).toString()
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(ContextCompat.getColor(this@MainActivity, R.color.white))
-                setBackgroundResource(R.drawable.bg_main_button_pause)
-                layoutParams = LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
-                ).apply {
-                    marginStart = dp(3)
-                    marginEnd = dp(3)
+                gravity = android.view.Gravity.CENTER
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(ContextCompat.getColor(this@MainActivity, R.color.colorAccent))
                 }
-                setOnClickListener { action() }
-            }
+                layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
+            })
+            headingRow.addView(TextView(this).apply {
+                text = heading
+                textSize = 15f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.white))
+                setPadding(dp(10), 0, 0, 0)
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            root.addView(headingRow, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(8)
+                bottomMargin = dp(4)
+            })
 
-        controls.addView(guideControl(getString(R.string.guide_expand_all)) {
-            for (index in guideSections.indices) list.expandGroup(index)
-        })
-        controls.addView(guideControl(getString(R.string.guide_collapse_all)) {
-            for (index in guideSections.indices) list.collapseGroup(index)
-        })
-        root.addView(controls, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ))
-        root.addView(list, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
+            val bodyLines = section.second.lines()
+            var bulletIndex = 0
+            bodyLines.forEach { rawLine ->
+                val line = rawLine.trim()
+                if (line.isBlank()) return@forEach
+                val isBullet = line.startsWith("•") || line.startsWith("-")
+                if (isBullet) {
+                    bulletIndex++
+                    val text = line.removePrefix("•").removePrefix("-").trim()
+                    val bulletRow = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = android.view.Gravity.TOP
+                        setPadding(dp(12), dp(5), dp(8), dp(5))
+                    }
+                    bulletRow.addView(TextView(this).apply {
+                        text = "•"
+                        textSize = 16f
+                        setTextColor(ContextCompat.getColor(this@MainActivity, R.color.white))
+                        setPadding(0, 0, dp(8), 0)
+                    })
+                    bulletRow.addView(TextView(this).apply {
+                        this.text = text
+                        textSize = 14f
+                        setTextColor(ContextCompat.getColor(this@MainActivity, R.color.main_text_muted))
+                        setLineSpacing(dp(3).toFloat(), 1.04f)
+                        setTextIsSelectable(true)
+                    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                    root.addView(bulletRow, LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ))
+                } else {
+                    addGuideText(line, 14f, R.color.main_text_muted, left = 12, top = 4, bottom = 5)
+                }
+            }
+        }
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(root, ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT
+            ))
+        }
 
         val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.user_guide_title)
-            .setView(root)
+            .setView(scroll)
             .setPositiveButton(android.R.string.ok, null)
             .create()
         dialog.setOnShowListener {
             dialog.window?.setLayout(
                 (resources.displayMetrics.widthPixels * 0.94f).toInt(),
-                (resources.displayMetrics.heightPixels * 0.78f).toInt()
+                (resources.displayMetrics.heightPixels * 0.82f).toInt()
             )
         }
         dialog.show()
