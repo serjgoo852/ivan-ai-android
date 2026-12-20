@@ -50,4 +50,4 @@ jobs:
           retention-days: 7
 
 # Intentionally runs JVM unit tests only; never assembles or uploads an APK.
-# Regression run trigger for scorer v5: electrical-safety contradiction handling.
+# Regression run trigger for scorer v6: negation-aware electrical-safety contradiction handling.
