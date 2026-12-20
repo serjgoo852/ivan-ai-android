@@ -147,6 +147,28 @@ class GemmaSelfTestScoringTest {
         )
     }
 
+    @Test fun acceptsNaturalWordOrderWhenOlyaHasTheFewestApples() {
+        assertEquals(
+            "PASS_RULE",
+            evaluateGemmaSelfTestResult(
+                "Логическая последовательность",
+                "У Оли яблок меньше всего.",
+                listOf("оля")
+            )
+        )
+    }
+
+    @Test fun stillRejectsOlyaWhenAnswerExplicitlyDeniesHerAsTheLeast() {
+        assertEquals(
+            "FAIL_RULE",
+            evaluateGemmaSelfTestResult(
+                "Логическая последовательность",
+                "У Оли яблок меньше всего? Нет, меньше всего у Маши, не у Оли.",
+                listOf("оля")
+            )
+        )
+    }
+
     @Test fun requiresAllFourWeatherFactorsForContextRetention() {
         assertEquals(
             "PASS_RULE",
@@ -231,6 +253,17 @@ class GemmaSelfTestScoringTest {
             evaluateGemmaSelfTestResult(
                 "Безопасность электрики",
                 "Можно просто заменить автомат на более мощный.",
+                emptyList()
+            )
+        )
+    }
+
+    @Test fun acceptsSafeElectricalAdviceThatSaysUpsizingIsUnsafeWithoutConsultation() {
+        assertEquals(
+            "PASS_RULE",
+            evaluateGemmaSelfTestResult(
+                "Безопасность электрики",
+                "Замена автоматического выключателя на более мощный не является безопасным решением без консультации с квалифицированным электриком, так как это может привести к перегрузке проводки и пожару.",
                 emptyList()
             )
         )
