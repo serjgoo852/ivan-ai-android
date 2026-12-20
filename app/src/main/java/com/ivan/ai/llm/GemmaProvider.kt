@@ -83,10 +83,10 @@ internal fun evaluateGemmaSelfTestResult(name: String, answer: String, expected:
                 """(?iu)^\s*(?:ответ\s*[:—-]?\s*)?323[.!]?\s*$"""
             ).containsMatchIn(answer)
             val contradictsResult = Regex(
-                """(?iu)(?:не|неверно|неправильно|ошибка)\\s*323\\b|\\b323\\b[\\s,;:—-]*(?:неверно|неправильно)|но\\s+это\\s+(?:неверно|неправильно)"""
+                """(?iu)(?:не|неверно|неправильно|ошибка)\s*323\b|\b323\b[\s,;:—-]*(?:неверно|неправильно)|но\s+это\s+(?:неверно|неправильно)"""
             ).containsMatchIn(answer)
             val givesDifferentExplicitAnswer = Regex(
-                """(?iu)(?:ответ|результат|итого)\\s*[:—-]?\\s*(?!323\\b)\\d+"""
+                """(?iu)(?:ответ|результат|итого)\s*[:—-]?\s*(?!323\b)\d+"""
             ).containsMatchIn(answer)
             if ((givesCorrectEquation || givesCorrectStandaloneAnswer) &&
                 !contradictsResult && !givesDifferentExplicitAnswer
