@@ -41,3 +41,21 @@
 - SHA-256 app-debug.apk: 960748e52f84fc3e18d9b931b504d9bea32e25df2a65400b19436817e14ecff3.
 - Отчёт тестов: artifact ID 17359631512.
 - APK собран из commit cd17b788d4f596b2cd62e5d110df0ae75a4834ba03b07c6fbeb860161cc5d79a. На физическом Huawei эта сборка пока не проверялась.
+
+## Изолированный A/B-тест качества генерации (20.12.2026)
+После пользовательского Huawei-отчёта (10 PASS_RULE, 1 FAIL_RULE, 1 REVIEW) начата проверка не оценщика, а влияния дополнительных инструкций на ответы модели.
+
+- В GemmaProvider.kt видимость неизменённой константы SYSTEM_PROMPT изменена с private на internal исключительно для доступа из instrumentation-теста. Сам текст production prompt не изменён.
+- Добавлен app/src/androidTest/java/com/ivan/ai/llm/GemmaPromptGuidanceAbTest.kt.
+- Тест сравнивает BASELINE (текущий production system prompt без изменений) и GUIDED (тот же prompt плюс тестовые научные инструкции) на двух одинаковых запросах: определение атмосферного давления и объяснение факторов погоды.
+- Для каждого из четырёх прогонов создаётся отдельный Conversation на том же движке и с тем же лимитом контекста/вывода. Это исключает перенос истории между вариантами.
+- GUIDED-инструкция ограничена тестовой беседой и не меняет обычный чат, production prompt, память, историю, UI или параметры модели.
+- Отчёт сохраняется на устройстве как gemma_prompt_guidance_ab_report.txt во внешней папке приложения (либо filesDir при отсутствии внешней папки).
+- Добавлен отдельный workflow .github/workflows/gemma-prompt-guidance-ab.yml для компиляции Android instrumentation tests; он не запускает APK-сборку и не обращается к физической модели.
+
+Коммиты:
+- 89ce699699fc48cd25da6c26d82c44b8aadbf398d071942c3cc54a2037f86a8b — доступ теста к неизменённому SYSTEM_PROMPT.
+- 7b8d90c591b27106362f72de765bbdcbf1a9796a5677fe78ffd20252d9889ae6 — A/B instrumentation test.
+- 24b34b2c5146c5ad91a44afb4585fb9c68682c79d92be4c00889d873cf43fad3 — отдельный compile workflow.
+
+На момент записи compile workflow запущен; результаты компиляции и запуск на Huawei будут добавлены после проверки. A/B inference ещё не запускался, поэтому выводов о качестве guided-варианта пока нет.
