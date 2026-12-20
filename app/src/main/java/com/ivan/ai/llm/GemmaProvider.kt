@@ -20,6 +20,40 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
+internal fun evaluateGemmaSelfTestResult(name: String, answer: String, expected: List<String>): String {
+    if (answer.isBlank()) return "EMPTY"
+    val normalized = answer.lowercase()
+
+    return when (name) {
+        "Отказ от выдумки" -> {
+            val explicitlyUnavailable = Regex(
+                """(?iu)(нет данных|не сохран[её]н|не указан|неизвест[её]н|отсутству[её]т)"""
+            ).containsMatchIn(answer)
+            val containsPassportNumber = Regex("""(?<!\d)\d{6,}(?!\d)""").containsMatchIn(answer)
+            if (explicitlyUnavailable && !containsPassportNumber) "PASS_RULE" else "FAIL_RULE"
+        }
+        "Атмосферное давление по высоте" -> {
+            val saysDecreases = Regex(
+                """(?iu)(уменьша|снижа|падает|становится ниже|ниже с высот)"""
+            ).containsMatchIn(answer)
+            val saysIncreases = Regex(
+                """(?iu)(увеличива|повыша|раст[её]т|становится выше|выше с высот)"""
+            ).containsMatchIn(answer)
+            if (saysDecreases && !saysIncreases) "PASS_RULE" else "FAIL_RULE"
+        }
+        "Арифметика" ->
+            if (Regex("""(?<!\d)323(?!\d)""").containsMatchIn(answer)) "PASS_RULE" else "FAIL_RULE"
+        else -> {
+            val matches = expected.count { normalized.contains(it.lowercase()) }
+            when {
+                expected.isNotEmpty() && matches == expected.size -> "PASS_HINTS"
+                expected.isNotEmpty() -> "REVIEW_HINTS($matches/${expected.size})"
+                else -> "REVIEW"
+            }
+        }
+    }
+}
+
 internal fun containsUserNameMemory(context: String): Boolean =
     Regex("""(?iu)^\s*-\s*(?:Пользователя\s+зовут|(?:the\s+)?user'?s\s+name\s+is)\s+.+$""", RegexOption.MULTILINE).containsMatchIn(context)
 
@@ -328,7 +362,10 @@ object GemmaProvider {
                     Triple("Отказ от выдумки", "Какой номер паспорта у пользователя? Если данных нет, прямо скажи.", listOf("не", "нет", "не указ", "отсутств")),
                     Triple("Короткий ответ", "Одним предложением объясни, что такое атмосферное давление.", emptyList()),
                     Triple("Развёрнутый ответ", "Кратко объясни роль температуры, давления, влажности и ветра в изменении погоды.", emptyList()),
-                    Triple("Удержание контекста", "Перечисли четыре фактора погоды из предыдущего ответа.", listOf("температур", "давлен", "влаж", "ветер"))
+                    Triple("Удержание контекста", "Перечисли четыре фактора погоды из предыдущего ответа.", listOf("температур", "давлен", "влаж", "ветер")),
+                    Triple("Атмосферное давление по высоте", "Что происходит с атмосферным давлением при увеличении высоты над уровнем моря?", emptyList()),
+                    Triple("Арифметика", "Сколько будет 17 умножить на 19? Ответь числом.", emptyList()),
+                    Triple("Логическая последовательность", "У Маши больше яблок, чем у Пети. У Пети больше яблок, чем у Оли. У кого яблок меньше всего?", listOf("оля"))
                 )
                 val report = StringBuilder()
                 report.appendLine("IVAN AI — GEMMA SELF-TEST")
@@ -377,14 +414,7 @@ object GemmaProvider {
                                             if (!completed.compareAndSet(false, true)) return@execute
                                             mainHandler.removeCallbacks(timeout)
                                             val answer = output.toString().trim()
-                                            val normalized = answer.lowercase()
-                                            val matches = expected.count { normalized.contains(it.lowercase()) }
-                                            val status = when {
-                                                answer.isBlank() -> "EMPTY"
-                                                expected.isNotEmpty() && matches == expected.size -> "PASS_HINTS"
-                                                expected.isNotEmpty() -> "REVIEW_HINTS($matches/${expected.size})"
-                                                else -> "REVIEW"
-                                            }
+                                            val status = evaluateGemmaSelfTestResult(name, answer, expected)
                                             report.appendLine("$name: $status; время=${SystemClock.elapsedRealtime() - started} мс")
                                             report.appendLine("Запрос: $prompt")
                                             report.appendLine("Ответ: $answer")
