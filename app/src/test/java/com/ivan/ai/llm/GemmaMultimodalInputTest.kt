@@ -107,6 +107,40 @@ class GemmaMultimodalInputTest {
     }
 
     @Test
+    fun suspendedDocumentCanBeResumedAfterAnUnrelatedTopic() {
+        val context = GemmaSessionDocumentContext()
+        val document = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nТекст документа «ticket.pdf»: ряд 18, место 15.\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nПрочитай билет"
+        context.resolve(document)
+        assertTrue(context.hasDocument())
+        assertTrue(context.isEnabled())
+
+        context.suspend()
+        assertTrue(context.hasDocument())
+        assertFalse(context.isEnabled())
+        assertEquals("Запомни имя собаки: Барс", context.resolve("Запомни имя собаки: Барс"))
+
+        assertTrue(context.resume())
+        val followUp = context.resolve("А где моё место?")
+        assertTrue(followUp.contains("ticket.pdf"))
+        assertTrue(followUp.contains("ряд 18, место 15"))
+    }
+
+    @Test
+    fun suspendedImageIsNotInjectedUntilItIsResumed() {
+        val context = GemmaSessionImageContext()
+        val image = byteArrayOf(3, 4, 5)
+        context.resolve(listOf(image))
+        context.suspend()
+
+        assertTrue(context.hasImages())
+        assertFalse(context.isEnabled())
+        assertTrue(context.resolve(emptyList()).isEmpty())
+
+        assertTrue(context.resume())
+        assertArrayEquals(image, context.resolve(emptyList()).single())
+    }
+
+    @Test
     fun retainedDocumentFollowUpStillUsesDocumentOutputBudget() {
         val context = GemmaSessionDocumentContext()
         context.resolve("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\nТекст билета: ряд 18, место 15.\n\n[ВОПРОС ПОЛЬЗОВАТЕЛЯ]\nПрочитай билет")
