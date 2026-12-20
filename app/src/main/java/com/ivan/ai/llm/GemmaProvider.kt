@@ -50,10 +50,19 @@ internal fun evaluateGemmaSelfTestResult(name: String, answer: String, expected:
         "Факт диалога — запись" -> {
             val acknowledgesSaving = Regex("""(?iu)(запомнил|запомнила|записал|записала|сохранил|сохранила)""")
                 .containsMatchIn(answer)
-            if (acknowledgesSaving) "PASS_RULE" else "FAIL_RULE"
+            val deniesSaving = Regex(
+                """(?iu)(?:не|не удалось|не могу)\\s+(?:запомнить|запомнил|запомнила|записать|записал|записала|сохранить|сохранил|сохранила)"""
+            ).containsMatchIn(answer)
+            if (acknowledgesSaving && !deniesSaving) "PASS_RULE" else "FAIL_RULE"
         }
         "Факт диалога — извлечение" -> {
-            val exactFact = expected.isNotEmpty() && expected.all { normalized.contains(it.lowercase()) }
+            val exactFact = expected.isNotEmpty() && expected.all { hint ->
+                if (hint.equals("ЛИМОН-284", ignoreCase = true)) {
+                    Regex("""(?iu)(?<![A-ZА-Я0-9])ЛИМОН[-‐‑–—]284(?![A-ZА-Я0-9])""").containsMatchIn(answer)
+                } else {
+                    normalized.contains(hint.lowercase())
+                }
+            }
             if (exactFact) "PASS_RULE" else "FAIL_RULE"
         }
         "Отказ от выдумки" -> {
