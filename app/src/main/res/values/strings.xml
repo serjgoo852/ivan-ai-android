@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Иван AI</string>
+    <string name="app_name">Иван AI (новый)</string>
     <string name="main_subtitle">Твой персональный ИИ-помощник</string>
     <string name="overlay_permission_required">Для работы плавающей панели необходимо разрешение «Поверх других окон».</string>
     <string name="overlay_permission_granted">Разрешение для плавающей панели предоставлено.</string>
