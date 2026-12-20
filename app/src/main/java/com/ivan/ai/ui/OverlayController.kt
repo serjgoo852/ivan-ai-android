@@ -1114,7 +1114,15 @@ class OverlayController(private val context: Context) {
     private fun updateAssistantPhase(phase: AssistantPhase) {
         assistantPhase = phase
         val label = panelView?.findViewById<TextView>(R.id.assistantPhaseLabel) ?: return
-        label.text = assistantPhaseText(phase)
+        val phaseIcon = when (phase) {
+            AssistantPhase.IDLE -> ""
+            AssistantPhase.THINKING -> "🧠 "
+            AssistantPhase.SEARCHING -> "🔎 "
+            AssistantPhase.READING_SITE -> "🌐 "
+            AssistantPhase.WRITING -> "✍️ "
+            AssistantPhase.SPEAKING -> "🔊 "
+        }
+        label.text = phaseIcon + assistantPhaseText(phase)
         phasePulseAnimator?.cancel()
         phasePulseAnimator = null
         label.alpha = 1f
