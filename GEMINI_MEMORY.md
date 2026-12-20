@@ -2335,3 +2335,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - APK artifact `ivan-ai-avatar-fix-debug`, ID `17367293224`, branch `fix/avatar-motion`, ZIP SHA-256 `24248b22285b86cafcf49c304264dd9f7a25da5ef0e044fae08dc9746470bc5c`; размер 104,478,030 bytes; expires `2026-12-27T13:12:57Z`.
 - Кодовый diff ограничен `MainActivity.kt`. Изменение проверено компиляцией и JVM tests, но открытие/закрытие разделов, прокрутка и удобство на Huawei Nova 12s требуют физического runtime-теста.
 
+
+
+## 2026-12-20 — Руководство пользователя: статический список и исправление компиляции
+
+- Ветка `fix/avatar-motion`; исходный вариант с раскрывающимися кнопками и `ExpandableListView` не дал пользователю рабочего управления на устройстве. По запросу пользователя выбран вариант без раскрытия: все разделы и подпункты отображаются сразу в одном вертикальном `ScrollView`.
+- Коммит `d947b99` запускал Android workflow #59 (run `50633595320`), но `:app:testDebugUnitTest` остановился на Kotlin compile: локальная переменная `text` перекрыла `TextView.text`; `ScrollView.LayoutParams` не разрешился. Сборка APK и upload были пропущены.
+- Исправления в `MainActivity.kt`: `this.text = "•"` для маркера списка; `FrameLayout.LayoutParams` для дочернего содержимого `ScrollView`. Коммит исправления: `a477287336ebb69ae66d42f080c4b172017188177c0b054619839ef198357831`.
+- Workflow `.github/workflows/avatar-branch-debug-apk.yml` содержит `push` для `fix/avatar-motion` и включает `app/src/main/**`; запуск #60 (run `50633979978`) подтверждён для SHA `a477287`. На момент записи выполняется; тесты и APK пока не подтверждены.
+- Изменения ограничены экраном инструкции в `MainActivity.kt` и этими журналами. `main`, Manifest/permissions, чат, голос, память, модель, аватар и другие защищённые зоны не менялись. Huawei runtime test не выполнялся.
