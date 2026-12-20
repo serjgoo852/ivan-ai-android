@@ -1979,3 +1979,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Не запускать тестовые запросы через `GemmaProvider.generate`: этот API изменяет контекст, историю и активную conversation обычного чата.
 - Самотест должен создавать отдельную `Conversation` на уже инициализированном Engine и выполняться в том же последовательном executor. Во время теста обычная генерация блокируется флагом busy.
 - Использовать только синтетическую память. Не читать/записывать `LocalMemoryStore` и `ivan_memory.enc`. Эвристические проверки hints обозначать как ориентировочные, а не как доказательство качества модели.
+
+
+## A-161 — Score isolated Gemma self-test facts and factual contradictions
+
+- Synthetic memory is injected by the self-test and must not be reported as persistent-memory retrieval. Require each expected value to match its semantic label; a bag-of-words match is insufficient.
+- The short atmospheric-pressure definition case must fail if it asserts that pressure increases with altitude. Keep neutral definitions at REVIEW unless a complete definition rubric exists.
+- Include scorer version and case count in every report so stale installed builds can be distinguished from current source.
+- Keep scorer unit tests separate from real Gemma inference; a green deterministic suite does not establish model quality.
+- Use the dedicated test-only workflow running `:app:testDebugUnitTest`; do not use `avatar-branch-debug-apk.yml` for scorer verification because it also assembles an APK.
