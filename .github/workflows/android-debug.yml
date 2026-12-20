@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - release/ivan-ai-next
     paths:
       - "app/src/main/**"
       - "app/src/test/**"
@@ -55,7 +56,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
