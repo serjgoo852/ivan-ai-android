@@ -77,5 +77,5 @@
 В ревизии ec9c66f97ec66b6da821e6733f62c69476e1ca73432b7d8d4cc17d47bf2e7901 устранён дефект отчётности: ранее завершившийся callback с пустым текстом мог считаться успешной генерацией. Теперь пустой ответ фиксируется как EMPTY_RESPONSE и увеличивает счётчик ошибок. Вывод полного отчёта в Logcat перенесён до assert, поэтому отчёт доступен и при провале теста.
 
 - Commit: ec9c66f97ec66b6da821e6733f62c69476e1ca73432b7d8d4cc17d47bf2e7901.
-- Compile workflow run #4: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50613937618 — запущен; итог будет зафиксирован после завершения.
+- Compile workflow run #4: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50613937618 — SUCCESS; шаг Compile Android instrumentation tests завершился успешно после исправления проверки пустого ответа.
 - Это изменение касается только диагностического instrumentation-теста. Выполнение A/B inference на Huawei по-прежнему не запускалось.
