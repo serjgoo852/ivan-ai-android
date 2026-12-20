@@ -192,4 +192,31 @@ class ChatDraftTest {
         assertFalse(draft.canSubmit())
         assertNull(draft.prepareSubmission())
     }
+    @Test
+    fun repeatOfPhotoQuestionRestoresTheImmediatelyPrecedingImageUri() {
+        val photo = ChatMessage("content://photo/123", ChatMessageType.IMAGE, true)
+        val question = ChatMessage("Какая порода собаки?", isFromUser = true)
+        val messages = listOf(ChatMessage("Привет"), photo, question, ChatMessage("Похоже на собаку."))
+
+        assertEquals(listOf("content://photo/123"), repeatImageUris(messages, 2))
+    }
+
+    @Test
+    fun textOnlyRepeatDoesNotReuseAnOlderPhotoFromPreviousTurn() {
+        val oldPhoto = ChatMessage("content://old-photo", ChatMessageType.IMAGE, true)
+        val oldQuestion = ChatMessage("Что на фото?", isFromUser = true)
+        val oldAnswer = ChatMessage("Описание изображения.")
+        val currentQuestion = ChatMessage("Сколько будет два плюс два?", isFromUser = true)
+        val messages = listOf(oldPhoto, oldQuestion, oldAnswer, currentQuestion)
+
+        assertTrue(repeatImageUris(messages, 3).isEmpty())
+    }
+
+    @Test
+    fun repeatIgnoresInvalidIndicesAndNonUserMessages() {
+        val messages = listOf(ChatMessage("Ответ помощника"))
+        assertTrue(repeatImageUris(messages, -1).isEmpty())
+        assertTrue(repeatImageUris(messages, 0).isEmpty())
+    }
+
 }
