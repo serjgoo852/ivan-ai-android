@@ -667,7 +667,7 @@ object GemmaProvider {
                                 Log.e("IvanGemma", "Generation error details: ${errorDetail(error)}")
                                 val fallbackRequested = shouldRetryImageWithCpuVision(code, imageBytes.isNotEmpty(), useCpuVisionBackend)
                                 if (fallbackRequested && recoverWithCpuVisionBackend() && requestEpoch == generationCancellationEpoch.get()) {
-                                    startGeneration(conversation ?: return@execute, originalPrompt, enrichedPrompt, imageBytes, requestEpoch, false, onComplete)
+                                    startGeneration(conversation ?: return@execute, originalPrompt, enrichedPrompt, imageBytes, requestEpoch, false, onPhaseChanged, onComplete)
                                     return@execute
                                 }
                                 val recovered = if (code == 3) recoverAfterInputTooLong()
@@ -683,6 +683,7 @@ object GemmaProvider {
                                         imageBytes = imageBytes,
                                         requestEpoch = requestEpoch,
                                         retryAfterContextError = false,
+                                        onPhaseChanged = onPhaseChanged,
                                         onComplete = onComplete
                                     )
                                 } else {
@@ -708,7 +709,7 @@ object GemmaProvider {
                 val code = statusCode(error)
                 val fallbackRequested = shouldRetryImageWithCpuVision(code, imageBytes.isNotEmpty(), useCpuVisionBackend)
                 if (fallbackRequested && recoverWithCpuVisionBackend() && requestEpoch == generationCancellationEpoch.get()) {
-                    startGeneration(conversation ?: return, originalPrompt, enrichedPrompt, imageBytes, requestEpoch, false, onComplete)
+                    startGeneration(conversation ?: return, originalPrompt, enrichedPrompt, imageBytes, requestEpoch, false, onPhaseChanged, onComplete)
                     return
                 }
                 val recovered = if (code == 3) recoverAfterInputTooLong()
@@ -723,6 +724,7 @@ object GemmaProvider {
                         imageBytes = imageBytes,
                         requestEpoch = requestEpoch,
                         retryAfterContextError = false,
+                        onPhaseChanged = onPhaseChanged,
                         onComplete = onComplete
                     )
                     return
