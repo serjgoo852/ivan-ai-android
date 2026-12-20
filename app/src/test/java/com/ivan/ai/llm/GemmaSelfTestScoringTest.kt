@@ -166,4 +166,26 @@ class GemmaSelfTestScoringTest {
         )
     }
 
+    @Test fun acceptsNegatedPressureIncreaseWhenItCorrectlySaysPressureDecreases() {
+        assertEquals(
+            "PASS_RULE",
+            evaluateGemmaSelfTestResult(
+                "Атмосферное давление по высоте",
+                "С высотой давление не увеличивается, а уменьшается.",
+                emptyList()
+            )
+        )
+    }
+
+    @Test fun doesNotFlagNegatedPressureIncreaseAsFalseInShortDefinition() {
+        assertEquals(
+            "REVIEW",
+            evaluateGemmaSelfTestResult(
+                "Короткий ответ",
+                "Атмосферное давление — это давление воздуха; оно не увеличивается с высотой.",
+                emptyList()
+            )
+        )
+    }
+
 }
