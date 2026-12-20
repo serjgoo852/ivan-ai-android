@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.ivan.ai.databinding.ActivityMainBinding
