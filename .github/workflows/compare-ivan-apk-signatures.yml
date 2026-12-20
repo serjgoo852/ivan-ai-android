@@ -1,0 +1,62 @@
+name: Compare Ivan APK signing certificates
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - test/gemma-self-test-scoring
+    paths:
+      - .github/workflows/compare-ivan-apk-signatures.yml
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  compare-signatures:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download installed baseline build #710
+        uses: actions/download-artifact@v4
+        with:
+          name: ivan-ai-android-debug
+          run-id: 50248470165
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: old
+
+      - name: Download new Gemma A/B build
+        uses: actions/download-artifact@v4
+        with:
+          name: gemma-ab-huawei-test-apks
+          run-id: 50681643725
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: new
+
+      - name: Compare APK signing certificates
+        shell: bash
+        run: |
+          set -euo pipefail
+          OLD_APK="$(find old -type f -name 'app-debug.apk' | head -n 1)"
+          NEW_APK="$(find new -type f -path '*/debug/app-debug.apk' | head -n 1)"
+          test -n "$OLD_APK"
+          test -n "$NEW_APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --print-certs "$OLD_APK" | tee old-cert.txt
+          "$APKSIGNER" verify --print-certs "$NEW_APK" | tee new-cert.txt
+          OLD_SHA="$(grep -m1 'Signer #1 certificate SHA-256 digest:' old-cert.txt | sed 's/.*: //')"
+          NEW_SHA="$(grep -m1 'Signer #1 certificate SHA-256 digest:' new-cert.txt | sed 's/.*: //')"
+          echo "BASELINE_SHA256=$OLD_SHA"
+          echo "NEW_SHA256=$NEW_SHA"
+          if [ -z "$OLD_SHA" ] || [ -z "$NEW_SHA" ]; then
+            echo "::error::Could not extract certificate fingerprints"
+            exit 1
+          fi
+          if [ "$OLD_SHA" = "$NEW_SHA" ]; then
+            echo "RESULT=MATCH"
+          else
+            echo "::error::RESULT=MISMATCH"
+            exit 1
+          fi
