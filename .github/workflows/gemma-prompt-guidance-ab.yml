@@ -43,5 +43,5 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Compile Android instrumentation tests
-        run: gradle --no-daemon :app:compileDebugAndroidTestKotlin
+      - name: Run JVM unit tests and compile Android instrumentation tests
+        run: gradle --no-daemon :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin
