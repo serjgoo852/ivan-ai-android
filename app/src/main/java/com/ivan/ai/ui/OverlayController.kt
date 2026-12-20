@@ -717,6 +717,18 @@ class OverlayController(private val context: Context) {
         }
 
         val preparationEpoch = requestPreparationEpoch.incrementAndGet()
+        // Route each message before applying the retained attachment context.
+        // Explicitly independent topics detach the previous file/image; ambiguous
+        // follow-ups keep it available for later questions.
+        val hasFreshAttachment = hasDocumentAttachments || imageUris.isNotEmpty() ||
+            prompt.contains("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]")
+        val switchesAwayFromAttachment = !hasFreshAttachment &&
+            GemmaProvider.hasActiveAttachmentContext() &&
+            AttachmentTopicRouter.isClearlyNewTopic(prompt)
+        if (switchesAwayFromAttachment) {
+            GemmaProvider.clearActiveAttachmentContext()
+            Log.i("IvanGemma", "ATTACHMENT_CONTEXT_DETACHED: reason=new_topic")
+        }
         memoryPreparationExecutor.execute {
             val preparationStartedAt = SystemClock.elapsedRealtimeNanos()
             val imageBytes = try {
@@ -746,7 +758,8 @@ class OverlayController(private val context: Context) {
             }
             // A document remains active for follow-up turns after its draft attachment is consumed.
             // Do not let memory shortcuts intercept questions that still refer to that document.
-            val hasAttachmentContextForRequest = hasDocumentAttachments || GemmaProvider.hasActiveAttachmentContext()
+            val hasAttachmentContextForRequest = hasDocumentAttachments ||
+                (!switchesAwayFromAttachment && GemmaProvider.hasActiveAttachmentContext())
             // Resolve direct saved-fact lookups before generic memory commands or model generation.
             // This prevents short memory questions from being interpreted as translation/rephrasing tasks.
             val directMemoryLookupReply = if (imageUris.isEmpty() && !hasAttachmentContextForRequest) {
