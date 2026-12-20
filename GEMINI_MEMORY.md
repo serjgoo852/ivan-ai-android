@@ -2323,3 +2323,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Исправление внесено в `GemmaProvider.kt`, commit `1a8c8974f21af590899d15341f7b7cd016b5aa56b6e5ef02d24b44fcc99a8331`; проверено чтением source: в scorer block больше нет двойных escape runs.
 - Новый run `50602278591`, job `156139733362`, выполняет только `:app:testDebugUnitTest`; на момент этой записи job ещё `in_progress`. Не объявлять тесты зелёными до завершения.
 - Предыдущие FAIL в arithmetic scorer также привели к исправлению raw-regex escaping и явной проверки противоречивого результата. Run #13 — единственная актуальная проверка после этих исправлений.
+
+
+### Итоговая проверка Gemma self-test scorer v3 — 2026-12-20
+
+- Test-only workflow run `50602278591` завершился `SUCCESS`; job `156139733362`; команда `:app:testDebugUnitTest` завершилась `BUILD SUCCESSFUL`.
+- Проверен XML artifact `17356441545`: всего **205 tests, 0 failures, 0 errors, 0 skipped**.
+- `GemmaSelfTestScoringTest`: **20 tests, 0 failures, 0 errors, 0 skipped**. Включает точные проверки synthetic memory labels, диалоговой записи/извлечения, отказа от выдумки, арифметики с противоречиями, логики, четырёх факторов контекста и отрицания в утверждении о давлении.
+- Artifact содержит JVM XML test reports и Gradle test result data; APK не собирался. Workflow выполнял только `:app:testDebugUnitTest`.
+- Это подтверждает корректность Kotlin scorer и JVM regression suite, но не доказывает, что Gemma на Huawei даст правильные ответы. Для оценки реального качества модели нужен новый запуск isolated self-test из APK с версией scorer `3` и десятью сценариями.
+- Старый пользовательский отчёт с семью сценариями не подходит для проверки scorer v3; он получен из более старой сборки.
