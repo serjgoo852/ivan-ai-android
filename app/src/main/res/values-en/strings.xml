@@ -117,4 +117,16 @@
     <string name="chat_listen">Listen</string>
     <string name="tts_voice_missing">A Russian TTS voice was not found. Check the speech engine.</string>
     <string name="tts_start_failed">Could not start speech synthesis.</string>
+    <string name="trace_show">Show work steps</string>
+    <string name="trace_hide">Hide work steps</string>
+    <string name="trace_received">Request received</string>
+    <string name="trace_prepare">Preparing attachments and request</string>
+    <string name="trace_attachments_ready">Attachments prepared</string>
+    <string name="trace_memory_ready">Personal memory context prepared</string>
+    <string name="trace_searching">Searching the internet for current information</string>
+    <string name="trace_reading">Opening and reading found pages</string>
+    <string name="trace_local_generation">Local Gemma model is generating the reply</string>
+    <string name="trace_done">Reply generated</string>
+    <string name="trace_stopped">Work stopped by the user</string>
+    <string name="trace_failed">A processing stage failed</string>
 </resources>

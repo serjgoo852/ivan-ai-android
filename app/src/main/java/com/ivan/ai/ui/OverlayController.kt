@@ -67,6 +67,8 @@ class OverlayController(private val context: Context) {
     private var isGeneratingReply = false
     private var isSpeechPlaying = false
     private var assistantPhase = AssistantPhase.IDLE
+    private var assistantTraceExpanded = false
+    private val assistantTraceEntries = mutableListOf<String>()
     private var phasePulseAnimator: ValueAnimator? = null
     private var microphoneButtonDefaultBackground: android.graphics.drawable.Drawable? = null
     private var microphoneUiState = VoiceUiState.IDLE
@@ -160,6 +162,9 @@ class OverlayController(private val context: Context) {
         root.findViewById<Button>(R.id.stopButton)?.text = localized.getString(R.string.chat_stop_response)
         root.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
         root.findViewById<CharacterAvatarView>(R.id.speakingAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
+        root.findViewById<TextView>(R.id.assistantTraceToggle)?.text = localized.getString(if (assistantTraceExpanded) R.string.trace_hide else R.string.trace_show)
+        root.findViewById<TextView>(R.id.assistantTraceText)?.text = assistantTraceEntries.joinToString("\n")
+        root.findViewById<View>(R.id.assistantTraceText)?.visibility = if (assistantTraceExpanded) View.VISIBLE else View.GONE
         root.findViewById<TextView>(R.id.avatarStateLabel)?.text = when (avatarState) {
             AvatarState.IDLE -> localized.getString(R.string.avatar_state_idle)
             AvatarState.LISTENING -> localized.getString(R.string.avatar_state_listening)
@@ -277,6 +282,15 @@ class OverlayController(private val context: Context) {
         if (panelAttached) return
 
         val view = LayoutInflater.from(localizedContext()).inflate(R.layout.view_overlay_panel, null)
+        val traceToggle = view.findViewById<TextView>(R.id.assistantTraceToggle)
+        traceToggle.text = localizedContext().getString(if (assistantTraceExpanded) R.string.trace_hide else R.string.trace_show)
+        traceToggle.setOnClickListener {
+            assistantTraceExpanded = !assistantTraceExpanded
+            view.findViewById<View>(R.id.assistantTraceText).visibility = if (assistantTraceExpanded) View.VISIBLE else View.GONE
+            traceToggle.text = localizedContext().getString(if (assistantTraceExpanded) R.string.trace_hide else R.string.trace_show)
+        }
+        view.findViewById<TextView>(R.id.assistantTraceText).text = assistantTraceEntries.joinToString("\n")
+        view.findViewById<View>(R.id.assistantTraceText).visibility = if (assistantTraceExpanded) View.VISIBLE else View.GONE
         val recyclerView = view.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val input = view.findViewById<EditText>(R.id.chatInput)
         input.setText(chatDraft.currentText())
@@ -706,6 +720,8 @@ class OverlayController(private val context: Context) {
             }
         }
         persistChatMessages()
+        assistantTraceEntries.clear()
+        appendAssistantTrace(R.string.trace_received)
 
         stateResetRunnable?.let(handler::removeCallbacks)
         stateResetRunnable = null
@@ -732,6 +748,7 @@ class OverlayController(private val context: Context) {
         clearImageContext: Boolean = false
     ) {
         isGeneratingReply = true
+        appendAssistantTrace(R.string.trace_prepare)
         updateStopButtonVisibility()
         pendingReplyAt = 0L
         preferences.edit().remove(KEY_PENDING_REPLY_AT).apply()
@@ -767,6 +784,7 @@ class OverlayController(private val context: Context) {
             }
             if (imageBytes.isNotEmpty()) {
                 Log.i("IvanGemma", "IMAGE_INPUT_READY: images=${imageBytes.size}; bytes=${imageBytes.sumOf { it.size }}")
+                appendAssistantTrace(R.string.trace_attachments_ready)
             }
             // A document remains active for follow-up turns after its draft attachment is consumed.
             // Do not let memory shortcuts intercept questions that still refer to that document.
@@ -816,6 +834,7 @@ class OverlayController(private val context: Context) {
                 return@execute
             }
             val memoryContext = LocalMemoryStore.prepareRequestContext(context, prompt)
+            appendAssistantTrace(R.string.trace_memory_ready)
             Log.i("IvanPerf", "stage=memory_request_prepare elapsed_ms=${(SystemClock.elapsedRealtimeNanos() - preparationStartedAt) / 1_000_000}; revision=${memoryContext.revision}")
             handler.post {
                 if (preparationEpoch != requestPreparationEpoch.get()) return@post
@@ -830,7 +849,15 @@ class OverlayController(private val context: Context) {
                     imageBytes = imageBytes,
                     clearImageContext = hasDocumentAttachments || clearImageContext,
                     onPhaseChanged = { phase ->
-                        handler.post { updateAssistantPhase(phase) }
+                        handler.post {
+                            updateAssistantPhase(phase)
+                            when (phase) {
+                                AssistantPhase.SEARCHING -> appendAssistantTrace(R.string.trace_searching)
+                                AssistantPhase.READING_SITE -> appendAssistantTrace(R.string.trace_reading)
+                                AssistantPhase.WRITING -> appendAssistantTrace(R.string.trace_local_generation)
+                                AssistantPhase.SPEAKING, AssistantPhase.IDLE -> Unit
+                            }
+                        }
                     }
                 ) { answer, error ->
                     if (shouldIgnoreBusyGenerationNotice(
@@ -853,6 +880,7 @@ class OverlayController(private val context: Context) {
                     }
                     isGeneratingReply = false
                     updateAssistantPhase(if (isSpeechPlaying) AssistantPhase.SPEAKING else AssistantPhase.IDLE)
+                    if (error != null) appendAssistantTrace(R.string.trace_failed)
                     if (answer != null || error != null) {
                         finishAssistantReply(answer?.takeIf { it.isNotBlank() } ?: error ?: localizedContext().getString(R.string.model_generation_failed))
                     }
@@ -862,7 +890,19 @@ class OverlayController(private val context: Context) {
         }
     }
 
+    private fun appendAssistantTrace(messageRes: Int) {
+        val action = {
+            assistantTraceEntries.add(localizedContext().getString(messageRes))
+            while (assistantTraceEntries.size > 6) assistantTraceEntries.removeAt(0)
+            val traceText = panelView?.findViewById<TextView>(R.id.assistantTraceText)
+            traceText?.text = assistantTraceEntries.joinToString("\n")
+            traceText?.visibility = if (assistantTraceExpanded) View.VISIBLE else View.GONE
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) action() else handler.post { action() }
+    }
+
     private fun finishAssistantReply(text: String) {
+        if (assistantTraceEntries.lastOrNull() != localizedContext().getString(R.string.trace_failed) && assistantTraceEntries.lastOrNull() != localizedContext().getString(R.string.trace_stopped)) appendAssistantTrace(R.string.trace_done)
         val reply = ChatMessage(text)
         val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val adapter = recycler?.adapter as? ChatAdapter
@@ -896,6 +936,7 @@ class OverlayController(private val context: Context) {
 
     private fun stopCurrentResponse() {
         requestPreparationEpoch.incrementAndGet()
+        appendAssistantTrace(R.string.trace_stopped)
         GemmaProvider.cancelGeneration()
         isGeneratingReply = false
         voiceController.stopSpeaking()

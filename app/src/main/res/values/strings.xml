@@ -120,4 +120,16 @@
     <string name="chat_listen">Слушать</string>
     <string name="tts_voice_missing">Русский голос TTS не найден. Проверьте движок озвучивания.</string>
     <string name="tts_start_failed">Не удалось запустить синтез речи.</string>
+    <string name="trace_show">Показать ход работы</string>
+    <string name="trace_hide">Скрыть ход работы</string>
+    <string name="trace_received">Запрос получен</string>
+    <string name="trace_prepare">Подготавливаю вложения и запрос</string>
+    <string name="trace_attachments_ready">Вложения подготовлены</string>
+    <string name="trace_memory_ready">Контекст личной памяти подготовлен</string>
+    <string name="trace_searching">Ищу свежую информацию в интернете</string>
+    <string name="trace_reading">Открываю и читаю найденные страницы</string>
+    <string name="trace_local_generation">Локальная модель Gemma формирует ответ</string>
+    <string name="trace_done">Ответ сформирован</string>
+    <string name="trace_stopped">Работа остановлена пользователем</string>
+    <string name="trace_failed">Этап завершился ошибкой</string>
 </resources>
