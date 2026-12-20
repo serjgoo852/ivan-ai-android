@@ -12,31 +12,21 @@ internal object AttachmentTopicRouter {
         """(?iu)\b(?:запомни|сохрани|запиши|не\s+забудь|помни|remember|save\s+this|memorize)\b"""
     )
     private val memoryFactQuestion = Regex(
-        """(?iu)\b(?:как\s+зовут|имя\s+(?:моей|моего)|кличка\s+(?:моей|моего)|как\s+зовётся|сколько\s+лет|какой\s+возраст)\b.{0,50}\b(?:собак\w*|питом\w*|кошк\w*|кот\w*|dog|pet|cat)\b"""
+        """(?iu)\b(?:как\s+зовут|имя\s+(?:моей|моего)|кличка\s+(?:моей|моего)|как\s+зовётся|сколько\s+лет|какой\s+возраст)\b.{0,50}\b(?:собак[\p{L}\p{N}_]*|питом[\p{L}\p{N}_]*|кошк[\p{L}\p{N}_]*|кот[\p{L}\p{N}_]*|dog|pet|cat)\b"""
     )
     private val attachmentReference = Regex(
-        """(?iu)\b(?:в\s+(?:этом\s+)?(?:файл\w*|документ\w*|пдф|pdf)|по\s+(?:этому\s+)?(?:файл\w*|документ\w*)|на\s+(?:этом\s+)?(?:фото|картинк\w*|изображени\w*)|(?:пункт\w*|раздел\w*|страниц\w*|абзац\w*|строк\w*|таблиц\w*)|(?:последн\w*|предыдущ\w*|перв\w*|втор\w*)\s+(?:пункт\w*|раздел\w*|страниц\w*|абзац\w*)|что\s+(?:там|в\s+нём|в\s+ней)\s+(?:написан\w*|указан\w*|сказан\w*)|(?:какая|какой|какое)\s+(?:дат\w*|сумм\w*|номер\w*|имя|адрес|стоимост\w*|срок\w*)|(?:указан\w*|написан\w*|содержит\s+документ))\b"""
+        """(?iu)\b(?:в\s+(?:этом\s+)?(?:файл[\p{L}\p{N}_]*|документ[\p{L}\p{N}_]*|пдф|pdf)|по\s+(?:этому\s+)?(?:файл[\p{L}\p{N}_]*|документ[\p{L}\p{N}_]*)|на\s+(?:этом\s+)?(?:фото|картинк[\p{L}\p{N}_]*|изображени[\p{L}\p{N}_]*)|(?:пункт[\p{L}\p{N}_]*|раздел[\p{L}\p{N}_]*|страниц[\p{L}\p{N}_]*|абзац[\p{L}\p{N}_]*|строк[\p{L}\p{N}_]*|таблиц[\p{L}\p{N}_]*)|(?:последн[\p{L}\p{N}_]*|предыдущ[\p{L}\p{N}_]*|перв[\p{L}\p{N}_]*|втор[\p{L}\p{N}_]*)\s+(?:пункт[\p{L}\p{N}_]*|раздел[\p{L}\p{N}_]*|страниц[\p{L}\p{N}_]*|абзац[\p{L}\p{N}_]*)|что\s+(?:там|в\s+нём|в\s+ней)\s+(?:написан[\p{L}\p{N}_]*|указан[\p{L}\p{N}_]*|сказан[\p{L}\p{N}_]*)|(?:какая|какой|какое)\s+(?:дат[\p{L}\p{N}_]*|сумм[\p{L}\p{N}_]*|номер[\p{L}\p{N}_]*|имя|адрес|стоимост[\p{L}\p{N}_]*|срок[\p{L}\p{N}_]*)|(?:указан[\p{L}\p{N}_]*|написан[\p{L}\p{N}_]*|содержит\s+документ))\b"""
     )
     private val independentTopic = Regex(
-        """(?iu)\b(?:погод\w*|температур\w*|курс\s+(?:евро|доллара|валют\w*)|новост\w*|сейчас\s+врем\w*|который\s+час|сколько\s+времени|привет|здравствуй|как\s+дела|посчитай|вычисли|рассчитай)\b"""
+        """(?iu)\b(?:погод[\p{L}\p{N}_]*|температур[\p{L}\p{N}_]*|курс\s+(?:евро|доллара|валют[\p{L}\p{N}_]*)|новост[\p{L}\p{N}_]*|сейчас\s+врем[\p{L}\p{N}_]*|который\s+час|сколько\s+времени|привет|здравствуй|как\s+дела|посчитай|вычисли|рассчитай)\b"""
     )
 
     fun isClearlyNewTopic(message: String): Boolean {
         val text = message.trim()
         if (text.isBlank()) return false
-
-        // An explicit request to write to personal memory always changes the task.
         if (explicitMemoryCommand.containsMatchIn(text)) return true
-
-        // A direct question about a saved pet fact is independent unless it
-        // explicitly asks what the uploaded document says about that pet.
-        if (memoryFactQuestion.containsMatchIn(text) && !attachmentReference.containsMatchIn(text)) {
-            return true
-        }
-
-        // Document-specific references take precedence over broad topic words.
+        if (memoryFactQuestion.containsMatchIn(text) && !attachmentReference.containsMatchIn(text)) return true
         if (attachmentReference.containsMatchIn(text)) return false
-
         return independentTopic.containsMatchIn(text)
     }
 }
