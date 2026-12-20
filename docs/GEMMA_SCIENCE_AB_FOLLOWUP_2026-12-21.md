@@ -34,9 +34,9 @@ No changes to:
 The test-only guidance is confined to the A/B instrumentation conversation. It does not fix the production model's answer by itself; the physical-device A/B inference is needed to establish whether the guidance improves the answer.
 
 ## Validation
-- Code commits: `4738f5fd5626511809a1210d9da440f77a6f9cd37f8f59de6b1bbb10457b23fd` (test-only rubric) and `faa0908e9cebdcc135ead2d30413553ca6054d4319005b73d5f69ad74953ebda` (avoid false positive when altitude increases but pressure decreases).
-- Compile workflow: [Gemma prompt guidance A/B test compile](https://github.com/serjgoo852/ivan-ai-android/actions/runs/50680327456) — queued when recorded.
-- This workflow compiles instrumentation Kotlin only. It does not run Gemma inference and does not build an APK.
+- Code commits: `4738f5fd5626511809a1210d9da440f77a6f9cd37f8f59de6b1bbb10457b23fd` (test-only rubric), `faa0908e9cebdcc135ead2d30413553ca6054d4319005b73d5f69ad74953ebda` (avoid false positive when altitude increases but pressure decreases), and `b6709ec6aad7985215c39ee9b1a03438b17f4675e3746b9dea263e92ed5d1ad9` (recognize “возрастает” as pressure-rise wording).
+- Compile workflow: [Gemma prompt guidance A/B test compile, run #5](https://github.com/serjgoo852/ivan-ai-android/actions/runs/50680327456) — SUCCESS. It compiled commit `4738f5fd...`; the later regex refinements in `faa0908e...` and `b6709ec...` were committed after that run and are not covered by run #5.
+- The workflow compiles instrumentation Kotlin only. It does not run Gemma inference and does not build an APK.
 - The same 10-scenario device suite has not been rerun by this change. A Huawei run is still required to compare BASELINE and GUIDED outputs, then repeat the device self-test.
 
 ## Next verification
