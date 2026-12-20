@@ -2043,3 +2043,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Не использовать `avatar-branch-debug-apk.yml` для этих тестов. Ранее непреднамеренно были созданы APK artifacts `17355019077` и `17355144041` двумя запусками в `fix/avatar-motion`; повторные push в эту ветку прекращены.
 - Изменения ограничены scorer, его unit tests и проектными журналами. Production prompt, runtime generation parameters, LocalMemoryStore, IVM1/AES-GCM/Keystore, Manifest/permissions, обычный чат, UI, voice/STT/TTS и аватар не менялись.
 
+
+
+### Последний статус проверки scorer v3 — 2026-12-20
+
+- Run `50602069463`: FAIL, 205 tests completed / 1 failed. Regression case `rejectsExplicitlyDeniedDialogueFactSave` показал, что regex отрицания «Не запомнил» был экранирован неверно.
+- Исправление внесено в `GemmaProvider.kt`, commit `1a8c8974f21af590899d15341f7b7cd016b5aa56b6e5ef02d24b44fcc99a8331`; проверено чтением source: в scorer block больше нет двойных escape runs.
+- Новый run `50602278591`, job `156139733362`, выполняет только `:app:testDebugUnitTest`; на момент этой записи job ещё `in_progress`. Не объявлять тесты зелёными до завершения.
+- Предыдущие FAIL в arithmetic scorer также привели к исправлению raw-regex escaping и явной проверки противоречивого результата. Run #13 — единственная актуальная проверка после этих исправлений.
