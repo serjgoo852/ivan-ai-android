@@ -11,11 +11,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import android.view.Gravity
-import android.view.View
-import android.widget.Button
-import android.widget.FrameLayout
-import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.ivan.ai.databinding.ActivityMainBinding
@@ -122,174 +117,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private data class GuideSection(
-        val title: String,
-        val paragraphs: List<String>
-    )
-
     private fun showUserGuide() {
-        val rawGuide = getString(R.string.user_guide_content)
-        val headingPattern = Regex("^\\d+\\.\\s+.+$")
-        val lines = rawGuide.lines()
-        val headingIndexes = lines.mapIndexedNotNull { index, line ->
-            if (headingPattern.matches(line.trim())) index else null
+        val guideText = TextView(this).apply {
+            text = getString(R.string.user_guide_content)
+            textSize = 15f
+            setPadding(dp(18), dp(14), dp(18), dp(18))
+            setLineSpacing(dp(6).toFloat(), 1f)
+            setTextIsSelectable(true)
         }
-        val intro = if (headingIndexes.isNotEmpty()) {
-            lines.subList(0, headingIndexes.first()).joinToString("\n").trim()
-        } else ""
-        val sections = headingIndexes.mapIndexed { index, headingIndex ->
-            val nextHeading = headingIndexes.getOrNull(index + 1) ?: lines.size
-            val bodyEnd = (headingIndex + 1 until nextHeading).firstOrNull { lineIndex ->
-                val value = lines[lineIndex].trim()
-                value.startsWith("КРАТКО:") || value.startsWith("IN SHORT:")
-            } ?: nextHeading
-            val paragraphs = lines.subList(headingIndex + 1, bodyEnd)
-                .map { it.trim() }
-                .filter { it.isNotBlank() }
-                .map { it.removePrefix("•").removePrefix("-").trim() }
-            GuideSection(lines[headingIndex].trim(), paragraphs)
-        }
-        val summary = lines.lastOrNull { it.trim().startsWith("КРАТКО:") || it.trim().startsWith("IN SHORT:") }
-            ?.trim().orEmpty()
-
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-        }
-
-        if (intro.isNotBlank()) {
-            root.addView(TextView(this).apply {
-                text = intro
-                textSize = 14f
-                setTextColor(android.graphics.Color.WHITE)
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setPadding(dp(4), dp(4), dp(4), dp(12))
-            })
-        }
-
-        val sectionControls = mutableListOf<Pair<Button, View>>()
-        val sectionList = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-
-        fun setSectionExpanded(index: Int, expanded: Boolean) {
-            val (button, body) = sectionControls[index]
-            body.visibility = if (expanded) View.VISIBLE else View.GONE
-            val title = sections[index].title
-            button.text = "$title\n" + getString(
-                if (expanded) R.string.guide_section_hide else R.string.guide_section_read
-            )
-            button.background = getDrawable(
-                if (expanded) R.drawable.bg_main_button_pause else R.drawable.bg_main_button_start
-            )
-        }
-
-        sections.forEachIndexed { index, section ->
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(8), dp(8), dp(8), dp(8))
-                background = getDrawable(R.drawable.bg_main_info)
-            }
-            val body = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                visibility = View.GONE
-                setPadding(dp(8), dp(4), dp(8), dp(8))
-            }
-            section.paragraphs.forEach { paragraph ->
-                body.addView(TextView(this).apply {
-                    text = "•  $paragraph"
-                    textSize = 14f
-                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.main_text_muted))
-                    setLineSpacing(dp(3).toFloat(), 1.04f)
-                    setPadding(dp(6), dp(6), dp(6), dp(6))
-                    setTextIsSelectable(true)
-                }, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ))
-            }
-            val button = Button(this).apply {
-                text = section.title + "\n" + getString(R.string.guide_section_read)
-                textSize = 14f
-                isAllCaps = false
-                gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                setTextColor(android.graphics.Color.WHITE)
-                setPadding(dp(14), dp(10), dp(14), dp(10))
-                minHeight = dp(58)
-                background = getDrawable(R.drawable.bg_main_button_start)
-                setOnClickListener {
-                    setSectionExpanded(index, body.visibility != View.VISIBLE)
-                }
-            }
-            card.addView(button, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ))
-            card.addView(body)
-            sectionList.addView(card, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                bottomMargin = dp(8)
-            })
-            sectionControls.add(button to body)
-        }
-
-        val controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        controls.addView(Button(this).apply {
-            text = getString(R.string.guide_expand_all)
-            isAllCaps = false
-            setOnClickListener { sectionControls.indices.forEach { setSectionExpanded(it, true) } }
-        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-            rightMargin = dp(5)
-        })
-        controls.addView(Button(this).apply {
-            text = getString(R.string.guide_collapse_all)
-            isAllCaps = false
-            setOnClickListener { sectionControls.indices.forEach { setSectionExpanded(it, false) } }
-        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-            leftMargin = dp(5)
-        })
-        root.addView(controls)
-
         val scrollView = ScrollView(this).apply {
             isFillViewport = true
-            clipToPadding = false
-            addView(sectionList, FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT
-            ))
+            addView(guideText)
         }
-        root.addView(scrollView, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            0,
-            1f
-        ))
-
-        if (summary.isNotBlank()) {
-            root.addView(TextView(this).apply {
-                text = summary
-                textSize = 13f
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.main_text_muted))
-                setPadding(dp(4), dp(10), dp(4), dp(2))
-            })
-        }
-
-        val dialog = AlertDialog.Builder(this)
+        AlertDialog.Builder(this)
             .setTitle(R.string.user_guide_title)
-            .setView(root)
+            .setView(scrollView)
             .setPositiveButton(android.R.string.ok, null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.window?.setLayout(
-                (resources.displayMetrics.widthPixels * 0.94f).toInt(),
-                (resources.displayMetrics.heightPixels * 0.82f).toInt()
-            )
-        }
-        dialog.show()
+            .show()
     }
 
     private fun dp(value: Int): Int =
