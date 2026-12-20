@@ -25,7 +25,7 @@ import com.ivan.ai.text.LinkTextParser
 class ChatAdapter(
     private val messages: MutableList<ChatMessage> = mutableListOf(),
     private val onLinkClick: ((String) -> Unit)? = null,
-    private val onRepeatMessage: ((String) -> Unit)? = null,
+    private val onRepeatMessage: ((String, List<String>) -> Unit)? = null,
     private val onReplaySpeech: ((String) -> Unit)? = null
 ) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
 
@@ -88,7 +88,7 @@ class ChatAdapter(
         holder.repeatButton?.apply {
             text = localized.getString(R.string.chat_repeat)
             visibility = if (message.isFromUser && message.type == ChatMessageType.TEXT && onRepeatMessage != null) View.VISIBLE else View.GONE
-            setOnClickListener { onRepeatMessage?.invoke(message.content) }
+            setOnClickListener { onRepeatMessage?.invoke(message.content, repeatImageUris(messages, position)) }
         }
         holder.replaySpeechButton?.apply {
             text = localized.getString(R.string.chat_listen)
@@ -218,4 +218,25 @@ class ChatAdapter(
         private const val VIEW_TYPE_IMAGE = 1
         private const val VIEW_TYPE_WEB = 2
     }
+}
+
+
+/** Returns only image attachments belonging to the immediately preceding user submission. */
+internal fun repeatImageUris(messages: List<ChatMessage>, messageIndex: Int): List<String> {
+    if (messageIndex !in messages.indices) return emptyList()
+    val message = messages[messageIndex]
+    if (!message.isFromUser || message.type != ChatMessageType.TEXT) return emptyList()
+    val result = mutableListOf<String>()
+    var index = messageIndex - 1
+    while (index >= 0) {
+        val previous = messages[index]
+        if (!previous.isFromUser) break
+        if (previous.type == ChatMessageType.IMAGE && previous.content.isNotBlank()) {
+            result.add(previous.content)
+        } else if (previous.type == ChatMessageType.TEXT) {
+            break
+        }
+        index--
+    }
+    return result.asReversed()
 }
