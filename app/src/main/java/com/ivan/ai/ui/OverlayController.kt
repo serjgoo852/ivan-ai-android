@@ -851,10 +851,10 @@ class OverlayController(private val context: Context) {
                             val host = runCatching { java.net.URI(page.url).host }.getOrNull().orEmpty()
                             val title = page.title.ifBlank { host }
                             panelView?.findViewById<TextView>(R.id.assistantPageLabel)?.apply {
-                                text = if (host.isBlank()) title else "$title · $host"
+                                text = localizedContext().getString(R.string.trace_page_label, title, host)
                                 visibility = View.VISIBLE
                             }
-                            appendAssistantTraceText("Открыта страница: $title${if (host.isBlank()) "" else " ($host)"}")
+                            appendAssistantTraceText(localizedContext().getString(R.string.trace_page_opened, title, host))
                         }
                     },
                     onPhaseChanged = { phase ->
