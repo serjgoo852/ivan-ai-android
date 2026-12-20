@@ -231,7 +231,7 @@ class MainActivity : AppCompatActivity() {
     private fun parseGuideSections(raw: String): List<Pair<String, String>> {
         val headings = raw.lines().mapIndexedNotNull { index, line ->
             val value = line.trim()
-            if (value.matches(Regex("^\\\\d+\\\\.\\\\s+.+")) ||
+            if (value.matches(Regex("^\\d+\\.\\s+.+")) ||
                 value.startsWith("КРАТКО:") || value.startsWith("IN SHORT:")) {
                 index to value
             } else null
