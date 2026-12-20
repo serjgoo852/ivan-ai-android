@@ -386,6 +386,7 @@ object GemmaProvider {
                                                 else -> "REVIEW"
                                             }
                                             report.appendLine("$name: $status; время=${SystemClock.elapsedRealtime() - started} мс")
+                                            report.appendLine("Запрос: $prompt")
                                             report.appendLine("Ответ: $answer")
                                             report.appendLine()
                                             runCase(index + 1)

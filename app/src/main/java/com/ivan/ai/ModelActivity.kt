@@ -175,6 +175,7 @@ class ModelActivity : AppCompatActivity() {
             textSize = 12f
             setTextColor(Color.rgb(179, 205, 235))
             setPadding(dp(4), dp(8), dp(4), dp(8))
+            setTextIsSelectable(true)
             visibility = View.GONE
         }
         content.addView(selfTestStatus, matchWidth())
