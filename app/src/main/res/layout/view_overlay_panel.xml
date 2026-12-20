@@ -266,6 +266,17 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/assistantPageLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="2dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="10sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/assistantTraceText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
