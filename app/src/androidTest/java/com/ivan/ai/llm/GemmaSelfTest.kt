@@ -88,7 +88,7 @@ class GemmaSelfTest {
         val logMarker = "GEMMA_SELF_TEST_BEGIN_${SystemClock.elapsedRealtime()}"
         Log.i("IvanPerf", logMarker)
         val results = mutableListOf<String>()
-        cases.forEachIndexed { index, case ->
+        for ((index, case) in cases.withIndex()) {
             val start = System.nanoTime()
             val firstChunk = AtomicLong(-1L)
             val done = CountDownLatch(1)
