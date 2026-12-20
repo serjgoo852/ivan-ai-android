@@ -114,7 +114,7 @@ class GemmaMultimodalInputTest {
         assertTrue(context.hasDocument())
         assertTrue(context.isEnabled())
 
-        context.suspend()
+        context.pause()
         assertTrue(context.hasDocument())
         assertFalse(context.isEnabled())
         assertEquals("Запомни имя собаки: Барс", context.resolve("Запомни имя собаки: Барс"))
@@ -130,7 +130,7 @@ class GemmaMultimodalInputTest {
         val context = GemmaSessionImageContext()
         val image = byteArrayOf(3, 4, 5)
         context.resolve(listOf(image))
-        context.suspend()
+        context.pause()
 
         assertTrue(context.hasImages())
         assertFalse(context.isEnabled())
