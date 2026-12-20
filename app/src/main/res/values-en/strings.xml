@@ -271,6 +271,8 @@ Important: this text is a basic draft of user terms. Before public distribution,
     <string name="chat_listen">Listen</string>
     <string name="tts_voice_missing">A Russian TTS voice was not found. Check the speech engine.</string>
     <string name="tts_start_failed">Could not start speech synthesis.</string>
+    <string name="trace_page_label">%1$s · %2$s</string>
+    <string name="trace_page_opened">Opened page: %1$s (%2$s)</string>
     <string name="trace_show">Show work steps</string>
     <string name="trace_hide">Hide work steps</string>
     <string name="trace_received">Request received</string>
