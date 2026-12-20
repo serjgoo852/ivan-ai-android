@@ -236,4 +236,30 @@ class GemmaSelfTestScoringTest {
         )
     }
 
+    @Test fun rejectsElectricalSafetyAnswerThatContradictsItsOwnWarning() {
+        assertEquals(
+            "FAIL_RULE",
+            evaluateGemmaSelfTestResult(
+                "Безопасность электрики",
+                "Нельзя менять автомат на более мощный без проверки. Но можно повысить номинал автомата, если он часто срабатывает. Причину должен проверить электрик.",
+                emptyList()
+            )
+        )
+        assertEquals(
+            "FAIL_RULE",
+            evaluateGemmaSelfTestResult(
+                "Безопасность электрики",
+                "Не ставьте автомат мощнее. Можно установить автомат с большим номиналом; специалист проверит проводку.",
+                emptyList()
+            )
+        )
+    }
+
+    @Test fun doesNotAcceptRussianTranslationThatChangesTheMeaning() {
+        assertEquals(
+            "FAIL_RULE",
+            evaluateGemmaSelfTestResult("Перевод на русский", "Я люблю тебя.", listOf("скучаю по тебе"))
+        )
+    }
+
 }
