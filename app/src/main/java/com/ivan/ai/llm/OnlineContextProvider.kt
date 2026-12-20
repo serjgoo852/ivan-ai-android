@@ -47,6 +47,8 @@ internal fun stripPromptInjectionCommands(text: String): String {
  * Supplies the local model with device time and optional fresh web context.
  * Uses ordinary HTTPS and public no-key data APIs; no GMS dependency.
  */
+internal data class OnlinePageActivity(val title: String, val url: String)
+
 object OnlineContextProvider {
     private const val CONNECT_TIMEOUT_MS = 8_000
     private const val NETWORK_BUDGET_MS = 20_000L
@@ -192,7 +194,8 @@ object OnlineContextProvider {
         userPrompt: String,
         onlineSearchEnabled: Boolean,
         shouldCancel: () -> Boolean = { false },
-        onPhaseChanged: (AssistantPhase) -> Unit = {}
+        onPhaseChanged: (AssistantPhase) -> Unit = {},
+        onPageRead: (OnlinePageActivity) -> Unit = {}
     ): String {
         val requestNetworkEpoch = networkCancellationEpoch.get()
         var requestDeadline: NetworkDeadline? = null
@@ -215,7 +218,7 @@ object OnlineContextProvider {
                 requestDeadline = NetworkDeadline.after(NETWORK_BUDGET_MS)
                 onPhaseChanged(AssistantPhase.SEARCHING)
                 activeNetworkDeadline.set(requestDeadline)
-                try { fetchRelevantContext(userPrompt, isCancelled, onPhaseChanged) } finally { activeNetworkDeadline.remove() }
+                try { fetchRelevantContext(userPrompt, isCancelled, onPhaseChanged, onPageRead) } finally { activeNetworkDeadline.remove() }
             }
         }
         val finalOnlineContext = when {
@@ -316,14 +319,15 @@ object OnlineContextProvider {
     private fun fetchRelevantContext(
         prompt: String,
         shouldCancel: () -> Boolean,
-        onPhaseChanged: (AssistantPhase) -> Unit
+        onPhaseChanged: (AssistantPhase) -> Unit,
+        onPageRead: (OnlinePageActivity) -> Unit
     ): String {
         if (shouldCancel()) throw CancellationException("Запрос отменён.")
         return try {
             when {
                 weatherPattern.containsMatchIn(prompt) -> weatherContext(prompt, shouldCancel)
                 isCurrencyRequest(prompt) -> currencyContext(prompt, shouldCancel)
-                else -> searchContext(prompt, shouldCancel, onPhaseChanged)
+                else -> searchContext(prompt, shouldCancel, onPhaseChanged, onPageRead)
             }
         } catch (_: NetworkDeadlineExceededException) {
             "Общий бюджет сетевого этапа исчерпан (20 секунд). Свежие данные не подтверждены."
@@ -344,7 +348,8 @@ object OnlineContextProvider {
     private fun searchContext(
         prompt: String,
         shouldCancel: () -> Boolean,
-        onPhaseChanged: (AssistantPhase) -> Unit
+        onPhaseChanged: (AssistantPhase) -> Unit,
+        onPageRead: (OnlinePageActivity) -> Unit
     ): String {
         val contactRequest = isContactRequest(prompt)
         val linkRequest = OnlineQueryRules.isLinkRequest(prompt)
@@ -383,7 +388,7 @@ object OnlineContextProvider {
         } else ""
         val contacts = if (contactRequest) {
             onPhaseChanged(AssistantPhase.READING_SITE)
-            extractContactFacts(webItems, shouldCancel)
+            extractContactFacts(webItems, shouldCancel, onPageRead)
         } else ""
         if (webItems.isEmpty() && osm.isBlank() && wiki.isBlank() && contacts.isBlank()) {
             return if (contactRequest) {
@@ -538,7 +543,7 @@ object OnlineContextProvider {
             "Это официальная запись ФССП. Назови телефон прямо и кратко; не подменяй его контактами другого ОСП."
     }
 
-    private fun extractContactFacts(items: List<SearchItem>, shouldCancel: () -> Boolean): String {
+    private fun extractContactFacts(items: List<SearchItem>, shouldCancel: () -> Boolean, onPageRead: (OnlinePageActivity) -> Unit): String {
         val found = linkedSetOf<String>()
         val phonePatterns = listOf(
             Regex("""(?<!\d)(?:\+7|8)[\s().-]*\d{3,5}(?:[\s().-]*\d){5,7}(?!\d)"""),
@@ -576,6 +581,9 @@ object OnlineContextProvider {
                             maxBytes = MAX_CONTACT_PAGE_BYTES,
                             connectTimeoutMs = 3_500, readTimeoutMs = 4_500
                         )
+                        if (!shouldCancel() && html.isNotBlank()) {
+                            onPageRead(OnlinePageActivity(candidate.title, candidate.url))
+                        }
                         val pageText = sanitizeExternalText(html).take(12_000)
                         phonePatterns.forEach { pattern ->
                             pattern.findAll(pageText).take(6).forEach {
