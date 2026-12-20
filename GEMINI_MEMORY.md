@@ -2326,3 +2326,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Текст разделов и парсер не переписывались. Изменён только `app/src/main/java/com/ivan/ai/MainActivity.kt`.
 - Коммит: `da951d4`. Ветка: `fix/avatar-motion`. `main`, workflow, разрешения, чат, модель, память, голос и аватар не менялись.
 - Проверка: требуется новый Android CI (Kotlin compile, JVM tests, debug APK). После CI обязателен отдельный тест на Huawei; до него нельзя заявлять, что интерфейс исправен на устройстве.
+
+## 2026-12-20 — Проверка руководства и сборка APK
+
+- Исправление руководства в `MainActivity.showUserGuide()` — commit `da951d497701181b058a0940380d5c3ce7bdeefdb080a039a16a91cb2dfb6a21` (`da951d4`), ветка `fix/avatar-motion`.
+- Выявлен и использован отдельный workflow `.github/workflows/avatar-branch-debug-apk.yml`, который checkout-ит выбранную ветку через `${{ github.ref }}`; основной `android-debug.yml` не запускался, `main` не менялась.
+- Avatar branch debug APK #53, run `50629452668`, source SHA `da951d4`: `SUCCESS`. Успешны JVM unit tests, `:app:assembleDebug` и upload artifact.
+- APK artifact `ivan-ai-avatar-fix-debug`, ID `17367293224`, branch `fix/avatar-motion`, ZIP SHA-256 `24248b22285b86cafcf49c304264dd9f7a25da5ef0e044fae08dc9746470bc5c`; размер 104,478,030 bytes; expires `2026-12-27T13:12:57Z`.
+- Кодовый diff ограничен `MainActivity.kt`. Изменение проверено компиляцией и JVM tests, но открытие/закрытие разделов, прокрутка и удобство на Huawei Nova 12s требуют физического runtime-теста.
+
