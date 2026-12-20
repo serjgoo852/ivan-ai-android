@@ -95,6 +95,7 @@ internal fun isImageOnlyAttachmentPrompt(prompt: String): Boolean =
 
 internal class GemmaSessionDocumentContext {
     @Volatile private var activeDocument: String = ""
+    @Volatile private var enabled: Boolean = true
 
     @Synchronized
     fun resolve(prompt: String, hasIncomingImages: Boolean = false): String {
@@ -102,6 +103,7 @@ internal class GemmaSessionDocumentContext {
         val hasIncomingDocument = hasDocumentAttachmentPrompt(prompt)
         if (incomingDocument != null && hasIncomingDocument) {
             activeDocument = incomingDocument
+            enabled = true
             return prompt
         }
         // Prefer the actual image payload over prompt-caption detection. This also
@@ -109,10 +111,11 @@ internal class GemmaSessionDocumentContext {
         // Keep a document when a scanned PDF page is submitted with its PDF marker.
         if ((hasIncomingImages && !hasIncomingDocument) || isImageOnlyAttachmentPrompt(prompt)) {
             activeDocument = ""
+            enabled = true
             return prompt
         }
         val retained = activeDocument
-        if (retained.isBlank()) return prompt
+        if (retained.isBlank() || !enabled) return prompt
         return buildString {
             append("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]\n")
             append(retained)
@@ -122,12 +125,27 @@ internal class GemmaSessionDocumentContext {
     }
 
     @Synchronized
+    fun suspend() {
+        if (activeDocument.isNotBlank()) enabled = false
+    }
+
+    @Synchronized
+    fun resume(): Boolean {
+        enabled = activeDocument.isNotBlank()
+        return enabled
+    }
+
+    @Synchronized
     fun clear() {
         activeDocument = ""
+        enabled = true
     }
 
     @Synchronized
     fun hasDocument(): Boolean = activeDocument.isNotBlank()
+
+    @Synchronized
+    fun isEnabled(): Boolean = activeDocument.isNotBlank() && enabled
 
     private fun extractDocumentBlock(prompt: String): String? {
         val marker = "[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]"
@@ -186,12 +204,19 @@ internal fun calculateSafeInputByteBudget(
 /** Retains the latest image for follow-up turns in the same model session. */
 internal class GemmaSessionImageContext {
     private var activeImages: List<ByteArray> = emptyList()
+    private var enabled: Boolean = true
     @Synchronized fun resolve(incomingImages: List<ByteArray>): List<ByteArray> {
-        if (incomingImages.isNotEmpty()) activeImages = incomingImages.map { it.copyOf() }
-        return activeImages.map { it.copyOf() }
+        if (incomingImages.isNotEmpty()) {
+            activeImages = incomingImages.map { it.copyOf() }
+            enabled = true
+        }
+        return if (enabled) activeImages.map { it.copyOf() } else emptyList()
     }
     @Synchronized fun hasImages(): Boolean = activeImages.isNotEmpty()
-    @Synchronized fun clear() { activeImages = emptyList() }
+    @Synchronized fun isEnabled(): Boolean = activeImages.isNotEmpty() && enabled
+    @Synchronized fun suspend() { if (activeImages.isNotEmpty()) enabled = false }
+    @Synchronized fun resume(): Boolean { enabled = activeImages.isNotEmpty(); return enabled }
+    @Synchronized fun clear() { activeImages = emptyList(); enabled = true }
 }
 
 internal fun localModelErrorMessage(statusCode: Int?, outOfMemory: Boolean = false, detail: String = ""): String {
