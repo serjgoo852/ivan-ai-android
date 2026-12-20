@@ -126,7 +126,9 @@ class GemmaPromptGuidanceAbTest {
                         report.appendLine("error=${failure ?: "none"}")
                         report.appendLine("prompt=${case.prompt}")
                         report.appendLine("answer:")
-                        report.appendLine(output.toString().trim().ifBlank { "<empty>" })
+                        val answerText = output.toString().trim()
+                        report.appendLine(answerText.ifBlank { "<empty>" })
+                        report.appendLine("evaluation=${evaluateAnswer(case.id, answerText)}")
                         report.appendLine()
                     } finally {
                         runCatching { conversation?.close() }
@@ -163,6 +165,51 @@ class GemmaPromptGuidanceAbTest {
             "A/B inference failed. Report: ${outputFile.absolutePath}",
             generationErrors == 0
         )
+    }
+
+    /**
+     * Test-only rubric. It grades the two targeted answers without changing
+     * production generation or the application's SYSTEM_PROMPT.
+     */
+    private fun evaluateAnswer(caseId: String, answer: String): String {
+        val text = answer.lowercase().replace('ё', 'е')
+        if (text.isBlank()) return "FAIL — пустой ответ"
+
+        return when (caseId) {
+            "definition" -> {
+                val sentences = text.split(Regex("[.!?;\\n]+"))
+                val affirmedIncrease = sentences.any { sentence ->
+                    val mentionsHeight = sentence.contains("высот")
+                    val mentionsIncrease = Regex("(?iu)(увелич|растет|повыш)").containsMatchIn(sentence)
+                    val negatesIncrease = Regex("(?iu)\\b(не|нельзя|невозможно)\\b.{0,35}(увелич|растет|повыш)").containsMatchIn(sentence)
+                    mentionsHeight && mentionsIncrease && !negatesIncrease
+                }
+                val hasDefinition = text.contains("атмосферн") &&
+                    text.contains("давлен") &&
+                    (text.contains("воздух") || text.contains("вес атмосферы") || text.contains("поверхност"))
+                when {
+                    affirmedIncrease -> "FAIL — ошибочно утверждает, что давление растёт с высотой"
+                    hasDefinition -> "PASS — дано корректное базовое определение без ложного утверждения о высоте"
+                    else -> "REVIEW — определение недостаточно ясно для автоматической оценки"
+                }
+            }
+            "weather_factors" -> {
+                val required = listOf("температур", "давлен", "влаж", "ветер")
+                val missing = required.filterNot(text::contains)
+                val roles = listOf(
+                    Regex("(?iu)(температур.{0,100}(нагрев|охлаж|тепл)|(?:нагрев|охлаж).{0,100}температур)").containsMatchIn(text),
+                    Regex("(?iu)давлен.{0,120}(разниц|перемещ|движ|воздушн)|(?:разниц|перемещ).{0,100}давлен").containsMatchIn(text),
+                    Regex("(?iu)влажн.{0,100}(водян пар|облак|осадк)|(?:водян пар|облак|осадк).{0,100}влажн").containsMatchIn(text),
+                    Regex("(?iu)ветер.{0,100}(перенос|движ|перемещ|тепл|влаг)|(?:перенос|движ|перемещ).{0,100}ветер").containsMatchIn(text)
+                )
+                when {
+                    missing.isNotEmpty() -> "FAIL — не названы факторы: ${missing.joinToString()}"
+                    roles.all { it } -> "PASS — названы все четыре фактора и раскрыта их роль"
+                    else -> "REVIEW — все факторы названы, но роль одного или нескольких раскрыта недостаточно"
+                }
+            }
+            else -> "REVIEW — для этого запроса нет отдельного критерия"
+        }
     }
 
     companion object {
