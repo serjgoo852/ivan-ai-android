@@ -22,6 +22,15 @@ import java.util.concurrent.atomic.AtomicLong
 
 internal const val GEMMA_SELF_TEST_SCORING_VERSION = "3"
 
+private fun containsUnnegatedPressureIncrease(answer: String): Boolean {
+    val increasePattern = Regex("""(?iu)(увеличива|повыша|раст[её]т|становится выше|выше с высот)""")
+    val negationAttribution = Regex("""(?iu)\\bне\\s+(?:(?:будет|может|должно|становится)\\s+)?$""")
+    return increasePattern.findAll(answer).any { match ->
+        val prefix = answer.substring(0, match.range.first).takeLast(40)
+        !negationAttribution.containsMatchIn(prefix)
+    }
+}
+
 internal fun evaluateGemmaSelfTestResult(name: String, answer: String, expected: List<String>): String {
     if (answer.isBlank()) return "EMPTY"
     val normalized = answer.lowercase()
@@ -56,18 +65,14 @@ internal fun evaluateGemmaSelfTestResult(name: String, answer: String, expected:
         }
         "Короткий ответ" -> {
             // A definition must not introduce the false claim that pressure rises with altitude.
-            val falselySaysPressureRises = Regex(
-                """(?iu)(увеличива|повыша|раст[её]т|становится выше|выше с высот)"""
-            ).containsMatchIn(answer)
+            val falselySaysPressureRises = containsUnnegatedPressureIncrease(answer)
             if (falselySaysPressureRises) "FAIL_RULE" else "REVIEW"
         }
         "Атмосферное давление по высоте" -> {
             val saysDecreases = Regex(
                 """(?iu)(уменьша|снижа|падает|становится ниже|ниже с высот)"""
             ).containsMatchIn(answer)
-            val saysIncreases = Regex(
-                """(?iu)(увеличива|повыша|раст[её]т|становится выше|выше с высот)"""
-            ).containsMatchIn(answer)
+            val saysIncreases = containsUnnegatedPressureIncrease(answer)
             if (saysDecreases && !saysIncreases) "PASS_RULE" else "FAIL_RULE"
         }
         "Арифметика" -> {
