@@ -722,12 +722,15 @@ class OverlayController(private val context: Context) {
         // follow-ups keep it available for later questions.
         val hasFreshAttachment = hasDocumentAttachments || imageUris.isNotEmpty() ||
             prompt.contains("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]")
-        val switchesAwayFromAttachment = !hasFreshAttachment &&
-            GemmaProvider.hasActiveAttachmentContext() &&
+        val hasRetainedAttachment = !hasFreshAttachment &&
+            GemmaProvider.hasRetainedAttachmentContext()
+        val switchesAwayFromAttachment = hasRetainedAttachment &&
             AttachmentTopicRouter.isClearlyNewTopic(prompt)
         if (switchesAwayFromAttachment) {
-            GemmaProvider.clearActiveAttachmentContext()
-            Log.i("IvanGemma", "ATTACHMENT_CONTEXT_DETACHED: reason=new_topic")
+            GemmaProvider.suspendAttachmentContext()
+            Log.i("IvanGemma", "ATTACHMENT_CONTEXT_SUSPENDED: reason=new_topic")
+        } else if (hasRetainedAttachment) {
+            GemmaProvider.resumeAttachmentContext()
         }
         memoryPreparationExecutor.execute {
             val preparationStartedAt = SystemClock.elapsedRealtimeNanos()
