@@ -51,6 +51,7 @@
     <string name="mode_offline">ИНЕТ ВЫКЛ</string>
     <string name="mode_internet_description">Интернет включён. Актуальные запросы могут использовать онлайн-поиск.</string>
     <string name="mode_offline_description">Интернет выключен. Ответы формируются без онлайн-поиска.</string>
+    <string name="assistant_phase_idle">Ожидаю</string>
     <string name="avatar_state_idle">Ожидаю</string>
     <string name="avatar_state_listening">Слушаю</string>
     <string name="assistant_busy_wait">Иван уже готовит ответ. Дождитесь завершения.</string>

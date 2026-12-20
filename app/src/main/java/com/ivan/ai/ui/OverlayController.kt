@@ -40,6 +40,9 @@ import com.ivan.ai.llm.GemmaModelStore
 import com.ivan.ai.llm.LocalMemoryStore
 import com.ivan.ai.llm.OnlineContextProvider
 import com.ivan.ai.llm.GemmaProvider
+import com.ivan.ai.llm.AssistantPhase
+import android.animation.ValueAnimator
+import android.view.animation.AccelerateDecelerateInterpolator
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.hypot
@@ -63,6 +66,8 @@ class OverlayController(private val context: Context) {
     private var stopButton: Button? = null
     private var isGeneratingReply = false
     private var isSpeechPlaying = false
+    private var assistantPhase = AssistantPhase.IDLE
+    private var phasePulseAnimator: ValueAnimator? = null
     private var microphoneButtonDefaultBackground: android.graphics.drawable.Drawable? = null
     private var microphoneUiState = VoiceUiState.IDLE
     private val voiceController = VoiceController(
@@ -85,6 +90,7 @@ class OverlayController(private val context: Context) {
         onSpeechStateChanged = { speaking ->
             isSpeechPlaying = speaking
             if (speaking) {
+                updateAssistantPhase(AssistantPhase.SPEAKING)
                 stateResetRunnable?.let(handler::removeCallbacks)
                 stateResetRunnable = null
                 stateResetAt = 0L
@@ -92,6 +98,7 @@ class OverlayController(private val context: Context) {
                 updateAvatarState(AvatarState.SPEAKING)
             } else if (avatarState == AvatarState.SPEAKING) {
                 updateAvatarState(AvatarState.IDLE)
+                updateAssistantPhase(if (isGeneratingReply) AssistantPhase.WRITING else AssistantPhase.IDLE)
             }
             updateStopButtonVisibility()
         }
@@ -423,6 +430,7 @@ class OverlayController(private val context: Context) {
             view.requestApplyInsets()
         }
         updateAvatarState(avatarState)
+        updateAssistantPhase(assistantPhase)
         refreshDraftAttachments()
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
@@ -820,7 +828,10 @@ class OverlayController(private val context: Context) {
                     retrievalContext = memoryContext.retrievedContext,
                     memoryRevision = memoryContext.revision,
                     imageBytes = imageBytes,
-                    clearImageContext = hasDocumentAttachments || clearImageContext
+                    clearImageContext = hasDocumentAttachments || clearImageContext,
+                    onPhaseChanged = { phase ->
+                        handler.post { updateAssistantPhase(phase) }
+                    }
                 ) { answer, error ->
                     if (shouldIgnoreBusyGenerationNotice(
                             answer, localizedContext().getString(R.string.assistant_busy_wait)
@@ -841,6 +852,7 @@ class OverlayController(private val context: Context) {
                         return@generate
                     }
                     isGeneratingReply = false
+                    updateAssistantPhase(if (isSpeechPlaying) AssistantPhase.SPEAKING else AssistantPhase.IDLE)
                     if (answer != null || error != null) {
                         finishAssistantReply(answer?.takeIf { it.isNotBlank() } ?: error ?: localizedContext().getString(R.string.model_generation_failed))
                     }
@@ -1011,6 +1023,25 @@ class OverlayController(private val context: Context) {
         }
     }
 
+    private fun updateAssistantPhase(phase: AssistantPhase) {
+        assistantPhase = phase
+        val label = panelView?.findViewById<TextView>(R.id.assistantPhaseLabel) ?: return
+        label.text = phase.label
+        phasePulseAnimator?.cancel()
+        phasePulseAnimator = null
+        label.alpha = 1f
+        if (phase != AssistantPhase.IDLE && panelAttached && label.isAttachedToWindow) {
+            phasePulseAnimator = ValueAnimator.ofFloat(0.55f, 1f).apply {
+                duration = 900L
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                interpolator = AccelerateDecelerateInterpolator()
+                addUpdateListener { label.alpha = it.animatedValue as Float }
+                start()
+            }
+        }
+    }
+
     private fun updateAvatarState(state: AvatarState) {
         avatarState = state
         preferences.edit().putString(KEY_AVATAR_STATE, state.name).apply()
@@ -1089,6 +1120,8 @@ class OverlayController(private val context: Context) {
     }
 
     private fun hidePanel() {
+        phasePulseAnimator?.cancel()
+        phasePulseAnimator = null
         val view = panelView ?: return
         if (panelAttached) {
             try {

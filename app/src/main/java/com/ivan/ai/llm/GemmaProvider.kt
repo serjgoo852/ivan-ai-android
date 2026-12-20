@@ -184,6 +184,7 @@ object GemmaProvider {
         memoryRevision: String? = null,
         imageBytes: List<ByteArray> = emptyList(),
         clearImageContext: Boolean = false,
+        onPhaseChanged: (AssistantPhase) -> Unit = {},
         onComplete: (String?, String?) -> Unit
     ) {
         // The actual image payload is authoritative: a new photo replaces a retained
@@ -241,9 +242,12 @@ object GemmaProvider {
                 Log.i("IvanPerf", "stage=model_session_check elapsed_ms=${(System.nanoTime() - initializeStarted) / 1_000_000}; initialized=${conversation != null}")
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
                 val onlineStarted = System.nanoTime()
-                val enrichedPrompt = OnlineContextProvider.enrichPrompt(promptWithSessionDocument, onlineSearchEnabled) {
-                    requestEpoch != generationCancellationEpoch.get()
-                }
+                val enrichedPrompt = OnlineContextProvider.enrichPrompt(
+                    promptWithSessionDocument,
+                    onlineSearchEnabled,
+                    shouldCancel = { requestEpoch != generationCancellationEpoch.get() },
+                    onPhaseChanged = onPhaseChanged
+                )
                 val onlineElapsed = System.nanoTime() - onlineStarted
                 Log.i("IvanPerf", "stage=online_context elapsed_ms=${onlineElapsed / 1_000_000}; enabled=$onlineSearchEnabled")
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
@@ -258,6 +262,7 @@ object GemmaProvider {
                     imageBytes = requestImageBytes,
                     requestEpoch = requestEpoch,
                     retryAfterContextError = true,
+                    onPhaseChanged = onPhaseChanged,
                     onComplete = onComplete
                 )
             } catch (error: Throwable) {
@@ -565,6 +570,7 @@ object GemmaProvider {
         imageBytes: List<ByteArray>,
         requestEpoch: Long,
         retryAfterContextError: Boolean,
+        onPhaseChanged: (AssistantPhase) -> Unit,
         onComplete: (String?, String?) -> Unit
     ) {
         if (requestEpoch != generationCancellationEpoch.get()) return
@@ -618,6 +624,7 @@ object GemmaProvider {
                         if (!generation.cancelRequested.get()) {
                             if (firstTokenLogged.compareAndSet(false, true)) {
                                 Log.i("IvanPerf", "stage=first_model_chunk elapsed_ms=${(System.nanoTime() - generationStartedAt) / 1_000_000}")
+                                mainHandler.post { onPhaseChanged(AssistantPhase.WRITING) }
                             }
                             output.append(message.toString())
                         }
@@ -632,6 +639,7 @@ object GemmaProvider {
                                 activeGeneration = null
                                 busy = false
                                 Log.i("IvanPerf", "stage=model_generation_complete elapsed_ms=${(System.nanoTime() - generationStartedAt) / 1_000_000}; output_chars=${output.length}; output_token_limit=$outputTokenLimit; first_chunk=${firstTokenLogged.get()}")
+                                mainHandler.post { onPhaseChanged(AssistantPhase.IDLE) }
                                 val answer = finalizeGeneratedText(output.toString())
                                 if (answer.isBlank()) {
                                     setStatus(Status.READY)
