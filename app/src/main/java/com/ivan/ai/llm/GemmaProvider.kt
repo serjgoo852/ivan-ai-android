@@ -24,7 +24,7 @@ internal const val GEMMA_SELF_TEST_SCORING_VERSION = "3"
 
 private fun containsUnnegatedPressureIncrease(answer: String): Boolean {
     val increasePattern = Regex("""(?iu)(увеличива|повыша|раст[её]т|становится выше|выше с высот)""")
-    val negationAttribution = Regex("""(?iu)\\bне\\s+(?:(?:будет|может|должно|становится)\\s+)?$""")
+    val negationAttribution = Regex("""(?iu)\bне\s+(?:(?:будет|может|должно|становится)\s+)?$""")
     return increasePattern.findAll(answer).any { match ->
         val prefix = answer.substring(0, match.range.first).takeLast(40)
         !negationAttribution.containsMatchIn(prefix)
