@@ -68,6 +68,7 @@ class OverlayController(private val context: Context) {
     private var isSpeechPlaying = false
     private var assistantPhase = AssistantPhase.IDLE
     private val assistantTraceEntries = mutableListOf<String>()
+    private var assistantTraceExpanded = false
     private var phasePulseAnimator: ValueAnimator? = null
     private var microphoneButtonDefaultBackground: android.graphics.drawable.Drawable? = null
     private var microphoneUiState = VoiceUiState.IDLE
@@ -162,7 +163,7 @@ class OverlayController(private val context: Context) {
         root.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
         root.findViewById<CharacterAvatarView>(R.id.speakingAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
         root.findViewById<TextView>(R.id.assistantPhaseLabel)?.text = assistantPhaseText(assistantPhase)
-        root.findViewById<TextView>(R.id.assistantTraceText)?.text = assistantTraceEntries.joinToString("\n")
+        updateAssistantTraceUi(root)
         root.findViewById<View>(R.id.assistantActivityPanel)?.visibility =
             if (assistantTraceEntries.isNotEmpty() || assistantPhase != AssistantPhase.IDLE) View.VISIBLE else View.GONE
         root.findViewById<TextView>(R.id.avatarStateLabel)?.text = when (avatarState) {
@@ -283,7 +284,7 @@ class OverlayController(private val context: Context) {
 
         val view = LayoutInflater.from(localizedContext()).inflate(R.layout.view_overlay_panel, null)
         view.findViewById<TextView>(R.id.assistantPhaseLabel).text = assistantPhaseText(assistantPhase)
-        view.findViewById<TextView>(R.id.assistantTraceText).text = assistantTraceEntries.joinToString("\n")
+        updateAssistantTraceUi(view)
         view.findViewById<View>(R.id.assistantActivityPanel).visibility =
             if (assistantTraceEntries.isNotEmpty() || assistantPhase != AssistantPhase.IDLE) View.VISIBLE else View.GONE
         val recyclerView = view.findViewById<RecyclerView>(R.id.chatRecyclerView)
@@ -887,12 +888,27 @@ class OverlayController(private val context: Context) {
         }
     }
 
+    private fun updateAssistantTraceUi(root: View) {
+        root.findViewById<TextView>(R.id.assistantTraceText)?.apply {
+            text = assistantTraceEntries.joinToString("\n")
+            visibility = if (assistantTraceExpanded) View.VISIBLE else View.GONE
+        }
+        root.findViewById<Button>(R.id.assistantTraceToggle)?.apply {
+            text = localizedContext().getString(
+                if (assistantTraceExpanded) R.string.trace_hide else R.string.trace_show
+            )
+            setOnClickListener {
+                assistantTraceExpanded = !assistantTraceExpanded
+                updateAssistantTraceUi(root)
+            }
+        }
+    }
+
     private fun appendAssistantTrace(messageRes: Int) {
         val action = {
             assistantTraceEntries.add(localizedContext().getString(messageRes))
             while (assistantTraceEntries.size > 10) assistantTraceEntries.removeAt(0)
-            val traceText = panelView?.findViewById<TextView>(R.id.assistantTraceText)
-            traceText?.text = assistantTraceEntries.joinToString("\n")
+            panelView?.let(::updateAssistantTraceUi)
             panelView?.findViewById<View>(R.id.assistantActivityPanel)?.visibility = View.VISIBLE
         }
         if (Looper.myLooper() == Looper.getMainLooper()) action() else handler.post { action() }
