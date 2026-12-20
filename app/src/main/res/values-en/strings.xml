@@ -13,6 +13,7 @@
 
 1. FIRST LAUNCH AND MODEL DOWNLOAD
 - On the home screen, tap "Local model".
+- On the first download, read the user agreement and confirm acceptance. The download will not start if you decline.
 - Tap "Download Ivan AI". The model file is about 2.59 GB. A stable Wi-Fi connection is recommended; keep the app open during the download.
 - Android may pause and resume the transfer when the network changes. If progress pauses temporarily, wait before restarting anything.
 - After downloading, the app verifies the file and initializes the model on the phone CPU. Wait for "Local model is ready".
