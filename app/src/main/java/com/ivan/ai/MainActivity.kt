@@ -118,22 +118,136 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showUserGuide() {
-        val guideText = TextView(this).apply {
-            text = getString(R.string.user_guide_content)
-            textSize = 14f
-            setPadding(dp(18), dp(12), dp(18), dp(16))
-            setLineSpacing(dp(4).toFloat(), 1f)
-            setTextIsSelectable(true)
+        val sections = parseGuideSections(getString(R.string.user_guide_content))
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
         }
         val scrollView = ScrollView(this).apply {
             isFillViewport = true
-            addView(guideText)
+            addView(content)
+            layoutParams = android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                (resources.displayMetrics.heightPixels * 0.68f).toInt()
+            )
         }
+
+        val intro = sections.firstOrNull()?.first.orEmpty()
+        if (intro.isNotBlank()) {
+            content.addView(TextView(this).apply {
+                text = intro
+                textSize = 14f
+                setTextColor(androidx.core.content.ContextCompat.getColor(this@MainActivity, R.color.white))
+                setLineSpacing(dp(3).toFloat(), 1f)
+                setPadding(dp(4), dp(4), dp(4), dp(12))
+                setTextIsSelectable(true)
+            })
+        }
+
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER
+        }
+        val bodies = mutableListOf<TextView>()
+        val headers = mutableListOf<TextView>()
+
+        fun setExpanded(expanded: Boolean) {
+            bodies.forEachIndexed { index, body ->
+                body.visibility = if (expanded) android.view.View.VISIBLE else android.view.View.GONE
+                headers[index].text = (if (expanded) "▼  " else "＋  ") + headers[index].tag.toString()
+            }
+        }
+
+        val expandAll = TextView(this).apply {
+            text = getString(R.string.guide_expand_all)
+            textSize = 13f
+            setTextColor(androidx.core.content.ContextCompat.getColor(this@MainActivity, R.color.teal_300))
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            isClickable = true
+            setOnClickListener { setExpanded(true) }
+        }
+        val collapseAll = TextView(this).apply {
+            text = getString(R.string.guide_collapse_all)
+            textSize = 13f
+            setTextColor(androidx.core.content.ContextCompat.getColor(this@MainActivity, R.color.teal_300))
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            isClickable = true
+            setOnClickListener { setExpanded(false) }
+        }
+        controls.addView(expandAll)
+        controls.addView(collapseAll)
+        content.addView(controls)
+
+        sections.drop(1).forEachIndexed { index, section ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(R.drawable.bg_main_info)
+                setPadding(dp(12), dp(4), dp(12), dp(8))
+                val params = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                params.bottomMargin = dp(8)
+                layoutParams = params
+            }
+            val header = TextView(this).apply {
+                tag = section.first
+                text = "＋  ${section.first}"
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(androidx.core.content.ContextCompat.getColor(this@MainActivity, R.color.white))
+                setPadding(dp(4), dp(12), dp(4), dp(12))
+                isClickable = true
+                isFocusable = true
+            }
+            val body = TextView(this).apply {
+                text = section.second
+                textSize = 13.5f
+                setTextColor(androidx.core.content.ContextCompat.getColor(this@MainActivity, R.color.main_text_muted))
+                setLineSpacing(dp(3).toFloat(), 1f)
+                setPadding(dp(4), 0, dp(4), dp(10))
+                setTextIsSelectable(true)
+                visibility = android.view.View.GONE
+            }
+            header.setOnClickListener {
+                val expanded = body.visibility != android.view.View.VISIBLE
+                body.visibility = if (expanded) android.view.View.VISIBLE else android.view.View.GONE
+                header.text = (if (expanded) "▼  " else "＋  ") + section.first
+            }
+            headers.add(header)
+            bodies.add(body)
+            card.addView(header)
+            card.addView(body)
+            content.addView(card)
+        }
+
         AlertDialog.Builder(this)
             .setTitle(R.string.user_guide_title)
             .setView(scrollView)
             .setPositiveButton(android.R.string.ok, null)
             .show()
+    }
+
+    private fun parseGuideSections(raw: String): List<Pair<String, String>> {
+        val headings = raw.lines().mapIndexedNotNull { index, line ->
+            val value = line.trim()
+            if (value.matches(Regex("^\\\\d+\\\\.\\\\s+.+")) ||
+                value.startsWith("КРАТКО:") || value.startsWith("IN SHORT:")) {
+                index to value
+            } else null
+        }
+        if (headings.isEmpty()) return listOf("" to raw)
+        val lines = raw.lines()
+        val result = mutableListOf<Pair<String, String>>()
+        val intro = lines.subList(0, headings.first().first).joinToString("\\n").trim()
+        result.add(intro to "")
+        headings.forEachIndexed { index, heading ->
+            val bodyStart = heading.first + 1
+            val bodyEnd = if (index + 1 < headings.size) headings[index + 1].first else lines.size
+            val body = lines.subList(bodyStart, bodyEnd).joinToString("\\n").trim()
+            result.add(heading.second to body)
+        }
+        return result
     }
 
     private fun dp(value: Int): Int =
