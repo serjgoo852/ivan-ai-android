@@ -273,6 +273,8 @@
     <string name="chat_listen">Слушать</string>
     <string name="tts_voice_missing">Русский голос TTS не найден. Проверьте движок озвучивания.</string>
     <string name="tts_start_failed">Не удалось запустить синтез речи.</string>
+    <string name="trace_page_label">%1$s · %2$s</string>
+    <string name="trace_page_opened">Открыта страница: %1$s (%2$s)</string>
     <string name="trace_show">Показать ход работы</string>
     <string name="trace_hide">Скрыть ход работы</string>
     <string name="trace_received">Запрос получен</string>
