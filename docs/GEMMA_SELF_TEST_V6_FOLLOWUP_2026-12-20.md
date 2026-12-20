@@ -52,24 +52,22 @@
 - GUIDED-инструкция ограничена тестовой беседой и не меняет обычный чат, production prompt, память, историю, UI или параметры модели.
 - Отчёт сохраняется на устройстве как gemma_prompt_guidance_ab_report.txt во внешней папке приложения (либо filesDir при отсутствии внешней папки).
 - Добавлен отдельный workflow .github/workflows/gemma-prompt-guidance-ab.yml для компиляции Android instrumentation tests; он не запускает APK-сборку и не обращается к физической модели.
+- В instrumentation-тест добавлен вывод полного отчёта в Logcat (тег GemmaPromptGuidanceAbTest, маркеры REPORT_PATH и REPORT_CONTENTS_BEGIN/END), чтобы упростить получение результата после запуска на устройстве.
 
 Коммиты:
 - 89ce699699fc48cd25da6c26d82c44b8aadbf398d071942c3cc54a2037f86a8b — доступ теста к неизменённому SYSTEM_PROMPT.
 - 7b8d90c591b27106362f72de765bbdcbf1a9796a5677fe78ffd20252d9889ae6 — A/B instrumentation test.
 - 24b34b2c5146c5ad91a44afb4585fb9c68682c79d92be4c00889d873cf43fad3 — отдельный compile workflow.
+- d75303f58b9c22252d54a3d6f71d4811752a39b1141b2b64752ff1a80a76d38b — исправление старого цикла в GemmaSelfTest.kt.
+- 13b0f593f3473b3e3c790cf2e24d72c19ab88397e91ea075715ce9546d11ffa4 — описание найденной compile-ошибки.
+- 18e54aa47aa02e2715cbe3367d0f604d8e83583c8ccbdb39826cac2dc120bb7c — запись первого успешного compile.
+- 6aeb28fc7c0c8dfd2befe6b23b1a7f8cf3913dc1f32b262f6f64db6c0735c58d — вывод отчёта A/B в Logcat.
 
-На момент записи compile workflow запущен; результаты компиляции и запуск на Huawei будут добавлены после проверки. A/B inference ещё не запускался, поэтому выводов о качестве guided-варианта пока нет.
+### Компиляция instrumentation-тестов
+Первый compile workflow завершился ошибкой не в новом A/B-классе, а в существующем GemmaSelfTest.kt: конструкция break находилась внутри forEachIndexed { ... }, где Kotlin запрещает обычный break. Цикл минимально переведён на for ((index, case) in cases.withIndex()), сохранив остановку после timeout.
 
+- Compile run #1: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50612523026 — FAILURE из-за старой конструкции break.
+- Compile run #2: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50612665656 — SUCCESS.
+- Compile run #3 после добавления Logcat-отчёта: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50612867786 — SUCCESS; шаг Compile Android instrumentation tests завершился успешно.
 
-### Компиляция instrumentation-тестов: найденная старая ошибка
-Первый запуск отдельного compile workflow #1 завершился ошибкой не в новом A/B-классе, а в существующем GemmaSelfTest.kt: конструкция `break` находилась внутри `forEachIndexed { ... }`, где Kotlin запрещает обычный break. Цикл минимально переведён на `for ((index, case) in cases.withIndex())`, чтобы сохранить исходное поведение остановки после timeout. Другие части self-test не менялись.
-
-- Неудачный compile run #1: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50612523026
-- Исправление цикла: d75303f58b9c22252d54a3d6f71d4811752a39b1141b2b64752ff1a80a76d38b
-- Повторная компиляция instrumentation-тестов запущена в run #2: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50612665656
-
-
-### Повторная компиляция после исправления
-- Compile workflow run #2: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50612665656 — SUCCESS.
-- Задача `:app:compileDebugAndroidTestKotlin` завершилась успешно: новый GemmaPromptGuidanceAbTest.kt и существующие Android instrumentation tests компилируются.
-- На устройстве A/B inference пока не запускался. Компиляция подтверждает только корректность исходников, а не улучшение ответов модели.
+Компиляция подтверждает корректность Kotlin instrumentation tests, но не выполнение inference и не улучшение качества ответов. A/B inference на физическом Huawei ещё не запускался. main не изменялась, merge не выполнялся.
