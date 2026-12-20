@@ -98,6 +98,62 @@
 - Uploading an activation file in settings does not activate the app. License verification is not connected in this app version.
 
 IN SHORT: download and initialize the model -> allow the floating panel -> open chat using Ivan handle -> ask a question -> enable internet, voice, or attach a file when needed.]]></string>
+    <string name="user_agreement_title">Ivan AI User Agreement</string>
+    <string name="user_agreement_read_checkbox">I have read this agreement and accept its terms</string>
+    <string name="user_agreement_decline">I do not agree</string>
+    <string name="user_agreement_accept">Agree and continue</string>
+    <string name="user_agreement_content"><![CDATA[IVAN AI USER AGREEMENT
+Version: December 20, 2026
+
+Please read this text before downloading the local model. Tapping "Agree and continue" confirms your acceptance of the terms below. If you do not agree, tap "I do not agree"; the model download will not start.
+
+1. PURPOSE
+Ivan AI is an AI assistant for answering questions, working with text and supported files, voice interaction and additional features. The app downloads a separate Gemma model for local replies. The model file is about 2.59 GB. Downloading and using it requires a compatible device and sufficient free storage.
+
+2. AI LIMITATIONS
+AI-generated replies may be incorrect, incomplete, outdated, biased or fabricated. The app does not guarantee accuracy, completeness, timeliness, continuous availability or fitness for a particular purpose. The AI may misunderstand a request or confidently provide false information.
+
+Do not rely solely on the app for medical, legal, financial, technical, professional or other important decisions. Verify material information using independent reliable sources and consult a qualified professional when appropriate. The app is not an emergency service and does not replace professional assistance.
+
+3. LOCAL OPERATION AND ONLINE FEATURES
+After the Gemma model has been downloaded and initialized, ordinary generation runs locally on the device and may work without a constant internet connection. This does not mean every app feature is always offline.
+
+If you enable internet search or use other network features, relevant queries may be sent over the internet to external websites or services involved in retrieving information. Those services control their own terms and availability. Do not submit information through network features if you do not want it transmitted to third parties.
+
+4. DATA AND PRIVACY
+Do not enter passwords, access codes, bank card details, secret keys or other information whose disclosure could harm you. Before submitting files, photos or text, make sure you have the right to use them and submit them through the selected app features.
+
+Local model execution alone does not mean every app feature is local. Check the internet mode and the purpose of the feature you use. Device settings, Android permissions and connected external services also affect data processing.
+
+5. DOWNLOAD AND COMPATIBILITY
+Downloading the model requires a large data transfer, internet access, free storage and battery power. Delays, interruptions, device incompatibility, download errors or initialization failures may occur. Mobile data charges, if applicable, are determined by your carrier. Do not turn off the device or delete model files while the app indicates that an operation is in progress.
+
+Download the app and updates only from sources you trust. Do not install modified or unknown builds. The app's model-file integrity check does not guarantee the security of the entire device or all third-party components.
+
+6. USER RESPONSIBILITIES
+You decide whether to use the app and its replies, verify important information and assess the consequences of your actions. You agree to use the app lawfully, respect the rights of others, and not use it to bypass security, cause harm, distribute prohibited content or engage in unlawful activity.
+
+You are responsible, to the extent provided by applicable law, for the content of your prompts, uploaded materials and decisions made based on AI replies.
+
+7. DISCLAIMER AND LIMITATION OF LIABILITY
+The app is provided "as is" and "as available". To the maximum extent permitted by applicable law, the developer does not promise error-free or uninterrupted operation, compatibility with every device or any particular result, and is not liable for indirect losses, data loss, loss of profit or consequences of decisions made solely on the basis of AI replies.
+
+Nothing in this agreement excludes or limits liability or user rights where such exclusion or limitation is prohibited by applicable law, including mandatory consumer rights. This agreement does not release the developer from liability for intentional misconduct or any other cases where a disclaimer is not legally permitted.
+
+8. THIRD-PARTY COMPONENTS
+The app uses third-party software components and a model. Their respective owners may impose separate licenses and terms. You must also comply with those terms where they apply. This agreement does not replace those licenses or grant rights to third-party materials.
+
+9. ACCEPTANCE AND WITHDRAWAL
+Acceptance of this agreement is required to start downloading the integrated local model through the app screen. If you do not agree, the download will not start and you may close the screen. Acceptance is stored on this device for this version. The app should request renewed acceptance after material changes to the terms.
+
+If you no longer wish to use the app, stop using it and uninstall it through standard Android settings. Uninstallation does not cancel obligations that continue by law.
+
+10. GOVERNING LAW AND FEEDBACK
+The mandatory laws applicable to the user and distribution of the app apply. If any provision is invalid, the remaining provisions remain effective to the extent permitted by law.
+
+By tapping "Agree and continue", you confirm that you have read this text, understand the app's purpose and limitations, and voluntarily accept these terms.
+
+Important: this text is a basic draft of user terms. Before public distribution, it should be reviewed and adapted by a lawyer for the distribution countries, developer identity, privacy policy and third-party component licenses.]]></string>
     <string name="model_screen_title">Local model</string>
     <string name="model_size_label">Model size: 2.59 GB</string>
     <string name="model_free_space">Free space: %1$s</string>
