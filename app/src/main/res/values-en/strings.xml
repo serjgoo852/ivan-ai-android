@@ -11,6 +11,8 @@
     <string name="user_guide_title">How to use Ivan AI</string>
     <string name="guide_expand_all">Expand all</string>
     <string name="guide_collapse_all">Collapse all</string>
+    <string name="guide_section_read">Tap to read</string>
+    <string name="guide_section_hide">Collapse section</string>
     <string name="user_guide_content"><![CDATA[IVAN AI - USER GUIDE
 
 1. FIRST LAUNCH AND MODEL DOWNLOAD
