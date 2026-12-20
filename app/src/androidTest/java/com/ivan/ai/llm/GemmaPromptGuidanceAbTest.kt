@@ -204,11 +204,20 @@ class GemmaPromptGuidanceAbTest {
             "weather_factors" -> {
                 val required = listOf("температур", "давлен", "влаж", "ветер")
                 val missing = required.filterNot(text::contains)
+                val clauses = text.split(Regex("[.!?;\\n]+"))
                 val roles = listOf(
-                    Regex("(?iu)(температур.{0,100}(нагрев|охлаж|тепл)|(?:нагрев|охлаж).{0,100}температур)").containsMatchIn(text),
-                    Regex("(?iu)давлен.{0,120}(разниц|перемещ|движ|воздушн)|(?:разниц|перемещ).{0,100}давлен").containsMatchIn(text),
-                    Regex("(?iu)влажн.{0,100}(водян пар|облак|осадк)|(?:водян пар|облак|осадк).{0,100}влажн").containsMatchIn(text),
-                    Regex("(?iu)ветер.{0,100}(перенос|движ|перемещ|тепл|влаг)|(?:перенос|движ|перемещ).{0,100}ветер").containsMatchIn(text)
+                    clauses.any { clause ->
+                        clause.contains("температур") && Regex("(?iu)(нагрев|охлаж|тепл)").containsMatchIn(clause)
+                    },
+                    clauses.any { clause ->
+                        clause.contains("давлен") && Regex("(?iu)(разниц|перемещ|движ|воздушн)").containsMatchIn(clause)
+                    },
+                    clauses.any { clause ->
+                        clause.contains("влажн") && Regex("(?iu)(водян пар|облак|осадк)").containsMatchIn(clause)
+                    },
+                    clauses.any { clause ->
+                        clause.contains("ветер") && Regex("(?iu)(перенос|движ|перемещ|тепл|влаг)").containsMatchIn(clause)
+                    }
                 )
                 when {
                     missing.isNotEmpty() -> "FAIL — не названы факторы: ${missing.joinToString()}"
