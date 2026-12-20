@@ -46,8 +46,8 @@ jobs:
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --print-certs "$OLD_APK" | tee old-cert.txt
           "$APKSIGNER" verify --print-certs "$NEW_APK" | tee new-cert.txt
-          OLD_SHA="$(grep -m1 'Signer #1 certificate SHA-256 digest:' old-cert.txt | sed 's/.*: //')"
-          NEW_SHA="$(grep -m1 'Signer #1 certificate SHA-256 digest:' new-cert.txt | sed 's/.*: //')"
+          OLD_SHA="$(grep -m1 'certificate SHA-256 digest:' old-cert.txt | sed 's/.*: //')"
+          NEW_SHA="$(grep -m1 'certificate SHA-256 digest:' new-cert.txt | sed 's/.*: //')"
           echo "BASELINE_SHA256=$OLD_SHA"
           echo "NEW_SHA256=$NEW_SHA"
           if [ -z "$OLD_SHA" ] || [ -z "$NEW_SHA" ]; then
