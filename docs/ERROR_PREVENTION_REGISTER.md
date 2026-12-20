@@ -2024,3 +2024,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Не прерывать уже выполняющуюся загрузку из-за повторного входа на экран.
 - Не включать формулировку об абсолютном освобождении разработчика от ответственности. Ограничения допустимы только в пределах применимого закона; обязательные права пользователя сохраняются.
 - До релиза проверить RU/EN локализацию, accessibility, длинный текст/scroll, состояние кнопок, отказ/принятие и реальное отсутствие сетевого запроса до принятия.
+
+
+## A-155 — Report a web page as read only after a successful HTML fetch
+
+- Search-result titles/snippets and discovered URLs are not proof that the page was opened. Emit page activity only after a successful, non-empty HTML response from the page request.
+- Carry page metadata through explicit callbacks; do not infer a title or favicon from the domain. Display the result title and parsed host only when both are grounded in the search result URL/title.
+- Keep the page event separate from chat messages and cap the visible activity history. Reset the activity phase to IDLE when generation is stopped.
+- Test cancellation, empty response, HTTP failure, successful HTML fetch, RU/EN formatting, and stop while searching/reading. Device layout and keyboard behavior still require Huawei verification.
