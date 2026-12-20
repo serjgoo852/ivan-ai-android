@@ -1,24 +1,24 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Кодовый SHA для APK:** `9e1fdb7a6ec390b132b6b94298754512754638fc81fc1d8e58359b428684da02` (PDF → фото + JVM regression tests).
-- **Последний Gemma evaluation:** #79 FAIL 110/88 (run `50241677645`; 0 ERROR); #80 run `50243458778` ещё выполняется.
-- **Обязательные CI:** Android Debug #705 / run `50243559774` — SUCCESS; Online JVM #577 / run `50243559801` — SUCCESS.
-- **Live Data:** #50 — SUCCESS.
-- **Gemma CPU:** #74 FAIL 107/86 (run `50212944608`; arithmetic, grammar/stress, safety failures incl. breaker rating and gas-switch warning); #75/#76 FAIL 110/90; #78 FAIL 112/84, D01/D02/D03 PASS.
-- **Свежий APK:** artifact `17203002976` (run `50243559774`); APK 154,988,378 bytes SHA-256 `bf055e42317d2fdf21735c8c169a90576a4b8b56a0d1207aac003befd0ef228c`; ZIP 99,343,626 bytes SHA-256 `2c21a8dc898a2a5c36b162e67291fe2865893a65a19e7b9e7b8834ef6b776c6d`; expires 2026-12-25 06:54:59 UTC.
+- **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`.
+- **Стабильная ветка:** `main` не менялась.
+- **Текущая тестовая ветка:** `test/gemma-self-test-scoring`.
+- **База изменений:** `fix/avatar-motion`; маски/аватар не входят в текущую задачу.
+- **Gemma scorer:** версия 2; отчёт печатает версию оценщика и число сценариев.
+- **Память self-test:** синтетический снимок, не постоянная память.
+- **Проверка памяти:** четыре значения должны совпадать со своими полями, не только присутствовать в тексте.
+- **Атмосферное давление:** рост давления с высотой в коротком ответе = FAIL.
+- **Новые JVM tests:** 4 regression cases добавлены к существующим.
+- **Тестовый workflow:** `.github/workflows/gemma-self-test-scoring.yml`.
+- **Команда workflow:** `:app:testDebugUnitTest` только; APK не собирается и не публикуется.
+- **Не использовать:** `avatar-branch-debug-apk.yml` для тестов — он собирает APK.
+- **Случайные запуски APK:** runs `50600967944`, `50600985586` на `fix/avatar-motion`; оба были in progress при последней проверке.
+- **Последняя проверка Gemma CPU:** #78 FAIL 112/84, но D01/D02/D03 PASS; общий FAIL — качество модели, не parser.
 - **Runtime:** context 2048; ordinary output 512; document/PDF output 768; timeout 120000 ms.
-- **PDF:** повреждённый текстовый слой отбрасывается; первая пустая/повреждённая страница идёт в visual fallback. Первый ответ — прямой краткий пересказ содержания простым языком, без методического разбора.
-- **Контекст:** PDF-кэш переживает rollover для follow-up; реальный новый image payload без нового документа очищает старый PDF; scanned-PDF image сохраняет документ.
-- **Дата:** дата в документе/фото имеет приоритет; календарная дата не подставляется.
-- **Busy UI:** короткие wait-only ответы включая «Жду» подавляются.
-- **Ошибки:** внутренние названия модели не показываются пользователю.
-- **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`.
-- **Защищено:** Manifest/permissions, memory/crypto/Keystore, RU/EN, chat/repeat, mic/STT/Vosk/TTS, attachment cleanup, icon, splash, avatar, light UI.
-- **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
-- **Устройство:** регрессия воспроизведена на Huawei; новый APK собран, device retest ещё не выполнен.
-- **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
+- **Память приложения:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, Android Keystore.
+- **Защищено:** Manifest/permissions, persistent memory/crypto, chat/history, RU/EN, mic/STT/Vosk/TTS, avatar and UI.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
+- **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
 
 
 ## 2026-12-18 — Итоги исправления PDF → фото, CI и APK
