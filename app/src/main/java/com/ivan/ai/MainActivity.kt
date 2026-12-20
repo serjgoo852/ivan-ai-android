@@ -9,7 +9,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import android.widget.ScrollView
+import android.widget.TextView
 import com.ivan.ai.databinding.ActivityMainBinding
 import com.ivan.ai.service.OverlayForegroundService
 import com.ivan.ai.service.OverlayImportContract
@@ -70,6 +73,8 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, ModelActivity::class.java))
         }
 
+        binding.btnGuide.setOnClickListener { showUserGuide() }
+
         binding.btnLanguageRussian.setOnClickListener { changeLanguage("ru") }
         binding.btnLanguageEnglish.setOnClickListener { changeLanguage("en") }
     }
@@ -111,6 +116,28 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
+    private fun showUserGuide() {
+        val guideText = TextView(this).apply {
+            text = getString(R.string.user_guide_content)
+            textSize = 14f
+            setPadding(dp(18), dp(12), dp(18), dp(16))
+            setLineSpacing(dp(4).toFloat(), 1f)
+            setTextIsSelectable(true)
+        }
+        val scrollView = ScrollView(this).apply {
+            isFillViewport = true
+            addView(guideText)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.user_guide_title)
+            .setView(scrollView)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun changeLanguage(language: String) {
         if (AppLanguage.setLanguage(this, language)) {
