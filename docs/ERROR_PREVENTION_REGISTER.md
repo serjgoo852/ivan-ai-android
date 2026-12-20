@@ -2056,3 +2056,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Текст разделов и парсер не переписывались. Изменён только `app/src/main/java/com/ivan/ai/MainActivity.kt`.
 - Коммит: `da951d4`. Ветка: `fix/avatar-motion`. `main`, workflow, разрешения, чат, модель, память, голос и аватар не менялись.
 - Проверка: требуется новый Android CI (Kotlin compile, JVM tests, debug APK). После CI обязателен отдельный тест на Huawei; до него нельзя заявлять, что интерфейс исправен на устройстве.
+
+## UI-GUIDE-02 — Не запускать workflow, который собирает не ту ветку
+
+- Перед запуском Android CI проверять фактический `actions/checkout` ref. Наличие `workflow_dispatch` не гарантирует сборку выбранной ветки: workflow может жёстко checkout-ить `main`.
+- Для `fix/avatar-motion` использовать только `avatar-branch-debug-apk.yml`, который checkout-ит `${{ github.ref }}`. Не запускать `android-debug.yml` для проверки feature branch, пока его checkout остаётся жёстко привязан к `main`.
+- Run #53 / `50629452668` подтвердил успешные JVM tests и APK build для commit `da951d4`; artifact `17367293224`.
+- CI не заменяет проверку UI на Huawei: проверить тапы, expand/collapse, прокрутку и доступность кнопки закрытия на устройстве.
+
