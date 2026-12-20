@@ -120,156 +120,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showUserGuide() {
-        val sections = parseGuideSections(getString(R.string.user_guide_content))
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(14))
+        val guideText = TextView(this).apply {
+            text = getString(R.string.user_guide_content)
+            textSize = 14f
+            setPadding(dp(18), dp(12), dp(18), dp(16))
+            setLineSpacing(dp(4).toFloat(), 1f)
+            setTextIsSelectable(true)
         }
-
-        fun addGuideText(
-            value: String,
-            size: Float,
-            color: Int,
-            bold: Boolean = false,
-            left: Int = 0,
-            top: Int = 0,
-            bottom: Int = 8
-        ) {
-            if (value.isBlank()) return
-            root.addView(TextView(this).apply {
-                text = value
-                textSize = size
-                setTextColor(ContextCompat.getColor(this@MainActivity, color))
-                if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setLineSpacing(dp(3).toFloat(), 1.04f)
-                setPadding(dp(left), dp(top), dp(4), dp(bottom))
-                setTextIsSelectable(true)
-            }, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ))
-        }
-
-        val intro = sections.firstOrNull()?.first.orEmpty()
-        if (intro.isNotBlank()) {
-            addGuideText(intro, 14f, R.color.white, bold = true, bottom = 14)
-        }
-
-        sections.drop(1).forEachIndexed { index, section ->
-            val heading = section.first.replace(Regex("^\\d+\\.\\s*"), "").trim()
-            val headingRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(dp(12), dp(12), dp(10), dp(12))
-                setBackgroundResource(R.drawable.bg_main_info)
-            }
-            headingRow.addView(TextView(this).apply {
-                text = (index + 1).toString()
-                textSize = 14f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.white))
-                gravity = android.view.Gravity.CENTER
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(ContextCompat.getColor(this@MainActivity, R.color.teal_500))
-                }
-                layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
-            })
-            headingRow.addView(TextView(this).apply {
-                text = heading
-                textSize = 15f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.white))
-                setPadding(dp(10), 0, 0, 0)
-            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            root.addView(headingRow, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = dp(8)
-                bottomMargin = dp(4)
-            })
-
-            val bodyLines = section.second.lines()
-            var bulletIndex = 0
-            bodyLines.forEach { rawLine ->
-                val line = rawLine.trim()
-                if (line.isBlank()) return@forEach
-                val isBullet = line.startsWith("•") || line.startsWith("-")
-                if (isBullet) {
-                    bulletIndex++
-                    val text = line.removePrefix("•").removePrefix("-").trim()
-                    val bulletRow = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = android.view.Gravity.TOP
-                        setPadding(dp(12), dp(5), dp(8), dp(5))
-                    }
-                    bulletRow.addView(TextView(this).apply {
-                        this.text = "•"
-                        textSize = 16f
-                        setTextColor(ContextCompat.getColor(this@MainActivity, R.color.white))
-                        setPadding(0, 0, dp(8), 0)
-                    })
-                    bulletRow.addView(TextView(this).apply {
-                        this.text = text
-                        textSize = 14f
-                        setTextColor(ContextCompat.getColor(this@MainActivity, R.color.main_text_muted))
-                        setLineSpacing(dp(3).toFloat(), 1.04f)
-                        setTextIsSelectable(true)
-                    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                    root.addView(bulletRow, LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ))
-                } else {
-                    addGuideText(line, 14f, R.color.main_text_muted, left = 12, top = 4, bottom = 5)
-                }
-            }
-        }
-
-        val scroll = ScrollView(this).apply {
+        val scrollView = ScrollView(this).apply {
             isFillViewport = true
-            clipToPadding = false
-            addView(root, FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT
-            ))
+            addView(guideText)
         }
-
-        val dialog = AlertDialog.Builder(this)
+        AlertDialog.Builder(this)
             .setTitle(R.string.user_guide_title)
-            .setView(scroll)
+            .setView(scrollView)
             .setPositiveButton(android.R.string.ok, null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.window?.setLayout(
-                (resources.displayMetrics.widthPixels * 0.94f).toInt(),
-                (resources.displayMetrics.heightPixels * 0.82f).toInt()
-            )
-        }
-        dialog.show()
-    }
-
-    private fun parseGuideSections(raw: String): List<Pair<String, String>> {
-        val headings = raw.lines().mapIndexedNotNull { index, line ->
-            val value = line.trim()
-            if (value.matches(Regex("^\\d+\\.\\s+.+")) ||
-                value.startsWith("КРАТКО:") || value.startsWith("IN SHORT:")) {
-                index to value
-            } else null
-        }
-        if (headings.isEmpty()) return listOf("" to raw)
-        val lines = raw.lines()
-        val result = mutableListOf<Pair<String, String>>()
-        val intro = lines.subList(0, headings.first().first).joinToString("\n").trim()
-        result.add(intro to "")
-        headings.forEachIndexed { index, heading ->
-            val bodyStart = heading.first + 1
-            val bodyEnd = if (index + 1 < headings.size) headings[index + 1].first else lines.size
-            val body = lines.subList(bodyStart, bodyEnd).joinToString("\n").trim()
-            result.add(heading.second to body)
-        }
-        return result
+            .show()
     }
 
     private fun dp(value: Int): Int =
