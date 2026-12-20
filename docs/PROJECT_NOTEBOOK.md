@@ -10,6 +10,7 @@
 - **Атмосферное давление:** рост давления с высотой в коротком ответе = FAIL.
 - **Новые JVM tests:** 4 regression cases добавлены к существующим.
 - **Тестовый workflow:** `.github/workflows/gemma-self-test-scoring.yml`.
+- **Проверка scorer:** локально 10/10 логических сценариев PASS; Gradle/JUnit workflow ещё не подтверждён.
 - **Команда workflow:** `:app:testDebugUnitTest` только; APK не собирается и не публикуется.
 - **Не использовать:** `avatar-branch-debug-apk.yml` для тестов — он собирает APK.
 - **Случайные запуски APK:** runs `50600967944`, `50600985586` на `fix/avatar-motion`; оба были in progress при последней проверке.
