@@ -1,0 +1,50 @@
+name: Gemma self-test scoring JVM
+
+on:
+  push:
+    branches:
+      - test/gemma-self-test-scoring
+    paths:
+      - "app/src/main/java/com/ivan/ai/llm/GemmaProvider.kt"
+      - "app/src/test/java/com/ivan/ai/llm/GemmaSelfTestScoringTest.kt"
+      - ".github/workflows/gemma-self-test-scoring.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gemma-self-test-scoring:
+    name: Gemma self-test scoring unit tests (no APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git for SHA-256 repositories
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Checkout test branch
+        uses: actions/checkout@v4
+        with:
+          ref: test/gemma-self-test-scoring
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Run JVM unit tests only
+        run: gradle --no-daemon :app:testDebugUnitTest
+
+      - name: Upload JVM test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gemma-self-test-scoring-jvm-results
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
+          retention-days: 7
