@@ -1,31 +1,21 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Активная тестовая ветка:** `release/ivan-ai-next` (старый `main` не изменён).
-- **Новый пакет:** `com.ivan.ai.next`, имя «Иван AI (новый)»; старое приложение сохраняется отдельно.
-- **Последняя сборка:** Android Debug #711 / run `50689739114` — SUCCESS; artifact `17391079282`.
-- **Подпись:** постоянный keystore проверен CI; при следующих сборках не менять ключ и `applicationId`.
-- **Устройство:** пользователь сообщил, что новая версия запускается и кнопки работают; перезапуск/сохранение истории и памяти ещё не проверены.
-
-- **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Кодовый SHA для APK:** `c8592db89ea167c20f7e2a639132f91a241d9f8fcedc3d72617e8098f5db04b9` (новое фото после overflow; vision input 512 px).
-- **Последний Gemma evaluation:** #80 FAIL (run `50243458778`); #82 (run `50248262352`) ещё выполняется.
-- **Обязательные CI:** Android Debug #710 / run `50248470165` — SUCCESS; Online JVM #588 / run `50248470049` — SUCCESS.
-- **Live Data:** #50 — SUCCESS.
-- **Gemma CPU:** #74 FAIL 107/86 (run `50212944608`; arithmetic, grammar/stress, safety failures incl. breaker rating and gas-switch warning); #75/#76 FAIL 110/90; #78 FAIL 112/84, D01/D02/D03 PASS.
-- **Свежий APK:** artifact `17205300863` (run `50248470165`); APK 154,988,378 bytes SHA-256 `5ae27ca8fcbcd88ec149ca7cdee6862058bbc64e4a288943d8728b82e39abe88`; ZIP 99,344,536 bytes SHA-256 `cafa29d09f78b59798a1ca396a2e733766b14e62b2e3b93c67d0d9f3e6bd1b04`; expires 2026-12-25 07:30:33 UTC.
-- **Runtime:** context 2048; ordinary output 512; image-only output 256; document/PDF output 768; image reserve 512/image; max image edge 512 px; timeout 120000 ms.
-- **PDF:** повреждённый текстовый слой отбрасывается; первая пустая/повреждённая страница идёт в visual fallback. Первый ответ — прямой краткий пересказ содержания простым языком, без методического разбора.
-- **Контекст:** PDF-кэш переживает rollover для follow-up; реальный новый image payload без нового документа очищает старый PDF; scanned-PDF image сохраняет документ.
-- **Дата:** дата в документе/фото имеет приоритет; календарная дата не подставляется.
-- **Busy UI:** короткие wait-only ответы включая «Жду» подавляются.
-- **Ошибки:** внутренние названия модели не показываются пользователю.
+- **Тестовая ветка:** `release/ivan-ai-next`; `main` не изменён.
+- **Новый пакет:** `com.ivan.ai.next`, «Иван AI (новый)»; старое приложение и данные не трогаем.
+- **Кодовый коммит:** `0753da41aebc61aa100751ce1e43b3eb9540f79479debac362c0d623066acb23`.
+- **CI #725:** SUCCESS; 185 JVM tests PASS; APK build PASS.
+- **APK artifact:** `17393625421`; ZIP SHA-256 `428889e2147a534af908391af8fe02af147561e45bf97282b37466a6392580f8`.
+- **Подпись:** постоянный keystore проверяется CI; не менять signing key и `applicationId`.
+- **Huawei:** запуск, кнопки и сохранение истории чата после перезапуска подтверждены пользователем.
+- **Ожидает device retest:** переключение «файл → новая тема/память → возврат к файлу»; сохранение памяти питомца между запусками.
+- **Маршрутизация:** `AttachmentTopicRouter`; явные команды памяти отключают вложение, документ сохраняется в сеансе и снова подключается при возврате к его теме.
+- **Тесты:** память, вопросы о питомце, погода, уточнения по документу, пауза/возобновление PDF и изображений.
+- **Модель:** Gemma 4 E2B IT через LiteRT-LM; офлайн, без платных API.
+- **Параметры:** контекст 2048; обычный ответ 512; image-only 256; документ 768; timeout 120000 ms.
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`.
-- **Защищено:** Manifest/permissions, memory/crypto/Keystore, RU/EN, chat/repeat, mic/STT/Vosk/TTS, attachment cleanup, icon, splash, avatar, light UI.
-- **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
-- **Устройство:** регрессия воспроизведена на Huawei; новый APK собран, device retest ещё не выполнен.
-- **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
+- **Защищено:** Manifest/permissions, memory/crypto/Keystore, RU/EN, chat/history, mic/STT/Vosk/TTS, avatar, UI/keyboard.
+- **Репозиторий:** [GitHub](https://github.com/serjgoo852/ivan-ai-android) · [CI #725](https://github.com/serjgoo852/ivan-ai-android/actions/runs/50693239270).
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
-
 
 ## 2026-12-21 — Проверка сохранения чата на устройстве
 
