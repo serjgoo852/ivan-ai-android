@@ -42,5 +42,12 @@ The test-only guidance is confined to the A/B instrumentation conversation. It d
 - Compile runs #8–#11 succeeded, including run #11 for `cd3f5b50...`. Runs #12 and #13 validated later rubric refinements. Run #14 completed successfully: [GitHub Actions run #14](https://github.com/serjgoo852/ivan-ai-android/actions/runs/50681088892), head commit `f33755d02f0b82dc2d3c4d522e26e1516ff3adc11eea15c98626509a3c142482`. Its job passed both `:app:testDebugUnitTest` and `:app:compileDebugAndroidTestKotlin`. A later commit only updates this documentation; the tested code is unchanged. This workflow does not execute Gemma inference or build an APK.
 - The same 10-scenario device suite has not been rerun. A Huawei run is still required to compare BASELINE and GUIDED outputs, then repeat the device self-test.
 
+## Huawei device-package preparation
+- Added `.github/workflows/gemma-prompt-guidance-ab-device-package.yml` on this test branch only.
+- The workflow validates the same persistent debug-signing secrets used by the main debug-build workflow, runs JVM unit tests, and builds both `app-debug.apk` and `app-debug-androidTest.apk`. It uploads them as `gemma-ab-huawei-test-apks` for seven days.
+- Package workflow run #1 was queued after commit `498992f0ef1fb14fadffbc5b0e0fff7d6a625712078b311ec9c65933d10052eb`: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50681643725
+- This produces installable packages, not a remote device test. The actual `connectedDebugAndroidTest` run must execute on the Huawei because the Gemma model is stored on the device. Running the instrumentation test requires Android shell/ADB access; installing the instrumentation APK by tapping it alone does not execute the test.
+- The workflow does not modify production code, app UI, persistent memory, model settings, or `main`.
+
 ## Next verification
 Run `GemmaPromptGuidanceAbTest.compareBaselineAndGuidedResponses` on Huawei and inspect `gemma_prompt_guidance_ab_report.txt`. Only after reviewing those real model outputs should any production behavior change be considered.
