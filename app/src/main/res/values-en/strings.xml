@@ -129,4 +129,8 @@
     <string name="trace_done">Reply generated</string>
     <string name="trace_stopped">Work stopped by the user</string>
     <string name="trace_failed">A processing stage failed</string>
+    <string name="gemma_test_run">Run Gemma test</string>
+    <string name="gemma_test_model_required">Download and initialize the local model first.</string>
+    <string name="gemma_test_starting">Preparing an isolated test session…</string>
+    <string name="gemma_test_report_path">Report saved: %1$s</string>
 </resources>

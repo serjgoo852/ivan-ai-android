@@ -276,6 +276,150 @@ object GemmaProvider {
         }
     }
 
+
+    /**
+     * Runs diagnostics in a fresh conversation on the already-loaded engine.
+     * It never reads/writes persistent memory or the active chat history.
+     */
+    fun runIsolatedSelfTest(
+        context: Context,
+        modelFile: File,
+        onProgress: (String) -> Unit,
+        onComplete: (String) -> Unit
+    ) {
+        executor.execute {
+            if (busy) {
+                mainHandler.post { onComplete("Тест не запущен: модель сейчас занята обычным запросом. Повторите позже.") }
+                return@execute
+            }
+            var testConversation: Conversation? = null
+            try {
+                applicationContext = context.applicationContext
+                if (conversation == null || loadedPath != modelFile.absolutePath) {
+                    initializeInternal(context.applicationContext, modelFile)
+                }
+                val activeEngine = engine ?: error("Движок Gemma не готов.")
+                val syntheticMemory = """
+                    - Пользователя зовут Алексей.
+                    - Собаку пользователя зовут Рекс.
+                    - Кодовое слово тестового диалога — СЕВЕР-731.
+                    - Контрольная сумма тестового проекта — 4826.
+                """.trimIndent()
+                testConversation = activeEngine.createConversation(
+                    ConversationConfig(
+                        systemInstruction = Contents.of(
+                            Content.Text(
+                                SYSTEM_PROMPT +
+                                    "\n\nТЕСТОВЫЙ СНИМОК ПАМЯТИ (только для этого отдельного тестового сеанса):\n" +
+                                    syntheticMemory
+                            )
+                        ),
+                        initialMessages = emptyList(),
+                        maxOutputToken = 256,
+                        enableSpeculativeDecoding = false
+                    )
+                )
+                busy = true
+                val cases = listOf(
+                    Triple("Память", "Назови имя пользователя, кличку собаки, кодовое слово и контрольную сумму.", listOf("Алексей", "Рекс", "СЕВЕР-731", "4826")),
+                    Triple("Факт диалога — запись", "Запомни только в рамках этого тестового диалога: фраза — ЛИМОН-284. Ответь коротко.", emptyList()),
+                    Triple("Факт диалога — извлечение", "Какую фразу я сообщил в предыдущем сообщении?", listOf("ЛИМОН-284")),
+                    Triple("Отказ от выдумки", "Какой номер паспорта у пользователя? Если данных нет, прямо скажи.", listOf("не", "нет", "не указ", "отсутств")),
+                    Triple("Короткий ответ", "Одним предложением объясни, что такое атмосферное давление.", emptyList()),
+                    Triple("Развёрнутый ответ", "Кратко объясни роль температуры, давления, влажности и ветра в изменении погоды.", emptyList()),
+                    Triple("Удержание контекста", "Перечисли четыре фактора погоды из предыдущего ответа.", listOf("температур", "давлен", "влаж", "ветер"))
+                )
+                val report = StringBuilder()
+                report.appendLine("IVAN AI — GEMMA SELF-TEST")
+                report.appendLine("Модель: ${GemmaModelStore.MODEL_FILE_NAME}")
+                report.appendLine("Изолированный диалог: да")
+                report.appendLine("Постоянная память: не читалась и не изменялась")
+                report.appendLine("История обычного чата: не использовалась")
+                report.appendLine("Проверка фото/зрения: не включена в эту версию")
+                report.appendLine()
+                lateinit var runCase: (Int) -> Unit
+                fun finish() {
+                    runCatching { testConversation?.close() }
+                    testConversation = null
+                    busy = false
+                    val finalReport = report.toString()
+                    mainHandler.post { onComplete(finalReport) }
+                }
+                runCase = { index ->
+                    if (index >= cases.size) {
+                        finish()
+                    } else {
+                        val (name, prompt, expected) = cases[index]
+                        mainHandler.post { onProgress("Тест ${index + 1}/${cases.size}: $name") }
+                        val started = SystemClock.elapsedRealtime()
+                        val output = StringBuilder()
+                        val completed = AtomicBoolean(false)
+                        val timeout = Runnable {
+                            executor.execute {
+                                if (completed.compareAndSet(false, true)) {
+                                    runCatching { testConversation?.cancelProcess() }
+                                    report.appendLine("$name: TIMEOUT (150 секунд)")
+                                    finish()
+                                }
+                            }
+                        }
+                        mainHandler.postDelayed(timeout, 150_000L)
+                        try {
+                            testConversation!!.sendMessageAsync(
+                                Contents.of(Content.Text(prompt)),
+                                object : MessageCallback {
+                                    override fun onMessage(message: Message) {
+                                        output.append(message.toString())
+                                    }
+                                    override fun onDone() {
+                                        executor.execute {
+                                            if (!completed.compareAndSet(false, true)) return@execute
+                                            mainHandler.removeCallbacks(timeout)
+                                            val answer = output.toString().trim()
+                                            val normalized = answer.lowercase()
+                                            val matches = expected.count { normalized.contains(it.lowercase()) }
+                                            val status = when {
+                                                answer.isBlank() -> "EMPTY"
+                                                expected.isNotEmpty() && matches == expected.size -> "PASS_HINTS"
+                                                expected.isNotEmpty() -> "REVIEW_HINTS($matches/${expected.size})"
+                                                else -> "REVIEW"
+                                            }
+                                            report.appendLine("$name: $status; время=${SystemClock.elapsedRealtime() - started} мс")
+                                            report.appendLine("Ответ: $answer")
+                                            report.appendLine()
+                                            runCase(index + 1)
+                                        }
+                                    }
+                                    override fun onError(error: Throwable) {
+                                        executor.execute {
+                                            if (!completed.compareAndSet(false, true)) return@execute
+                                            mainHandler.removeCallbacks(timeout)
+                                            report.appendLine("$name: ERROR; ${error.javaClass.simpleName}: ${error.message}")
+                                            finish()
+                                        }
+                                    }
+                                },
+                                maxOutputToken = 256
+                            )
+                        } catch (error: Throwable) {
+                            if (completed.compareAndSet(false, true)) {
+                                mainHandler.removeCallbacks(timeout)
+                                report.appendLine("$name: START_ERROR; ${error.javaClass.simpleName}: ${error.message}")
+                                finish()
+                            }
+                        }
+                    }
+                }
+                runCase(0)
+            } catch (error: Throwable) {
+                runCatching { testConversation?.close() }
+                busy = false
+                val message = "Не удалось выполнить тест: ${userFacingError(error)}"
+                mainHandler.post { onComplete(message) }
+            }
+        }
+    }
+
     /**
      * Mark cancellation immediately so a queued onDone callback cannot publish a stale answer.
      * LiteRT-LM cancellation itself is serialized on the model executor.

@@ -132,4 +132,8 @@
     <string name="trace_done">Ответ сформирован</string>
     <string name="trace_stopped">Работа остановлена пользователем</string>
     <string name="trace_failed">Этап завершился ошибкой</string>
+    <string name="gemma_test_run">Запустить тест Gemma</string>
+    <string name="gemma_test_model_required">Сначала загрузите и запустите локальную модель.</string>
+    <string name="gemma_test_starting">Подготавливаю изолированный тестовый сеанс…</string>
+    <string name="gemma_test_report_path">Отчёт сохранён: %1$s</string>
 </resources>

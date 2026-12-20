@@ -31,6 +31,8 @@ class ModelActivity : AppCompatActivity() {
     private lateinit var modelFile: File
     private lateinit var statusText: TextView
     private lateinit var primaryButton: Button
+    private lateinit var selfTestButton: Button
+    private lateinit var selfTestStatus: TextView
     private lateinit var progressText: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var loadingSpinner: ProgressBar
@@ -161,6 +163,22 @@ class ModelActivity : AppCompatActivity() {
             topMargin = dp(18)
         })
 
+        selfTestButton = Button(this).apply {
+            text = getString(R.string.gemma_test_run)
+            setTextColor(Color.WHITE)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(48, 91, 158))
+            isEnabled = false
+            setOnClickListener { runGemmaSelfTest() }
+        }
+        content.addView(selfTestButton, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(10) })
+        selfTestStatus = TextView(this).apply {
+            textSize = 12f
+            setTextColor(Color.rgb(179, 205, 235))
+            setPadding(dp(4), dp(8), dp(4), dp(8))
+            visibility = View.GONE
+        }
+        content.addView(selfTestStatus, matchWidth())
+
         content.addView(TextView(this).apply {
             text = getString(R.string.model_footer)
             textSize = 14f
@@ -168,6 +186,28 @@ class ModelActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setPadding(0, dp(18), 0, dp(4))
         }, matchWidth())
+    }
+
+    private fun runGemmaSelfTest() {
+        if (GemmaProvider.currentSnapshot().status != GemmaProvider.Status.READY) {
+            selfTestStatus.visibility = View.VISIBLE
+            selfTestStatus.text = getString(R.string.gemma_test_model_required)
+            return
+        }
+        selfTestButton.isEnabled = false
+        selfTestStatus.visibility = View.VISIBLE
+        selfTestStatus.text = getString(R.string.gemma_test_starting)
+        GemmaProvider.runIsolatedSelfTest(
+            context = this,
+            modelFile = modelFile,
+            onProgress = { stage -> selfTestStatus.text = stage },
+            onComplete = { report ->
+                selfTestButton.isEnabled = GemmaProvider.currentSnapshot().status == GemmaProvider.Status.READY
+                val output = File(getExternalFilesDir(null) ?: filesDir, "gemma_self_test_report.txt")
+                runCatching { output.writeText(report, Charsets.UTF_8) }
+                selfTestStatus.text = report + "\n\n" + getString(R.string.gemma_test_report_path, output.absolutePath)
+            }
+        )
     }
 
     private fun startHeroAnimation() {
@@ -338,6 +378,8 @@ class ModelActivity : AppCompatActivity() {
         // indeterminate spinner only; never synthesize a percentage.
         loadingSpinner.visibility = if (initializing) View.VISIBLE else View.GONE
         primaryButton.visibility = if (polling || initializing) View.GONE else View.VISIBLE
+        selfTestButton.visibility = if (polling || initializing) View.GONE else View.VISIBLE
+        selfTestButton.isEnabled = state.status == GemmaProvider.Status.READY && !polling && !initializing
         primaryButton.text = when {
             state.status == GemmaProvider.Status.READY -> getString(R.string.model_continue)
             modelFile.isFile -> getString(R.string.model_retry_verification)
