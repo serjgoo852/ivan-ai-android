@@ -135,7 +135,7 @@ class MainActivity : AppCompatActivity() {
             if (headingPattern.matches(line.trim())) index else null
         }
         val intro = if (headingIndexes.isNotEmpty()) {
-            lines.subList(0, headingIndexes.first()).joinToString("\\n").trim()
+            lines.subList(0, headingIndexes.first()).joinToString("\n").trim()
         } else ""
         val sections = headingIndexes.mapIndexed { index, headingIndex ->
             val nextHeading = headingIndexes.getOrNull(index + 1) ?: lines.size
@@ -176,7 +176,7 @@ class MainActivity : AppCompatActivity() {
             val (button, body) = sectionControls[index]
             body.visibility = if (expanded) View.VISIBLE else View.GONE
             val title = sections[index].title
-            button.text = "$title\\n" + getString(
+            button.text = "$title\n" + getString(
                 if (expanded) R.string.guide_section_hide else R.string.guide_section_read
             )
             button.background = getDrawable(
@@ -209,7 +209,7 @@ class MainActivity : AppCompatActivity() {
                 ))
             }
             val button = Button(this).apply {
-                text = section.title + "\\n" + getString(R.string.guide_section_read)
+                text = section.title + "\n" + getString(R.string.guide_section_read)
                 textSize = 14f
                 isAllCaps = false
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
