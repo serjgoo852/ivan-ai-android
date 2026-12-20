@@ -16,11 +16,13 @@ import android.view.Gravity
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.ivan.ai.llm.GemmaModelStore
 import com.ivan.ai.llm.GemmaProvider
@@ -229,7 +231,64 @@ class ModelActivity : AppCompatActivity() {
         }
     }
 
+    private fun isUserAgreementAccepted(): Boolean {
+        return getSharedPreferences(CONSENT_PREFERENCES, Context.MODE_PRIVATE)
+            .getString(KEY_USER_AGREEMENT_VERSION, null) == USER_AGREEMENT_VERSION
+    }
+
+    private fun showUserAgreement() {
+        val agreementText = TextView(this).apply {
+            text = getString(R.string.user_agreement_content)
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+            setTextIsSelectable(true)
+        }
+        val agreementScroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(agreementText)
+        }
+        val readConfirmation = CheckBox(this).apply {
+            text = getString(R.string.user_agreement_read_checkbox)
+            setTextColor(Color.WHITE)
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            isChecked = false
+        }
+        val dialogContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(CARD)
+            addView(agreementScroll, LinearLayout.LayoutParams(-1, dp(360)))
+            addView(readConfirmation, LinearLayout.LayoutParams(-1, -2))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.user_agreement_title)
+            .setView(dialogContent)
+            .setNegativeButton(R.string.user_agreement_decline, null)
+            .setPositiveButton(R.string.user_agreement_accept, null)
+            .create()
+
+        dialog.setOnShowListener {
+            val acceptButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            acceptButton.isEnabled = false
+            readConfirmation.setOnCheckedChangeListener { _, checked ->
+                acceptButton.isEnabled = checked
+            }
+            acceptButton.setOnClickListener {
+                getSharedPreferences(CONSENT_PREFERENCES, Context.MODE_PRIVATE).edit()
+                    .putString(KEY_USER_AGREEMENT_VERSION, USER_AGREEMENT_VERSION)
+                    .apply()
+                dialog.dismiss()
+                startModelDownload()
+            }
+        }
+        dialog.show()
+    }
+
     private fun startModelDownload() {
+        if (!isUserAgreementAccepted()) {
+            showUserAgreement()
+            return
+        }
         if (downloadId > 0L) {
             screenMessage = getString(R.string.model_status_downloading)
             renderState()
@@ -424,6 +483,9 @@ class ModelActivity : AppCompatActivity() {
 
     companion object {
         private const val PREFERENCES = "gemma_model_download"
+        private const val CONSENT_PREFERENCES = "ivan_user_consent"
+        private const val KEY_USER_AGREEMENT_VERSION = "user_agreement_version"
+        private const val USER_AGREEMENT_VERSION = "2026-12-20-v1"
         private const val KEY_DOWNLOAD_ID = "download_id"
         private const val BACKGROUND = 0xFF071839.toInt()
         private const val CARD = 0xFF0E274E.toInt()
