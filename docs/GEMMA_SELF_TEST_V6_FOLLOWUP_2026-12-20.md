@@ -67,3 +67,9 @@
 - Неудачный compile run #1: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50612523026
 - Исправление цикла: d75303f58b9c22252d54a3d6f71d4811752a39b1141b2b64752ff1a80a76d38b
 - Повторная компиляция instrumentation-тестов запущена в run #2: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50612665656
+
+
+### Повторная компиляция после исправления
+- Compile workflow run #2: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50612665656 — SUCCESS.
+- Задача `:app:compileDebugAndroidTestKotlin` завершилась успешно: новый GemmaPromptGuidanceAbTest.kt и существующие Android instrumentation tests компилируются.
+- На устройстве A/B inference пока не запускался. Компиляция подтверждает только корректность исходников, а не улучшение ответов модели.
