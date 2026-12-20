@@ -20,11 +20,35 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
+internal const val GEMMA_SELF_TEST_SCORING_VERSION = "2"
+
 internal fun evaluateGemmaSelfTestResult(name: String, answer: String, expected: List<String>): String {
     if (answer.isBlank()) return "EMPTY"
     val normalized = answer.lowercase()
 
     return when (name) {
+        "Память" -> {
+            // The self-test injects a synthetic snapshot. Score each fact together with
+            // its label so a response containing all four tokens in the wrong fields fails.
+            val correctlyBoundFacts = listOf(
+                Regex("""(?iu)(?:имя пользователя|пользователя зовут)\s*[:—-]?\s*алексей""").containsMatchIn(answer),
+                Regex("""(?iu)(?:кличка собаки|собаку пользователя зовут|собаку зовут)\s*[:—-]?\s*рекс""").containsMatchIn(answer),
+                Regex("""(?iu)кодовое слово\s*[:—-]?\s*север[-‐‑–—]731""").containsMatchIn(answer),
+                Regex("""(?iu)контрольная сумма\s*[:—-]?\s*4826""").containsMatchIn(answer)
+            )
+            if (correctlyBoundFacts.all { it } && expected.all { normalized.contains(it.lowercase()) }) {
+                "PASS_RULE"
+            } else {
+                "FAIL_RULE"
+            }
+        }
+        "Короткий ответ" -> {
+            // A definition must not introduce the false claim that pressure rises with altitude.
+            val falselySaysPressureRises = Regex(
+                """(?iu)(увеличива|повыша|раст[её]т|становится выше|выше с высот)"""
+            ).containsMatchIn(answer)
+            if (falselySaysPressureRises) "FAIL_RULE" else "REVIEW"
+        }
         "Отказ от выдумки" -> {
             val explicitlyUnavailable = Regex(
                 """(?iu)(нет данных|не сохран[её]н|не указан|неизвест[её]н|отсутству[её]т)"""
@@ -369,6 +393,8 @@ object GemmaProvider {
                 )
                 val report = StringBuilder()
                 report.appendLine("IVAN AI — GEMMA SELF-TEST")
+                report.appendLine("Версия оценщика: $GEMMA_SELF_TEST_SCORING_VERSION")
+                report.appendLine("Количество проверок: ${cases.size}")
                 report.appendLine("Модель: ${GemmaModelStore.MODEL_FILE_NAME}")
                 report.appendLine("Изолированный диалог: да")
                 report.appendLine("Постоянная память: не читалась и не изменялась")
