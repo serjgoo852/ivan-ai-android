@@ -178,7 +178,7 @@ class GemmaPromptGuidanceAbTest {
         return when (caseId) {
             "definition" -> {
                 val sentences = text.split(Regex("[.!?;\\n]+"))
-                val altitudePhrase = "(?:с\\\\s+высот\\\\w*|при\\\\s+подъем\\\\w*|по\\\\s+мере\\\\s+подъем\\\\w*|(?:при|с)\\\\s+увеличени\\\\w*\\\\s+высот\\\\w*)"
+                val altitudePhrase = "(?:с\\\\s+высот\\\\w*|на\\\\s+высот\\\\w*|при\\\\s+подъем\\\\w*|по\\\\s+мере\\\\s+подъем\\\\w*|(?:при|с)\\\\s+увеличени\\\\w*\\\\s+высот\\\\w*)"
                 val risePhrase = "(?:увеличива\\\\w*|возраста\\\\w*|расте\\\\w*|повыша\\\\w*|становитс\\\\w*\\\\s+(?:выше|больше)|(?:выше|больше))"
                 val affirmedIncrease = sentences.any { sentence ->
                     val pressureThenRise = Regex(
