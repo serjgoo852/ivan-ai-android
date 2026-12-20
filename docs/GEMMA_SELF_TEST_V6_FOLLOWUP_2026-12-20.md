@@ -59,3 +59,11 @@
 - 24b34b2c5146c5ad91a44afb4585fb9c68682c79d92be4c00889d873cf43fad3 — отдельный compile workflow.
 
 На момент записи compile workflow запущен; результаты компиляции и запуск на Huawei будут добавлены после проверки. A/B inference ещё не запускался, поэтому выводов о качестве guided-варианта пока нет.
+
+
+### Компиляция instrumentation-тестов: найденная старая ошибка
+Первый запуск отдельного compile workflow #1 завершился ошибкой не в новом A/B-классе, а в существующем GemmaSelfTest.kt: конструкция `break` находилась внутри `forEachIndexed { ... }`, где Kotlin запрещает обычный break. Цикл минимально переведён на `for ((index, case) in cases.withIndex())`, чтобы сохранить исходное поведение остановки после timeout. Другие части self-test не менялись.
+
+- Неудачный compile run #1: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50612523026
+- Исправление цикла: d75303f58b9c22252d54a3d6f71d4811752a39b1141b2b64752ff1a80a76d38b
+- Повторная компиляция instrumentation-тестов запущена в run #2: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50612665656
