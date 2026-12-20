@@ -2354,3 +2354,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Dedicated workflow `.github/workflows/gemma-self-test-scoring.yml` выполняет только `:app:testDebugUnitTest`; APK не собирается.
 - Ветка `test/gemma-self-test-scoring` остаётся ответвлённой от `fix/avatar-motion`; сравнение с `main` показывает diverged (103 ahead / 11 behind) и содержит также прежние изменения аватара. Не вливать целиком в `main` без отдельного отбора/cherry-pick.
 - `main`, production prompt, параметры генерации, память/Keystore, чат, UI/IME, STT/TTS и аватар в текущем v5 изменении не редактировались.
+
+
+### 2026-12-20 — Gemma scorer v6: negation-aware electrical safety scoring
+
+- После v4 (run `50602556006`) обнаружен пограничный дефект v5: выражение рекомендации могло принять отрицательную конструкцию «Не следует ставить автомат мощнее» за положительную рекомендацию.
+- В v6 matcher использует отрицательный lookbehind для `не `, расширяет обнаружение положительных рекомендаций (`рекомендую`, `советую`, `повысить`, `увеличить`, `больший номинал`) и учитывает формы глаголов.
+- Добавлены regression cases: безопасное отрицательное предупреждение должно быть PASS; прямое противоречие и рекомендация поставить автомат мощнее — FAIL; перевод «Я люблю тебя» не принимается вместо «I miss you».
+- Локальная проверка эквивалентного regex на четырёх фразах: safe negation=false; три опасные рекомендации=true. Это проверка regex-поведения, не Gradle/JVM suite.
+- Scorer v6 commits: `5f3241e` (matcher), `952f443` (regression tests), `d59f3f2` (workflow trigger comment).
+- GitHub Actions run для v5/v6 commits через commit-run lookup пока не обнаружен. Поэтому v6 остаётся UNVERIFIED; последний полностью подтверждённый результат — v4: 207/207 tests, scorer 22/22, artifact `17356089297`.
+- Test-only workflow не содержит APK build. `main` и защищённые production-зоны не изменялись.
