@@ -47,7 +47,7 @@ internal fun stripPromptInjectionCommands(text: String): String {
  * Supplies the local model with device time and optional fresh web context.
  * Uses ordinary HTTPS and public no-key data APIs; no GMS dependency.
  */
-internal data class OnlinePageActivity(val title: String, val url: String)
+data class OnlinePageActivity(val title: String, val url: String)
 
 object OnlineContextProvider {
     private const val CONNECT_TIMEOUT_MS = 8_000
