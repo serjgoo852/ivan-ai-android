@@ -137,15 +137,36 @@ object GemmaProvider {
     /** True while a document remains attached to the active in-memory chat session. */
     fun hasActiveDocumentContext(): Boolean = sessionDocumentContext.hasDocument()
 
-    /** True while either a document or image is retained for follow-up questions. */
+    /** True when a document/photo is currently being applied to new messages. */
     fun hasActiveAttachmentContext(): Boolean =
+        sessionDocumentContext.isEnabled() || sessionImageContext.isEnabled()
+
+    /** True while an attachment is retained, including while another topic is active. */
+    fun hasRetainedAttachmentContext(): Boolean =
         sessionDocumentContext.hasDocument() || sessionImageContext.hasImages()
 
-    /** Detach the retained file/photo when the user clearly starts another topic. */
-    fun clearActiveAttachmentContext() {
-        sessionDocumentContext.clear()
-        sessionImageContext.clear()
-        Log.i("IvanGemma", "ATTACHMENT_CONTEXT_CLEARED: reason=topic_switch")
+    /** Pause attachment injection without deleting it; the user may return to it later. */
+    fun suspendAttachmentContext() {
+        sessionDocumentContext.suspend()
+        sessionImageContext.suspend()
+        executor.execute {
+            // The live model conversation may still contain the original file payload.
+            // Rebuild it from ordinary turns so a new topic cannot see stale file text.
+            recentHistory.clear()
+            if (!busy && conversation != null) {
+                runCatching { resetConversationInternal() }.onFailure {
+                    Log.w("IvanGemma", "ATTACHMENT_CONTEXT_SUSPEND_RESET_FAILED: ${it.javaClass.simpleName}")
+                }
+            }
+            Log.i("IvanGemma", "ATTACHMENT_CONTEXT_SUSPENDED: retained=true")
+        }
+    }
+
+    /** Re-enable the retained attachment for a later explicit or contextual follow-up. */
+    fun resumeAttachmentContext() {
+        val document = sessionDocumentContext.resume()
+        val image = sessionImageContext.resume()
+        if (document || image) Log.i("IvanGemma", "ATTACHMENT_CONTEXT_RESUMED: document=$document; image=$image")
     }
 
     /**
