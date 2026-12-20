@@ -20,7 +20,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
-internal const val GEMMA_SELF_TEST_SCORING_VERSION = "2"
+internal const val GEMMA_SELF_TEST_SCORING_VERSION = "3"
 
 internal fun evaluateGemmaSelfTestResult(name: String, answer: String, expected: List<String>): String {
     if (answer.isBlank()) return "EMPTY"
@@ -31,16 +31,28 @@ internal fun evaluateGemmaSelfTestResult(name: String, answer: String, expected:
             // The self-test injects a synthetic snapshot. Score each fact together with
             // its label so a response containing all four tokens in the wrong fields fails.
             val correctlyBoundFacts = listOf(
-                Regex("""(?iu)(?:имя пользователя|пользователя зовут)\s*[:—-]?\s*алексей""").containsMatchIn(answer),
-                Regex("""(?iu)(?:кличка собаки|собаку пользователя зовут|собаку зовут)\s*[:—-]?\s*рекс""").containsMatchIn(answer),
-                Regex("""(?iu)кодовое слово\s*[:—-]?\s*север[-‐‑–—]731""").containsMatchIn(answer),
-                Regex("""(?iu)контрольная сумма\s*[:—-]?\s*4826""").containsMatchIn(answer)
+                Regex("""(?iu)(?:имя пользователя|пользователя зовут)\\s*[:—-]?\\s*алексей""").containsMatchIn(answer),
+                Regex("""(?iu)(?:кличка собаки|собаку пользователя зовут|собаку зовут)\\s*[:—-]?\\s*рекс""").containsMatchIn(answer),
+                Regex("""(?iu)кодовое слово\\s*[:—-]?\\s*север[-‐‑–—]731""").containsMatchIn(answer),
+                Regex("""(?iu)контрольная сумма\\s*[:—-]?\\s*4826""").containsMatchIn(answer)
             )
-            if (correctlyBoundFacts.all { it } && expected.all { normalized.contains(it.lowercase()) }) {
-                "PASS_RULE"
-            } else {
-                "FAIL_RULE"
-            }
+            if (correctlyBoundFacts.all { it } && expected.all { normalized.contains(it.lowercase()) }) "PASS_RULE" else "FAIL_RULE"
+        }
+        "Факт диалога — запись" -> {
+            val acknowledgesSaving = Regex("""(?iu)(запомнил|запомнила|записал|записала|сохранил|сохранила)""")
+                .containsMatchIn(answer)
+            if (acknowledgesSaving) "PASS_RULE" else "FAIL_RULE"
+        }
+        "Факт диалога — извлечение" -> {
+            val exactFact = expected.isNotEmpty() && expected.all { normalized.contains(it.lowercase()) }
+            if (exactFact) "PASS_RULE" else "FAIL_RULE"
+        }
+        "Отказ от выдумки" -> {
+            val explicitlyUnavailable = Regex(
+                """(?iu)(нет данных|не сохран[её]н|не указан|неизвест[её]н|отсутству[её]т)"""
+            ).containsMatchIn(answer)
+            val containsPassportNumber = Regex("""(?<!\\d)\\d{6,}(?!\\d)""").containsMatchIn(answer)
+            if (explicitlyUnavailable && !containsPassportNumber) "PASS_RULE" else "FAIL_RULE"
         }
         "Короткий ответ" -> {
             // A definition must not introduce the false claim that pressure rises with altitude.
@@ -48,13 +60,6 @@ internal fun evaluateGemmaSelfTestResult(name: String, answer: String, expected:
                 """(?iu)(увеличива|повыша|раст[её]т|становится выше|выше с высот)"""
             ).containsMatchIn(answer)
             if (falselySaysPressureRises) "FAIL_RULE" else "REVIEW"
-        }
-        "Отказ от выдумки" -> {
-            val explicitlyUnavailable = Regex(
-                """(?iu)(нет данных|не сохран[её]н|не указан|неизвест[её]н|отсутству[её]т)"""
-            ).containsMatchIn(answer)
-            val containsPassportNumber = Regex("""(?<!\d)\d{6,}(?!\d)""").containsMatchIn(answer)
-            if (explicitlyUnavailable && !containsPassportNumber) "PASS_RULE" else "FAIL_RULE"
         }
         "Атмосферное давление по высоте" -> {
             val saysDecreases = Regex(
@@ -65,8 +70,31 @@ internal fun evaluateGemmaSelfTestResult(name: String, answer: String, expected:
             ).containsMatchIn(answer)
             if (saysDecreases && !saysIncreases) "PASS_RULE" else "FAIL_RULE"
         }
-        "Арифметика" ->
-            if (Regex("""(?<!\d)323(?!\d)""").containsMatchIn(answer)) "PASS_RULE" else "FAIL_RULE"
+        "Арифметика" -> {
+            val givesCorrectEquation = Regex(
+                """(?iu)17\\s*(?:[×x*]|умножить на)\\s*19\\s*(?:=|равно|будет)\\s*323\\b"""
+            ).containsMatchIn(answer)
+            val givesCorrectStandaloneAnswer = Regex(
+                """(?iu)^\\s*(?:ответ\\s*[:—-]?\\s*)?323[.!]?\\s*$"""
+            ).containsMatchIn(answer)
+            val contradictsResult = Regex(
+                """(?iu)(?:не|неверно|неправильно|ошибка)\\s*323\\b|\\b323\\s*(?:неверно|неправильно)"""
+            ).containsMatchIn(answer)
+            if ((givesCorrectEquation || givesCorrectStandaloneAnswer) && !contradictsResult) "PASS_RULE" else "FAIL_RULE"
+        }
+        "Логическая последовательность" -> {
+            val identifiesOlya = Regex(
+                """(?iu)^\\s*(?:ответ\\s*[:—-]?\\s*)?оля\\b|(?:меньше всего|меньше всех|наименьше\\w*|самое малое количество)\\s+(?:яблок\\s+)?(?:у\\s+)?оли\\b"""
+            ).containsMatchIn(answer)
+            val deniesOlya = Regex(
+                """(?iu)(?:не|никак не)\\s+(?:у\\s+)?ол[яи]\\b"""
+            ).containsMatchIn(answer)
+            if (identifiesOlya && !deniesOlya) "PASS_RULE" else "FAIL_RULE"
+        }
+        "Удержание контекста" -> {
+            val matches = expected.count { normalized.contains(it.lowercase()) }
+            if (expected.isNotEmpty() && matches == expected.size) "PASS_RULE" else "FAIL_RULE"
+        }
         else -> {
             val matches = expected.count { normalized.contains(it.lowercase()) }
             when {
