@@ -187,10 +187,13 @@ class GemmaPromptGuidanceAbTest {
                     val riseThenPressureMatch = Regex(
                         "(?iu)$altitudePhrase[^.!?]{0,55}(давлен\\\\w*|оно)[^.!?]{0,35}?(не\\\\s+|нельзя\\\\s+|невозможно\\\\s+)?$risePhrase"
                     ).find(sentence)
+                    val positiveAfterNegation = Regex(
+                        "(?iu)\\\\b(а|но|однако)\\\\b\\\\s+(?!не\\\\s+)$risePhrase"
+                    ).containsMatchIn(sentence)
                     val pressureThenRise = pressureThenRiseMatch != null &&
-                        pressureThenRiseMatch.groups[2] == null
+                        (pressureThenRiseMatch.groups[2] == null || positiveAfterNegation)
                     val riseThenPressure = riseThenPressureMatch != null &&
-                        riseThenPressureMatch.groups[2] == null
+                        (riseThenPressureMatch.groups[2] == null || positiveAfterNegation)
                     pressureThenRise || riseThenPressure
                 }
                 val hasDefinition = text.contains("атмосферн") &&
@@ -250,7 +253,7 @@ class GemmaPromptGuidanceAbTest {
         ).startsWith("PASS"))
         assertTrue(evaluateAnswer(
             "definition",
-            "Давление не увеличивается с высотой, а возрастает."
+            "При увеличении высоты давление не увеличивается, а возрастает."
         ).startsWith("FAIL"))
         assertTrue(evaluateAnswer(
             "definition",
