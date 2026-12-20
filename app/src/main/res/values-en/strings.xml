@@ -129,7 +129,7 @@ Local model execution alone does not mean every app feature is local. Check the 
 5. DOWNLOAD AND COMPATIBILITY
 Downloading the model requires a large data transfer, internet access, free storage and battery power. Delays, interruptions, device incompatibility, download errors or initialization failures may occur. Mobile data charges, if applicable, are determined by your carrier. Do not turn off the device or delete model files while the app indicates that an operation is in progress.
 
-Download the app and updates only from sources you trust. Do not install modified or unknown builds. The app's model-file integrity check does not guarantee the security of the entire device or all third-party components.
+Download the app and updates only from sources you trust. Do not install modified or unknown builds. The model-file integrity check in the app does not guarantee the security of the entire device or all third-party components.
 
 6. USER RESPONSIBILITIES
 You decide whether to use the app and its replies, verify important information and assess the consequences of your actions. You agree to use the app lawfully, respect the rights of others, and not use it to bypass security, cause harm, distribute prohibited content or engage in unlawful activity.
@@ -152,7 +152,7 @@ If you no longer wish to use the app, stop using it and uninstall it through sta
 10. GOVERNING LAW AND FEEDBACK
 The mandatory laws applicable to the user and distribution of the app apply. If any provision is invalid, the remaining provisions remain effective to the extent permitted by law.
 
-By tapping "Agree and continue", you confirm that you have read this text, understand the app's purpose and limitations, and voluntarily accept these terms.
+By tapping "Agree and continue", you confirm that you have read this text, understand the purpose of the app and limitations, and voluntarily accept these terms.
 
 Important: this text is a basic draft of user terms. Before public distribution, it should be reviewed and adapted by a lawyer for the distribution countries, developer identity, privacy policy and third-party component licenses.]]></string>
     <string name="model_screen_title">Local model</string>
