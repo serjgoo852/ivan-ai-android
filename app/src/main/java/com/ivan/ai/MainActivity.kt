@@ -205,7 +205,7 @@ class MainActivity : AppCompatActivity() {
                         setPadding(dp(12), dp(5), dp(8), dp(5))
                     }
                     bulletRow.addView(TextView(this).apply {
-                        text = "•"
+                        this.text = "•"
                         textSize = 16f
                         setTextColor(ContextCompat.getColor(this@MainActivity, R.color.white))
                         setPadding(0, 0, dp(8), 0)
@@ -230,9 +230,9 @@ class MainActivity : AppCompatActivity() {
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            addView(root, ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT
+            addView(root, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
             ))
         }
 
