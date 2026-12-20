@@ -51,7 +51,7 @@ internal fun evaluateGemmaSelfTestResult(name: String, answer: String, expected:
             val acknowledgesSaving = Regex("""(?iu)(запомнил|запомнила|записал|записала|сохранил|сохранила)""")
                 .containsMatchIn(answer)
             val deniesSaving = Regex(
-                """(?iu)(?:не|не удалось|не могу)\\s+(?:запомнить|запомнил|запомнила|записать|записал|записала|сохранить|сохранил|сохранила)"""
+                """(?iu)(?:не|не удалось|не могу)\s+(?:запомнить|запомнил|запомнила|записать|записал|записала|сохранить|сохранил|сохранила)"""
             ).containsMatchIn(answer)
             if (acknowledgesSaving && !deniesSaving) "PASS_RULE" else "FAIL_RULE"
         }
