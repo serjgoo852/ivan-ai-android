@@ -1,0 +1,47 @@
+name: Gemma prompt guidance A/B test compile
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - test/gemma-self-test-scoring
+    paths:
+      - "app/src/androidTest/**"
+      - "app/src/main/java/com/ivan/ai/llm/GemmaProvider.kt"
+      - "app/build.gradle.kts"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - "gradlew"
+      - ".github/workflows/gemma-prompt-guidance-ab.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compile-instrumentation:
+    name: Compile isolated Gemma A/B instrumentation test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git for SHA-256 repositories
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Checkout test branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Compile Android instrumentation tests
+        run: gradle --no-daemon :app:compileDebugAndroidTestKotlin
