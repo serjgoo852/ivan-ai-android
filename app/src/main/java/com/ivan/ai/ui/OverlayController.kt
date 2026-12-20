@@ -846,6 +846,17 @@ class OverlayController(private val context: Context) {
                     memoryRevision = memoryContext.revision,
                     imageBytes = imageBytes,
                     clearImageContext = hasDocumentAttachments || clearImageContext,
+                    onPageRead = { page ->
+                        handler.post {
+                            val host = runCatching { java.net.URI(page.url).host }.getOrNull().orEmpty()
+                            val title = page.title.ifBlank { host }
+                            panelView?.findViewById<TextView>(R.id.assistantPageLabel)?.apply {
+                                text = if (host.isBlank()) title else "$title · $host"
+                                visibility = View.VISIBLE
+                            }
+                            appendAssistantTraceText("Открыта страница: $title${if (host.isBlank()) "" else " ($host)"}")
+                        }
+                    },
                     onPhaseChanged = { phase ->
                         handler.post {
                             updateAssistantPhase(phase)
@@ -904,6 +915,16 @@ class OverlayController(private val context: Context) {
         }
     }
 
+    private fun appendAssistantTraceText(message: String) {
+        val action = {
+            assistantTraceEntries.add(message)
+            while (assistantTraceEntries.size > 10) assistantTraceEntries.removeAt(0)
+            panelView?.let(::updateAssistantTraceUi)
+            panelView?.findViewById<View>(R.id.assistantActivityPanel)?.visibility = View.VISIBLE
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) action() else handler.post { action() }
+    }
+
     private fun appendAssistantTrace(messageRes: Int) {
         val action = {
             assistantTraceEntries.add(localizedContext().getString(messageRes))
@@ -949,6 +970,7 @@ class OverlayController(private val context: Context) {
 
     private fun stopCurrentResponse() {
         requestPreparationEpoch.incrementAndGet()
+        updateAssistantPhase(AssistantPhase.IDLE)
         appendAssistantTrace(R.string.trace_stopped)
         GemmaProvider.cancelGeneration()
         isGeneratingReply = false
