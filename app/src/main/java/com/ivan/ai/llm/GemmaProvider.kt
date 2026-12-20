@@ -244,6 +244,7 @@ object GemmaProvider {
         imageBytes: List<ByteArray> = emptyList(),
         clearImageContext: Boolean = false,
         onPhaseChanged: (AssistantPhase) -> Unit = {},
+        onPageRead: (OnlinePageActivity) -> Unit = {},
         onComplete: (String?, String?) -> Unit
     ) {
         // The actual image payload is authoritative: a new photo replaces a retained
@@ -305,7 +306,8 @@ object GemmaProvider {
                     promptWithSessionDocument,
                     onlineSearchEnabled,
                     shouldCancel = { requestEpoch != generationCancellationEpoch.get() },
-                    onPhaseChanged = onPhaseChanged
+                    onPhaseChanged = onPhaseChanged,
+                    onPageRead = onPageRead
                 )
                 val onlineElapsed = System.nanoTime() - onlineStarted
                 Log.i("IvanPerf", "stage=online_context elapsed_ms=${onlineElapsed / 1_000_000}; enabled=$onlineSearchEnabled")
