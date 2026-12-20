@@ -2638,3 +2638,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Оба запуска выполнили JVM unit tests, `assembleDebug` и upload. Это не было намеренным APK-тестированием и нарушило ограничение задачи. Артефакты созданы GitHub Actions; доступного действия отмены/удаления в подключённом GitHub-инструментарии нет.
 - Больше не отправлять изменения в `fix/avatar-motion`; продолжать только в `test/gemma-self-test-scoring`. `main` не менялась.
 - Чистая Kotlin-проверка scorer: 10/10 проверочных сценариев прошли. Полный Gradle/JUnit результат остаётся неподтверждённым, так как новый workflow пока не вернул run.
+
+
+### Подтверждение JVM unit tests — 2026-12-20
+
+- Run `50600985586` (#22), исходный commit `1f5bc1755c22155b540ab7580722af52de77c26d8ca6c9be45efc4a2c27506e2`: шаг `Run JVM unit tests` завершился `SUCCESS`; лог содержит `> Task :app:testDebugUnitTest` и `BUILD SUCCESSFUL`. Этот SHA включает четыре новых regression tests для scorer v2.
+- Значит, Gradle/JUnit suite на commit `1f5bc175` прошёл. Это не результат отдельного test-only workflow: тот workflow не вернул run. Тот же ошибочный workflow продолжил и собрал APK.
+- Run `50600967944` (#21) также прошёл JVM tests, но был запущен на предыдущем scorer commit без четырёх новых regression tests.
+- Оба APK artifacts: `17355019077` и `17355144041`. Их создание — моя ошибка относительно ограничения «не собирать APK»; не использовать эти artifacts без отдельного решения пользователя.
