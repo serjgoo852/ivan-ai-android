@@ -154,7 +154,12 @@ object GemmaProvider {
             // Rebuild it from ordinary turns so a new topic cannot see stale file text.
             recentHistory.clear()
             if (!busy && conversation != null) {
-                runCatching { resetConversationInternal() }.onFailure {
+                runCatching {
+                    val previous = conversation
+                    conversation = null
+                    runCatching { previous?.close() }
+                    conversation = createConversationInternal()
+                }.onFailure {
                     Log.w("IvanGemma", "ATTACHMENT_CONTEXT_SUSPEND_RESET_FAILED: ${it.javaClass.simpleName}")
                 }
             }
