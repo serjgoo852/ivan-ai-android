@@ -145,7 +145,7 @@ class MainActivity : AppCompatActivity() {
 
         val sectionRows = mutableListOf<Pair<android.widget.Button, TextView>>()
 
-        fun makeGuideButton(label: String, height: Int, weight: Float = 1f): android.widget.Button =
+        fun makeGuideButton(label: String, height: Int, weight: Float = 1f, onClick: (() -> Unit)? = null): android.widget.Button =
             android.widget.Button(this).apply {
                 text = label
                 isAllCaps = false
@@ -163,6 +163,7 @@ class MainActivity : AppCompatActivity() {
                     marginEnd = dp(4)
                     bottomMargin = dp(4)
                 }
+                if (onClick != null) setOnClickListener { onClick() }
             }
 
         fun renderExpandedState(expandedIndex: Int?) {
