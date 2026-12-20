@@ -190,7 +190,7 @@ class GemmaPromptGuidanceAbTest {
                     val pressureThenRise = pressureThenRiseMatch != null &&
                         pressureThenRiseMatch.groups[2] == null
                     val riseThenPressure = riseThenPressureMatch != null &&
-                        riseThenPressureMatch.groups[3] == null
+                        riseThenPressureMatch.groups[2] == null
                     pressureThenRise || riseThenPressure
                 }
                 val hasDefinition = text.contains("атмосферн") &&
