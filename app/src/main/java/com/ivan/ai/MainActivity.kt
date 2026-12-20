@@ -239,12 +239,12 @@ class MainActivity : AppCompatActivity() {
         if (headings.isEmpty()) return listOf("" to raw)
         val lines = raw.lines()
         val result = mutableListOf<Pair<String, String>>()
-        val intro = lines.subList(0, headings.first().first).joinToString("\\n").trim()
+        val intro = lines.subList(0, headings.first().first).joinToString("\n").trim()
         result.add(intro to "")
         headings.forEachIndexed { index, heading ->
             val bodyStart = heading.first + 1
             val bodyEnd = if (index + 1 < headings.size) headings[index + 1].first else lines.size
-            val body = lines.subList(bodyStart, bodyEnd).joinToString("\\n").trim()
+            val body = lines.subList(bodyStart, bodyEnd).joinToString("\n").trim()
             result.add(heading.second to body)
         }
         return result
