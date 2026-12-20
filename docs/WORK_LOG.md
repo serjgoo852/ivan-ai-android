@@ -2683,3 +2683,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Текст разделов и парсер не переписывались. Изменён только `app/src/main/java/com/ivan/ai/MainActivity.kt`.
 - Коммит: `da951d4`. Ветка: `fix/avatar-motion`. `main`, workflow, разрешения, чат, модель, память, голос и аватар не менялись.
 - Проверка: требуется новый Android CI (Kotlin compile, JVM tests, debug APK). После CI обязателен отдельный тест на Huawei; до него нельзя заявлять, что интерфейс исправен на устройстве.
+
+## 2026-12-20 — Повторная переработка руководства: CI и APK
+
+- Кодовый коммит: `da951d497701181b058a0940380d5c3ce7bdeefdb080a039a16a91cb2dfb6a21` (`da951d4`), ветка `fix/avatar-motion`; diff затрагивает только `app/src/main/java/com/ivan/ai/MainActivity.kt`.
+- Проверен специальный workflow `.github/workflows/avatar-branch-debug-apk.yml`: checkout использует `${{ github.ref }}`. Основной workflow, принудительно checkout-ящий `main`, не запускался.
+- Avatar branch debug APK #53, run `50629452668`, source SHA `da951d4`: `SUCCESS`; шаги `Run JVM unit tests`, `Build debug APK` и `Upload debug APK` завершились успешно.
+- Artifact `ivan-ai-avatar-fix-debug`, ID `17367293224`, branch `fix/avatar-motion`; ZIP size 104,478,030 bytes; SHA-256 `24248b22285b86cafcf49c304264dd9f7a25da5ef0e044fae08dc9746470bc5c`; expires `2026-12-27T13:12:57Z`.
+- На Huawei ещё не проверено. CI не подтверждает удобство на экране телефона и корректность touch UX; требуется установка и ручная проверка.
+
