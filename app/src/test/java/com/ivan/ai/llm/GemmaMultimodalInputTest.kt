@@ -375,4 +375,37 @@ PDF-документ «scan.pdf»: 3 стр.
         assertEquals(1, parts.size)
         assertEquals("Обычный вопрос", (parts.single() as GemmaInputPart.Text).text)
     }
+    @Test
+    fun imageContextSurvivesMultipleFollowUpsAndSessionRecovery() {
+        val context = GemmaSessionImageContext()
+        val originalPhoto = byteArrayOf(11, 22, 33, 44)
+
+        assertEquals(1, context.resolve(listOf(originalPhoto)).size)
+        repeat(2) {
+            val followUpImages = context.resolve(emptyList())
+            assertEquals(1, followUpImages.size)
+            assertArrayEquals(originalPhoto, followUpImages.single())
+        }
+
+        // A model Conversation reset must not clear the session-level attachment cache.
+        val afterRecovery = context.resolve(emptyList())
+        assertEquals(1, afterRecovery.size)
+        assertArrayEquals(originalPhoto, afterRecovery.single())
+
+        val replacementPhoto = byteArrayOf(55, 66)
+        assertArrayEquals(replacementPhoto, context.resolve(listOf(replacementPhoto)).single())
+        assertArrayEquals(replacementPhoto, context.resolve(emptyList()).single())
+    }
+
+    @Test
+    fun explicitImageContextClearPreventsOldPhotoFromLeakingIntoNextTextRetry() {
+        val context = GemmaSessionImageContext()
+        context.resolve(listOf(byteArrayOf(1, 2, 3)))
+
+        context.clear()
+
+        assertFalse(context.hasImages())
+        assertTrue(context.resolve(emptyList()).isEmpty())
+    }
+
 }
