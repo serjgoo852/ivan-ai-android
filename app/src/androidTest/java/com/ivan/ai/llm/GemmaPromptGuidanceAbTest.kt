@@ -179,10 +179,16 @@ class GemmaPromptGuidanceAbTest {
             "definition" -> {
                 val sentences = text.split(Regex("[.!?;\\n]+"))
                 val affirmedIncrease = sentences.any { sentence ->
-                    val mentionsHeight = sentence.contains("высот")
-                    val mentionsIncrease = Regex("(?iu)(увелич|растет|повыш)").containsMatchIn(sentence)
-                    val negatesIncrease = Regex("(?iu)\\b(не|нельзя|невозможно)\\b.{0,35}(увелич|растет|повыш)").containsMatchIn(sentence)
-                    mentionsHeight && mentionsIncrease && !negatesIncrease
+                    val pressureThenRise = Regex(
+                        "(?iu)(давлен\\w*|оно)[^.!?]{0,45}(увеличива\\w*|расте\\w*|повыша\\w*)[^.!?]{0,25}(с\\s+высот|при\\s+подъем|по\\s+мере\\s+подъем)"
+                    ).containsMatchIn(sentence)
+                    val riseThenPressure = Regex(
+                        "(?iu)(с\\s+высот|при\\s+подъем|по\\s+мере\\s+подъем)[^.!?]{0,45}(давлен\\w*|оно)[^.!?]{0,25}(увеличива\\w*|расте\\w*|повыша\\w*)"
+                    ).containsMatchIn(sentence)
+                    val negatesRise = Regex(
+                        "(?iu)\\b(не|нельзя|невозможно)\\b[^.!?]{0,40}(увеличива\\w*|расте\\w*|повыша\\w*)"
+                    ).containsMatchIn(sentence)
+                    (pressureThenRise || riseThenPressure) && !negatesRise
                 }
                 val hasDefinition = text.contains("атмосферн") &&
                     text.contains("давлен") &&
