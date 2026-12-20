@@ -122,15 +122,14 @@ class MainActivity : AppCompatActivity() {
         val sections = parseGuideSections(getString(R.string.user_guide_content))
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
         }
         val scrollView = ScrollView(this).apply {
             isFillViewport = true
-            addView(root)
-            layoutParams = android.view.ViewGroup.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                (resources.displayMetrics.heightPixels * 0.72f).toInt()
-            )
+            addView(root, ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT
+            ))
         }
 
         val intro = sections.firstOrNull()?.first.orEmpty()
@@ -138,104 +137,108 @@ class MainActivity : AppCompatActivity() {
             root.addView(TextView(this).apply {
                 text = intro
                 textSize = 14f
-                setTextColor(androidx.core.content.ContextCompat.getColor(this@MainActivity, R.color.white))
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.white))
                 setLineSpacing(dp(4).toFloat(), 1f)
                 setPadding(dp(4), dp(4), dp(4), dp(12))
             })
         }
 
-        val sectionRows = mutableListOf<Pair<TextView, TextView>>()
-        val actionRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER
-        }
+        val sectionRows = mutableListOf<Pair<android.widget.Button, TextView>>()
 
-        fun actionButton(label: String, onClick: () -> Unit): android.widget.Button =
+        fun makeGuideButton(label: String, height: Int, weight: Float = 1f): android.widget.Button =
             android.widget.Button(this).apply {
                 text = label
                 isAllCaps = false
-                textSize = 12f
-                minHeight = dp(44)
-                setPadding(dp(8), 0, dp(8), 0)
-                setTextColor(androidx.core.content.ContextCompat.getColor(this@MainActivity, R.color.white))
+                textSize = 14f
+                minHeight = dp(height)
+                minimumHeight = dp(height)
+                gravity = android.view.Gravity.CENTER
+                setPadding(dp(8), dp(6), dp(8), dp(6))
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.white))
                 setBackgroundResource(R.drawable.bg_main_button_pause)
-                layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-                    marginEnd = dp(4)
+                layoutParams = LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, weight
+                ).apply {
                     marginStart = dp(4)
+                    marginEnd = dp(4)
+                    bottomMargin = dp(4)
                 }
-                setOnClickListener { onClick() }
             }
 
         fun renderExpandedState(expandedIndex: Int?) {
-            sectionRows.forEachIndexed { index, pair ->
+            sectionRows.forEachIndexed { index, row ->
                 val expanded = expandedIndex == -1 || expandedIndex == index
-                pair.second.visibility = if (expanded) android.view.View.VISIBLE else android.view.View.GONE
-                pair.first.text = (if (expanded) "▼  " else "＋  ") + pair.first.tag.toString()
-                pair.first.contentDescription = pair.first.tag.toString() +
+                row.second.visibility = if (expanded) android.view.View.VISIBLE else android.view.View.GONE
+                row.first.text = (if (expanded) "▼  " else "＋  ") + row.first.tag.toString()
+                row.first.contentDescription = row.first.tag.toString() +
                     if (expanded) ", " + getString(R.string.guide_collapse_all)
                     else ", " + getString(R.string.guide_expand_all)
             }
         }
 
-        actionRow.addView(actionButton(getString(R.string.guide_expand_all)) {
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER
+        }
+        controls.addView(makeGuideButton(getString(R.string.guide_expand_all), 48) {
             renderExpandedState(-1)
         })
-        actionRow.addView(actionButton(getString(R.string.guide_collapse_all)) {
+        controls.addView(makeGuideButton(getString(R.string.guide_collapse_all), 48) {
             renderExpandedState(null)
         })
-        root.addView(actionRow)
+        root.addView(controls)
 
         sections.drop(1).forEachIndexed { index, section ->
-            val card = LinearLayout(this).apply {
+            val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundResource(R.drawable.bg_main_info)
-                setPadding(dp(12), dp(4), dp(12), dp(8))
+                setPadding(dp(6), dp(4), dp(6), dp(8))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    topMargin = dp(8)
-                }
-                isFocusable = true
-                isClickable = true
+                ).apply { topMargin = dp(8) }
             }
-            val header = TextView(this).apply {
+            val header = makeGuideButton("＋  ${section.first}", 56).apply {
                 tag = section.first
-                text = "＋  ${section.first}"
+                gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
                 textSize = 14f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(androidx.core.content.ContextCompat.getColor(this@MainActivity, R.color.white))
-                setPadding(dp(6), dp(14), dp(6), dp(14))
-                isFocusable = true
-                isClickable = true
                 contentDescription = section.first + ", " + getString(R.string.guide_expand_all)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
             }
             val body = TextView(this).apply {
                 text = section.second
                 textSize = 14f
-                setTextColor(androidx.core.content.ContextCompat.getColor(this@MainActivity, R.color.main_text_muted))
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.main_text_muted))
                 setLineSpacing(dp(5).toFloat(), 1.05f)
-                setPadding(dp(6), dp(2), dp(6), dp(14))
+                setPadding(dp(8), dp(8), dp(8), dp(16))
                 setTextIsSelectable(true)
                 visibility = android.view.View.GONE
             }
-            fun toggleSection() {
+            header.setOnClickListener {
                 val shouldExpand = body.visibility != android.view.View.VISIBLE
                 renderExpandedState(if (shouldExpand) index else null)
             }
-            header.setOnClickListener { toggleSection() }
-            card.setOnClickListener { toggleSection() }
             sectionRows.add(header to body)
-            card.addView(header)
-            card.addView(body)
-            root.addView(card)
+            item.addView(header)
+            item.addView(body)
+            root.addView(item)
         }
 
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.user_guide_title)
-            .setView(scrollView)
+            .setView(scrollView, dp(8), dp(4), dp(8), dp(4))
             .setPositiveButton(android.R.string.ok, null)
-            .show()
+            .create()
+        dialog.setOnShowListener {
+            dialog.window?.setLayout(
+                (resources.displayMetrics.widthPixels * 0.94f).toInt(),
+                (resources.displayMetrics.heightPixels * 0.78f).toInt()
+            )
+        }
+        dialog.show()
     }
 
     private fun parseGuideSections(raw: String): List<Pair<String, String>> {
