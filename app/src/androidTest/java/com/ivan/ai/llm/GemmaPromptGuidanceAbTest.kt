@@ -178,15 +178,17 @@ class GemmaPromptGuidanceAbTest {
         return when (caseId) {
             "definition" -> {
                 val sentences = text.split(Regex("[.!?;\\n]+"))
+                val altitudePhrase = "(?:с\\\\s+высот\\\\w*|при\\\\s+подъем\\\\w*|по\\\\s+мере\\\\s+подъем\\\\w*|(?:при|с)\\\\s+увеличени\\\\w*\\\\s+высот\\\\w*)"
+                val risePhrase = "(?:увеличива\\\\w*|возраста\\\\w*|расте\\\\w*|повыша\\\\w*|становитс\\\\w*\\\\s+(?:выше|больше)|(?:выше|больше))"
                 val affirmedIncrease = sentences.any { sentence ->
                     val pressureThenRise = Regex(
-                        "(?iu)(давлен\\w*|оно)[^.!?]{0,45}(увеличива\\w*|возраста\\w*|расте\\w*|повыша\\w*)[^.!?]{0,25}(с\\s+высот|при\\s+подъем|по\\s+мере\\s+подъем)"
+                        "(?iu)(давлен\\\\w*|оно)[^.!?]{0,55}$risePhrase[^.!?]{0,35}$altitudePhrase"
                     ).containsMatchIn(sentence)
                     val riseThenPressure = Regex(
-                        "(?iu)(с\\s+высот|при\\s+подъем|по\\s+мере\\s+подъем)[^.!?]{0,45}(давлен\\w*|оно)[^.!?]{0,25}(увеличива\\w*|возраста\\w*|расте\\w*|повыша\\w*)"
+                        "(?iu)$altitudePhrase[^.!?]{0,55}(давлен\\\\w*|оно)[^.!?]{0,35}$risePhrase"
                     ).containsMatchIn(sentence)
                     val negatesRise = Regex(
-                        "(?iu)\\b(не|нельзя|невозможно)\\b[^.!?]{0,40}(увеличива\\w*|возраста\\w*|расте\\w*|повыша\\w*)"
+                        "(?iu)\\\\b(не|нельзя|невозможно)\\\\b[^.!?]{0,45}$risePhrase"
                     ).containsMatchIn(sentence)
                     (pressureThenRise || riseThenPressure) && !negatesRise
                 }
@@ -216,6 +218,46 @@ class GemmaPromptGuidanceAbTest {
             }
             else -> "REVIEW — для этого запроса нет отдельного критерия"
         }
+    }
+
+    @Test
+    fun pressureRubricRejectsFalseIncreaseAndAcceptsCorrectDecrease() {
+        assertTrue(evaluateAnswer(
+            "definition",
+            "Атмосферное давление — это сила воздуха, и оно увеличивается с высотой."
+        ).startsWith("FAIL"))
+        assertTrue(evaluateAnswer(
+            "definition",
+            "С увеличением высоты атмосферное давление возрастает."
+        ).startsWith("FAIL"))
+        assertTrue(evaluateAnswer(
+            "definition",
+            "С увеличением высоты атмосферное давление уменьшается."
+        ).startsWith("PASS"))
+        assertTrue(evaluateAnswer(
+            "definition",
+            "Атмосферное давление — это давление воздуха; оно не увеличивается с высотой."
+        ).startsWith("PASS"))
+        assertTrue(evaluateAnswer(
+            "definition",
+            "Атмосферное давление — это давление воздуха, и на высоте оно становится выше."
+        ).startsWith("FAIL"))
+    }
+
+    @Test
+    fun weatherRubricRequiresAllFactorsAndTheirRoles() {
+        assertTrue(evaluateAnswer(
+            "weather_factors",
+            "Температура влияет на нагрев воздуха; различия давления перемещают воздушные массы; влажность связана с водяным паром и облаками; ветер переносит тепло и влагу."
+        ).startsWith("PASS"))
+        assertTrue(evaluateAnswer(
+            "weather_factors",
+            "Температура влияет на нагрев воздуха; давление перемещает воздушные массы; влажность связана с облаками; ветер упомянут."
+        ).startsWith("REVIEW"))
+        assertTrue(evaluateAnswer(
+            "weather_factors",
+            "Температура, давление и ветер влияют на погоду."
+        ).startsWith("FAIL"))
     }
 
     companion object {
