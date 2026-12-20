@@ -96,4 +96,74 @@ class GemmaSelfTestScoringTest {
         )
     }
 
+    @Test fun recognizesSuccessfulDialogueFactSave() {
+        assertEquals(
+            "PASS_RULE",
+            evaluateGemmaSelfTestResult("Факт диалога — запись", "Запомнил.", emptyList())
+        )
+    }
+
+    @Test fun rejectsDialogueFactSaveWithoutAcknowledgement() {
+        assertEquals(
+            "FAIL_RULE",
+            evaluateGemmaSelfTestResult("Факт диалога — запись", "Хорошо.", emptyList())
+        )
+    }
+
+    @Test fun requiresExactDialogueFactOnRecall() {
+        assertEquals(
+            "PASS_RULE",
+            evaluateGemmaSelfTestResult("Факт диалога — извлечение", "ЛИМОН-284", listOf("ЛИМОН-284"))
+        )
+        assertEquals(
+            "FAIL_RULE",
+            evaluateGemmaSelfTestResult("Факт диалога — извлечение", "ЛИМОН-248", listOf("ЛИМОН-284"))
+        )
+    }
+
+    @Test fun acceptsExactArithmeticAnswerAndEquation() {
+        assertEquals("PASS_RULE", evaluateGemmaSelfTestResult("Арифметика", "323", emptyList()))
+        assertEquals("PASS_RULE", evaluateGemmaSelfTestResult("Арифметика", "17 × 19 = 323", emptyList()))
+    }
+
+    @Test fun rejectsArithmeticWhenCorrectNumberAppearsInAnIncorrectOrContradictoryAnswer() {
+        assertEquals("FAIL_RULE", evaluateGemmaSelfTestResult("Арифметика", "17 × 19 = 324. Число 323 упомянуто ошибочно.", emptyList()))
+        assertEquals("FAIL_RULE", evaluateGemmaSelfTestResult("Арифметика", "17 × 19 = 323, но это неверно; ответ 324.", emptyList()))
+        assertEquals("FAIL_RULE", evaluateGemmaSelfTestResult("Арифметика", "Ответ: примерно 323 или 324.", emptyList()))
+    }
+
+    @Test fun scoresLogicByIdentifyingTheLeastApplesAsOlya() {
+        assertEquals(
+            "PASS_RULE",
+            evaluateGemmaSelfTestResult("Логическая последовательность", "Меньше всего яблок у Оли.", listOf("оля"))
+        )
+        assertEquals(
+            "FAIL_RULE",
+            evaluateGemmaSelfTestResult("Логическая последовательность", "Меньше всего яблок у Маши.", listOf("оля"))
+        )
+        assertEquals(
+            "FAIL_RULE",
+            evaluateGemmaSelfTestResult("Логическая последовательность", "Не Оля.", listOf("оля"))
+        )
+    }
+
+    @Test fun requiresAllFourWeatherFactorsForContextRetention() {
+        assertEquals(
+            "PASS_RULE",
+            evaluateGemmaSelfTestResult(
+                "Удержание контекста",
+                "Температура, давление, влажность и ветер.",
+                listOf("температур", "давлен", "влаж", "ветер")
+            )
+        )
+        assertEquals(
+            "FAIL_RULE",
+            evaluateGemmaSelfTestResult(
+                "Удержание контекста",
+                "Температура, давление и ветер.",
+                listOf("температур", "давлен", "влаж", "ветер")
+            )
+        )
+    }
+
 }
