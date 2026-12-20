@@ -13,7 +13,7 @@
 - **Проверка scorer:** локально 10/10 логических сценариев PASS; Gradle/JUnit workflow ещё не подтверждён.
 - **Команда workflow:** `:app:testDebugUnitTest` только; APK не собирается и не публикуется.
 - **Не использовать:** `avatar-branch-debug-apk.yml` для тестов — он собирает APK.
-- **Случайные запуски APK:** runs `50600967944`, `50600985586` на `fix/avatar-motion`; оба были in progress при последней проверке.
+- **Непреднамеренные APK runs:** `50600967944` и `50600985586` завершились SUCCESS; artifacts `17355019077` и `17355144041`. Не повторять push в `fix/avatar-motion`.
 - **Последняя проверка Gemma CPU:** #78 FAIL 112/84, но D01/D02/D03 PASS; общий FAIL — качество модели, не parser.
 - **Runtime:** context 2048; ordinary output 512; document/PDF output 768; timeout 120000 ms.
 - **Память приложения:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, Android Keystore.
