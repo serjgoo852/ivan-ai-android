@@ -147,8 +147,8 @@ object GemmaProvider {
 
     /** Pause attachment injection without deleting it; the user may return to it later. */
     fun suspendAttachmentContext() {
-        sessionDocumentContext.suspend()
-        sessionImageContext.suspend()
+        sessionDocumentContext.pause()
+        sessionImageContext.pause()
         executor.execute {
             // The live model conversation may still contain the original file payload.
             // Rebuild it from ordinary turns so a new topic cannot see stale file text.
