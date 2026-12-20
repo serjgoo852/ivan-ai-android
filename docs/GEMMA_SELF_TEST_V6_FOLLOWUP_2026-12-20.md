@@ -71,3 +71,11 @@
 - Compile run #3 после добавления Logcat-отчёта: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50612867786 — SUCCESS; шаг Compile Android instrumentation tests завершился успешно.
 
 Компиляция подтверждает корректность Kotlin instrumentation tests, но не выполнение inference и не улучшение качества ответов. A/B inference на физическом Huawei ещё не запускался. main не изменялась, merge не выполнялся.
+
+
+### Дополнительная проверка надёжности A/B-теста
+В ревизии ec9c66f97ec66b6da821e6733f62c69476e1ca73432b7d8d4cc17d47bf2e7901 устранён дефект отчётности: ранее завершившийся callback с пустым текстом мог считаться успешной генерацией. Теперь пустой ответ фиксируется как EMPTY_RESPONSE и увеличивает счётчик ошибок. Вывод полного отчёта в Logcat перенесён до assert, поэтому отчёт доступен и при провале теста.
+
+- Commit: ec9c66f97ec66b6da821e6733f62c69476e1ca73432b7d8d4cc17d47bf2e7901.
+- Compile workflow run #4: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50613937618 — запущен; итог будет зафиксирован после завершения.
+- Это изменение касается только диагностического instrumentation-теста. Выполнение A/B inference на Huawei по-прежнему не запускалось.
