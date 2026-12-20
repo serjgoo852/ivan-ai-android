@@ -11,6 +11,8 @@
     <string name="user_guide_title">Как пользоваться Иваном AI</string>
     <string name="guide_expand_all">Развернуть все</string>
     <string name="guide_collapse_all">Свернуть все</string>
+    <string name="guide_section_read">Нажмите, чтобы прочитать</string>
+    <string name="guide_section_hide">Свернуть раздел</string>
     <string name="user_guide_content"><![CDATA[РУКОВОДСТВО ПОЛЬЗОВАТЕЛЯ — ИВАН AI
 
 1. ПЕРВЫЙ ЗАПУСК И ЗАГРУЗКА МОДЕЛИ
