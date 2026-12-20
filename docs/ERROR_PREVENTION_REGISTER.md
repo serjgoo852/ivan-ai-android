@@ -1,3 +1,12 @@
+
+
+## A-155 — Keep the user guide in the original simple reading layout
+
+- The user explicitly prefers the original single scrollable text view inside the standard guide dialog. Do not replace it with per-section buttons, expandable cards, or expand/collapse-all controls unless explicitly requested again.
+- Keep the guide content as a readable sequence of numbered headings and short bullet points in both Russian and English. Use a single ScrollView and selectable TextView; verify long content scrolls in the dialog.
+- When refreshing instructions, check current UI labels, supported file formats and size limits, voice behavior, online/offline semantics, memory, self-test and license limitations against the current code/resources. Do not describe planned or unconnected features as working.
+- Preserve the guide button entry point and avoid changes to chat, keyboard, microphone/STT/TTS, permissions, model runtime, memory storage, avatar and overlay behavior.
+- Required validation: Android JVM tests and debug APK build; then manually open the guide on Huawei and confirm it is readable, scrolls from top to bottom, and closes with OK. A successful build alone does not confirm device layout.
 # ERROR PREVENTION REGISTER — Ivan AI Android
 
 ## A-154 — Clear retained PDF state when a real standalone image replaces it
