@@ -2155,3 +2155,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
 
+
+
+
+### CameraX CI result — build #740
+
+- Android Debug Build #740 / run `50707733285` — SUCCESS; APK assembled and uploaded.
+- Online Context JVM Tests #602 / run `50707733305` — SUCCESS.
+- Artifact ID: `17398902691`; file: `ivan-ai-android-debug`; ZIP size: 100,300,985 bytes; ZIP SHA-256: `e4b8164f86feffc3fd56e1bc54270f38abb5b0db9665652749017538cd3b58d1`.
+- APK size: 156,111,695 bytes; APK SHA-256: `7f6b89804217e20fc5dff1f569f9e39e8e089d452a39ddb9ddca0d90a0a1b51b`.
+- Artifact expires 2026-12-28 01:30:08 UTC.
+- CI success confirms compilation, JVM tests and artifact upload. Camera preview/permission/physical camera and end-to-end vision still require Huawei verification.

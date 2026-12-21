@@ -2,7 +2,8 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **Текущий код:** `50c82565f8c9dfd2db24fe9a0100e86481958a042656de93c4bb17f9a438ae20` — CameraX preview + ручной захват кадра.
-- **Сборка:** Android Debug #740 / run `50707733285`; Online JVM #601 / run `50707733305`; CI ещё выполняется.
+- **Сборка:** Android Debug #740 / run `50707733285` — SUCCESS; Online JVM #602 / run `50707733305` — SUCCESS.
+- **APK:** artifact `17398902691`; ZIP SHA-256 `e4b8164f86feffc3fd56e1bc54270f38abb5b0db9665652749017538cd3b58d1`; APK SHA-256 `7f6b89804217e20fc5dff1f569f9e39e8e089d452a39ddb9ddca0d90a0a1b51b`; 156,111,695 bytes.
 - **Камера:** кнопка `КАМЕРА` в панели; launcher новой версии — `Иван AI Камера` (`com.ivan.ai.next`). Старое приложение `com.ivan.ai` не удалять.
 - **Камера / этап 1:** live preview при открытом экране; ручной захват кадра; снимок добавляется во вложения чата; затем пользователь задаёт вопрос. Непрерывное автоописание кадров и голосовой запуск не реализованы.
 - **Разрешение:** добавлено только `android.permission.CAMERA`; прочие permissions не менялись.
@@ -1821,3 +1822,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Android Debug Build #740 / run `50707733285` and Online Context JVM Tests #601 / run `50707733305` were queued/in progress when this journal entry was prepared. Do not claim build or Huawei runtime success until both CI and physical-device tests finish.
 - Huawei test required: open the launcher item named `Иван AI Камера`, start the overlay, tap `КАМЕРА`, grant camera access, verify live preview, switch front/back, capture a frame, then verify the image appears as a chat attachment and Gemma describes it after the user sends a question. Do not uninstall the old app or clear application data.
 
+
+
+
+### CameraX CI result — build #740
+
+- Android Debug Build #740 / run `50707733285` — SUCCESS; APK assembled and uploaded.
+- Online Context JVM Tests #602 / run `50707733305` — SUCCESS.
+- Artifact ID: `17398902691`; file: `ivan-ai-android-debug`; ZIP size: 100,300,985 bytes; ZIP SHA-256: `e4b8164f86feffc3fd56e1bc54270f38abb5b0db9665652749017538cd3b58d1`.
+- APK size: 156,111,695 bytes; APK SHA-256: `7f6b89804217e20fc5dff1f569f9e39e8e089d452a39ddb9ddca0d90a0a1b51b`.
+- Artifact expires 2026-12-28 01:30:08 UTC.
+- CI success confirms compilation, JVM tests and artifact upload. Camera preview/permission/physical camera and end-to-end vision still require Huawei verification.
