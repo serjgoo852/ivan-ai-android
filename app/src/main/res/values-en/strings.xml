@@ -205,4 +205,9 @@
     <string name="plugins_catalog_no_update">The latest version is already installed.</string>
     <string name="plugins_catalog_updated">Plugin updated.</string>
 
+    <string name="image_viewer_title">Image viewer</string>
+    <string name="image_viewer_save">Save to gallery</string>
+    <string name="image_viewer_saved">Image saved to gallery.</string>
+    <string name="image_viewer_save_failed">Could not save image.</string>
+    <string name="image_viewer_zoom_hint">Pinch with two fingers to zoom</string>
 </resources>
