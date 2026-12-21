@@ -432,6 +432,10 @@ class OverlayController(private val context: Context) {
     }
 
     private fun launchCameraCapture() {
+        // This is a full-screen TYPE_APPLICATION_OVERLAY. Remove it before
+        // launching the camera flow; otherwise it stays above CameraCaptureActivity
+        // and blocks both the live preview and its controls.
+        hidePanel()
         val intent = Intent(context, com.ivan.ai.MainActivity::class.java).apply {
             action = com.ivan.ai.service.OverlayImportContract.ACTION_CAPTURE_IMAGE
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
