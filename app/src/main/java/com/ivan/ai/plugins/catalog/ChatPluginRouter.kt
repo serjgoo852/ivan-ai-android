@@ -3,6 +3,7 @@ package com.ivan.ai.plugins.catalog
 import android.content.Context
 import com.ivan.ai.plugins.api.PluginResult
 import com.ivan.ai.plugins.builtin.SchemaPngPlugin
+import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.core.PluginRegistry
 import com.ivan.ai.plugins.core.PluginToolDispatcher
@@ -14,7 +15,7 @@ import java.io.File
  * metadata, templates and renderer configuration without executable code.
  */
 class ChatPluginRouter(context: Context) {
-    data class ChatResult(val pluginTitle: String, val message: String, val file: File)
+    data class ChatResult(val pluginTitle: String, val message: String, val file: File?)
 
     private val appContext = context.applicationContext
     private val store = InstalledPluginStore(appContext)
@@ -22,14 +23,35 @@ class ChatPluginRouter(context: Context) {
 
     fun tryHandle(prompt: String): ChatResult? {
         val normalized = prompt.trim()
-        if (!VISUAL_INTENT.containsMatchIn(normalized)) return null
-
         val installed = store.all()
         val registry = PluginRegistry()
         registry.register(SchemaPngPlugin())
+        registry.register(RadioPlugin())
         installed.forEach { pack ->
             runCatching { registry.register(DownloadedSchemaPngPlugin(pack)) }
         }
+
+        val radio = RadioPlugin()
+        if (RADIO_INTENT.containsMatchIn(normalized)) {
+            val dispatcher = PluginToolDispatcher(registry, preferences)
+            val stop = RADIO_STOP.containsMatchIn(normalized)
+            val stationNumber = Regex("(?:радио|станц\\w*)\\s*#?\\s*(\\d+)", RegexOption.IGNORE_CASE)
+                .find(normalized)?.groupValues?.getOrNull(1)
+                ?: Regex("^\\s*#?(\\d+)\\s*$").find(normalized)?.groupValues?.getOrNull(1)
+            val tool = when {
+                stop -> RadioPlugin.TOOL_STOP
+                stationNumber != null -> RadioPlugin.TOOL_PLAY
+                else -> RadioPlugin.TOOL_LIST
+            }
+            val result = dispatcher.dispatch(appContext, RadioPlugin.PLUGIN_ID, tool,
+                if (stationNumber == null) emptyMap() else mapOf("station" to stationNumber))
+            val message = when (result) {
+                is PluginResult.Success -> result.message
+                is PluginResult.Failure -> "Плагин «Интернет-радио»: ${result.message}"
+            }
+            return ChatResult(radio.descriptor.title, message, null)
+        }
+        if (!VISUAL_INTENT.containsMatchIn(normalized)) return null
 
         // Prefer the professional renderer when it is installed; otherwise use
         // the built-in PNG renderer. Do not select an arbitrary downloaded plugin.
