@@ -2972,3 +2972,17 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 - Первый PR CI выявил compile error: у ScrollView нет собственного `LayoutParams`. В обоих диалогах заменено на `FrameLayout.LayoutParams`, соответствующий родительскому контейнеру ScrollView.
 - Исправление внесено в `MainActivity.kt` и `ModelActivity.kt`; повторные Android Debug #821 / run `50753184851` и Online Context JVM #746 / run `50753184880` ожидаются. Не считать сборку успешной до завершения повторных запусков.
+
+
+## 2026-12-21 — PR #23: итоговая проверка и сборка
+
+- PR #23 `Restore original user guide and model agreement flow` объединён в main squash-коммитом `b76b6c98d71ab490300ec9b67be7e30bf8362bc855e2c1f33a01fd2f83af27bc`.
+- Главный экран: кнопка «Инструкция для пользователя» находится непосредственно под «Локальная модель»; открывает прокручиваемое полное руководство. На экране модели инструкция и соглашение больше не размещаются.
+- Соглашение появляется только при нажатии «Загрузить модель» перед новой загрузкой. «Соглашаюсь» запускает DownloadManager; «Не соглашаюсь» и закрытие диалога отменяют загрузку. Постоянного checkbox/флага нет. Уже загруженная модель проверяется и запускается напрямую без повторного согласия.
+- Branch PR Online Context JVM #746 / run `50753184880` — SUCCESS на PR merge ref, включает Kotlin compile и unit tests. Первый прогон #745 обнаружил `ScrollView.LayoutParams`; исправлено на `FrameLayout.LayoutParams` в MainActivity и ModelActivity, повторный #746 зелёный.
+- Main Android Debug Build #824 / run `50753445181` — SUCCESS на merge SHA: JVM unit tests, `:app:assembleDebug` и artifact upload. Artifact `17417217432` (`ivan-ai-android-debug`), ZIP size 100,333,979 bytes, expires 2026-12-28 07:43:20 UTC.
+- Main Online Context JVM #749 / run `50753445305` — SUCCESS.
+- Android Debug PR run #821 / `50753184851` SUCCESS, но workflow PR явно checkout-ит main; фактическую сборку merged-кода подтверждает main push run #824. PR #23 закрыт и merged.
+- Финальный GitHub read-back подтвердил: в ModelActivity нет consent checkbox/SharedPreferences gate; согласие запускает загрузку только из positive button; существующий файл обходит соглашение. MainActivity подключает guide button; activity_main.xml ставит её сразу под кнопкой модели; RU/EN строки синхронизированы.
+- Не менялись AndroidManifest/permissions, камера, чат/история, LocalMemoryStore/шифрование, GemmaProvider/model/runtime/prompt, Vosk/STT/TTS, клавиатура/IME, аватар и workflow-файлы.
+- Физическая проверка на Huawei ещё не выполнена; CI подтверждает компиляцию, тесты и APK, но не реальное отображение диалогов на телефоне.
