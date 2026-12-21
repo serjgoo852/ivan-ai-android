@@ -58,20 +58,20 @@ class LocalMemoryStoreInstrumentedTest {
                             "Refusing to delete a non-test Keystore alias."
                         }
                         if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
-                    }.onFailure(cleanupErrors::add)
+                    }.onFailure { cleanupErrors.add(it) }
                 }
                 runCatching {
                     keyStore.load(null)
                     aliases.forEach { alias -> check(!keyStore.containsAlias(alias)) }
-                }.onFailure(cleanupErrors::add)
+                }.onFailure { cleanupErrors.add(it) }
             }
-            .onFailure(cleanupErrors::add)
+            .onFailure { cleanupErrors.add(it) }
 
         // File cleanup is attempted even if Keystore cleanup failed.
         runCatching {
             if (testDirectory.exists()) check(testDirectory.deleteRecursively())
             check(!testDirectory.exists()) { "Test storage directory was not removed." }
-        }.onFailure(cleanupErrors::add)
+        }.onFailure { cleanupErrors.add(it) }
 
         if (cleanupErrors.isNotEmpty()) {
             val failure = AssertionError("Isolated Android memory test cleanup failed.")
