@@ -2221,3 +2221,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Команда должна распознаваться только по сочетанию глагола действия и слова «камера/видеокамера», чтобы обычный разговор о камере не запускал экран.
 - Явно документировать, что команда требует активной записи и завершения Vosk-сессии; не называть это hands-free/wake-word режимом.
 - CI SUCCESS не подтверждает микрофон, распознавание речи и открытие CameraX на Huawei. Обязательно отдельно получить on-device acceptance.
+
+## 2026-12-21 — отдельная кнопка фото в чате
+- Убрана маршрутизация фраз распознавания речи «включи/открой камеру» в запуск камеры; обычный Vosk/STT ввод снова только добавляет распознанный текст в черновик. Саму голосовую подсистему, микрофон и TTS не меняли.
+- В нижнюю панель чата добавлена отдельная кнопка «ФОТО» рядом с «ФАЙЛ». Она запускает существующую CameraCaptureActivity.
+- После успешного снимка MainActivity передаёт URI в OverlayForegroundService с флагом возврата в чат. OverlayController добавляет ChatMessageType.IMAGE в ChatDraft, при пустом тексте подставляет «Опиши, что изображено на фото.» и повторно открывает панель с миниатюрой.
+- При отправке ChatDraft.Submission.imageUris проходит в ImageAttachmentLoader.loadPngBytes; полученные PNG bytes передаются в GemmaProvider.generate(imageBytes=...). Добавлены диагностические события CAMERA_IMAGE_STAGED и GEMMA_MULTIMODAL_DISPATCH; пустой список bytes при наличии image URI считается ошибкой подготовки, а не нормальным мультимодальным запросом.
+- Сохранены неизменными: LocalMemoryStore/шифрование, GemmaProvider, VoiceController/Vosk/TTS, история чата, CameraCaptureActivity и её CameraX capture, AndroidManifest/permissions, CI workflow-файлы, аватар и маски.
+- Изменены только MainActivity.kt, OverlayForegroundService.kt, OverlayImportContract.kt, OverlayController.kt, view_overlay_panel.xml и русская/английская strings.xml. CI не редактировался; запуски Actions инициированы обычными push автоматически.
+- Проверка исходников GitHub read-back: кнопка, возвратный флаг, staging в ChatDraft, ImageAttachmentLoader и передача imageBytes в GemmaProvider присутствуют. Unit/Android CI на момент записи ещё выполняются; проверка на Huawei ещё не выполнена.
