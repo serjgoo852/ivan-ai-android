@@ -110,7 +110,7 @@
     <string name="language_english">English</string>
     <string name="model_hero_error">Could not open the Ivan AI splash image.</string>
     <string name="model_hero_description">Ivan AI splash image</string>
-    <string name="model_download_button">Download Ivan AI</string>
+    <string name="model_download_button">Download model</string>
     <string name="model_footer">Your personal assistant is always nearby</string>
     <string name="model_directory_error">Could not prepare the model directory.</string>
     <string name="model_download_notification">Downloading Ivan AI components</string>
