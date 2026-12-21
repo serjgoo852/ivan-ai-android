@@ -30,6 +30,9 @@ class ChatAdapter(
 ) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
 
     private var avatarState: AvatarState = AvatarState.IDLE
+    private var onImageClick: ((String) -> Unit)? = null
+
+    fun setOnImageClickListener(listener: (String) -> Unit) { onImageClick = listener }
 
     override fun getItemViewType(position: Int): Int {
         return when (messages[position].type) {
@@ -79,8 +82,12 @@ class ChatAdapter(
             if (message.type == ChatMessageType.IMAGE) {
                 visibility = View.VISIBLE
                 setImageURI(Uri.parse(message.content))
+                setOnClickListener { onImageClick?.invoke(message.content) }
+                isClickable = true
             } else {
                 setImageDrawable(null)
+                setOnClickListener(null)
+                isClickable = false
                 visibility = View.GONE
             }
         }
