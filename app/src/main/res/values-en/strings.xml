@@ -163,7 +163,7 @@
     <string name="agreement_disagree">I do not agree</string>
 
     <string name="plugins_manage_button">Plugins and tools</string>
-    <string name="plugins_screen_title">Ivan's plugins</string>
+    <string name="plugins_screen_title">Ivan AI plugins</string>
     <string name="plugins_screen_intro">Built-in tools. Executable code is never downloaded from the internet.</string>
     <string name="plugins_status_ready">Ready</string>
     <string name="plugins_status_disabled">Disabled</string>
