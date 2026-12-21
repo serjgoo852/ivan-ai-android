@@ -608,4 +608,27 @@ class LocalMemoryStoreTest {
         assertTrue(shouldResetMemorySession("revision-1", "revision-1", filtered, full))
         assertFalse(shouldResetMemorySession("revision-1", "revision-1", filtered, filtered))
     }
+
+    @Test fun phonePurchaseAndBudgetRequestsDoNotTriggerPersonalNumberCapture() {
+        val purchasePrompts = listOf(
+            "Хочу купить телефон на сумму 50000 тысяч рублей",
+            "Подбери телефон с бюджетом 50000 рублей",
+            "Сколько стоит новый телефон за 50000 рублей?",
+            "I want to buy a phone with a budget of 500 dollars"
+        )
+        purchasePrompts.forEach { prompt ->
+            assertFalse("Purchase request must not trigger phone capture: $prompt",
+                LocalMemoryStore.hasPersonalPhoneIntent(prompt))
+            assertTrue("Purchase request must not create personal facts: $prompt",
+                LocalMemoryStore.conversationalFacts(prompt).none { it.second == "phone" })
+        }
+    }
+
+    @Test fun explicitPhoneSaveAndPersonalPhoneStatementsRemainSupported() {
+        assertTrue(LocalMemoryStore.hasPersonalPhoneIntent("Запомни номер телефона 79841786999"))
+        assertTrue(LocalMemoryStore.hasPersonalPhoneIntent("Сохрани мой новый номер телефона 79841786999"))
+        assertTrue(LocalMemoryStore.hasPersonalPhoneIntent("Мой новый номер телефона: +7 999 123-45-67"))
+        assertTrue(LocalMemoryStore.hasPersonalPhoneIntent("Новый номер телефона: +7 999 123-45-67"))
+        assertFalse(LocalMemoryStore.hasPersonalPhoneIntent("Телефон ФССП России"))
+    }
 }
