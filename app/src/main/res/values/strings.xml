@@ -188,6 +188,15 @@
     <string name="plugin_png_create">Создать PNG</string>
     <string name="plugin_dispatch_disabled">Плагин выключен. Включите его в управлении плагинами.</string>
     <string name="plugin_render_failed">Не удалось создать схему: %1$s</string>
+    <string name="plugins_download_button">Загрузить плагин</string>
+    <string name="plugins_source_title">Откуда взять плагин?</string>
+    <string name="plugins_source_catalog">Каталог готовых плагинов</string>
+    <string name="plugins_source_file">Файл на телефоне</string>
+    <string name="plugins_source_url">Ссылка на JSON-пакет</string>
+    <string name="plugins_url_title">Ссылка на плагин</string>
+    <string name="plugins_url_hint">https://example.com/plugin.json</string>
+    <string name="plugins_url_empty">Вставьте HTTPS-ссылку на JSON-пакет.</string>
+    <string name="plugins_importing">Проверяю и устанавливаю пакет…</string>
     <string name="plugins_catalog_button">Каталог готовых плагинов</string>
     <string name="plugins_catalog_title">Готовые плагины</string>
     <string name="plugins_catalog_loading">Загружаю каталог плагинов…</string>
