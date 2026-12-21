@@ -2580,3 +2580,18 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Main artifact 17414725484 (ivan-ai-android-debug), expires 2026-12-28 06:44:52 UTC. APK size 156,136,223 bytes; APK SHA-256 26b07cc7ad4557d8bac84303b537c26244e955f9992c9972ad05c59400860cc0. ZIP SHA-256 949be874b2007507c6fcb66aa2a1f66b1167ece91eba3ff7067c2d2db03e80ef. Extracted and verified at /mnt/data/Ivan-AI-Activity-Panel.apk.
 - UI layout read-back: assistantActivityPanel is before chatAccuracyWarning and messageComposer; chat row layouts no longer contain assistantActivityContainer and ChatAdapter no longer appends status or website rows into user messages.
 - Huawei physical acceptance test remains NOT RUN. The APK is built and verified; it has not been installed or tested on the user's device from this session.
+
+
+## 2026-12-21 — Реальные файлы и миниатюры в панели действий (PR #21)
+
+- Пользователь одобрил расширение сворачиваемой панели действий над предупреждением и полем ввода: показывать только фактические ресурсы и операции, без выдуманных сайтов, файлов или изображений.
+- PR #21 `feature/transparent-activity-resources` объединён в `main` squash-коммитом `419d95a172f4fe5c1fa8b786feeaed42aa463e7457410cdd7e2e374c31fb0ffe`.
+- Сайты: сохранены реальные события FOUND / OPENING / READ / FAILED; загрузчик favicon сначала пробует favicon самого сайта (`/favicon.ico`, `/favicon.png`), затем публичные резервные источники. Если логотип недоступен, остаётся нейтральная иконка.
+- Файлы: добавлены реальные события прикрепления/чтения/подготовки/ошибки. Документы показывают имя и тип файла; состояние READ выставляется после успешного `DocumentAttachmentLoader.read`. Сканированные PDF отдельно помечаются и не выдаются за текстово прочитанные.
+- Изображения: журнал показывает миниатюру из исходного URI, если URI реально доступен; до обработки отображается заглушка. READY выставляется после успешной подготовки PNG через `ImageAttachmentLoader.loadPngBytes`; это не утверждение, что модель уже распознала содержимое.
+- Изменены только `AssistantSiteActivity.kt` (модель событий), `AssistantActivityPanel.kt`, `OverlayController.kt` (передача реальных событий вложений) и RU/EN `strings.xml`. Не менялись CameraCaptureActivity/камера, Manifest/permissions, LocalMemoryStore/шифрование, GemmaProvider/model/runtime/prompt, Vosk/STT/TTS, клавиатура/IME, аватар и workflow.
+- PR CI: Android Debug #813 / run `50747441966` — SUCCESS; Online Context JVM #723 / run `50747441939` — SUCCESS.
+- Main CI: Android Debug #814 / run `50747740075` — SUCCESS (JVM unit tests, assembleDebug, artifact upload); Online Context JVM #724 / run `50747740025` — SUCCESS.
+- Main APK artifact `17415476832`, expires 2026-12-28 07:03:12 UTC. ZIP SHA-256 `05a3db6c5a7cc6daa3bfa025a826f98baf631329957b3ebe3e98580c5ae79b94`; APK size 156,139,139 bytes; APK SHA-256 `206a0e65270ed0cb55b91451c50d8cd29fbc02e33ca9d148ddad400d132f83d1`; verified at `/mnt/data/Ivan-AI-Transparent-Activity.apk`.
+- Separate Gemma 4 inference evaluation #92 / run `50747740291` — FAILURE: the 113 rubric unit tests passed, then model download/inference harness returned external HTTP 500. This is separate from the activity-panel code; no Gemma/model code was changed.
+- Huawei physical acceptance test remains NOT RUN. CI confirms compilation, JVM tests and APK generation, not on-device favicon retrieval or image-thumbnail rendering.
