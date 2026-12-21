@@ -2295,3 +2295,6 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 
 - A-159 update: PR #22 merged to main at `9ac0406043fb0093434d1d9d433507f4f1e6f696359c1ce7a72cf31bc9cd94ba`. Main Android Debug #818 / run `50750095005` and Online Context JVM #733 / run `50750095043` are pending. PR branch checks #817/#732 passed, but the Android workflow's explicit checkout ref is `main`; only post-merge main CI can validate the actual merged code.
+
+
+- A-159 completion: PR #22 merged at `9ac0406043fb0093434d1d9d433507f4f1e6f696359c1ce7a72cf31bc9cd94ba`. Main Android Debug #818 / run `50750095005` SUCCESS (JVM tests + assembleDebug + artifact upload); artifact `17416046551`. Main Online Context JVM #733 / run `50750095043` SUCCESS. Huawei physical acceptance remains pending.
