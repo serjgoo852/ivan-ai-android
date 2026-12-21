@@ -217,12 +217,20 @@ object OnlineContextProvider {
         var requestDeadline: NetworkDeadline? = null
         val isCancelled = { if (requestDeadline?.isExpired() == true) throw NetworkDeadlineExceededException(); shouldCancel() || networkCancellationEpoch.get() != requestNetworkEpoch }
         val cityTimeRequest = isCityTimeRequest(userPrompt)
+        val currentDateRequest = OnlineQueryRules.isCurrentDateRequest(userPrompt)
         val deterministicMathContext = OnlineMathRules.trustedContext(userPrompt)
-        val timeContext = if (cityTimeRequest) cityTimeContext(userPrompt) else buildDeviceTimeContext()
+        val timeContext = when {
+            cityTimeRequest -> cityTimeContext(userPrompt)
+            currentDateRequest -> currentDateContext()
+            else -> buildDeviceTimeContext()
+        }
         val onlineContext = when {
             cityTimeRequest ->
                 "Запрос о местном времени: точное значение уже находится в доверенном контексте устройства. " +
                     "Не запускай поиск и не подменяй его временем часового пояса телефона."
+            currentDateRequest ->
+                "Запрос о текущей дате: точная локальная дата и время уже находятся в доверенном контексте устройства. " +
+                    "Не запускай поиск. Ответь по указанным системным значениям, не используй дату из памяти или старых реплик."
             deterministicMathContext != null -> deterministicMathContext
             !onlineSearchEnabled ->
                 "Онлайн-поиск выключен пользователем. Не утверждай, что проверял свежие данные; " +
@@ -276,6 +284,19 @@ object OnlineContextProvider {
         "Не удалось получить системные дату, время и часовой пояс устройства. Не угадывай их."
     }
 
+    private fun currentDateContext(): String = runCatching {
+        val now = ZonedDateTime.now()
+        val date = now.format(
+            DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("ru-RU"))
+        )
+        val time = now.format(DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT))
+        "ТОЧНАЯ ТЕКУЩАЯ ЛОКАЛЬНАЯ ДАТА И ВРЕМЯ УСТРОЙСТВА: $date, $time; " +
+            "часовой пояс: ${now.zone.id}; смещение UTC: ${now.offset.id}. " +
+            "Это значение получено непосредственно из системных часов устройства. Назови дату и время точно."
+    }.getOrElse {
+        "Не удалось получить системные дату и время устройства. Не угадывай их."
+    }
+
     private fun isCityTimeRequest(prompt: String): Boolean {
         if (!cityTimeQuestionPattern.containsMatchIn(prompt)) return false
         return resolveTimeZoneEntry(prompt) != null ||
@@ -315,11 +336,12 @@ object OnlineContextProvider {
     private fun requiresFreshData(prompt: String): Boolean {
         val text = prompt.trim()
         if (text.isEmpty()) return false
-        if (isCityTimeRequest(text)) return false
+        if (isCityTimeRequest(text) || OnlineQueryRules.isCurrentDateRequest(text)) return false
         val hasLiveSubject = weatherPattern.containsMatchIn(text) ||
             newsPattern.containsMatchIn(text) ||
             marketPattern.containsMatchIn(text) ||
             currentFactPattern.containsMatchIn(text) ||
+            OnlineQueryRules.isCurrentOfficeRequest(text) ||
             isCurrencyRequest(text) ||
             isContactRequest(text)
         val isLinkRequest = OnlineQueryRules.isLinkRequest(text)
@@ -394,6 +416,9 @@ object OnlineContextProvider {
         val requestedDomain = requestedSearchDomain(prompt)
         val baseQuery = if (linkRequest) OnlineQueryRules.linkSearchQuery(prompt)
             else buildSearchQuery(prompt, contactRequest)
+        if (linkRequest && baseQuery.isBlank()) {
+            return "Не указана цель ссылки. Уточни, на какой сайт нужна ссылка; поиск не запускал."
+        }
         val query = (if (requestedDomain != null) "site:${requestedDomain.domain} $baseQuery" else baseQuery).take(360)
         if (query.isBlank()) return "Поиск не выполнен: пустой запрос."
         onSiteActivity(AssistantSiteActivity(query, stage = AssistantSiteStage.SEARCHING))

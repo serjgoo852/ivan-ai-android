@@ -69,4 +69,30 @@ class OnlineQueryRulesTest {
         assertNull(OnlineQueryRules.formatMarkdownLink("bad", "javascript:alert(1)"))
         assertNull(OnlineQueryRules.formatMarkdownLink("bad", "https:///missing-host"))
     }
+
+    @Test fun resolvesOzonAndFsspLinksWithoutGenericSearchTargets() {
+        assertEquals("[Ozon](https://ozon.ru/)", OnlineQueryRules.officialSiteLink("Найди ссылку на Ozon"))
+        assertEquals("[ФССП России](https://fssp.gov.ru/)", OnlineQueryRules.officialSiteLink("Найди ссылку на ФССП"))
+        assertEquals("", OnlineQueryRules.linkSearchQuery("Найди ссылку"))
+        assertEquals("", OnlineQueryRules.linkSearchQuery("Дай ссылку"))
+        assertEquals("Ozon официальный сайт", OnlineQueryRules.linkSearchQuery("Найди ссылку на Ozon"))
+        assertEquals("ФССП официальный сайт", OnlineQueryRules.linkSearchQuery("Ссылку ФССП"))
+    }
+
+    @Test fun recognizesCurrentDateQuestionsInRussianAndEnglish() {
+        assertTrue(OnlineQueryRules.isCurrentDateRequest("Какой сегодня день. Месяц. Год"))
+        assertTrue(OnlineQueryRules.isCurrentDateRequest("Какая сегодня дата?"))
+        assertTrue(OnlineQueryRules.isCurrentDateRequest("Какое сегодня число?"))
+        assertTrue(OnlineQueryRules.isCurrentDateRequest("What is today's date?"))
+        assertTrue(OnlineQueryRules.isCurrentDateRequest("What day is it today?"))
+        assertFalse(OnlineQueryRules.isCurrentDateRequest("Какая дата была вчера?"))
+    }
+
+    @Test fun recognizesCurrentOfficeQuestionsAsFreshFacts() {
+        assertTrue(OnlineQueryRules.isCurrentOfficeRequest("Кто президент США?"))
+        assertTrue(OnlineQueryRules.isCurrentOfficeRequest("Кто сейчас президент США?"))
+        assertTrue(OnlineQueryRules.isCurrentOfficeRequest("Кто премьер-министр Канады?"))
+        assertTrue(OnlineQueryRules.isCurrentOfficeRequest("Who is the president of the United States?"))
+        assertFalse(OnlineQueryRules.isCurrentOfficeRequest("Кто был президентом США в 2000 году?"))
+    }
 }

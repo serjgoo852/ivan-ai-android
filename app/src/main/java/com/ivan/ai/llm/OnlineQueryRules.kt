@@ -14,9 +14,21 @@ internal object OnlineQueryRules {
     private val tomorrowPattern = Regex(
         """(?iu)(?<![\p{L}])завтра(?![\p{L}])"""
     )
+    private val currentDatePattern = Regex(
+        """(?iu)(?<![\p{L}])(?:(?:какой|какое|какая)[\s,.:;!?—-]+сегодня(?:[\s,.:;!?—-]+(?:день|число|дата|месяц|год|недел\p{L}*)){1,5}|сегодняшн\p{L}*[\s,.:;!?—-]+(?:дат\p{L}*|числ\p{L}*)|(?:число|дата|месяц|год)[\s,.:;!?—-]+сегодня|what\s+(?:is\s+)?(?:the\s+)?(?:date|day)\s+(?:is\s+it\s+)?today|what\s+day\s+is\s+it\s+today|today'?s\s+date)(?![\p{L}])"""
+    )
+    private val currentOfficePattern = Regex(
+        """(?iu)(?<![\p{L}])(?:кто\s+(?:сейчас\s+)?(?:президент\p{L}*|премьер(?:-министр)?\p{L}*|глава\s+(?:государства|страны|правительства)|канцлер\p{L}*|монарх\p{L}*)|(?:действующ\p{L}*|нынешн\p{L}*|текущ\p{L}*)\s+(?:президент\p{L}*|премьер(?:-министр)?\p{L}*|канцлер\p{L}*|монарх\p{L}*)|who\s+(?:is\s+)?(?:the\s+)?(?:president|prime\s+minister|head\s+of\s+state|chancellor))(?![\p{L}])"""
+    )
 
     fun isLinkRequest(prompt: String): Boolean =
         linkRequestPattern.containsMatchIn(prompt)
+
+    fun isCurrentDateRequest(prompt: String): Boolean =
+        currentDatePattern.containsMatchIn(prompt)
+
+    fun isCurrentOfficeRequest(prompt: String): Boolean =
+        currentOfficePattern.containsMatchIn(prompt)
 
     fun isTomorrowRequest(prompt: String): Boolean =
         tomorrowPattern.containsMatchIn(prompt)
@@ -82,6 +94,7 @@ internal object OnlineQueryRules {
 
     private val officialSites = listOf(
         OfficialSite("ok.ru", "Одноклассники", Regex("""(?iu)(?<![\p{L}])(?:одноклассник\p{L}*|ok\.ru)(?![\p{L}])""")),
+        OfficialSite("ozon.ru", "Ozon", Regex("""(?iu)(?<![\p{L}])(?:озон\p{L}*|ozon)(?![\p{L}])""")),
         OfficialSite("github.com", "GitHub", Regex("""(?iu)(?<![\p{L}])(?:github|гитхаб)(?![\p{L}])""")),
         OfficialSite("vk.com", "ВКонтакте", Regex("""(?iu)(?<![\p{L}])(?:вконтакт\p{L}*|вк|vk\.com)(?![\p{L}])""")),
         OfficialSite("youtube.com", "YouTube", Regex("""(?iu)(?<![\p{L}])(?:youtube|ютуб)(?![\p{L}])""")),
@@ -110,14 +123,31 @@ internal object OnlineQueryRules {
     }
 
     fun linkSearchQuery(prompt: String): String {
-        val query = prompt.trim()
-            .replace(
-                Regex("""(?iu)^\s*(?:пожалуйста\s*)?(?:дай(?:те)?(?:\s+мне)?\s+)?(?:официальную\s+)?ссылк[ауи]?(?:\s+на)?\s*"""),
-                ""
-            )
-            .trim()
-            .trimEnd('.', ',', '!', '?', ';', ':')
-        val target = query.ifBlank { prompt.trim() }
+        var target = prompt.trim()
+        val normalized = target.lowercase().replace("ё", "е")
+        val prefixes = listOf(
+            "найди мне официальную ссылку на", "найдите мне официальную ссылку на",
+            "найди официальную ссылку на", "найдите официальную ссылку на",
+            "найди мне ссылку на", "найдите мне ссылку на",
+            "найди ссылку на", "найдите ссылку на",
+            "поищи ссылку на", "поищите ссылку на",
+            "дай мне ссылку на", "дайте мне ссылку на",
+            "дай ссылку на", "дайте ссылку на",
+            "покажи ссылку на", "покажите ссылку на",
+            "пришли ссылку на", "пришлите ссылку на",
+            "найди официальную ссылку", "найди ссылку",
+            "найдите официальную ссылку", "найдите ссылку",
+            "дай официальную ссылку", "дай ссылку",
+            "дайте официальную ссылку", "дайте ссылку",
+            "покажи официальную ссылку", "покажи ссылку",
+            "покажите официальную ссылку", "покажите ссылку",
+            "официальную ссылку на", "официальную ссылку",
+            "ссылку на", "ссылку"
+        )
+        val prefix = prefixes.firstOrNull { normalized.startsWith(it) }
+        if (prefix != null) target = target.substring(prefix.length).trim()
+        target = target.trimEnd('.', ',', '!', '?', ';', ':')
+        if (target.isBlank()) return ""
         return if (Regex("""(?iu)официальн\w*\s+(?:сайт|ссылк)""").containsMatchIn(target)) {
             target
         } else {
