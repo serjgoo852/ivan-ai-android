@@ -6,11 +6,14 @@ import com.ivan.ai.plugins.builtin.SchemaPngPlugin
 import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.core.PluginRegistry
 import com.ivan.ai.plugins.core.PluginToolDispatcher
+import com.ivan.ai.plugins.radio.RadioCommand
+import com.ivan.ai.plugins.radio.RadioCommandParser
+import com.ivan.ai.plugins.radio.RadioPlugin
 import java.io.File
 
 /**
  * Narrow chat intent router for installed plugins.
- * It intercepts only explicit diagram-generation requests; all other prompts stay on Gemma.
+ * Handles explicit radio controls and diagram-generation requests; ordinary prompts stay on Gemma.
  */
 class ChatPluginRouter(context: Context) {
     data class ChatResult(val pluginTitle: String, val message: String, val file: File)
@@ -21,6 +24,23 @@ class ChatPluginRouter(context: Context) {
 
     fun tryHandle(prompt: String): ChatResult? {
         val normalized = prompt.trim()
+        val radioCommand = RadioCommandParser.parse(normalized)
+        if (radioCommand != null) {
+            val registry = PluginRegistry().apply { register(RadioPlugin()) }
+            val tool = when (radioCommand) {
+                is RadioCommand.Play -> RadioPlugin.TOOL_PLAY
+                RadioCommand.Pause -> RadioPlugin.TOOL_PAUSE
+                RadioCommand.Stop -> RadioPlugin.TOOL_STOP
+                RadioCommand.Next -> RadioPlugin.TOOL_NEXT
+                RadioCommand.Previous -> RadioPlugin.TOOL_PREVIOUS
+            }
+            val input = if (radioCommand is RadioCommand.Play && !radioCommand.stationQuery.isNullOrBlank()) {
+                mapOf("station" to radioCommand.stationQuery)
+            } else emptyMap()
+            PluginToolDispatcher(registry, preferences).dispatch(appContext, RadioPlugin.PLUGIN_ID, tool, input)
+            // Execute the control action; Gemma still supplies the conversational acknowledgement.
+            return null
+        }
         if (!DIAGRAM_INTENT.containsMatchIn(normalized)) return null
 
         val registry = PluginRegistry()
