@@ -2253,7 +2253,7 @@ CI подтверждает компиляцию и упаковку. Отобр
 ## A-157 — Keep assistant activity outside chat bubbles
 
 - The activity indicator and web-navigation history belong in a dedicated collapsible panel immediately above the warning and message composer. Never append progress text or website rows to the user's chat message or any chat bubble.
-- Preserve a chronological event stream for phase transitions and site search/read states. Update an existing site's event when its stage changes instead of duplicating it; clear the stream only when a new user request starts.
+- Preserve a chronological event stream for phase transitions and site search/read states. Keep each distinct site-stage transition (FOUND, OPENING, READ, FAILED) as a separate chronological event; suppress only an immediate exact duplicate. Clear the stream only when a new user request starts.
 - Collapsed state shows the current phase; expanded state shows the complete request timeline, search query, found/opened/read sites, favicon fallback, and excerpts actually retrieved. Do not label search snippets as visited pages.
 - Validate XML placement against chatAccuracyWarning and messageComposer; run JVM and Android CI, then verify the visual placement on Huawei. A successful build alone does not confirm the intended UI placement.
 - Status: implementation in fix/activity-panel-above-composer; CI and device test NOT RUN.
