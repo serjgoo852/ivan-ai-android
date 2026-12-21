@@ -31,10 +31,17 @@ internal object AttachmentTopicRouter {
     fun isPersonalMemoryTask(message: String): Boolean {
         val text = message.trim()
         if (text.isBlank()) return false
-        return explicitMemoryCommand.containsMatchIn(text) ||
+        // Explicit save commands and declarative personal facts always win.
+        if (explicitMemoryCommand.containsMatchIn(text) ||
             LocalMemoryStore.parseExplicitRememberCommand(text) != null ||
-            LocalMemoryStore.conversationalFacts(text).isNotEmpty() ||
-            LocalMemoryStore.isPetNameQuestion(text) ||
+            LocalMemoryStore.conversationalFacts(text).isNotEmpty()
+        ) return true
+
+        // A pet/name mention explicitly anchored to an attachment is a document
+        // question, not a lookup of the user's own saved pet facts.
+        if (attachmentReference.containsMatchIn(text)) return false
+
+        return LocalMemoryStore.isPetNameQuestion(text) ||
             memoryFactQuestion.containsMatchIn(text)
     }
 
