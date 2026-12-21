@@ -553,17 +553,23 @@ object OnlineContextProvider {
 
 
     private fun buildSearchQuery(prompt: String, contactRequest: Boolean = false): String {
-        var query = prompt.trim().replace(Regex("""\s+"""), " ")
-        val prefixes = listOf(
-            "найди информацию про", "найди информацию о", "найди сведения о",
-            "поищи информацию про", "поищи информацию о", "поищи в интернете",
-            "найди в интернете", "загугли", "проверь в интернете", "проверь в сети",
-            "найди", "поищи", "посмотри", "узнай", "search for", "search the web"
-        )
-        for (prefix in prefixes) {
-            if (query.startsWith(prefix, ignoreCase = true)) {
-                query = query.substring(prefix.length).trim()
-                break
+        var query = if (contactRequest) {
+            OnlineQueryRules.contactSearchSubject(prompt)
+        } else {
+            prompt.trim().replace(Regex("""\\s+"""), " ")
+        }
+        if (!contactRequest) {
+            val prefixes = listOf(
+                "найди информацию про", "найди информацию о", "найди сведения о",
+                "поищи информацию про", "поищи информацию о", "поищи в интернете",
+                "найди в интернете", "загугли", "проверь в интернете", "проверь в сети",
+                "найди", "поищи", "посмотри", "узнай", "search for", "search the web"
+            )
+            for (prefix in prefixes) {
+                if (query.startsWith(prefix, ignoreCase = true)) {
+                    query = query.substring(prefix.length).trim()
+                    break
+                }
             }
         }
         if (contactRequest) {
