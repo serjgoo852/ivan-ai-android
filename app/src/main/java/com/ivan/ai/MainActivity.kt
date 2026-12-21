@@ -152,10 +152,28 @@ class MainActivity : AppCompatActivity() {
 
     private fun handlePickerRequest(intent: Intent?) {
         when (intent?.action) {
+            OverlayImportContract.ACTION_PICK_ATTACHMENT -> showAttachmentChooser()
             OverlayImportContract.ACTION_PICK_DOCUMENT -> documentPicker.launch(arrayOf("*/*"))
             OverlayImportContract.ACTION_PICK_ACTIVATION -> activationPicker.launch(arrayOf("*/*"))
             OverlayImportContract.ACTION_CAPTURE_IMAGE -> launchCameraCapture()
         }
+    }
+
+    private fun showAttachmentChooser() {
+        val choices = arrayOf(
+            getString(R.string.attachment_choice_photo),
+            getString(R.string.attachment_choice_file)
+        )
+        AlertDialog.Builder(this)
+            .setTitle(R.string.attachment_chooser_title)
+            .setItems(choices) { _, which ->
+                when (which) {
+                    0 -> launchCameraCapture()
+                    1 -> documentPicker.launch(arrayOf("*/*"))
+                }
+            }
+            .setNegativeButton(R.string.guide_close, null)
+            .show()
     }
 
     private fun launchCameraCapture() {
