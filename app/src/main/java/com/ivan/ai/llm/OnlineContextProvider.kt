@@ -556,7 +556,7 @@ object OnlineContextProvider {
         var query = if (contactRequest) {
             OnlineQueryRules.contactSearchSubject(prompt)
         } else {
-            prompt.trim().replace(Regex("""\\s+"""), " ")
+            prompt.trim().replace(Regex("""\s+"""), " ")
         }
         if (!contactRequest) {
             val prefixes = listOf(
