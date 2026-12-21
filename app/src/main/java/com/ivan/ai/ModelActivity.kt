@@ -16,6 +16,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -35,6 +36,8 @@ class ModelActivity : AppCompatActivity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var loadingSpinner: ProgressBar
     private lateinit var heroImage: ImageView
+    private lateinit var consentCheckBox: CheckBox
+    private var consentAccepted = false
     private lateinit var downloadManager: DownloadManager
     private var heroAnimator: ValueAnimator? = null
     private var downloadId = -1L
@@ -60,6 +63,8 @@ class ModelActivity : AppCompatActivity() {
         window.decorView.systemUiVisibility = 0
         modelFile = GemmaModelStore.modelFile(this)
         downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        consentAccepted = getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            .getInt(KEY_CONSENT_VERSION, 0) == CURRENT_CONSENT_VERSION
         buildScreen()
         startHeroAnimation()
         downloadId = getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
@@ -100,6 +105,28 @@ class ModelActivity : AppCompatActivity() {
         }
         content.addView(heroImage, LinearLayout.LayoutParams(-1, -2))
         source.recycle()
+
+        addExpandableDocument(content, R.string.model_guide_title, R.string.model_guide_body)
+        addExpandableDocument(content, R.string.model_agreement_title, R.string.model_agreement_body)
+        consentCheckBox = CheckBox(this).apply {
+            text = getString(R.string.model_consent_checkbox)
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            buttonTintList = android.content.res.ColorStateList.valueOf(TEAL)
+            isChecked = consentAccepted
+            setOnCheckedChangeListener { _, checked ->
+                consentAccepted = checked
+                getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
+                    .putInt(KEY_CONSENT_VERSION, if (checked) CURRENT_CONSENT_VERSION else 0)
+                    .apply()
+                updatePrimaryButtonEnabled()
+                if (!modelFile.isFile && downloadId <= 0L) {
+                    statusText.text = if (checked) getString(R.string.model_status_not_downloaded)
+                    else getString(R.string.model_consent_required)
+                }
+            }
+        }
+        content.addView(consentCheckBox, spaced())
 
         val statusCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -170,6 +197,42 @@ class ModelActivity : AppCompatActivity() {
         }, matchWidth())
     }
 
+    private fun addExpandableDocument(parent: LinearLayout, titleRes: Int, bodyRes: Int) {
+        val body = TextView(this).apply {
+            text = getString(bodyRes)
+            textSize = 13f
+            setTextColor(Color.rgb(218, 230, 245))
+            setPadding(dp(14), dp(12), dp(14), dp(14))
+            setLineSpacing(dp(3).toFloat(), 1f)
+            background = GradientDrawable().apply {
+                setColor(CARD)
+                cornerRadius = dp(14).toFloat()
+            }
+            visibility = View.GONE
+        }
+        val toggle = Button(this).apply {
+            text = getString(titleRes) + "  ▾"
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(25, 62, 105))
+            setOnClickListener {
+                val expanded = body.visibility != View.VISIBLE
+                body.visibility = if (expanded) View.VISIBLE else View.GONE
+                text = getString(titleRes) + if (expanded) "  ▴" else "  ▾"
+            }
+        }
+        parent.addView(toggle, spaced())
+        parent.addView(body, spaced())
+    }
+
+    private fun updatePrimaryButtonEnabled() {
+        if (!::primaryButton.isInitialized) return
+        val state = GemmaProvider.currentSnapshot()
+        primaryButton.isEnabled = state.status == GemmaProvider.Status.READY ||
+            modelFile.isFile || consentAccepted || polling
+        primaryButton.alpha = if (primaryButton.isEnabled) 1f else 0.55f
+    }
+
     private fun startHeroAnimation() {
         heroAnimator?.cancel()
         heroAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
@@ -189,6 +252,11 @@ class ModelActivity : AppCompatActivity() {
     }
 
     private fun startModelDownload() {
+        if (!consentAccepted) {
+            screenMessage = getString(R.string.model_consent_required)
+            renderState()
+            return
+        }
         if (downloadId > 0L) {
             screenMessage = getString(R.string.model_status_downloading)
             renderState()
@@ -343,6 +411,7 @@ class ModelActivity : AppCompatActivity() {
             modelFile.isFile -> getString(R.string.model_retry_verification)
             else -> getString(R.string.model_download_button)
         }
+        updatePrimaryButtonEnabled()
         when {
             polling -> progressBar.visibility = View.VISIBLE
             initializing -> progressBar.visibility = View.GONE
@@ -382,6 +451,8 @@ class ModelActivity : AppCompatActivity() {
     companion object {
         private const val PREFERENCES = "gemma_model_download"
         private const val KEY_DOWNLOAD_ID = "download_id"
+        private const val KEY_CONSENT_VERSION = "model_consent_version"
+        private const val CURRENT_CONSENT_VERSION = 1
         private const val BACKGROUND = 0xFF071839.toInt()
         private const val CARD = 0xFF0E274E.toInt()
         private const val TEAL = 0xFF36DCDC.toInt()

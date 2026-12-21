@@ -2282,3 +2282,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Main APK artifact `17415476832`, expires 2026-12-28 07:03:12 UTC. ZIP SHA-256 `05a3db6c5a7cc6daa3bfa025a826f98baf631329957b3ebe3e98580c5ae79b94`; APK size 156,139,139 bytes; APK SHA-256 `206a0e65270ed0cb55b91451c50d8cd29fbc02e33ca9d148ddad400d132f83d1`; verified at `/mnt/data/Ivan-AI-Transparent-Activity.apk`.
 - Separate Gemma 4 inference evaluation #92 / run `50747740291` — FAILURE: the 113 rubric unit tests passed, then model download/inference harness returned external HTTP 500. This is separate from the activity-panel code; no Gemma/model code was changed.
 - Huawei physical acceptance test remains NOT RUN. CI confirms compilation, JVM tests and APK generation, not on-device favicon retrieval or image-thumbnail rendering.
+
+
+## A-159 — Не удалять обязательные пользовательские документы перед загрузкой модели
+
+- Экран загрузки модели обязан показывать доступные для раскрытия инструкцию пользователя и пользовательское соглашение до начала первой загрузки.
+- Требовать явное согласие отдельным checkbox. Кнопка загрузки должна быть disabled без согласия, а `startModelDownload()` обязана повторно проверять gate, чтобы UI-состояние нельзя было обойти.
+- Версионировать согласие; при изменении редакции сбрасывать старое подтверждение. Не блокировать проверку/запуск уже имеющегося файла модели, если загрузка не начинается.
+- RU/EN строки держать синхронными. Проверять XML/AAPT, сборку, сценарии checked/unchecked, сохранение согласия после перезапуска и повторное подтверждение после смены версии.
+- Не придумывать юридическое лицо, поддержку, сбор персональных данных или сетевые гарантии. Точно описывать фактическую локальную обработку и внешнюю передачу поисковых запросов.
+- Ветка `fix/restore-user-guide-agreement`: реализация добавлена, CI ещё ожидается; не отмечать как завершённую до проверки.
