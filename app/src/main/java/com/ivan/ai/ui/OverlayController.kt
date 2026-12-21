@@ -42,6 +42,7 @@ import com.ivan.ai.llm.OnlineContextProvider
 import com.ivan.ai.llm.GemmaProvider
 import com.ivan.ai.llm.AssistantPhase
 import com.ivan.ai.llm.AssistantSiteActivity
+import com.ivan.ai.llm.AssistantActivityEvent
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.hypot
@@ -66,7 +67,8 @@ class OverlayController(private val context: Context) {
     private var isGeneratingReply = false
     private var isSpeechPlaying = false
     private var assistantPhase = AssistantPhase.IDLE
-    private val assistantSiteActivities = mutableListOf<AssistantSiteActivity>()
+    private val assistantActivityEvents = mutableListOf<AssistantActivityEvent>()
+    private var assistantActivityPanel: AssistantActivityPanel? = null
     private var microphoneButtonDefaultBackground: android.graphics.drawable.Drawable? = null
     private var microphoneUiState = VoiceUiState.IDLE
     private val voiceController = VoiceController(
@@ -168,6 +170,7 @@ class OverlayController(private val context: Context) {
         root.findViewById<Button>(R.id.modeButton)?.let(::updateInternetButtonVisual)
         updateMicrophoneButtonVisual()
         (root.findViewById<RecyclerView>(R.id.chatRecyclerView)?.adapter as? ChatAdapter)?.refreshLanguage()
+        assistantActivityPanel?.refreshLanguage()
     }
 
     fun showHandle() {
@@ -276,6 +279,9 @@ class OverlayController(private val context: Context) {
         if (panelAttached) return
 
         val view = LayoutInflater.from(localizedContext()).inflate(R.layout.view_overlay_panel, null)
+        assistantActivityPanel = AssistantActivityPanel(view, ::openLink).also {
+            it.update(assistantPhase, assistantActivityEvents.toList())
+        }
         val recyclerView = view.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val input = view.findViewById<EditText>(R.id.chatInput)
         input.setText(chatDraft.currentText())
@@ -434,8 +440,7 @@ class OverlayController(private val context: Context) {
             view.requestApplyInsets()
         }
         updateAvatarState(avatarState)
-        updateAssistantPhase(assistantPhase)
-        updateAssistantSiteActivities()
+        updateAssistantActivityPanel()
         refreshDraftAttachments()
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
@@ -739,9 +744,8 @@ class OverlayController(private val context: Context) {
         preferences.edit().remove(KEY_STATE_RESET_AT).apply()
 
         updateAvatarState(AvatarState.THINKING)
-        assistantSiteActivities.clear()
+        assistantActivityEvents.clear()
         updateAssistantPhase(AssistantPhase.THINKING)
-        updateAssistantSiteActivities()
         scheduleDemoReply(
             submission.prompt,
             submission.imageUris,
@@ -1059,23 +1063,25 @@ class OverlayController(private val context: Context) {
 
     private fun updateAssistantPhase(phase: AssistantPhase) {
         assistantPhase = phase
-        (panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.adapter as? ChatAdapter)
-            ?.setAssistantPhase(phase)
+        if (phase != AssistantPhase.IDLE && assistantActivityEvents.lastOrNull()?.phase != phase) {
+            assistantActivityEvents.add(AssistantActivityEvent(phase = phase))
+            while (assistantActivityEvents.size > 32) assistantActivityEvents.removeAt(0)
+        }
+        updateAssistantActivityPanel()
     }
 
     private fun addAssistantSiteActivity(activity: AssistantSiteActivity) {
-        val existingIndex = assistantSiteActivities.indexOfFirst {
-            it.url.equals(activity.url, ignoreCase = true) && it.title == activity.title
+        // Keep FOUND → OPENING → READ/FAILED as separate timeline events.
+        // This is the user's requested navigation trail, not just a latest-state summary.
+        if (assistantActivityEvents.lastOrNull()?.site != activity) {
+            assistantActivityEvents.add(AssistantActivityEvent(site = activity))
+            while (assistantActivityEvents.size > 32) assistantActivityEvents.removeAt(0)
         }
-        if (existingIndex >= 0) assistantSiteActivities.removeAt(existingIndex)
-        assistantSiteActivities.add(activity)
-        while (assistantSiteActivities.size > 4) assistantSiteActivities.removeAt(0)
-        updateAssistantSiteActivities()
+        updateAssistantActivityPanel()
     }
 
-    private fun updateAssistantSiteActivities() {
-        (panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.adapter as? ChatAdapter)
-            ?.setAssistantSiteActivities(assistantSiteActivities.toList())
+    private fun updateAssistantActivityPanel() {
+        assistantActivityPanel?.update(assistantPhase, assistantActivityEvents.toList())
     }
 
     private fun updateAvatarState(state: AvatarState) {
@@ -1165,6 +1171,7 @@ class OverlayController(private val context: Context) {
             }
         }
         panelView = null
+        assistantActivityPanel = null
         panelAttached = false
         microphoneButton = null
         microphoneButtonDefaultBackground = null

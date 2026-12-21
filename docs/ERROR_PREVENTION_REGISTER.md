@@ -2248,3 +2248,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - PR #19 merged: `9f356c1388102de1f695806a5bde302610ff0bb9ff6624f56e1eefe4c822dec7`. JVM #686 и Android Debug #791 SUCCESS; APK artifact `17411984058`. Проверка на Huawei ещё не выполнена.
 
 - Для релиза PR сначала проверить тесты/сборку на PR SHA, затем merge и отдельный Android Debug на merge SHA. Не выдавать PR artifact за main build, если есть возможность дождаться main CI. В данном изменении PR #686/#791 и main #692/#797 завершились SUCCESS; main APK artifact `17412917473`.
+
+
+## A-157 — Keep assistant activity outside chat bubbles
+
+- The activity indicator and web-navigation history belong in a dedicated collapsible panel immediately above the warning and message composer. Never append progress text or website rows to the user's chat message or any chat bubble.
+- Preserve a chronological event stream for phase transitions and site search/read states. Keep each distinct site-stage transition (FOUND, OPENING, READ, FAILED) as a separate chronological event; suppress only an immediate exact duplicate. Clear the stream only when a new user request starts.
+- Collapsed state shows the current phase; expanded state shows the complete request timeline, search query, found/opened/read sites, favicon fallback, and excerpts actually retrieved. Do not label search snippets as visited pages.
+- Validate XML placement against chatAccuracyWarning and messageComposer; run JVM and Android CI, then verify the visual placement on Huawei. A successful build alone does not confirm the intended UI placement.
+- Status: implementation in fix/activity-panel-above-composer; final PR head 7990be819c00b39f0cfe5672834da8d0f450c6a6734c6a7cdf2caff41a2b4452; Online Context JVM #711 / run 50744814644 and Android Debug PR #806 / run 50744814700 in progress; Huawei device test NOT RUN.

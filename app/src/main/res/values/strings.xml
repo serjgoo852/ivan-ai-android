@@ -61,6 +61,10 @@
     <string name="assistant_phase_reading_site">Читаю найденный сайт…</string>
     <string name="assistant_phase_writing">Формирую ответ…</string>
     <string name="assistant_phase_speaking">Отвечаю голосом…</string>
+    <string name="assistant_activity_title">Действия Ивана</string>
+    <string name="assistant_activity_expand">Развернуть</string>
+    <string name="assistant_activity_collapse">Свернуть</string>
+    <string name="assistant_activity_done">Работа завершена</string>
     <string name="settings_short">НАСТР.</string>
     <string name="import_file">Загрузить файл</string>
     <string name="import_file_short">ФАЙЛ</string>
