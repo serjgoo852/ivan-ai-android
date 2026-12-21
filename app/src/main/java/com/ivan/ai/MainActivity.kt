@@ -165,7 +165,7 @@ class MainActivity : AppCompatActivity() {
             setLineSpacing(dp(3).toFloat(), 1f)
         }
         val scroll = ScrollView(this).apply {
-            addView(guideText, ScrollView.LayoutParams(-1, -2))
+            addView(guideText, android.widget.FrameLayout.LayoutParams(-1, -2))
             isFillViewport = true
         }
         AlertDialog.Builder(this)
