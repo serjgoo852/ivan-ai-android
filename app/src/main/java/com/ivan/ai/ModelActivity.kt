@@ -239,11 +239,6 @@ class ModelActivity : AppCompatActivity() {
     }
 
     private fun startModelDownload() {
-        if (!consentAccepted) {
-            screenMessage = getString(R.string.model_consent_required)
-            renderState()
-            return
-        }
         if (downloadId > 0L) {
             screenMessage = getString(R.string.model_status_downloading)
             renderState()
