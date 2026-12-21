@@ -59,19 +59,32 @@ class RadioPlaybackService : Service() {
             audioManager.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
         }
         if (!granted) { updateNotification(false, "Не удалось получить аудиофокус."); return }
-        player = MediaPlayer().apply {
-            setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-            setWakeMode(this@RadioPlaybackService, android.os.PowerManager.PARTIAL_WAKE_LOCK)
-            setOnPreparedListener { it.start(); updateNotification(true) }
-            setOnErrorListener { _, what, extra ->
-                Log.e("IvanRadio", "Stream error $what/$extra")
-                updateNotification(false, "Ошибка потока. Попробуйте другой канал.")
-                stopPlayerOnly()
-                true
+        try {
+            player = MediaPlayer().apply {
+                setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                setWakeMode(this@RadioPlaybackService, android.os.PowerManager.PARTIAL_WAKE_LOCK)
+                setOnPreparedListener {
+                    it.start()
+                    updateNotification(true)
+                }
+                setOnErrorListener { _, what, extra ->
+                    Log.e("IvanRadio", "Stream error $what/$extra")
+                    updateNotification(false, "Не удалось воспроизвести поток ($what/$extra). Выберите другой канал.")
+                    stopPlayerOnly()
+                    true
+                }
+                setOnInfoListener { _, what, extra ->
+                    Log.d("IvanRadio", "Stream info $what/$extra")
+                    false
+                }
+                setDataSource(stationUrl)
+                prepareAsync()
             }
-            setDataSource(stationUrl)
-            prepareAsync()
+        } catch (error: Exception) {
+            Log.e("IvanRadio", "Could not prepare stream: $stationUrl", error)
+            stopPlayerOnly()
+            updateNotification(false, "Ошибка подключения: ${error.localizedMessage ?: "поток недоступен"}")
         }
     }
 
@@ -86,8 +99,10 @@ class RadioPlaybackService : Service() {
         else { @Suppress("DEPRECATION") audioManager.abandonAudioFocus(null) }
     }
     private fun updateNotification(playing: Boolean, status: String? = null) {
+        val message = status ?: "$stationName · ${if (playing) "В эфире" else "Пауза"}"
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID,
-            notification(status ?: "$stationName · ${if (playing) "В эфире" else "Пауза"}", playing))
+            notification(message, playing))
+        sendBroadcast(Intent(ACTION_STATUS).setPackage(packageName).putExtra(EXTRA_STATUS, message))
     }
     private fun serviceAction(action: String, request: Int) = PendingIntent.getService(this, request,
         Intent(this, RadioPlaybackService::class.java).setAction(action),
@@ -109,6 +124,8 @@ class RadioPlaybackService : Service() {
         const val ACTION_PAUSE = "com.ivan.ai.radio.PAUSE"
         const val ACTION_RESUME = "com.ivan.ai.radio.RESUME"
         const val ACTION_STOP = "com.ivan.ai.radio.STOP"
+        const val ACTION_STATUS = "com.ivan.ai.radio.STATUS"
+        const val EXTRA_STATUS = "radio_status"
         const val EXTRA_NAME = "station_name"
         const val EXTRA_URL = "station_url"
         private const val CHANNEL_ID = "ivan_radio_playback"
