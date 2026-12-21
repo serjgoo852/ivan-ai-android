@@ -42,10 +42,41 @@ jobs:
         with:
           gradle-version: "8.7"
 
+      - name: Validate persistent signing secrets
+        shell: bash
+        env:
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          ANDROID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PASSWORD }}
+          ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" ||
+                -z "$ANDROID_DEBUG_KEYSTORE_PASSWORD" ||
+                -z "$ANDROID_DEBUG_KEY_ALIAS" ]]; then
+            echo "::error::Persistent signing secrets are required for an installable update."
+            exit 1
+          fi
+
+          KEYSTORE_PATH="$RUNNER_TEMP/ivan-debug.keystore"
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+
+          keytool -list \
+            -keystore "$KEYSTORE_PATH" \
+            -storepass "$ANDROID_DEBUG_KEYSTORE_PASSWORD" \
+            -alias "$ANDROID_DEBUG_KEY_ALIAS" \
+            >/dev/null
+
+          echo "ANDROID_DEBUG_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
       - name: Run plugin JVM tests
         run: gradle --no-daemon :app:testDebugUnitTest --tests "com.ivan.ai.plugins.*"
 
       - name: Build debug APK
+        env:
+          ANDROID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PASSWORD }}
+          ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
         run: gradle --no-daemon :app:assembleDebug
 
       - name: Upload feature-branch debug APK
