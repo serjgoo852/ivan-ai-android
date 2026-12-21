@@ -872,6 +872,7 @@ class OverlayController(private val context: Context) {
                         // overlay guard so the user can retry after the other request finishes.
                         isGeneratingReply = false
                         if (avatarState == AvatarState.THINKING) updateAvatarState(AvatarState.IDLE)
+                        updateAssistantPhase(AssistantPhase.IDLE)
                         updateStopButtonVisibility()
                         return@generate
                     }
