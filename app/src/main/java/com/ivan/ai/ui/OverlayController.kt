@@ -1065,21 +1065,18 @@ class OverlayController(private val context: Context) {
         assistantPhase = phase
         if (phase != AssistantPhase.IDLE && assistantActivityEvents.lastOrNull()?.phase != phase) {
             assistantActivityEvents.add(AssistantActivityEvent(phase = phase))
-            while (assistantActivityEvents.size > 20) assistantActivityEvents.removeAt(0)
+            while (assistantActivityEvents.size > 32) assistantActivityEvents.removeAt(0)
         }
         updateAssistantActivityPanel()
     }
 
     private fun addAssistantSiteActivity(activity: AssistantSiteActivity) {
-        val existingIndex = assistantActivityEvents.indexOfFirst { event ->
-            val current = event.site
-            current != null && current.url.equals(activity.url, ignoreCase = true) &&
-                current.title == activity.title
+        // Keep FOUND → OPENING → READ/FAILED as separate timeline events.
+        // This is the user's requested navigation trail, not just a latest-state summary.
+        if (assistantActivityEvents.lastOrNull()?.site != activity) {
+            assistantActivityEvents.add(AssistantActivityEvent(site = activity))
+            while (assistantActivityEvents.size > 32) assistantActivityEvents.removeAt(0)
         }
-        val event = AssistantActivityEvent(site = activity)
-        if (existingIndex >= 0) assistantActivityEvents[existingIndex] = event
-        else assistantActivityEvents.add(event)
-        while (assistantActivityEvents.size > 20) assistantActivityEvents.removeAt(0)
         updateAssistantActivityPanel()
     }
 
