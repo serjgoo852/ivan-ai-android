@@ -2292,3 +2292,6 @@ CI подтверждает компиляцию и упаковку. Отобр
 - RU/EN строки держать синхронными. Проверять XML/AAPT, сборку, сценарии checked/unchecked, сохранение согласия после перезапуска и повторное подтверждение после смены версии.
 - Не придумывать юридическое лицо, поддержку, сбор персональных данных или сетевые гарантии. Точно описывать фактическую локальную обработку и внешнюю передачу поисковых запросов.
 - Ветка `fix/restore-user-guide-agreement`: реализация добавлена, CI ещё ожидается; не отмечать как завершённую до проверки.
+
+
+- A-159 update: PR #22 merged to main at `9ac0406043fb0093434d1d9d433507f4f1e6f696359c1ce7a72cf31bc9cd94ba`. Main Android Debug #818 / run `50750095005` and Online Context JVM #733 / run `50750095043` are pending. PR branch checks #817/#732 passed, but the Android workflow's explicit checkout ref is `main`; only post-merge main CI can validate the actual merged code.
