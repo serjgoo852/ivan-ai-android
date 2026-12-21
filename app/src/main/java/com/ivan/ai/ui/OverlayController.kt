@@ -41,6 +41,7 @@ import com.ivan.ai.llm.LocalMemoryStore
 import com.ivan.ai.llm.OnlineContextProvider
 import com.ivan.ai.llm.GemmaProvider
 import com.ivan.ai.llm.AssistantPhase
+import com.ivan.ai.llm.AssistantSiteActivity
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.hypot
@@ -65,6 +66,7 @@ class OverlayController(private val context: Context) {
     private var isGeneratingReply = false
     private var isSpeechPlaying = false
     private var assistantPhase = AssistantPhase.IDLE
+    private val assistantSiteActivities = mutableListOf<AssistantSiteActivity>()
     private var microphoneButtonDefaultBackground: android.graphics.drawable.Drawable? = null
     private var microphoneUiState = VoiceUiState.IDLE
     private val voiceController = VoiceController(
@@ -433,6 +435,7 @@ class OverlayController(private val context: Context) {
         }
         updateAvatarState(avatarState)
         updateAssistantPhase(assistantPhase)
+        updateAssistantSiteActivities()
         refreshDraftAttachments()
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
@@ -736,7 +739,9 @@ class OverlayController(private val context: Context) {
         preferences.edit().remove(KEY_STATE_RESET_AT).apply()
 
         updateAvatarState(AvatarState.THINKING)
+        assistantSiteActivities.clear()
         updateAssistantPhase(AssistantPhase.THINKING)
+        updateAssistantSiteActivities()
         scheduleDemoReply(
             submission.prompt,
             submission.imageUris,
@@ -855,6 +860,9 @@ class OverlayController(private val context: Context) {
                     clearImageContext = hasDocumentAttachments,
                     onPhaseChanged = { phase ->
                         handler.post { updateAssistantPhase(phase) }
+                    },
+                    onSiteActivityChanged = { activity ->
+                        handler.post { addAssistantSiteActivity(activity) }
                     }
                 ) { answer, error ->
                     if (shouldIgnoreBusyGenerationNotice(
@@ -1053,6 +1061,21 @@ class OverlayController(private val context: Context) {
         assistantPhase = phase
         (panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.adapter as? ChatAdapter)
             ?.setAssistantPhase(phase)
+    }
+
+    private fun addAssistantSiteActivity(activity: AssistantSiteActivity) {
+        val existingIndex = assistantSiteActivities.indexOfFirst {
+            it.url.equals(activity.url, ignoreCase = true) && it.title == activity.title
+        }
+        if (existingIndex >= 0) assistantSiteActivities.removeAt(existingIndex)
+        assistantSiteActivities.add(activity)
+        while (assistantSiteActivities.size > 4) assistantSiteActivities.removeAt(0)
+        updateAssistantSiteActivities()
+    }
+
+    private fun updateAssistantSiteActivities() {
+        (panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.adapter as? ChatAdapter)
+            ?.setAssistantSiteActivities(assistantSiteActivities.toList())
     }
 
     private fun updateAvatarState(state: AvatarState) {
