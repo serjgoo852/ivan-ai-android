@@ -3,13 +3,14 @@
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **Текущий код:** `338696978f19538df8e36ca887f934f8a0a6e662297656493e88f89d598253cb` — камера: кнопка чата перенесена непосредственно под заголовок; overlay скрывается перед открытием камеры.
 - **Предыдущая сборка:** Android Debug #740 / run `50707733285` — SUCCESS, но на Huawei пользователь подтвердил отсутствие результата; причина — full-screen overlay закрывал экран камеры.
-- **Новая проверка:** Android Debug Build #747 / run `50709633794` — проверять статус; предыдущая #746 не прошла пользовательскую проверку видимости кнопки.
+- **Новая проверка:** Android Debug Build #747 / run `50709633794` — SUCCESS; #746 не прошла пользовательскую проверку видимости кнопки.
 - **Камера:** открыть приложение `Иван AI Камера` (`com.ivan.ai.next`), нажать `ОТКРЫТЬ КАМЕРУ`; в панели чата кнопка камеры вынесена в отдельную широкую строку. Старое приложение `com.ivan.ai` не удалять.
 - **Поток:** CameraX preview → ручная кнопка `ОПИСАТЬ КАДР` → снимок как вложение → вопрос Gemma. Непрерывное автоописание видеопотока и голосовой запуск не реализованы.
 - **Разрешение:** добавлено только `android.permission.CAMERA`; прочие permissions не менялись.
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`; capacity 150 MiB.
 - **Не менять без отдельного разрешения:** memory/crypto/Keystore, chat/history/submission, mic/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, keyboard/IME, avatar/animation, остальные permissions.
 - **APK:** artifact `17399113306`; APK SHA-256 `d3619bac88f3a2ef0b35cb0d0ff57b9171394c7871722e3b41210033f287668a`; 156,112,283 bytes.
+- **APK #747:** artifact `17399786601`; SHA-256 `76b0c2cc16413558bf8ff251d55c607074e5c714c03946bbae59037388504b82`; 156,112,283 bytes.
 - **Проверка:** CI не заменяет тест на Huawei. Нужен on-device preview, переключение камер, захват кадра, прикрепление в чат и описание.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
 - **Журналы:** `GEMINI_MEMORY.md`, `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`.
@@ -1861,3 +1862,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Corrective change: move the single existing `cameraButton` directly below the chat header, before settings/chat content. Make it full-width, 54dp high, blue background, white bold 15sp label. Keep the existing `cameraButton.setOnClickListener { launchCameraCapture() }` binding. Remove the bottom-row copy; there is exactly one camera button in the chat layout.
 - No changes to memory/encryption, chat/history/send/persist, microphone/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, avatar, permissions, or workflows.
 - Code commit: `5182eccc36752eead8be03fae1386324990f60879d80c72de11d6217ad9929b0`. Android Debug Build #747 / run `50709633794` queued; record outcome and artifact hash when complete. On-device Huawei retest remains required; do not claim camera operation until user confirms.
+
+
+### Build validation — camera button moved below chat header (2026-12-21)
+
+- Android Debug Build #747 / run `50709633794` — SUCCESS; commit `5182eccc36752eead8be03fae1386324990f60879d80c72de11d6217ad9929b0`.
+- JVM unit tests in the same Android Debug Build job — SUCCESS.
+- Artifact ID `17399786601`; ZIP SHA-256 `a455280a626bad9e600b84741ef0355c125a8f1f1f1a87256f7a7f960355b88a`; APK size 156,112,283 bytes; APK SHA-256 `76b0c2cc16413558bf8ff251d55c607074e5c714c03946bbae59037388504b82`; expires 2026-12-28 01:47:35 UTC.
+- APK extracted and verified at `/mnt/data/ivan747check/app-debug.apk` in the current build workspace. This verifies build artifact integrity only; Huawei runtime UI and camera behavior remain unverified until the user tests it.
