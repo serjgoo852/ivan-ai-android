@@ -722,10 +722,13 @@ class OverlayController(private val context: Context) {
         // follow-ups keep it available for later questions.
         val hasFreshAttachment = hasDocumentAttachments || imageUris.isNotEmpty() ||
             prompt.contains("[КОНТЕКСТ ПРИКРЕПЛЁННЫХ ФАЙЛОВ]")
+        val isPersonalMemoryTask = AttachmentTopicRouter.isPersonalMemoryTask(prompt)
         val hasRetainedAttachment = !hasFreshAttachment &&
             GemmaProvider.hasRetainedAttachmentContext()
+        // A personal-memory operation always wins over a retained document,
+        // even if the topic classifier would otherwise keep the attachment.
         val switchesAwayFromAttachment = hasRetainedAttachment &&
-            AttachmentTopicRouter.isClearlyNewTopic(prompt)
+            (isPersonalMemoryTask || AttachmentTopicRouter.isClearlyNewTopic(prompt))
         if (switchesAwayFromAttachment) {
             GemmaProvider.suspendAttachmentContext()
             Log.i("IvanGemma", "ATTACHMENT_CONTEXT_SUSPENDED: reason=new_topic")
@@ -761,8 +764,10 @@ class OverlayController(private val context: Context) {
             }
             // A document remains active for follow-up turns after its draft attachment is consumed.
             // Do not let memory shortcuts intercept questions that still refer to that document.
-            val hasAttachmentContextForRequest = hasDocumentAttachments ||
-                (!switchesAwayFromAttachment && GemmaProvider.hasActiveAttachmentContext())
+            val hasAttachmentContextForRequest = !isPersonalMemoryTask && (
+                hasDocumentAttachments ||
+                    (!switchesAwayFromAttachment && GemmaProvider.hasActiveAttachmentContext())
+                )
             // Resolve direct saved-fact lookups before generic memory commands or model generation.
             // This prevents short memory questions from being interpreted as translation/rephrasing tasks.
             val directMemoryLookupReply = if (imageUris.isEmpty() && !hasAttachmentContextForRequest) {
