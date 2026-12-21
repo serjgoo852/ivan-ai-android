@@ -8,6 +8,7 @@ on:
       - feature/plugin-source-picker
       - feature/professional-diagram-plugin
       - feature/universal-plugin-updates
+      - feature/radio-plugin
     paths:
       - "app/src/main/**"
       - "plugins/**"
