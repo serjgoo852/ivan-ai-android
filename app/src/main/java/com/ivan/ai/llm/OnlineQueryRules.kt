@@ -43,7 +43,9 @@ internal object OnlineQueryRules {
         val explicit = Regex(
             """(?iu)(?<![\p{L}])(?:телефон\p{L}*|номер(?:\s+телефона)?|контакт\p{L}*|адрес|регистратур\p{L}*|график\s+работ\p{L}*|часы\s+работ\p{L}*|вызвать\s+скорую)(?![\p{L}])"""
         ).containsMatchIn(prompt)
-        return hasPlace && (service || explicit)
+        // Organization contact lookups do not always include a city. A named service plus
+        // an explicit phone/contact request is sufficient to activate contact extraction.
+        return (hasPlace && (service || explicit)) || (service && explicit)
     }
 
     fun contactPlace(prompt: String): String? {

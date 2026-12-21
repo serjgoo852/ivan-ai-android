@@ -49,6 +49,12 @@ class OnlineQueryRulesTest {
         assertTrue(OnlineQueryRules.officialLocalContactContext("цирк в Хабаровском крае")!!.contains("+7 (962) 223-88-83"))
     }
 
+    @Test fun recognizesOrganizationPhoneSearchWithoutPlace() {
+        assertTrue(OnlineQueryRules.isContactRequest("Найди в интернете номер телефона фссп"))
+        assertTrue(OnlineQueryRules.isContactRequest("Телефон ФССП"))
+        assertFalse(OnlineQueryRules.isContactRequest("Что такое ФССП?"))
+    }
+
     @Test fun recognizesLinkRequestsForVkAndOdnoklassniki() {
         assertTrue(OnlineQueryRules.isLinkRequest("Дай ссылку на ВКонтакте"))
         assertTrue(OnlineQueryRules.isLinkRequest("Дай ссылку на Одноклассники"))
