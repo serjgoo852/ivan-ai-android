@@ -76,7 +76,7 @@ class ChatPluginRouter(context: Context) {
     private fun extractDiagramItems(prompt: String): List<String> {
         val body = prompt.substringAfter(':', prompt).trim()
         val explicitLines = body.lineSequence()
-            .map { it.trim().replace(Regex("^(?:[-*•]+|\\d+[.)])\\\s*"), "") }
+            .map { it.trim().replace(Regex("^(?:[-*•]+|\\d+[.)])\\s*"), "") }
             .filter { it.length in 3..100 }
             .filterNot { line ->
                 line.matches(Regex("(?i)(создай|сделай|нарисуй|построй|сгенерируй).*")) ||
@@ -90,7 +90,7 @@ class ChatPluginRouter(context: Context) {
         if (explicitLines.size >= 2) return explicitLines
 
         return body.split(Regex("[.!?;\\n]+"))
-            .map { it.trim().replace(Regex("^(?:[-*•]+|\\d+[.)])\\\s*"), "") }
+            .map { it.trim().replace(Regex("^(?:[-*•]+|\\d+[.)])\\s*"), "") }
             .filter { it.length in 3..100 }
             .distinct()
             .take(12)
@@ -101,7 +101,7 @@ class ChatPluginRouter(context: Context) {
         val quoted = Regex("[«“\"]([^»”\"]{3,80})[»”\"]").find(firstLine)?.groupValues?.getOrNull(1)
         if (!quoted.isNullOrBlank()) return quoted
         return firstLine
-            .replace(Regex("(?i)^(создай|сделай|нарисуй|построй|сгенерируй)\\\s+"), "")
+            .replace(Regex("(?i)^(создай|сделай|нарисуй|построй|сгенерируй)\\s+"), "")
             .take(80)
             .trim()
             .trimEnd('.', ':')
