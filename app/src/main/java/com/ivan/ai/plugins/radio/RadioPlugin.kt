@@ -19,7 +19,8 @@ class RadioPlugin : PluginContract {
     override fun execute(context: Context?, toolId: String, input: Map<String, String>): PluginResult {
         val ctx = context ?: return PluginResult.Failure("Контекст приложения недоступен.", "NO_CONTEXT")
         val stations = RadioStationStore(ctx).all()
-        val index = input["index"]?.toIntOrNull()?.coerceIn(0, stations.lastIndex) ?: 0
+        val store = RadioStationStore(ctx)
+        val index = input["index"]?.toIntOrNull()?.coerceIn(0, stations.lastIndex) ?: store.currentIndex()
         val query = input["station"].orEmpty()
         val selected = when (toolId) {
             TOOL_PLAY -> if (query.isBlank()) stations[index] else stations.firstOrNull { it.name.contains(query, true) || it.id.equals(query, true) }
@@ -29,6 +30,7 @@ class RadioPlugin : PluginContract {
             TOOL_PAUSE, TOOL_STOP -> null
             else -> return PluginResult.Failure("Неизвестная команда радио.", "UNKNOWN_TOOL")
         }
+        if (selected != null) store.setCurrentIndex(stations.indexOf(selected))
         val action = when (toolId) { TOOL_PAUSE -> RadioPlaybackService.ACTION_PAUSE; TOOL_STOP -> RadioPlaybackService.ACTION_STOP; else -> RadioPlaybackService.ACTION_PLAY }
         val intent = Intent(ctx, RadioPlaybackService::class.java).setAction(action)
         selected?.let { intent.putExtra(RadioPlaybackService.EXTRA_NAME, it.name).putExtra(RadioPlaybackService.EXTRA_URL, it.streamUrl) }
