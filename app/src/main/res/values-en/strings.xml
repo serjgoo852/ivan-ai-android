@@ -194,4 +194,15 @@
     <string name="plugins_catalog_installed">Installed</string>
     <string name="plugins_catalog_success">Plugin package installed.</string>
     <string name="plugins_catalog_error">Could not install plugin: %1$s</string>
+
+    <string name="plugins_uninstall">Uninstall plugin</string>
+    <string name="plugins_uninstall_title">Uninstall plugin</string>
+    <string name="plugins_uninstall_confirm">Remove “%1$s” from this device?</string>
+    <string name="plugins_cancel">Cancel</string>
+    <string name="plugins_uninstall_success">Plugin uninstalled.</string>
+    <string name="plugins_uninstall_failed">Could not uninstall plugin.</string>
+    <string name="plugins_catalog_check_update">Check for updates</string>
+    <string name="plugins_catalog_no_update">The latest version is already installed.</string>
+    <string name="plugins_catalog_updated">Plugin updated.</string>
+
 </resources>
