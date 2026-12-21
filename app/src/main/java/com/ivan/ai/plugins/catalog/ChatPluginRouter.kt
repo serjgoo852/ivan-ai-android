@@ -51,9 +51,11 @@ class ChatPluginRouter(context: Context) {
             if (downloaded == null) SchemaPngPlugin.TOOL_RENDER else DownloadedSchemaPngPlugin.TOOL_RENDER,
             mapOf("title" to title, "nodes" to nodes)
         )
-        if (result !is PluginResult.Success || result.outputBytes.isNullOrEmpty()) return null
+        if (result !is PluginResult.Success) return null
+        val outputBytes = result.outputBytes ?: return null
+        if (outputBytes.isEmpty()) return null
         val output = File(appContext.cacheDir, "plugin_diagram_${System.currentTimeMillis()}.png")
-        output.writeBytes(result.outputBytes)
+        output.writeBytes(outputBytes)
         return ChatResult(plugin.descriptor.title, "Готово. Плагин «${plugin.descriptor.title}» создал схему PNG.", output)
     }
 
