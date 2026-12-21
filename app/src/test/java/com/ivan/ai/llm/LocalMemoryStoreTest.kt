@@ -419,6 +419,21 @@ class LocalMemoryStoreTest {
         assertEquals(null, LocalMemoryStore.extractPersonalPhoneNumber("Мой номер заказа 123456"))
     }
 
+    @Test fun recognizesRussianDictatedPhoneNumbersAsDigitsWithoutChangingOtherCaptureRules() {
+        val spoken = "Запомни мой новый номер телефона: восемь девятьсот восемьдесят четыре один семь восемь шесть девять девять девять"
+        assertEquals("89841786999", LocalMemoryStore.extractPersonalPhoneNumber(spoken))
+        assertEquals("89841786999", LocalMemoryStore.spokenRussianPhoneDigits(
+            "восемь девятьсот восемьдесят четыре один семь восемь шесть девять девять девять"
+        ))
+        assertEquals("+79841786999", LocalMemoryStore.spokenRussianPhoneDigits(
+            "плюс семь девятьсот восемьдесят четыре один семь восемь шесть девять девять девять"
+        ))
+        assertEquals("89841786999", LocalMemoryStore.spokenRussianPhoneDigits(
+            "восемь девятьсот восемьдесят четыре один семь восемь шесть девять девять девять, запомни"
+        ))
+        assertEquals(null, LocalMemoryStore.extractPersonalPhoneNumber("Запомни номер заказа восемь девять"))
+    }
+
     @Test fun categoryUpdateReplacesOldValueAndRemovesLegacyDuplicates() {
         val old = listOf(
             LocalMemoryStore.Entry("phone-old", "Номер телефона: +7 900 111-22-33", "phone", 1L, 1L),
