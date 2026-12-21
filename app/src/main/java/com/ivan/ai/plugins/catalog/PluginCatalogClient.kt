@@ -48,6 +48,18 @@ class PluginCatalogClient {
         }
     }
 
+    fun downloadFromUrl(address: String): PluginPackage {
+        val parsed = URL(address.trim())
+        require(parsed.protocol == "https" && parsed.userInfo == null &&
+            (parsed.port == -1 || parsed.port == 443) && parsed.host.isNotBlank()) {
+            "Only direct HTTPS plugin links are supported."
+        }
+        require(parsed.host !in setOf("localhost", "127.0.0.1", "10.0.2.2")) {
+            "Local addresses are not allowed."
+        }
+        return PluginPackage.parse(readHttps(parsed.toString(), PluginPackage.MAX_PACKAGE_BYTES, allowAnyHttpsHost = true))
+    }
+
     fun download(entry: PluginCatalogEntry): PluginPackage {
         val bytes = readHttps(BASE_URL + "packages/" + entry.packageFile, PluginPackage.MAX_PACKAGE_BYTES)
             .toByteArray(Charsets.UTF_8)
@@ -60,9 +72,9 @@ class PluginCatalogClient {
         return plugin
     }
 
-    private fun readHttps(address: String, maxBytes: Int): String {
+    private fun readHttps(address: String, maxBytes: Int, allowAnyHttpsHost: Boolean = false): String {
         val url = URL(address)
-        require(url.protocol == "https" && url.host == "raw.githubusercontent.com") {
+        require(url.protocol == "https" && (url.host == "raw.githubusercontent.com" || allowAnyHttpsHost)) {
             "Untrusted plugin catalog host."
         }
         val connection = (url.openConnection() as HttpURLConnection).apply {
