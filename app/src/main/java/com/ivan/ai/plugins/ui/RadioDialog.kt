@@ -2,6 +2,9 @@ package com.ivan.ai.plugins.ui
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
 import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -24,6 +27,13 @@ class RadioDialog(
     private var dialog: AlertDialog? = null
     private lateinit var status: TextView
     private var selectedName: String? = null
+    private var receiverRegistered = false
+    private val statusReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: android.content.Intent?) {
+            val message = intent?.getStringExtra(RadioPlaybackService.EXTRA_STATUS) ?: return
+            if (::status.isInitialized) status.text = if (message.contains("В эфире")) "●  $message" else "◌  $message"
+        }
+    }
 
     fun show() {
         val root = LinearLayout(activity).apply {
@@ -132,8 +142,28 @@ class RadioDialog(
             .setView(root)
             .setNegativeButton("Закрыть", null)
             .create()
+        dialog?.setOnDismissListener { unregisterStatusReceiver() }
         dialog?.show()
         dialog?.window?.setBackgroundDrawable(rounded(0xFF101827.toInt(), 18))
+        registerStatusReceiver()
+    }
+
+
+    private fun registerStatusReceiver() {
+        if (receiverRegistered) return
+        ContextCompat.registerReceiver(
+            activity,
+            statusReceiver,
+            IntentFilter(RadioPlaybackService.ACTION_STATUS),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        receiverRegistered = true
+    }
+
+    private fun unregisterStatusReceiver() {
+        if (!receiverRegistered) return
+        runCatching { activity.unregisterReceiver(statusReceiver) }
+        receiverRegistered = false
     }
 
     private fun play(name: String, url: String) {
