@@ -288,7 +288,10 @@ class OverlayController(private val context: Context) {
         val settingsButton = view.findViewById<Button>(R.id.settingsButton)
         val settingsPanel = view.findViewById<View>(R.id.settingsPanel)
         val importFileButton = view.findViewById<Button>(R.id.importFileButton)
-        val cameraButton = view.findViewById<Button>(R.id.cameraButton)
+        val cameraButton = view.findViewById<Button>(R.id.cameraButton).apply {
+            visibility = View.VISIBLE
+            isEnabled = true
+        }
         val activationFileButton = view.findViewById<Button>(R.id.activationFileButton)
         val activationStatus = view.findViewById<TextView>(R.id.activationStatus)
         val pitchSeekBar = view.findViewById<SeekBar>(R.id.pitchSeekBar)
@@ -432,15 +435,21 @@ class OverlayController(private val context: Context) {
     }
 
     private fun launchCameraCapture() {
-        // This is a full-screen TYPE_APPLICATION_OVERLAY. Remove it before
-        // launching the camera flow; otherwise it stays above CameraCaptureActivity
-        // and blocks both the live preview and its controls.
+        // Remove the full-screen overlay before opening the camera so it cannot
+        // cover the camera preview or capture controls.
         hidePanel()
         val intent = Intent(context, com.ivan.ai.MainActivity::class.java).apply {
             action = com.ivan.ai.service.OverlayImportContract.ACTION_CAPTURE_IMAGE
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
         }
-        runCatching { context.startActivity(intent) }.onFailure {
+        Log.i("IvanAI.Camera", "CAMERA_LAUNCH_REQUEST: opening MainActivity camera route")
+        runCatching { context.startActivity(intent) }.onFailure { error ->
+            Log.e("IvanAI.Camera", "CAMERA_LAUNCH_FAILED: could not open MainActivity", error)
+            runCatching { showPanel() }
             Toast.makeText(localizedContext(), R.string.camera_launch_failed, Toast.LENGTH_LONG).show()
         }
     }

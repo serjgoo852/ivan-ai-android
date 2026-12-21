@@ -58,7 +58,7 @@
     <string name="settings_short">SET.</string>
     <string name="import_file">Import file</string>
     <string name="import_file_short">FILE</string>
-    <string name="camera_button">PHOTO</string>
+    <string name="camera_button">CAMERA</string>
     <string name="camera_default_prompt">Describe what is shown in the photo.</string>
     <string name="camera_screen_title">Ivan Camera</string>
     <string name="camera_preview_ready">Camera is live. Tap “DESCRIBE FRAME” to send the image to Ivan.</string>

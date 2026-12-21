@@ -29,12 +29,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val cameraScreen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) {
+        val photoUri = result.data?.data
+        if (result.resultCode == RESULT_OK && photoUri != null) {
+            Log.i("IvanAI.Camera", "CAMERA_RESULT_RECEIVED: uri=$photoUri; forwarding to chat draft")
             forwardImportedUri(
-                result.data?.data,
+                photoUri,
                 isActivation = false,
                 openChatAfterImport = true
             )
+        } else if (result.resultCode == RESULT_OK) {
+            Log.e("IvanAI.Camera", "CAMERA_RESULT_EMPTY: camera returned RESULT_OK without a photo URI")
+            Toast.makeText(this, R.string.camera_capture_failed, Toast.LENGTH_LONG).show()
+        } else {
+            Log.i("IvanAI.Camera", "CAMERA_RESULT_CANCELLED: resultCode=${result.resultCode}")
         }
     }
 
@@ -105,6 +112,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun launchCameraCapture() {
+        Log.i("IvanAI.Camera", "CAMERA_ACTIVITY_START: launching CameraCaptureActivity")
         cameraScreen.launch(Intent(this, CameraCaptureActivity::class.java))
     }
 
@@ -113,7 +121,11 @@ class MainActivity : AppCompatActivity() {
         isActivation: Boolean,
         openChatAfterImport: Boolean = false
     ) {
-        if (uri == null) return
+        if (uri == null) {
+            Log.e("IvanAI.Camera", "CAMERA_IMPORT_SKIPPED: returned URI is null")
+            return
+        }
+        Log.i("IvanAI.Camera", "CAMERA_IMPORT_FORWARD: uri=$uri; openChat=$openChatAfterImport")
         runCatching {
             contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
