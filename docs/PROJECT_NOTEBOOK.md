@@ -3,12 +3,13 @@
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **Текущий код:** `338696978f19538df8e36ca887f934f8a0a6e662297656493e88f89d598253cb` — камера: отдельная кнопка на главном экране и отдельная широкая кнопка в чате; overlay скрывается перед открытием камеры.
 - **Предыдущая сборка:** Android Debug #740 / run `50707733285` — SUCCESS, но на Huawei пользователь подтвердил отсутствие результата; причина — full-screen overlay закрывал экран камеры.
-- **Новая проверка:** Android Debug Build #741 / run `50708761655`; Online Context JVM Tests #604 / run `50708761649` — статус проверять в Actions.
+- **Новая проверка:** Android Debug Build #746 / run `50708761655` — SUCCESS; Online Context JVM Tests #610 / run `50708761649` — SUCCESS.
 - **Камера:** открыть приложение `Иван AI Камера` (`com.ivan.ai.next`), нажать `ОТКРЫТЬ КАМЕРУ`; в панели чата кнопка камеры вынесена в отдельную широкую строку. Старое приложение `com.ivan.ai` не удалять.
 - **Поток:** CameraX preview → ручная кнопка `ОПИСАТЬ КАДР` → снимок как вложение → вопрос Gemma. Непрерывное автоописание видеопотока и голосовой запуск не реализованы.
 - **Разрешение:** добавлено только `android.permission.CAMERA`; прочие permissions не менялись.
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`; capacity 150 MiB.
 - **Не менять без отдельного разрешения:** memory/crypto/Keystore, chat/history/submission, mic/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, keyboard/IME, avatar/animation, остальные permissions.
+- **APK:** artifact `17399113306`; APK SHA-256 `d3619bac88f3a2ef0b35cb0d0ff57b9171394c7871722e3b41210033f287668a`; 156,112,283 bytes.
 - **Проверка:** CI не заменяет тест на Huawei. Нужен on-device preview, переключение камер, захват кадра, прикрепление в чат и описание.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
 - **Журналы:** `GEMINI_MEMORY.md`, `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`.
@@ -1843,3 +1844,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Code commits (in order): `ade1773`, `bdc1e64`, `b36d473`, `777b515`, `9ca4e59`, `3386969`; current source HEAD at this entry: `338696978f19538df8e36ca887f934f8a0a6e662297656493e88f89d598253cb`.
 - Android Debug Build #741 / run `50708761655` and Online Context JVM Tests #604 / run `50708761649` were queued at documentation time; outcomes must be recorded after completion.
 - Huawei runtime retest is still required. Do not claim the camera works until Sergey confirms on-device behavior.
+
+
+### Validation result — camera overlay launch fix (2026-12-21)
+
+- Android Debug Build #746 / run `50708761655` — SUCCESS; source SHA `338696978f19538df8e36ca887f934f8a0a6e662297656493e88f89d598253cb`.
+- Online Context JVM Tests #610 / run `50708761649` — SUCCESS on the same source SHA.
+- Artifact ID `17399113306`; ZIP SHA-256 `9db5fe496990f13052f5cc6245a4307354da27e53b8748efb855b063b2874e3f`; APK size 156,112,283 bytes; APK SHA-256 `d3619bac88f3a2ef0b35cb0d0ff57b9171394c7871722e3b41210033f287668a`; artifact expires 2026-12-28 01:39:22 UTC.
+- The APK was downloaded and inspected in the build workspace. This verifies artifact availability and source/build association, not camera operation on Huawei. On-device verification remains pending.
