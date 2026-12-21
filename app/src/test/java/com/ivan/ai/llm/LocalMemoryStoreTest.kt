@@ -580,4 +580,65 @@ class LocalMemoryStoreTest {
         assertFalse(LocalMemoryStore.isCodeWordLookupQuestion("Что означает кодовое слово?"))
     }
 
+
+    @Test fun encryptedContentRevisionChangesOnlyWhenStoredBytesChange() {
+        val original = "IVM1\u0001\u0002".toByteArray(Charsets.UTF_8)
+        val sameContent = original.copyOf()
+        val changedContent = original.copyOf().also { it[it.lastIndex] = (it.last() + 1).toByte() }
+
+        assertEquals(
+            LocalMemoryStore.memoryContentRevision(original),
+            LocalMemoryStore.memoryContentRevision(sameContent)
+        )
+        assertNotEquals(
+            LocalMemoryStore.memoryContentRevision(original),
+            LocalMemoryStore.memoryContentRevision(changedContent)
+        )
+    }
+
+    @Test fun questionSpecificRetrievalIsIsolatedFromStableSnapshot() {
+        val entries = buildList {
+            add(LocalMemoryStore.Entry("name", "Пользователя зовут Сергей.", "user_name", 100L, 100L))
+            add(LocalMemoryStore.Entry("old-bike", "Велосипед пользователя хранится в гараже.", "", 1L, 1L))
+            for (index in 1..10) {
+                add(LocalMemoryStore.Entry(
+                    "unrelated-$index",
+                    "Несвязанная заметка номер $index о погоде.",
+                    "",
+                    100L + index,
+                    100L + index
+                ))
+            }
+        }
+
+        val contexts = LocalMemoryStore.buildRequestContextsForEntries(entries, "Где хранится мой велосипед?")
+
+        assertTrue(contexts.stableContext.contains("Пользователя зовут Сергей."))
+        assertFalse(contexts.stableContext.contains("Велосипед пользователя хранится в гараже."))
+        assertTrue(contexts.retrievedContext.contains("Велосипед пользователя хранится в гараже."))
+        assertFalse(contexts.retrievedContext.contains("Несвязанная заметка"))
+    }
+
+    @Test fun replacementAndDeletionCannotResurfaceOldFactInEitherContext() {
+        val original = listOf(
+            LocalMemoryStore.Entry("pet", "Питомца пользователя зовут Рекс.", "pet", 1L, 1L),
+            LocalMemoryStore.Entry("bike", "Велосипед хранится в гараже.", "", 2L, 2L)
+        )
+        val replaced = LocalMemoryStore.upsertCategoryEntry(
+            original,
+            "Питомца пользователя зовут Бим.",
+            "pet",
+            3L
+        )
+        val afterReplacement = LocalMemoryStore.buildRequestContextsForEntries(replaced, "Как зовут мою собаку?")
+        assertTrue(afterReplacement.stableContext.contains("Бим"))
+        assertFalse(afterReplacement.stableContext.contains("Рекс"))
+
+        val (remaining, removed) = LocalMemoryStore.deleteMatchingEntries(replaced, "собаку")
+        assertTrue(removed > 0)
+        val afterDeletion = LocalMemoryStore.buildRequestContextsForEntries(remaining, "Как зовут мою собаку?")
+        assertFalse(afterDeletion.stableContext.contains("Бим"))
+        assertFalse(afterDeletion.retrievedContext.contains("Бим"))
+    }
+
 }
