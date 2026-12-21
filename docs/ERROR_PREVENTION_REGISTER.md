@@ -2183,3 +2183,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Online Context JVM Tests #610 / run `50708761649` — SUCCESS on the same source SHA.
 - Artifact ID `17399113306`; ZIP SHA-256 `9db5fe496990f13052f5cc6245a4307354da27e53b8748efb855b063b2874e3f`; APK size 156,112,283 bytes; APK SHA-256 `d3619bac88f3a2ef0b35cb0d0ff57b9171394c7871722e3b41210033f287668a`; artifact expires 2026-12-28 01:39:22 UTC.
 - The APK was downloaded and inspected in the build workspace. This verifies artifact availability and source/build association, not camera operation on Huawei. On-device verification remains pending.
+
+
+## A-159 — Camera control must be visible immediately in the chat panel
+
+- User reported camera action not visible in chat after build #746, even though the button existed in the bottom portion of `view_overlay_panel.xml`.
+- Put the camera action directly below the chat header, full width, 54dp minimum height, high-contrast background/text. Do not place it after the chat accuracy warning or at the bottom edge where it may be clipped/obscured.
+- Keep exactly one camera button and verify its listener is bound in `OverlayController.showPanel()`. Validate the actual inflated layout, not just the XML text or main launcher layout.
+- CI/build success is not UI acceptance. User confirmation on Huawei is required.
+- Status: code commit `5182eccc36752eead8be03fae1386324990f60879d80c72de11d6217ad9929b0`; Android Debug Build #747 pending.
