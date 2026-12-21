@@ -26,12 +26,18 @@ class ChatPluginRouter(context: Context) {
         val installed = store.all()
         val registry = PluginRegistry()
         registry.register(SchemaPngPlugin())
-        registry.register(RadioPlugin())
         installed.forEach { pack ->
-            runCatching { registry.register(DownloadedSchemaPngPlugin(pack)) }
+            runCatching {
+                when (pack.engine) {
+                    PluginPackage.ENGINE_RADIO -> registry.register(RadioPlugin(pack.stations))
+                    PluginPackage.ENGINE_SCHEMA_PNG, PluginPackage.ENGINE_DIAGRAM_PRO ->
+                        registry.register(DownloadedSchemaPngPlugin(pack))
+                }
+            }
         }
 
-        val radio = RadioPlugin()
+        val radioPackage = installed.firstOrNull { it.id == RadioPlugin.PLUGIN_ID && it.engine == PluginPackage.ENGINE_RADIO }
+        val radio = radioPackage?.let { RadioPlugin(it.stations) }
         val pendingRadioChoice = appContext.getSharedPreferences("ivan_radio_plugin", Context.MODE_PRIVATE)
             .getBoolean("awaiting_station_choice", false)
         if (RADIO_INTENT.containsMatchIn(normalized) || (pendingRadioChoice && normalized.matches(Regex("#?\\d+")))) {
@@ -55,6 +61,7 @@ class ChatPluginRouter(context: Context) {
             }
             return ChatResult(radio.descriptor.title, message, null)
         }
+        if (radio == null && RADIO_INTENT.containsMatchIn(normalized)) return ChatResult("Плагины", "Сначала установи плагин «Интернет-радио» в разделе «Плагины».", null)
         if (!VISUAL_INTENT.containsMatchIn(normalized)) return null
 
         // Prefer the professional renderer when it is installed; otherwise use
