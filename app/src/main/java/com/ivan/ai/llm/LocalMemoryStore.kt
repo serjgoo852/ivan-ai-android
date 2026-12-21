@@ -461,12 +461,27 @@ object LocalMemoryStore {
                 response = phoneCaptureFailureResponse(prompt)
             )
         }
-        if (facts.isEmpty()) return null
+        // The user explicitly enabled a broad personal notebook: retain meaningful
+        // declarative messages as searchable notes, not only the few recognized
+        // identity fields. Questions, short chatter, and control commands are excluded.
+        val automaticNote = if (facts.isEmpty() && !phoneIntent) extractAutomaticNote(prompt) else null
+        if (facts.isEmpty() && automaticNote == null) return null
         return runCatching {
             var entries: List<Entry> = readEntries(context)
             val now = System.currentTimeMillis()
             facts.forEach { (fact, category) ->
                 entries = upsertCategoryEntry(entries, fact, category, now)
+            }
+            if (automaticNote != null && entries.none {
+                    it.category.isBlank() && it.text.equals(automaticNote, ignoreCase = true)
+                }) {
+                entries = entries + Entry(
+                    id = UUID.randomUUID().toString(),
+                    text = automaticNote,
+                    category = "",
+                    createdAt = now,
+                    updatedAt = now
+                )
             }
             if (phoneNumber != null) {
                 writeAndVerifyPhoneEntries(context, entries, phoneDigits(phoneNumber))
@@ -478,7 +493,8 @@ object LocalMemoryStore {
                 PhoneCaptureOutcome(saved = true, response = acknowledgement)
             } else {
                 writeEntries(context, entries)
-                Log.i(TAG, "MEMORY_AUTO_CAPTURED: categories=${facts.joinToString { it.second }}; entries=${entries.size}")
+                GemmaProvider.invalidatePersistentMemoryCache()
+                Log.i(TAG, "MEMORY_AUTO_CAPTURED: categories=${facts.joinToString { it.second }}; note_saved=${automaticNote != null}; entries=${entries.size}")
                 null
             }
         }.getOrElse {
@@ -491,6 +507,23 @@ object LocalMemoryStore {
                 )
             } else null
         }
+    }
+
+    /**
+     * Retain substantive user statements as searchable personal notes. This is
+     * deliberately conservative: questions, greetings, commands, and very short
+     * fragments are not treated as facts.
+     */
+    internal fun extractAutomaticNote(prompt: String): String? {
+        val note = prompt.trim().replace(Regex("""\\s+"""), " ")
+            .trimEnd('.', '!', '?', ' ')
+        if (note.length !in 24..2_000) return null
+        if (note.contains('?') || note.contains('؟')) return null
+        if (Regex("""(?iu)^\\s*(?:что|кто|где|когда|почему|зачем|как|сколько|какой|какая|какие|можно ли|подскажи|расскажи|объясни|найди|покажи|сделай|создай|удали|запомни|сохрани|what|who|where|when|why|how|can you|please|tell me|show me|find|make|create|delete|remember)\\b""")
+            .containsMatchIn(note)) return null
+        if (Regex("""(?iu)^(?:привет|здравствуй|доброе утро|добрый вечер|спасибо|ок|хорошо|понятно|да|нет|ладно)\\b""")
+            .containsMatchIn(note)) return null
+        return note
     }
 
     internal fun hasPersonalPhoneIntent(prompt: String): Boolean =
