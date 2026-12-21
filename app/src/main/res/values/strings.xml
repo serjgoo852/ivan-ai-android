@@ -196,4 +196,15 @@
     <string name="plugins_catalog_installed">Установлен</string>
     <string name="plugins_catalog_success">Пакет плагина установлен.</string>
     <string name="plugins_catalog_error">Не удалось установить плагин: %1$s</string>
+
+    <string name="plugins_uninstall">Удалить плагин</string>
+    <string name="plugins_uninstall_title">Удаление плагина</string>
+    <string name="plugins_uninstall_confirm">Удалить «%1$s» с устройства?</string>
+    <string name="plugins_cancel">Отмена</string>
+    <string name="plugins_uninstall_success">Плагин удалён.</string>
+    <string name="plugins_uninstall_failed">Не удалось удалить плагин.</string>
+    <string name="plugins_catalog_check_update">Проверить обновление</string>
+    <string name="plugins_catalog_no_update">Установлена последняя версия.</string>
+    <string name="plugins_catalog_updated">Плагин обновлён.</string>
+
 </resources>
