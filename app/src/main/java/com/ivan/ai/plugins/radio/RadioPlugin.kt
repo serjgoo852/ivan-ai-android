@@ -14,7 +14,7 @@ class RadioPlugin : PluginContract {
             PluginToolDescriptor(TOOL_PLAY, "Включить станцию", "Запускает выбранную радиостанцию."),
             PluginToolDescriptor(TOOL_STOP, "Остановить радио", "Останавливает воспроизведение.")
         ),
-        requiredPermissions = setOf(PluginPermission.NETWORK), enabledByDefault = true
+        requiredPermissions = emptySet(), enabledByDefault = true
     )
 
     override fun execute(context: Context?, toolId: String, input: Map<String, String>): PluginResult {
