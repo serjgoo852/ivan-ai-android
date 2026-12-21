@@ -1,16 +1,16 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Последний подтверждённый main:** `982f6ab8c6488abf3c554a9b922415190dba6ee21752fb6a9ba45255f65469f8` — камера «ФОТО» + web activity, ранее ошибочно встроенная в сообщение.
-- **Текущая работа:** `fix/activity-panel-above-composer` — перенос истории действий в сворачиваемую панель над предупреждением и полем ввода. CI/APK/device test pending.
-- **Последняя зелёная сборка с индикатором:** Android Debug #797 / run `50741868659` — SUCCESS на main merge SHA; artifact `17412917473`; APK SHA-256 `b4990d8645c2628dc212a62cb63682711e7f84492d837bea0d95efce8481a87f`.
-- **Текущая проверка:** Online Context JVM #692 / run `50741868664` — SUCCESS на main; Android Debug #797 / run `50741868659` — SUCCESS (unit tests + assembleDebug + artifact). Физический тест на Huawei обязателен после установки.
+- **Текущий main:** `e025acd0c89068810182b96305e569352b5f762b9ac73d16cc83c464db31cb05` — камера «ФОТО» + отдельная сворачиваемая панель действий над предупреждением и полем ввода.
+- **Панель действий:** PR #20 merged; в раскрытом виде отображает хронологию фаз и переходы FOUND → OPENING → READ/FAILED, favicon и домены.
+- **Последняя зелёная сборка:** Android Debug #812 / run `50745244985` — SUCCESS на main; artifact `17414725484`; APK SHA-256 `26b07cc7ad4557d8bac84303b537c26244e955f9992c9972ad05c59400860cc0`.
+- **Проверки:** Online Context JVM #717 / run `50745244961` — SUCCESS; Android Debug #812 / run `50745244985` — SUCCESS (unit tests + assembleDebug + artifact). Физический тест на Huawei обязателен после установки.
 - **Камера:** в чате нажать `ФОТО` рядом с `ФАЙЛ`; CameraCaptureActivity делает снимок, возвращает URI, OverlayController добавляет фото в ChatDraft и открывает чат с вопросом «Опиши, что изображено на фото». Нажать «Отправить» для анализа Gemma. Старое приложение `com.ivan.ai` не удалять.
 - **Поток:** CameraX preview → снимок → MainActivity result URI → OverlayForegroundService → ChatDraft → ImageAttachmentLoader.loadPngBytes → GemmaProvider.generate(imageBytes). Vosk/STT остаётся диктовкой текста; запуск камеры голосом отключён. Live video не реализовано.
 - **Разрешение:** добавлено только `android.permission.CAMERA`; прочие permissions не менялись.
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`; capacity 150 MiB.
 - **Не менять без отдельного разрешения:** memory/crypto/Keystore, chat/history/submission, mic/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, keyboard/IME, avatar/animation, остальные permissions.
-- **APK с кнопкой камеры и индикатором:** main artifact `17412917473` из Android Debug #797; APK SHA-256 `b4990d8645c2628dc212a62cb63682711e7f84492d837bea0d95efce8481a87f`; файл `/mnt/data/Ivan-AI-Activity.apk`. Устанавливать поверх `com.ivan.ai.next` («Иван AI Камера»), старое `com.ivan.ai` не удалять. On-device ещё не проверен.
+- **APK с исправленной панелью действий:** artifact `17414725484` из Android Debug #812; размер 156,136,223 bytes; SHA-256 `26b07cc7ad4557d8bac84303b537c26244e955f9992c9972ad05c59400860cc0`; файл `/mnt/data/Ivan-AI-Activity-Panel.apk`. Устанавливать поверх `com.ivan.ai.next` («Иван AI Камера»), старое `com.ivan.ai` не удалять. Huawei acceptance ещё не выполнен.
 - **Камера:** диагностические логи `CAMERA_IMAGE_STAGED`, `IMAGE_INPUT_READY`, `GEMMA_MULTIMODAL_DISPATCH` позволяют проверить передачу URI, PNG bytes и входа в Gemma.
 - **Проверка:** CI не заменяет тест на Huawei. Нужен on-device preview, переключение камер, захват кадра, прикрепление в чат и описание.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
@@ -1921,3 +1921,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 - Техническая деталь: обновления FOUND / OPENING / READ / FAILED для одного источника записываются отдельными событиями в порядке фактического получения; немедленные точные дубликаты подавляются. Лимит журнала — 32 события на запрос.
 - Favicon-загрузки в развёрнутом журнале дедуплицированы по домену: повторные статусы одного сайта не создают параллельные одинаковые HTTP-запросы за иконкой.
+
+
+## 2026-12-21 — Проверка и сборка исправленной панели действий
+
+- PR #20 merged в main. Merge SHA: e025acd0c89068810182b96305e569352b5f762b9ac73d16cc83c464db31cb05. Code SHA в ветке перед merge: fc379307a36bae06ec28ed5f585234df07ed955dce010d536173c8900a31e1c7.
+- Branch-specific Online Context JVM #716 / run 50745029102 — SUCCESS на code SHA fc379307...; main Online Context JVM #717 / run 50745244961 — SUCCESS на merge SHA; Android Debug Build #812 / run 50745244985 — SUCCESS на merge SHA, включая JVM unit tests, assembleDebug и upload artifact.
+- Main artifact 17414725484 (ivan-ai-android-debug), expires 2026-12-28 06:44:52 UTC. APK size 156,136,223 bytes; APK SHA-256 26b07cc7ad4557d8bac84303b537c26244e955f9992c9972ad05c59400860cc0. ZIP SHA-256 949be874b2007507c6fcb66aa2a1f66b1167ece91eba3ff7067c2d2db03e80ef. Extracted and verified at /mnt/data/Ivan-AI-Activity-Panel.apk.
+- UI layout read-back: assistantActivityPanel is before chatAccuracyWarning and messageComposer; chat row layouts no longer contain assistantActivityContainer and ChatAdapter no longer appends status or website rows into user messages.
+- Huawei physical acceptance test remains NOT RUN. The APK is built and verified; it has not been installed or tested on the user's device from this session.
