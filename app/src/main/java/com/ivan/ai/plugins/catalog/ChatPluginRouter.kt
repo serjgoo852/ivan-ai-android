@@ -38,8 +38,8 @@ class ChatPluginRouter(context: Context) {
         val body = normalized.substringAfter(':', "").trim()
         val nodes = if (body.isNotBlank()) {
             body.split(Regex("[\\n;]+")).map { it.trim() }.filter { it.isNotBlank() }
-                .take(12).joinToString("\\n")
-        } else downloaded?.templateNodes?.joinToString("\\n").orEmpty()
+                .take(12).joinToString("\n")
+        } else downloaded?.templateNodes?.joinToString("\n").orEmpty()
         val title = when {
             downloaded != null -> downloaded.templateTitle
             normalized.contains("схем", true) -> "Схема по запросу"
