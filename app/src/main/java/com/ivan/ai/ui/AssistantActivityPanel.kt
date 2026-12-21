@@ -131,7 +131,7 @@ class AssistantActivityPanel(
         })
         column.addView(TextView(context).apply {
             val stage = context.getString(activity.stage.labelRes)
-            text = if (activity.detail.isBlank()) stage else "$stage · \${activity.detail.take(180)}"
+            text = if (activity.detail.isBlank()) stage else stage + " · " + activity.detail.take(180)
             textSize = 10f
             setTextColor(context.getColor(R.color.blue_700))
             maxLines = 2
