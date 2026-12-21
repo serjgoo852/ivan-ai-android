@@ -329,9 +329,10 @@ class ChatAdapter(
                     // Try the alternate favicon source; the row keeps its neutral fallback icon.
                 }
             }
-            if (bitmap != null) faviconCache[host] = bitmap!!
+            val loadedBitmap = bitmap
+            if (loadedBitmap != null) faviconCache[host] = loadedBitmap
             mainHandler.post {
-                if (image.tag == host && bitmap != null) image.setImageBitmap(bitmap)
+                if (image.tag == host && loadedBitmap != null) image.setImageBitmap(loadedBitmap)
             }
         }
     }
