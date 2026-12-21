@@ -38,6 +38,8 @@ class RadioPlaybackService : Service() {
                 stationName = intent.getStringExtra(EXTRA_NAME).orEmpty()
                 stationUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
                 if (stationName.isBlank() || !RadioStation.isValidStreamUrl(stationUrl)) { stopSelf(); return START_NOT_STICKY }
+                val stationIndex = RadioStationStore(this).all().indexOfFirst { it.streamUrl == stationUrl }
+                if (stationIndex >= 0) RadioStationStore(this).setCurrentIndex(stationIndex)
                 startForeground(NOTIFICATION_ID, notification("Подключение: $stationName", false))
                 startPlayback()
             }
@@ -49,6 +51,7 @@ class RadioPlaybackService : Service() {
                 val stations = RadioStationStore(this).all()
                 val next = if (command == ACTION_NEXT) (index + 1) % stations.size else (index - 1 + stations.size) % stations.size
                 val station = stations[next]
+                RadioStationStore(this).setCurrentIndex(next)
                 startForeground(NOTIFICATION_ID, notification("Подключение: ${station.name}", false))
                 stationName = station.name; stationUrl = station.streamUrl; startPlayback()
             }
