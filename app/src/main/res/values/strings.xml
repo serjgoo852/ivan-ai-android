@@ -112,7 +112,7 @@
     <string name="language_english">English</string>
     <string name="model_hero_error">Не удалось открыть заставку Иван AI.</string>
     <string name="model_hero_description">Заставка Иван AI</string>
-    <string name="model_download_button">Загрузить Ивана AI</string>
+    <string name="model_download_button">Загрузить модель</string>
     <string name="model_footer">Ваш личный помощник всегда рядом</string>
     <string name="model_directory_error">Не удалось подготовить каталог для модели.</string>
     <string name="model_download_notification">Загрузка компонентов Ивана AI</string>
