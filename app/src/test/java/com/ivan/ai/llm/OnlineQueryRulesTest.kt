@@ -52,7 +52,27 @@ class OnlineQueryRulesTest {
     @Test fun recognizesOrganizationPhoneSearchWithoutPlace() {
         assertTrue(OnlineQueryRules.isContactRequest("Найди в интернете номер телефона фссп"))
         assertTrue(OnlineQueryRules.isContactRequest("Телефон ФССП"))
+        assertTrue(OnlineQueryRules.isContactRequest("Найди номер телефона Сбербанка"))
+        assertTrue(OnlineQueryRules.isContactRequest("Нужен номер телефона школы № 12"))
+        assertTrue(OnlineQueryRules.isContactRequest("Телефон налоговой инспекции"))
         assertFalse(OnlineQueryRules.isContactRequest("Что такое ФССП?"))
+        assertFalse(OnlineQueryRules.isContactRequest("Как узнать свой номер телефона?"))
+        assertFalse(OnlineQueryRules.isContactRequest("Найди номер телефона"))
+    }
+
+    @Test fun normalizesContactSearchForAnyNamedOrganization() {
+        assertEquals(
+            "ФССП",
+            OnlineQueryRules.contactSearchSubject("Найди в интернете номер телефона ФССП")
+        )
+        assertEquals(
+            "Сбербанка",
+            OnlineQueryRules.contactSearchSubject("Нужен номер телефона Сбербанка")
+        )
+        assertEquals(
+            "поликлиники в Находке",
+            OnlineQueryRules.contactSearchSubject("Телефон поликлиники в Находке")
+        )
     }
 
     @Test fun recognizesLinkRequestsForVkAndOdnoklassniki() {
