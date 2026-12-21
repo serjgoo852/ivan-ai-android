@@ -7,7 +7,10 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.text.Spannable
-import android.text.SpannableString
+import android.text.SpannableStringBuilder
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
+import android.graphics.Typeface
 import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
 import android.widget.Button
@@ -20,6 +23,7 @@ import com.ivan.ai.R
 import com.ivan.ai.model.AvatarState
 import com.ivan.ai.model.ChatMessage
 import com.ivan.ai.model.ChatMessageType
+import com.ivan.ai.llm.AssistantPhase
 import com.ivan.ai.text.LinkTextParser
 
 class ChatAdapter(
@@ -30,6 +34,7 @@ class ChatAdapter(
 ) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
 
     private var avatarState: AvatarState = AvatarState.IDLE
+    private var assistantPhase: AssistantPhase = AssistantPhase.IDLE
 
     override fun getItemViewType(position: Int): Int {
         return when (messages[position].type) {
@@ -53,10 +58,15 @@ class ChatAdapter(
         val message = messages[position]
         val localized = AppLanguage.wrap(holder.itemView.context)
         val parsedText = LinkTextParser.parse(message.content)
-        val spannable = SpannableString(parsedText.text)
-        if (onLinkClick != null) {
+        val isLatestUserMessage = message.isFromUser &&
+            position == messages.indexOfLast { it.isFromUser }
+        val showAssistantPhase = isLatestUserMessage && assistantPhase != AssistantPhase.IDLE
+        val displayText = SpannableStringBuilder(
+            if (message.type == ChatMessageType.IMAGE) "" else parsedText.text
+        )
+        if (onLinkClick != null && message.type != ChatMessageType.IMAGE) {
             parsedText.links.forEach { link ->
-                spannable.setSpan(
+                displayText.setSpan(
                     object : ClickableSpan() {
                         override fun onClick(widget: View) {
                             onLinkClick.invoke(link.url)
@@ -67,6 +77,25 @@ class ChatAdapter(
                     Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
             }
+        }
+        if (showAssistantPhase) {
+            if (displayText.isNotEmpty()) displayText.append("\n\n")
+            val statusStart = displayText.length
+            displayText.append(assistantPhase.icon)
+                .append(" ")
+                .append(localized.getString(assistantPhase.labelRes))
+            displayText.setSpan(
+                StyleSpan(Typeface.BOLD),
+                statusStart,
+                displayText.length,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            displayText.setSpan(
+                RelativeSizeSpan(0.9f),
+                statusStart,
+                displayText.length,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
         }
         holder.typeLabel?.text = when (message.type) {
             ChatMessageType.TEXT -> ""
@@ -82,8 +111,10 @@ class ChatAdapter(
                 visibility = View.GONE
             }
         }
-        holder.messageText.visibility = if (message.type == ChatMessageType.IMAGE) View.GONE else View.VISIBLE
-        holder.messageText.text = spannable
+        holder.messageText.visibility = if (
+            message.type == ChatMessageType.IMAGE && !showAssistantPhase
+        ) View.GONE else View.VISIBLE
+        holder.messageText.text = displayText
         holder.messageText.setTextIsSelectable(true)
         holder.repeatButton?.apply {
             text = localized.getString(R.string.chat_repeat)
@@ -118,7 +149,7 @@ class ChatAdapter(
                 if (textX < 0 || textY < 0 || textY >= layout.height) return null
                 val line = layout.getLineForVertical(textY)
                 val offset = layout.getOffsetForHorizontal(line, textX.toFloat())
-                return spannable.getSpans(
+                return displayText.getSpans(
                     offset,
                     offset,
                     ClickableSpan::class.java
@@ -181,6 +212,13 @@ class ChatAdapter(
         if (avatarState == state) return
         avatarState = state
         if (itemCount > 0) notifyItemRangeChanged(0, itemCount)
+    }
+
+    fun setAssistantPhase(phase: AssistantPhase) {
+        if (assistantPhase == phase) return
+        assistantPhase = phase
+        val latestUserIndex = messages.indexOfLast { it.isFromUser }
+        if (latestUserIndex >= 0) notifyItemChanged(latestUserIndex)
     }
 
     class MessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {

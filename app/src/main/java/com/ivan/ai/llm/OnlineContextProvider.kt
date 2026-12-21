@@ -191,7 +191,8 @@ object OnlineContextProvider {
     fun enrichPrompt(
         userPrompt: String,
         onlineSearchEnabled: Boolean,
-        shouldCancel: () -> Boolean = { false }
+        shouldCancel: () -> Boolean = { false },
+        onPhaseChanged: (AssistantPhase) -> Unit = {}
     ): String {
         val requestNetworkEpoch = networkCancellationEpoch.get()
         var requestDeadline: NetworkDeadline? = null
@@ -212,8 +213,9 @@ object OnlineContextProvider {
                 "Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных."
             else -> {
                 requestDeadline = NetworkDeadline.after(NETWORK_BUDGET_MS)
+                onPhaseChanged(AssistantPhase.SEARCHING)
                 activeNetworkDeadline.set(requestDeadline)
-                try { fetchRelevantContext(userPrompt, isCancelled) } finally { activeNetworkDeadline.remove() }
+                try { fetchRelevantContext(userPrompt, isCancelled, onPhaseChanged) } finally { activeNetworkDeadline.remove() }
             }
         }
         val finalOnlineContext = when {
@@ -311,13 +313,17 @@ object OnlineContextProvider {
             freshnessPattern.containsMatchIn(text)
     }
 
-    private fun fetchRelevantContext(prompt: String, shouldCancel: () -> Boolean): String {
+    private fun fetchRelevantContext(
+        prompt: String,
+        shouldCancel: () -> Boolean,
+        onPhaseChanged: (AssistantPhase) -> Unit
+    ): String {
         if (shouldCancel()) throw CancellationException("Запрос отменён.")
         return try {
             when {
                 weatherPattern.containsMatchIn(prompt) -> weatherContext(prompt, shouldCancel)
                 isCurrencyRequest(prompt) -> currencyContext(prompt, shouldCancel)
-                else -> searchContext(prompt, shouldCancel)
+                else -> searchContext(prompt, shouldCancel, onPhaseChanged)
             }
         } catch (_: NetworkDeadlineExceededException) {
             "Общий бюджет сетевого этапа исчерпан (20 секунд). Свежие данные не подтверждены."
@@ -335,7 +341,11 @@ object OnlineContextProvider {
                 Regex("""(?iu)(?<![\p{L}])курс(?:а|у|ом|е|ы|ов)?(?![\p{L}])""").containsMatchIn(prompt) ||
                 Regex("""(?iu)(?<![\p{L}])к\s+(?:рубл\p{L}*|доллар\p{L}*|евро|фунт\p{L}*|юан\p{L}*)(?![\p{L}])""").containsMatchIn(prompt))
 
-    private fun searchContext(prompt: String, shouldCancel: () -> Boolean): String {
+    private fun searchContext(
+        prompt: String,
+        shouldCancel: () -> Boolean,
+        onPhaseChanged: (AssistantPhase) -> Unit
+    ): String {
         val contactRequest = isContactRequest(prompt)
         val linkRequest = OnlineQueryRules.isLinkRequest(prompt)
         val officialLink = if (linkRequest) OnlineQueryRules.officialSiteLink(prompt) else null
@@ -371,7 +381,10 @@ object OnlineContextProvider {
         val wiki = if (isReferenceFactRequest(prompt) || webItems.isEmpty()) {
             runOptionalSource(shouldCancel) { wikipediaContext(query, shouldCancel) }
         } else ""
-        val contacts = if (contactRequest) extractContactFacts(webItems, shouldCancel) else ""
+        val contacts = if (contactRequest) {
+            onPhaseChanged(AssistantPhase.READING_SITE)
+            extractContactFacts(webItems, shouldCancel)
+        } else ""
         if (webItems.isEmpty() && osm.isBlank() && wiki.isBlank() && contacts.isBlank()) {
             return if (contactRequest) {
                 "Точный телефон или адрес в доступной поисковой выдаче не найден. Не выдумывай контактные данные."

@@ -40,6 +40,7 @@ import com.ivan.ai.llm.GemmaModelStore
 import com.ivan.ai.llm.LocalMemoryStore
 import com.ivan.ai.llm.OnlineContextProvider
 import com.ivan.ai.llm.GemmaProvider
+import com.ivan.ai.llm.AssistantPhase
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.hypot
@@ -63,6 +64,7 @@ class OverlayController(private val context: Context) {
     private var stopButton: Button? = null
     private var isGeneratingReply = false
     private var isSpeechPlaying = false
+    private var assistantPhase = AssistantPhase.IDLE
     private var microphoneButtonDefaultBackground: android.graphics.drawable.Drawable? = null
     private var microphoneUiState = VoiceUiState.IDLE
     private val voiceController = VoiceController(
@@ -85,6 +87,7 @@ class OverlayController(private val context: Context) {
         onSpeechStateChanged = { speaking ->
             isSpeechPlaying = speaking
             if (speaking) {
+                updateAssistantPhase(AssistantPhase.SPEAKING)
                 stateResetRunnable?.let(handler::removeCallbacks)
                 stateResetRunnable = null
                 stateResetAt = 0L
@@ -92,6 +95,7 @@ class OverlayController(private val context: Context) {
                 updateAvatarState(AvatarState.SPEAKING)
             } else if (avatarState == AvatarState.SPEAKING) {
                 updateAvatarState(AvatarState.IDLE)
+                updateAssistantPhase(if (isGeneratingReply) AssistantPhase.THINKING else AssistantPhase.IDLE)
             }
             updateStopButtonVisibility()
         }
@@ -428,6 +432,7 @@ class OverlayController(private val context: Context) {
             view.requestApplyInsets()
         }
         updateAvatarState(avatarState)
+        updateAssistantPhase(assistantPhase)
         refreshDraftAttachments()
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
@@ -731,6 +736,7 @@ class OverlayController(private val context: Context) {
         preferences.edit().remove(KEY_STATE_RESET_AT).apply()
 
         updateAvatarState(AvatarState.THINKING)
+        updateAssistantPhase(AssistantPhase.THINKING)
         scheduleDemoReply(
             submission.prompt,
             submission.imageUris,
@@ -846,7 +852,10 @@ class OverlayController(private val context: Context) {
                     retrievalContext = memoryContext.retrievedContext,
                     memoryRevision = memoryContext.revision,
                     imageBytes = imageBytes,
-                    clearImageContext = hasDocumentAttachments
+                    clearImageContext = hasDocumentAttachments,
+                    onPhaseChanged = { phase ->
+                        handler.post { updateAssistantPhase(phase) }
+                    }
                 ) { answer, error ->
                     if (shouldIgnoreBusyGenerationNotice(
                             answer, localizedContext().getString(R.string.assistant_busy_wait)
@@ -877,6 +886,7 @@ class OverlayController(private val context: Context) {
     }
 
     private fun finishAssistantReply(text: String) {
+        updateAssistantPhase(AssistantPhase.IDLE)
         val reply = ChatMessage(text)
         val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val adapter = recycler?.adapter as? ChatAdapter
@@ -919,6 +929,7 @@ class OverlayController(private val context: Context) {
         stateResetAt = 0L
         preferences.edit().remove(KEY_STATE_RESET_AT).apply()
         updateAvatarState(AvatarState.IDLE)
+        updateAssistantPhase(AssistantPhase.IDLE)
         updateStopButtonVisibility()
     }
 
@@ -1035,6 +1046,12 @@ class OverlayController(private val context: Context) {
             cornerRadius = dp(8).toFloat()
             setColor(backgroundColor)
         }
+    }
+
+    private fun updateAssistantPhase(phase: AssistantPhase) {
+        assistantPhase = phase
+        (panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.adapter as? ChatAdapter)
+            ?.setAssistantPhase(phase)
     }
 
     private fun updateAvatarState(state: AvatarState) {

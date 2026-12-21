@@ -56,6 +56,11 @@
     <string name="assistant_busy_wait">Иван уже готовит ответ. Дождитесь завершения.</string>
     <string name="avatar_state_thinking">Думаю</string>
     <string name="avatar_state_speaking">Говорю</string>
+    <string name="assistant_phase_thinking">Думаю…</string>
+    <string name="assistant_phase_searching">Ищу в интернете…</string>
+    <string name="assistant_phase_reading_site">Читаю найденный сайт…</string>
+    <string name="assistant_phase_writing">Формирую ответ…</string>
+    <string name="assistant_phase_speaking">Отвечаю голосом…</string>
     <string name="settings_short">НАСТР.</string>
     <string name="import_file">Загрузить файл</string>
     <string name="import_file_short">ФАЙЛ</string>
