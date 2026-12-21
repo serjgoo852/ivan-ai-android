@@ -28,10 +28,36 @@ object GemmaModelStore {
     }
 
     fun modelFile(context: Context): File {
-        val root = context.getExternalFilesDir(null) ?: context.filesDir
-        val directory = File(root, "models")
-        if (!directory.exists()) directory.mkdirs()
-        return File(directory, MODEL_FILE_NAME)
+        val currentRoot = context.getExternalFilesDir(null) ?: context.filesDir
+        val currentDirectory = File(currentRoot, "models")
+        if (!currentDirectory.exists()) currentDirectory.mkdirs()
+        val currentFile = File(currentDirectory, MODEL_FILE_NAME)
+
+        // applicationId changed from com.ivan.ai to com.ivan.ai.next.
+        // On Android versions/devices that still permit access, reuse the old
+        // app-specific external-storage location without moving or modifying it.
+        val legacyFile = File(
+            android.os.Environment.getExternalStorageDirectory(),
+            "Android/data/com.ivan.ai/files/models/$MODEL_FILE_NAME"
+        )
+        if (legacyFile.absolutePath != currentFile.absolutePath &&
+            legacyFile.isFile &&
+            legacyFile.canRead() &&
+            legacyFile.length() == MODEL_SIZE_BYTES
+        ) {
+            Log.w(TAG, "Using legacy model location after applicationId migration: " + legacyFile.absolutePath)
+            return legacyFile
+        }
+
+        if (!currentFile.isFile && legacyFile.absolutePath != currentFile.absolutePath) {
+            Log.w(
+                TAG,
+                "Model migration may be required. Android may block access to the old app folder. " +
+                    "If the model still exists at " + legacyFile.absolutePath +
+                    ", copy it with the device file manager to " + currentFile.absolutePath
+            )
+        }
+        return currentFile
     }
 
     fun sha256(file: File): String {
