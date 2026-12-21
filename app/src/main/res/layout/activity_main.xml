@@ -47,6 +47,13 @@
             android:paddingStart="14dp" android:paddingEnd="14dp"
             android:text="@string/start_overlay" android:textAllCaps="false"
             android:textColor="@color/white" android:textSize="15sp" android:textStyle="bold" />
+        <Button android:id="@+id/btnOpenCamera" android:layout_width="match_parent"
+            android:layout_height="58dp" android:layout_marginTop="10dp"
+            android:background="@drawable/bg_main_button_model" android:elevation="2dp"
+            android:gravity="center" android:minHeight="58dp" android:paddingStart="14dp"
+            android:paddingEnd="14dp" android:text="@string/camera_open_from_home" android:textAllCaps="false"
+            android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold"
+            android:minWidth="0dp" />
         <Button android:id="@+id/btnStopOverlay" android:layout_width="match_parent"
             android:layout_height="58dp" android:layout_marginTop="10dp"
             android:background="@drawable/bg_main_button_pause" android:elevation="2dp"
