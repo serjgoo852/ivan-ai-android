@@ -1,9 +1,9 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий код:** `338696978f19538df8e36ca887f934f8a0a6e662297656493e88f89d598253cb` — камера: отдельная кнопка на главном экране и отдельная широкая кнопка в чате; overlay скрывается перед открытием камеры.
+- **Текущий код:** `338696978f19538df8e36ca887f934f8a0a6e662297656493e88f89d598253cb` — камера: кнопка чата перенесена непосредственно под заголовок; overlay скрывается перед открытием камеры.
 - **Предыдущая сборка:** Android Debug #740 / run `50707733285` — SUCCESS, но на Huawei пользователь подтвердил отсутствие результата; причина — full-screen overlay закрывал экран камеры.
-- **Новая проверка:** Android Debug Build #746 / run `50708761655` — SUCCESS; Online Context JVM Tests #610 / run `50708761649` — SUCCESS.
+- **Новая проверка:** Android Debug Build #747 / run `50709633794` — проверять статус; предыдущая #746 не прошла пользовательскую проверку видимости кнопки.
 - **Камера:** открыть приложение `Иван AI Камера` (`com.ivan.ai.next`), нажать `ОТКРЫТЬ КАМЕРУ`; в панели чата кнопка камеры вынесена в отдельную широкую строку. Старое приложение `com.ivan.ai` не удалять.
 - **Поток:** CameraX preview → ручная кнопка `ОПИСАТЬ КАДР` → снимок как вложение → вопрос Gemma. Непрерывное автоописание видеопотока и голосовой запуск не реализованы.
 - **Разрешение:** добавлено только `android.permission.CAMERA`; прочие permissions не менялись.
@@ -1852,3 +1852,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Online Context JVM Tests #610 / run `50708761649` — SUCCESS on the same source SHA.
 - Artifact ID `17399113306`; ZIP SHA-256 `9db5fe496990f13052f5cc6245a4307354da27e53b8748efb855b063b2874e3f`; APK size 156,112,283 bytes; APK SHA-256 `d3619bac88f3a2ef0b35cb0d0ff57b9171394c7871722e3b41210033f287668a`; artifact expires 2026-12-28 01:39:22 UTC.
 - The APK was downloaded and inspected in the build workspace. This verifies artifact availability and source/build association, not camera operation on Huawei. On-device verification remains pending.
+
+
+## 2026-12-21 — Camera button visibility correction after user retest
+
+- User retested build #746 and explicitly reported no camera button visible in the chat. Treat #746 as failed on-device UI acceptance despite CI SUCCESS.
+- Re-inspection confirmed the actual chat panel is inflated from `R.layout.view_overlay_panel` by `OverlayController.showPanel()`. The camera button was placed at the bottom, after the accuracy warning and near the composer; this was not sufficiently discoverable/visible on the user's actual screen.
+- Corrective change: move the single existing `cameraButton` directly below the chat header, before settings/chat content. Make it full-width, 54dp high, blue background, white bold 15sp label. Keep the existing `cameraButton.setOnClickListener { launchCameraCapture() }` binding. Remove the bottom-row copy; there is exactly one camera button in the chat layout.
+- No changes to memory/encryption, chat/history/send/persist, microphone/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, avatar, permissions, or workflows.
+- Code commit: `5182eccc36752eead8be03fae1386324990f60879d80c72de11d6217ad9929b0`. Android Debug Build #747 / run `50709633794` queued; record outcome and artifact hash when complete. On-device Huawei retest remains required; do not claim camera operation until user confirms.
