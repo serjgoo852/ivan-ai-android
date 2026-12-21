@@ -2938,3 +2938,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Добавлены документы `docs/USER_GUIDE_RU.md` и `docs/USER_AGREEMENT_RU.md`; app strings в `values/strings.xml` и `values-en/strings.xml` содержат встроенные версии для RU/EN.
 - Не менялись Manifest/permissions, MainActivity, камера, чат/история, память/шифрование, GemmaProvider/model/runtime/prompt, Vosk/STT/TTS, клавиатура/IME, аватар и workflows.
 - CI и APK для этой ветки ожидаются; проверка компиляции и runtime-поведения ещё не подтверждена. До зелёного CI и read-back не считать восстановление завершённым.
+
+
+## 2026-12-21 — PR #22 объединён: инструкция и соглашение возвращены перед загрузкой модели
+
+- PR #22 `Restore user guide and agreement before model download` объединён в `main` squash-коммитом `9ac0406043fb0093434d1d9d433507f4f1e6f696359c1ce7a72cf31bc9cd94ba`.
+- Встроенные документы RU/EN размещены на экране `ModelActivity` перед кнопкой загрузки Gemma. Оба раздела раскрываются отдельно; чекбокс подтверждения сохраняет редакцию согласия в SharedPreferences.
+- Новая загрузка блокируется без согласия двумя уровнями: disabled primary button и проверка внутри `startModelDownload()`. Уже имеющийся файл можно проверить/запустить без повторной загрузки.
+- Источники документов сохранены: `docs/USER_GUIDE_RU.md`, `docs/USER_AGREEMENT_RU.md`; quick-start и остальные журналы обновлены.
+- Ветка PR: `fix/restore-user-guide-agreement`; PR #22 merged. Branch PR CI #817 / run `50749806309` и JVM #732 / run `50749806264` завершились SUCCESS, но Android workflow PR явно checkout-ит `main`, поэтому эти branch checks не доказывают сборку кода PR. Для точной проверки merge SHA запущены main Android Debug #818 / run `50750095005` и Online Context JVM #733 / run `50750095043`; результаты ожидаются.
+- Huawei runtime acceptance test ещё не выполнен. До его выполнения не утверждать, что внешний вид и consent gate проверены на устройстве.
