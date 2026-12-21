@@ -1,26 +1,18 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Кодовый SHA для APK:** `e66639f2f6140a46a1aaa73fc7a72895dec60acc924b9ab9596bcc4938d9f07b` (камера: снимок через MediaStore в существующий Gemma vision pipeline).
-- **Последний Gemma evaluation:** #83 (run `50705946811`) выполняется; код модели в задаче камеры не менялся.
-- **Обязательные CI:** Android Debug #739 / run `50705946836` — SUCCESS; Online JVM #600 / run `50705946812` — SUCCESS.
-- **Live Data:** #50 — SUCCESS.
-- **Gemma CPU:** #74 FAIL 107/86 (run `50212944608`; arithmetic, grammar/stress, safety failures incl. breaker rating and gas-switch warning); #75/#76 FAIL 110/90; #78 FAIL 112/84, D01/D02/D03 PASS.
-- **Свежий APK:** artifact `17398542084`, run `50705946836`; ZIP 99,348,221 bytes; SHA-256 `54b8d3a09956a0dbeb91c1a4eda329b77f03d7db2ea73cdebcc8ee196e078780`; expires 2026-12-28 01:14:25 UTC.
-- **Runtime:** context 2048; ordinary output 512; image-only output 256; document/PDF output 768; image reserve 512/image; max image edge 512 px; timeout 120000 ms.
-- **PDF:** повреждённый текстовый слой отбрасывается; первая пустая/повреждённая страница идёт в visual fallback. Первый ответ — прямой краткий пересказ содержания простым языком, без методического разбора.
-- **Контекст:** PDF-кэш переживает rollover для follow-up; реальный новый image payload без нового документа очищает старый PDF; scanned-PDF image сохраняет документ.
-- **Дата:** дата в документе/фото имеет приоритет; календарная дата не подставляется.
-- **Busy UI:** короткие wait-only ответы включая «Жду» подавляются.
-- **Ошибки:** внутренние названия модели не показываются пользователю.
-- **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`; capacity 150 MiB; model-context transfer up to 2048 bytes.
-- **Защищено:** Manifest/permissions, memory/crypto/Keystore, RU/EN, chat/repeat, mic/STT/Vosk/TTS, attachment cleanup, icon, splash, avatar, light UI.
+- **Текущий код:** `50c82565f8c9dfd2db24fe9a0100e86481958a042656de93c4bb17f9a438ae20` — CameraX preview + ручной захват кадра.
+- **Сборка:** Android Debug #740 / run `50707733285`; Online JVM #601 / run `50707733305`; CI ещё выполняется.
+- **Камера:** кнопка `КАМЕРА` в панели; launcher новой версии — `Иван AI Камера` (`com.ivan.ai.next`). Старое приложение `com.ivan.ai` не удалять.
+- **Камера / этап 1:** live preview при открытом экране; ручной захват кадра; снимок добавляется во вложения чата; затем пользователь задаёт вопрос. Непрерывное автоописание кадров и голосовой запуск не реализованы.
+- **Разрешение:** добавлено только `android.permission.CAMERA`; прочие permissions не менялись.
+- **Мультимодальность:** существующий ImageAttachmentLoader → Gemma `Content.ImageBytes`; лимит длинной стороны изображения 512 px; лимит изображений/контекста сохраняется.
+- **Runtime:** context 2048; ordinary output 512; image-only output 256; document/PDF output 768; timeout 120000 ms.
+- **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`; capacity 150 MiB.
+- **Не менять без отдельного разрешения:** memory/crypto/Keystore, chat/history/submission, mic/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, keyboard/IME, avatar/animation, остальные permissions.
+- **Проверка:** CI не заменяет тест на Huawei. Проверить preview, front/back switch, capture, chat attachment и описание Gemma на устройстве.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
-- **Устройство:** имя, город, погода, телефон и имя собаки проверены пользователем; camera capture #739 built, Huawei runtime test pending.
-- **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
-- **Телефон:** Russian spoken numerals are normalized to digits before the existing encrypted write/read-back verification; both CI workflows pass.
-- **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
-
+- **Журналы:** `GEMINI_MEMORY.md`, `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`.
 
 ## 2026-12-21 — Камера: снимок и анализ через существующий vision pipeline
 
@@ -1815,3 +1807,17 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Run details and raw logs: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50685834761; artifacts are attached to this run.
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
+
+
+## 2026-12-21 — CameraX live preview and frame handoff
+
+- User confirmed work on a direct in-app camera module after the previous system-camera-only build did not expose a working camera.
+- Code commit: `50c82565f8c9dfd2db24fe9a0100e86481958a042656de93c4bb17f9a438ae20` on `main`.
+- Replaced the external camera-app intent with an in-app CameraX activity: live preview, back/front camera switch, explicit camera permission request, and a frame-capture action.
+- Captured JPEG is saved to MediaStore under `Pictures/Ivan AI`; the result URI is passed back through the existing import service, preserving the existing image attachment and Gemma vision processing path.
+- Added only `CAMERA` permission and optional camera hardware feature to the manifest; added CameraX 1.4.2 core/camera2/lifecycle/view dependencies. Launcher label is now `Иван AI Камера` / `Ivan AI Camera` to distinguish the `com.ivan.ai.next` app from the old `com.ivan.ai` installation. Overlay control is now labelled `КАМЕРА` and widened.
+- Protected memory/crypto, chat submission/history, mic/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, avatar, keyboard, and other permissions were not changed.
+- Scope clarification: CameraX preview is live while the camera screen is open. The user manually taps `ОПИСАТЬ КАДР`; the resulting still is attached to chat and the user then asks Ivan to describe it. Continuous automatic frame-by-frame AI narration and a spoken camera-start command are not implemented in this change.
+- Android Debug Build #740 / run `50707733285` and Online Context JVM Tests #601 / run `50707733305` were queued/in progress when this journal entry was prepared. Do not claim build or Huawei runtime success until both CI and physical-device tests finish.
+- Huawei test required: open the launcher item named `Иван AI Камера`, start the overlay, tap `КАМЕРА`, grant camera access, verify live preview, switch front/back, capture a frame, then verify the image appears as a chat attachment and Gemma describes it after the user sends a question. Do not uninstall the old app or clear application data.
+

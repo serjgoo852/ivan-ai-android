@@ -2786,3 +2786,17 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
 
+
+
+## 2026-12-21 — CameraX live preview and frame handoff
+
+- User confirmed work on a direct in-app camera module after the previous system-camera-only build did not expose a working camera.
+- Code commit: `50c82565f8c9dfd2db24fe9a0100e86481958a042656de93c4bb17f9a438ae20` on `main`.
+- Replaced the external camera-app intent with an in-app CameraX activity: live preview, back/front camera switch, explicit camera permission request, and a frame-capture action.
+- Captured JPEG is saved to MediaStore under `Pictures/Ivan AI`; the result URI is passed back through the existing import service, preserving the existing image attachment and Gemma vision processing path.
+- Added only `CAMERA` permission and optional camera hardware feature to the manifest; added CameraX 1.4.2 core/camera2/lifecycle/view dependencies. Launcher label is now `Иван AI Камера` / `Ivan AI Camera` to distinguish the `com.ivan.ai.next` app from the old `com.ivan.ai` installation. Overlay control is now labelled `КАМЕРА` and widened.
+- Protected memory/crypto, chat submission/history, mic/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, avatar, keyboard, and other permissions were not changed.
+- Scope clarification: CameraX preview is live while the camera screen is open. The user manually taps `ОПИСАТЬ КАДР`; the resulting still is attached to chat and the user then asks Ivan to describe it. Continuous automatic frame-by-frame AI narration and a spoken camera-start command are not implemented in this change.
+- Android Debug Build #740 / run `50707733285` and Online Context JVM Tests #601 / run `50707733305` were queued/in progress when this journal entry was prepared. Do not claim build or Huawei runtime success until both CI and physical-device tests finish.
+- Huawei test required: open the launcher item named `Иван AI Камера`, start the overlay, tap `КАМЕРА`, grant camera access, verify live preview, switch front/back, capture a frame, then verify the image appears as a chat attachment and Gemma describes it after the user sends a question. Do not uninstall the old app or clear application data.
+
