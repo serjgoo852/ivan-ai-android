@@ -2888,3 +2888,5 @@ CI подтверждает компиляцию и упаковку. Отобр
 - PR SHA `25010e11db4693ff1fbf25329d6d33a8ecb07a2a715b16acc25ca6c8053933e3`: Online Context JVM #686 / `50741551617` SUCCESS; Android Debug #791 / `50741551720` SUCCESS (unit tests + assembleDebug + artifact upload).
 - Artifact `17411984058`, APK размер 156,112,211 bytes; SHA-256 APK `9402cb9368e395bf0409a4f72d56ecd38fc862efe625a72de949bd4dfdd703cf`; ZIP SHA-256 `3ac1ddc7b5e868edaeb5cfa80ea7010228b8dcfbd1134ac366c70c4aaf8812de`. Expires 2026-12-28 06:17:45 UTC.
 - После merge запущен Android Debug #797 / `50741868659` на main merge SHA; ожидался результат на момент записи. Huawei не подключён к этой сессии, поэтому реальная установка и проверка сайта/favicon на устройстве не заявляются.
+
+- Финальный main CI: Android Debug #797 / run `50741868659` SUCCESS на merge SHA; Online Context JVM #692 / run `50741868664` SUCCESS. Main artifact `17412917473`, APK SHA-256 `b4990d8645c2628dc212a62cb63682711e7f84492d837bea0d95efce8481a87f`, размер 156,133,999 bytes. Файл извлечён и проверен: `/mnt/data/Ivan-AI-Activity.apk`. Установка на Huawei ещё не выполнена — устройство недоступно для удалённой установки.
