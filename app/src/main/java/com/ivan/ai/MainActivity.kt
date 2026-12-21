@@ -3,6 +3,7 @@ package com.ivan.ai
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.provider.Settings
 import android.Manifest
 import android.content.pm.PackageManager
@@ -84,6 +85,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.action == OverlayImportContract.ACTION_CAPTURE_IMAGE) {
+            Log.i("IvanAI.Camera", "onNewIntent received ACTION_CAPTURE_IMAGE; action=${intent.action}")
+        }
         setIntent(intent)
         handlePickerRequest(intent)
     }
