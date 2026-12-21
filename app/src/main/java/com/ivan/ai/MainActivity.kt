@@ -30,7 +30,11 @@ class MainActivity : AppCompatActivity() {
 
     private val cameraScreen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
-            forwardImportedUri(result.data?.data, isActivation = false)
+            forwardImportedUri(
+                result.data?.data,
+                isActivation = false,
+                openChatAfterImport = true
+            )
         }
     }
 
@@ -104,7 +108,11 @@ class MainActivity : AppCompatActivity() {
         cameraScreen.launch(Intent(this, CameraCaptureActivity::class.java))
     }
 
-    private fun forwardImportedUri(uri: Uri?, isActivation: Boolean) {
+    private fun forwardImportedUri(
+        uri: Uri?,
+        isActivation: Boolean,
+        openChatAfterImport: Boolean = false
+    ) {
         if (uri == null) return
         runCatching {
             contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -114,6 +122,7 @@ class MainActivity : AppCompatActivity() {
             data = uri
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             putExtra(OverlayImportContract.EXTRA_IS_ACTIVATION, isActivation)
+            putExtra(OverlayImportContract.EXTRA_OPEN_CHAT_AFTER_IMPORT, openChatAfterImport)
         }
         ContextCompat.startForegroundService(this, importIntent)
     }
