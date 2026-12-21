@@ -10,7 +10,7 @@ data class PluginPackage(val id:String,val title:String,val description:String,v
    require(json.toByteArray(Charsets.UTF_8).size in 1..MAX_PACKAGE_BYTES){"Plugin package is empty or too large."}
    val o=JSONObject(json);val id=o.getString("id");val title=o.getString("title").trim();val desc=o.getString("description").trim()
    val version=o.getString("version").trim();val engine=o.getString("engine");val template=o.getString("templateTitle").trim()
-   val arr=o.getJSONArray("templateNodes");val layout=o.optString("layout, LAYOUT_VERTICAL);val theme=o.optString("theme",THEME_NAVY)
+   val arr=o.getJSONArray("templateNodes");val layout=o.optString("layout",LAYOUT_VERTICAL);val theme=o.optString("theme",THEME_NAVY)
    require(id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))){"Invalid plugin id."}
    require(title.isNotBlank()&&title.length<=80&&desc.isNotBlank()&&desc.length<=240){"Invalid plugin metadata."}
    require(version.matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+"))){"Invalid version."}

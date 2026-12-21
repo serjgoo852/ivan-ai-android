@@ -29,8 +29,7 @@ class ChatPluginRouter(context: Context) {
             runCatching { registry.register(DownloadedSchemaPngPlugin(pack)) }
         }
         val downloaded = store.all().firstOrNull {
-            it.engine == PluginPackage.ENGINE_SCHEMA_PNG &&
-                (normalized.contains("рабоч", true) || normalized.contains("процесс", true))
+            it.engine == PluginPackage.ENGINE_DIAGRAM_PRO
         }
         val pluginId = downloaded?.id ?: SchemaPngPlugin.PLUGIN_ID
         val plugin = registry.find(pluginId) ?: return null
