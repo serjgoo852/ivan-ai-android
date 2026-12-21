@@ -381,7 +381,7 @@ object OnlineContextProvider {
             results.take(if (contactRequest) 4 else MAX_RESULTS)
         }.distinctBy { it.url }.take(MAX_RESULTS)
         webItems.take(3).forEach { item ->
-            onSiteActivity(AssistantSiteActivity(item.title, item.url, AssistantSiteStage.FOUND))
+            onSiteActivity(AssistantSiteActivity(item.title, item.url, AssistantSiteStage.FOUND, item.snippet.take(150)))
         }
         val osm = if (contactRequest) runOptionalSource(shouldCancel) {
             openStreetMapContactContext(prompt, shouldCancel)
@@ -568,20 +568,20 @@ object OnlineContextProvider {
                     maxBytes = MAX_CONTACT_PAGE_BYTES,
                     connectTimeoutMs = 3_500, readTimeoutMs = 4_500
                 )
-                val pageText = sanitizeExternalText(html).take(1_600)
+                val pageText = sanitizeExternalText(html).take(240)
                 if (pageText.isNotBlank()) {
-                    pages += "Сайт: ${item.title} (${item.url})\\n$pageText"
-                    onSiteActivity(AssistantSiteActivity(item.title, item.url, AssistantSiteStage.READ, "Текст страницы получен"))
+                    pages += "Сайт: ${item.title} (${item.url})\n$pageText"
+                    onSiteActivity(AssistantSiteActivity(item.title, item.url, AssistantSiteStage.READ, pageText.take(160)))
                 } else {
                     onSiteActivity(AssistantSiteActivity(item.title, item.url, AssistantSiteStage.FAILED, "Страница открылась, читаемый текст не найден"))
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                onSiteActivity(AssistantSiteActivity(item.title, item.url, AssistantSiteStage.FAILED, error.javaClass.simpleName))
+                onSiteActivity(AssistantSiteActivity(item.title, item.url, AssistantSiteStage.FAILED))
             }
         }
-        return pages.joinToString("\\n\\n").take(3_200)
+        return pages.joinToString("\n\n").take(520)
     }
 
     private fun extractContactFacts(
@@ -628,7 +628,7 @@ object OnlineContextProvider {
                             connectTimeoutMs = 3_500, readTimeoutMs = 4_500
                         )
                         val pageText = sanitizeExternalText(html).take(12_000)
-                        onSiteActivity(AssistantSiteActivity(candidate.title, candidate.url, AssistantSiteStage.READ, "Страница проверена"))
+                        onSiteActivity(AssistantSiteActivity(candidate.title, candidate.url, AssistantSiteStage.READ, "Проверяю контакты и адрес"))
                         phonePatterns.forEach { pattern ->
                             pattern.findAll(pageText).take(6).forEach {
                                 found += "Телефон (страница " + candidate.url + "): " + it.value.trim()
@@ -640,7 +640,7 @@ object OnlineContextProvider {
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (error: Exception) {
-                        onSiteActivity(AssistantSiteActivity(candidate.title, candidate.url, AssistantSiteStage.FAILED, error.javaClass.simpleName))
+                        onSiteActivity(AssistantSiteActivity(candidate.title, candidate.url, AssistantSiteStage.FAILED))
                     }
                 }
         }
