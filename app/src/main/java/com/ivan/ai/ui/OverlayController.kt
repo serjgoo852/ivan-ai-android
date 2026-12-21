@@ -45,6 +45,7 @@ import com.ivan.ai.llm.AssistantSiteActivity
 import com.ivan.ai.llm.AssistantActivityEvent
 import com.ivan.ai.llm.AssistantResourceActivity
 import com.ivan.ai.llm.AssistantResourceStage
+import com.ivan.ai.plugins.catalog.ChatPluginRouter
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.hypot
@@ -802,6 +803,28 @@ class OverlayController(private val context: Context) {
         val preparationEpoch = requestPreparationEpoch.incrementAndGet()
         memoryPreparationExecutor.execute {
             val preparationStartedAt = SystemClock.elapsedRealtimeNanos()
+            if (imageUris.isEmpty() && documentUris.isEmpty()) {
+                val pluginResult = runCatching { ChatPluginRouter(context).tryHandle(prompt) }.getOrNull()
+                if (pluginResult != null) {
+                    handler.post {
+                        if (preparationEpoch != requestPreparationEpoch.get()) return@post
+                        isGeneratingReply = false
+                        finishAssistantReply(pluginResult.message)
+                        val imageMessage = ChatMessage(
+                            Uri.fromFile(pluginResult.file).toString(),
+                            ChatMessageType.IMAGE,
+                            false
+                        )
+                        val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+                        val adapter = recycler?.adapter as? ChatAdapter
+                        if (adapter != null) adapter.addMessage(imageMessage) else chatMessages.add(imageMessage)
+                        persistChatMessages()
+                        recycler?.let { if ((it.adapter?.itemCount ?: 0) > 0) it.scrollToPosition(it.adapter!!.itemCount - 1) }
+                        updateStopButtonVisibility()
+                    }
+                    return@execute
+                }
+            }
             val imageBytes = try {
                 val selectedImages = imageUris.map { uriString ->
                     val uri = Uri.parse(uriString)
