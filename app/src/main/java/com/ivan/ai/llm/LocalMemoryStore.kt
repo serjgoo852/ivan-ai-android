@@ -352,7 +352,8 @@ object LocalMemoryStore {
         if (category == "phone") {
             val numericPhone = Regex("""\+?\d[\d\s().-]{5,}\d""").find(cleaned)?.value
             if (numericPhone != null) return numericPhone.replace(Regex("""\s+"""), " ").trim()
-            return spokenRussianPhoneDigits(cleaned).orEmpty()
+            val spoken = extractPersonalPhoneNumber(cleaned) ?: spokenRussianPhoneDigits(cleaned)
+            return spoken?.takeIf { it.count(Char::isDigit) in 7..15 }.orEmpty()
         }
         if (category == "pet") {
             val extracted = Regex("""(?iu)(?:собак[\p{L}]*|пс[\p{L}]*|питомц[\p{L}]*|dog|cat|pet)[^.!?]{0,35}?(?:зовут|кличк[\p{L}]*|name\s+is|(?:is\s+)?named|called)\s+([\p{L}][\p{L}'-]{1,30})""")
@@ -435,16 +436,13 @@ object LocalMemoryStore {
         var compoundValue = 0
         var compoundStarted = false
         var consumedWords = 0
-        Regex("""(?iu)[\p{L}]+""").findAll(value).forEach { match ->
-            val number = words[match.value.lowercase()] ?: return@forEach
-            // Stop at the first non-number word. A phone value is a leading sequence,
-            // so trailing speech or commentary cannot silently add digits.
-            if (consumedWords > 0) {
-                val previousEnd = Regex("""(?iu)[\p{L}]+""").findAll(value)
-                    .take(consumedWords).last().range.last
-                val between = value.substring(previousEnd + 1, match.range.first)
-                if (Regex("""(?iu)[\p{L}]""").containsMatchIn(between)) return@forEach
+        val matches = Regex("""(?iu)[\p{L}]+""").findAll(value).toList()
+        for ((index, match) in matches.withIndex()) {
+            if (index > 0) {
+                val between = value.substring(matches[index - 1].range.last + 1, match.range.first)
+                if (Regex("""(?iu)[\p{L}]""").containsMatchIn(between)) break
             }
+            val number = words[match.value.lowercase()] ?: break
             consumedWords++
             when {
                 number >= 100 || number in 10..99 -> {
