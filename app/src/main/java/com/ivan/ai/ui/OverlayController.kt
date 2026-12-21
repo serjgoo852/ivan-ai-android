@@ -160,8 +160,7 @@ class OverlayController(private val context: Context) {
         root.findViewById<Button>(R.id.stopOverlayButton)?.text = localized.getString(R.string.stop_overlay_completely)
         root.findViewById<Button>(R.id.microphoneButton)?.text = localized.getString(R.string.microphone)
         root.findViewById<Button>(R.id.sendButton)?.text = localized.getString(R.string.send)
-        root.findViewById<Button>(R.id.importFileButton)?.text = localized.getString(R.string.import_file_short)
-        root.findViewById<Button>(R.id.cameraButton)?.text = localized.getString(R.string.camera_button)
+        root.findViewById<Button>(R.id.addAttachmentButton)?.contentDescription = localized.getString(R.string.add_attachment_description)
         root.findViewById<Button>(R.id.stopButton)?.text = localized.getString(R.string.chat_stop_response)
         root.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
         root.findViewById<CharacterAvatarView>(R.id.speakingAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
@@ -303,11 +302,7 @@ class OverlayController(private val context: Context) {
         val modeButton = view.findViewById<Button>(R.id.modeButton)
         val settingsButton = view.findViewById<Button>(R.id.settingsButton)
         val settingsPanel = view.findViewById<View>(R.id.settingsPanel)
-        val importFileButton = view.findViewById<Button>(R.id.importFileButton)
-        val cameraButton = view.findViewById<Button>(R.id.cameraButton).apply {
-            visibility = View.VISIBLE
-            isEnabled = true
-        }
+        val addAttachmentButton = view.findViewById<Button>(R.id.addAttachmentButton)
         val activationFileButton = view.findViewById<Button>(R.id.activationFileButton)
         val activationStatus = view.findViewById<TextView>(R.id.activationStatus)
         val pitchSeekBar = view.findViewById<SeekBar>(R.id.pitchSeekBar)
@@ -333,8 +328,7 @@ class OverlayController(private val context: Context) {
         settingsButton.setOnClickListener {
             settingsPanel.visibility = if (settingsPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
-        importFileButton.setOnClickListener { launchFilePicker(isActivation = false) }
-        cameraButton.setOnClickListener { launchCameraCapture() }
+        addAttachmentButton.setOnClickListener { showAttachmentChooser() }
         activationFileButton.setOnClickListener { launchFilePicker(isActivation = true) }
         pitchSeekBar.max = TtsPitch.MAX_PROGRESS - TtsPitch.MIN_PROGRESS
         pitchSeekBar.progress = ((pitchValue * 100f).toInt() - TtsPitch.MIN_PROGRESS).coerceIn(0, pitchSeekBar.max)
@@ -449,6 +443,24 @@ class OverlayController(private val context: Context) {
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
         }
+    }
+
+    private fun showAttachmentChooser() {
+        val localized = localizedContext()
+        val choices = arrayOf(
+            localized.getString(R.string.attachment_choice_photo),
+            localized.getString(R.string.attachment_choice_file)
+        )
+        android.app.AlertDialog.Builder(localized)
+            .setTitle(R.string.attachment_chooser_title)
+            .setItems(choices) { _, which ->
+                when (which) {
+                    0 -> launchCameraCapture()
+                    1 -> launchFilePicker(isActivation = false)
+                }
+            }
+            .setNegativeButton(R.string.guide_close, null)
+            .show()
     }
 
     private fun launchCameraCapture() {
