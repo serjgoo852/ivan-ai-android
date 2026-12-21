@@ -21,6 +21,7 @@ import com.ivan.ai.plugins.catalog.PluginCatalogEntry
 import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.core.PluginRegistry
 import com.ivan.ai.plugins.core.PluginToolDispatcher
+import com.ivan.ai.plugins.radio.RadioPlugin
 import java.util.concurrent.Executors
 
 class PluginManagerDialog(private val activity: Activity, private val onPngReady: (ByteArray) -> Unit) {
@@ -28,6 +29,7 @@ class PluginManagerDialog(private val activity: Activity, private val onPngReady
     private val installedStore = InstalledPluginStore(activity)
     private val registry = PluginRegistry().apply {
         register(SchemaPngPlugin())
+        register(RadioPlugin())
         installedStore.all().forEach { register(DownloadedSchemaPngPlugin(it)) }
     }
     private val dispatcher = PluginToolDispatcher(registry, preferences)
@@ -68,19 +70,20 @@ class PluginManagerDialog(private val activity: Activity, private val onPngReady
             val descriptor = registered.descriptor
             val enabled = preferences.isEnabled(descriptor)
             val downloaded = registered as? DownloadedSchemaPngPlugin
+            val radio = registered as? RadioPlugin
             val card = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), dp(12), dp(14), dp(12))
                 setBackgroundColor(0xFFF0F4F8.toInt())
             }
             card.addView(TextView(activity).apply {
-                text = if (downloaded == null) activity.getString(R.string.plugin_png_name) else descriptor.title
+                text = when { radio != null -> activity.getString(R.string.plugin_radio_name); downloaded == null -> activity.getString(R.string.plugin_png_name); else -> descriptor.title }
                 textSize = 17f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(0xFF17243A.toInt())
             })
             card.addView(TextView(activity).apply {
-                text = if (downloaded == null) activity.getString(R.string.plugin_png_description) else descriptor.description
+                text = when { radio != null -> activity.getString(R.string.plugin_radio_description); downloaded == null -> activity.getString(R.string.plugin_png_description); else -> descriptor.description }
                 textSize = 13f
                 setTextColor(0xFF526174.toInt())
                 setPadding(0, dp(5), 0, dp(8))
@@ -102,7 +105,7 @@ class PluginManagerDialog(private val activity: Activity, private val onPngReady
                 setOnClickListener { preferences.setEnabled(descriptor.id, !enabled); renderCards() }
             }, LinearLayout.LayoutParams(0, dp(64), 1f))
             actions.addView(Button(activity).apply {
-                text = activity.getString(R.string.plugins_run)
+                text = activity.getString(if (radio != null) R.string.plugin_radio_open else R.string.plugins_run)
                 isAllCaps = false
                 textSize = 13f
                 gravity = Gravity.CENTER
@@ -111,6 +114,7 @@ class PluginManagerDialog(private val activity: Activity, private val onPngReady
                 maxLines = 2
                 isEnabled = enabled
                 setOnClickListener {
+                    if (radio != null) { RadioDialog(activity).show(); return@setOnClickListener }
                     val pack = downloaded?.pack
                     SchemaPngDialog(
                         activity,
