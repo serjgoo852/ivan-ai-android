@@ -133,4 +133,12 @@
     <string name="chat_listen">Listen</string>
     <string name="tts_voice_missing">A Russian TTS voice was not found. Check the speech engine.</string>
     <string name="tts_start_failed">Could not start speech synthesis.</string>
+
+    <string name="assistant_site_searching">Searching for</string>
+    <string name="assistant_site_found">Source found</string>
+    <string name="assistant_site_opening">Opening page</string>
+    <string name="assistant_site_reading">Reading page</string>
+    <string name="assistant_site_read">Page read</string>
+    <string name="assistant_site_failed">Could not read page</string>
+
 </resources>
