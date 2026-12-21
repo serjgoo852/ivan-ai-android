@@ -33,7 +33,7 @@ class SchemaPngDialog(
      mapOf("title" to title.text.toString(),"nodes" to nodes.text.toString()))) {
      is PluginResult.Success -> {
       val bytes=result.outputBytes
-      if(bytes.isNullOrEmpty()) Toast.makeText(context,R.string.plugin_png_save_failed,Toast.LENGTH_LONG).show()
+      if(bytes == null || bytes.isEmpty()) Toast.makeText(context,R.string.plugin_png_save_failed,Toast.LENGTH_LONG).show()
       else { dialog.dismiss(); onPngReady(bytes) }
      }
      is PluginResult.Failure -> {
