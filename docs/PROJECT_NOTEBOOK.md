@@ -9,7 +9,7 @@
 - **Разрешение:** добавлено только `android.permission.CAMERA`; прочие permissions не менялись.
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`; capacity 150 MiB.
 - **Не менять без отдельного разрешения:** memory/crypto/Keystore, chat/history/submission, mic/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, keyboard/IME, avatar/animation, остальные permissions.
-- **Последняя подтверждённая сборка до кнопки:** Android Debug #759 / artifact `17407715701`; новая сборка для кнопки #767 ожидает завершения CI. APK не проверен на Huawei.
+- **APK с кнопкой:** artifact `17408636299` из Android Debug #767; устанавливать поверх `com.ivan.ai.next` («Иван AI Камера»), старое `com.ivan.ai` не удалять. На Huawei ещё не проверен.
 - **Камера:** диагностические логи `CAMERA_IMAGE_STAGED`, `IMAGE_INPUT_READY`, `GEMMA_MULTIMODAL_DISPATCH` позволяют проверить передачу URI, PNG bytes и входа в Gemma.
 - **Проверка:** CI не заменяет тест на Huawei. Нужен on-device preview, переключение камер, захват кадра, прикрепление в чат и описание.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
