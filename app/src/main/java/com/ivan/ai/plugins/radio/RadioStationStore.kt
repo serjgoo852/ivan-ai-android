@@ -16,6 +16,8 @@ class RadioStationStore(context: Context) {
         }.getOrDefault(emptyList())
         return RadioStation.DEFAULTS + custom
     }
+    fun currentIndex(): Int = prefs.getInt(KEY_CURRENT_INDEX, 0).coerceIn(0, all().lastIndex)
+    fun setCurrentIndex(index: Int) { prefs.edit().putInt(KEY_CURRENT_INDEX, index.coerceIn(0, all().lastIndex)).apply() }
     fun add(name: String, url: String): RadioStation {
         require(name.isNotBlank()) { "Укажи название станции." }
         require(RadioStation.isValidStreamUrl(url)) { "Нужна корректная HTTPS-ссылка на аудиопоток." }
@@ -26,5 +28,5 @@ class RadioStationStore(context: Context) {
         prefs.edit().putString(KEY_CUSTOM, array.toString()).apply()
         return station
     }
-    companion object { private const val KEY_CUSTOM = "custom_stations" }
+    companion object { private const val KEY_CUSTOM = "custom_stations"; private const val KEY_CURRENT_INDEX = "current_station_index" }
 }
