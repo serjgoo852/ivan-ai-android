@@ -1,0 +1,12 @@
+{
+  "catalogVersion": 1,
+  "plugins": [
+    {
+      "id": "diagram.process-flow",
+      "title": "Шаблон: рабочий процесс",
+      "description": "Готовая блок-схема типового рабочего процесса.",
+      "packageFile": "process-flow.json",
+      "sha256": "3ccf58d71f4431d19a961152e25347a36cc902aefe55e622317ebb614dfb084e"
+    }
+  ]
+}
