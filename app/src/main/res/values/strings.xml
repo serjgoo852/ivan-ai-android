@@ -212,4 +212,7 @@
     <string name="image_viewer_saved">Изображение сохранено в галерею.</string>
     <string name="image_viewer_save_failed">Не удалось сохранить изображение.</string>
     <string name="image_viewer_zoom_hint">Разведите два пальца, чтобы увеличить изображение</string>
+    <string name="plugin_radio_name">Интернет-радио</string>
+    <string name="plugin_radio_description">Слушай станции из списка или добавляй собственные HTTPS-потоки.</string>
+    <string name="plugin_radio_open">Открыть радио</string>
 </resources>
