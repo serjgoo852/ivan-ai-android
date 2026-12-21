@@ -161,4 +161,24 @@
     <string name="guide_close">Close</string>
     <string name="agreement_agree">I agree</string>
     <string name="agreement_disagree">I do not agree</string>
+
+    <string name="plugins_manage_button">Plugins and tools</string>
+    <string name="plugins_screen_title">Ivan's plugins</string>
+    <string name="plugins_screen_intro">Built-in tools. Executable code is never downloaded from the internet.</string>
+    <string name="plugins_status_ready">Ready</string>
+    <string name="plugins_status_disabled">Disabled</string>
+    <string name="plugins_toggle_on">Enable</string>
+    <string name="plugins_toggle_off">Disable</string>
+    <string name="plugins_run">Create diagram</string>
+    <string name="plugins_close">Close</string>
+    <string name="plugin_png_name">PNG diagram builder</string>
+    <string name="plugin_png_description">Creates flowcharts and technical diagrams locally on the device.</string>
+    <string name="plugin_png_saved">PNG diagram saved.</string>
+    <string name="plugin_png_save_failed">Could not save the PNG diagram.</string>
+    <string name="plugin_png_dialog_title">New diagram</string>
+    <string name="plugin_png_title_hint">Diagram title</string>
+    <string name="plugin_png_nodes_hint">Diagram blocks — one per line</string>
+    <string name="plugin_png_create">Create PNG</string>
+    <string name="plugin_dispatch_disabled">The plugin is disabled. Enable it in plugin management.</string>
+    <string name="plugin_render_failed">Could not create diagram: %1$s</string>
 </resources>

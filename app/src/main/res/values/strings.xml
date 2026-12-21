@@ -163,4 +163,24 @@
     <string name="guide_close">Закрыть</string>
     <string name="agreement_agree">Соглашаюсь</string>
     <string name="agreement_disagree">Не соглашаюсь</string>
+
+    <string name="plugins_manage_button">Плагины и инструменты</string>
+    <string name="plugins_screen_title">Плагины Ивана</string>
+    <string name="plugins_screen_intro">Встроенные инструменты. Исполняемый код из интернета не загружается.</string>
+    <string name="plugins_status_ready">Готов</string>
+    <string name="plugins_status_disabled">Отключён</string>
+    <string name="plugins_toggle_on">Включить</string>
+    <string name="plugins_toggle_off">Выключить</string>
+    <string name="plugins_run">Создать схему</string>
+    <string name="plugins_close">Закрыть</string>
+    <string name="plugin_png_name">PNG-конструктор схем</string>
+    <string name="plugin_png_description">Создаёт блок-схемы и технические диаграммы локально на устройстве.</string>
+    <string name="plugin_png_saved">PNG-схема сохранена.</string>
+    <string name="plugin_png_save_failed">Не удалось сохранить PNG-схему.</string>
+    <string name="plugin_png_dialog_title">Новая схема</string>
+    <string name="plugin_png_title_hint">Название схемы</string>
+    <string name="plugin_png_nodes_hint">Блоки схемы — по одному на строку</string>
+    <string name="plugin_png_create">Создать PNG</string>
+    <string name="plugin_dispatch_disabled">Плагин выключен. Включите его в управлении плагинами.</string>
+    <string name="plugin_render_failed">Не удалось создать схему: %1$s</string>
 </resources>

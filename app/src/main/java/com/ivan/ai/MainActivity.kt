@@ -19,6 +19,7 @@ import android.widget.Toast
 import com.ivan.ai.databinding.ActivityMainBinding
 import com.ivan.ai.service.OverlayForegroundService
 import com.ivan.ai.service.OverlayImportContract
+import com.ivan.ai.plugins.ui.PluginManagerDialog
 
 
 class MainActivity : AppCompatActivity() {
@@ -48,6 +49,26 @@ class MainActivity : AppCompatActivity() {
             Log.i("IvanAI.Camera", "CAMERA_RESULT_CANCELLED: resultCode=${result.resultCode}")
         }
     }
+
+    private var pendingPluginPng: ByteArray? = null
+
+    private val pluginPngSaver =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+            val png = pendingPluginPng
+            pendingPluginPng = null
+            if (uri == null || png == null) return@registerForActivityResult
+            val saved = runCatching {
+                val output = contentResolver.openOutputStream(uri)
+                    ?: error("Unable to open destination file")
+                output.use { it.write(png) }
+            }
+            Toast.makeText(
+                this,
+                if (saved.isSuccess) R.string.plugin_png_saved else R.string.plugin_png_save_failed,
+                Toast.LENGTH_LONG
+            ).show()
+            saved.exceptionOrNull()?.let { Log.e("IvanAI.Plugins", "PNG export failed", it) }
+        }
 
     private val requestAudioPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -95,6 +116,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnUserGuide.setOnClickListener { showUserGuide() }
+
+        binding.btnPlugins.setOnClickListener {
+            PluginManagerDialog(this) { png ->
+                pendingPluginPng = png
+                pluginPngSaver.launch("ivan-schema.png")
+            }.show()
+        }
 
         binding.btnLanguageRussian.setOnClickListener { changeLanguage("ru") }
         binding.btnLanguageEnglish.setOnClickListener { changeLanguage("en") }
