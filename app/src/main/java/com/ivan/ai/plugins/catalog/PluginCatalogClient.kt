@@ -5,7 +5,7 @@ import java.net.URL
 import java.security.MessageDigest
 data class PluginCatalogEntry(val id:String,val title:String,val description:String,val packageFile:String,val sha256:String)
 class PluginCatalogClient{
- companion object{private const val BASE_URL="https://raw.githubusercontent.com/serjgoo852/ivan-ai-android/refs/heads/feature/universal-plugin-updates/plugins/";private const val MAX_CATALOG_BYTES=65536}
+ companion object{private const val BASE_URL="https://raw.githubusercontent.com/serjgoo852/ivan-ai-android/refs/heads/feature/radio-plugin/plugins/";private const val MAX_CATALOG_BYTES=65536}
  fun fetchCatalog():List<PluginCatalogEntry>{
   val a=JSONObject(readHttps(BASE_URL+"catalog.json",MAX_CATALOG_BYTES)).getJSONArray("plugins")
   require(a.length() in 1..PluginPackage.MAX_PACKAGES){"Invalid catalog size."}
