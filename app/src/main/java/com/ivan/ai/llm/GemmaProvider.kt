@@ -31,6 +31,19 @@ internal fun containsCodeWordMemory(context: String): Boolean =
 internal fun containsPhoneMemory(context: String): Boolean =
     Regex("""(?iu)^\s*-\s*.*(?:номер\s+телефона|телефон|phone\s+number|mobile\s+number|telephone).*\d.*$""", RegexOption.MULTILINE).containsMatchIn(context)
 
+internal fun isolatePersonalPhoneMemory(memoryContext: String, prompt: String): String {
+    if (memoryContext.isBlank()) return memoryContext
+    if (LocalMemoryStore.isPhoneLookupQuestion(prompt) || LocalMemoryStore.isMemoryListQuestion(prompt)) {
+        return memoryContext
+    }
+    return memoryContext.lineSequence()
+        .filterNot { line ->
+            line.trimStart().startsWith("-") && containsPhoneMemory(line)
+        }
+        .joinToString("\n")
+        .trim()
+}
+
 internal fun buildMultimodalContents(prompt: String, imageBytes: List<ByteArray>): Contents {
     val contents = buildMultimodalParts(prompt, imageBytes).map { part ->
         when (part) {
@@ -61,9 +74,10 @@ internal fun shouldResetMemorySession(
 ): Boolean {
     if (nextRevision == null) return activeContext != nextContext
     val revisionChanged = activeRevision != nextRevision
-    // On the first request, an empty notebook is already represented by the
-    // session created at model initialization; avoid rebuilding that same session.
-    return revisionChanged && (activeRevision != null || activeContext != nextContext)
+    // A request-scoped privacy filter can change the stable snapshot without
+    // changing the encrypted notebook revision. Rebuild the session in that case
+    // so facts from the previous request cannot remain in model history.
+    return activeContext != nextContext || (revisionChanged && activeRevision != null)
 }
 
 object GemmaProvider {
@@ -213,7 +227,14 @@ object GemmaProvider {
                 return@execute
             }
             try {
-                val nextMemoryContext = additionalContext?.trim().orEmpty()
+                val nextMemoryContext = isolatePersonalPhoneMemory(
+                    additionalContext?.trim().orEmpty(),
+                    promptWithSessionDocument
+                )
+                val nextRetrievalContext = isolatePersonalPhoneMemory(
+                    retrievalContext.orEmpty(),
+                    promptWithSessionDocument
+                )
                 val memoryBytes = nextMemoryContext.toByteArray(Charsets.UTF_8).size
                 val hasUserNameMemory = containsUserNameMemory(nextMemoryContext)
                 val hasPhoneMemory = containsPhoneMemory(nextMemoryContext)
@@ -253,7 +274,7 @@ object GemmaProvider {
                 val onlineElapsed = System.nanoTime() - onlineStarted
                 Log.i("IvanPerf", "stage=online_context elapsed_ms=${onlineElapsed / 1_000_000}; enabled=$onlineSearchEnabled")
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
-                val promptWithMemory = appendRetrievedMemory(enrichedPrompt, retrievalContext.orEmpty())
+                val promptWithMemory = appendRetrievedMemory(enrichedPrompt, nextRetrievalContext)
                 val activeConversation = conversation ?: error("Сеанс локальной модели не создан.")
                 if (clearImageContext && imageBytes.isEmpty()) sessionImageContext.clear()
                 val requestImageBytes = sessionImageContext.resolve(imageBytes)
