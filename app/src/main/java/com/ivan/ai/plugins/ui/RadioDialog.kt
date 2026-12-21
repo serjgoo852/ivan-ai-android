@@ -122,7 +122,7 @@ class RadioDialog(
         }
         val scroll = ScrollView(activity).apply {
             isFillViewport = false
-            addView(channels, ScrollView.LayoutParams(-1, -2))
+            addView(channels)
         }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(Button(activity).apply {
