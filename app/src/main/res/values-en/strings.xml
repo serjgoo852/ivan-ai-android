@@ -59,6 +59,7 @@
     <string name="import_file">Import file</string>
     <string name="import_file_short">FILE</string>
     <string name="camera_capture_short">CAMERA</string>
+    <string name="camera_open_from_home">OPEN CAMERA</string>
     <string name="camera_screen_title">Ivan Camera</string>
     <string name="camera_preview_ready">Camera is live. Tap “DESCRIBE FRAME” to send the image to Ivan.</string>
     <string name="camera_permission_denied">Allow camera access so Ivan can receive images.</string>
