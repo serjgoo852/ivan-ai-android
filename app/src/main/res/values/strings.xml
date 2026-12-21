@@ -59,6 +59,8 @@
     <string name="settings_short">НАСТР.</string>
     <string name="import_file">Загрузить файл</string>
     <string name="import_file_short">ФАЙЛ</string>
+    <string name="camera_button">ФОТО</string>
+    <string name="camera_default_prompt">Опиши, что изображено на фото.</string>
     <string name="camera_screen_title">Камера Ивана</string>
     <string name="camera_preview_ready">Камера активна. Нажмите «ОПИСАТЬ КАДР», чтобы Иван получил изображение.</string>
     <string name="camera_permission_denied">Разрешите доступ к камере, чтобы Иван мог получать изображения.</string>
