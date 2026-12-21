@@ -17,6 +17,7 @@ import android.widget.Toast
 import android.text.InputType
 import com.ivan.ai.R
 import com.ivan.ai.plugins.builtin.SchemaPngPlugin
+import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.catalog.DownloadedSchemaPngPlugin
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
 import com.ivan.ai.plugins.catalog.PluginCatalogClient
@@ -35,6 +36,7 @@ class PluginManagerDialog(
     private val installedStore = InstalledPluginStore(activity)
     private val registry = PluginRegistry().apply {
         register(SchemaPngPlugin())
+        register(RadioPlugin())
         installedStore.all().forEach { register(DownloadedSchemaPngPlugin(it)) }
     }
     private val dispatcher = PluginToolDispatcher(registry, preferences)
@@ -81,13 +83,13 @@ class PluginManagerDialog(
                 setBackgroundColor(0xFFF0F4F8.toInt())
             }
             card.addView(TextView(activity).apply {
-                text = if (downloaded == null) activity.getString(R.string.plugin_png_name) else descriptor.title
+                text = when { descriptor.id == RadioPlugin.PLUGIN_ID -> descriptor.title; downloaded == null -> activity.getString(R.string.plugin_png_name); else -> descriptor.title }
                 textSize = 17f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(0xFF17243A.toInt())
             })
             card.addView(TextView(activity).apply {
-                text = if (downloaded == null) activity.getString(R.string.plugin_png_description) else descriptor.description
+                text = if (downloaded == null && descriptor.id != RadioPlugin.PLUGIN_ID) activity.getString(R.string.plugin_png_description) else descriptor.description
                 textSize = 13f
                 setTextColor(0xFF526174.toInt())
                 setPadding(0, dp(5), 0, dp(8))
@@ -109,6 +111,7 @@ class PluginManagerDialog(
                 setOnClickListener { preferences.setEnabled(descriptor.id, !enabled); renderCards() }
             }, LinearLayout.LayoutParams(0, dp(64), 1f))
             actions.addView(Button(activity).apply {
+                visibility = if (descriptor.id == RadioPlugin.PLUGIN_ID) android.view.View.GONE else android.view.View.VISIBLE
                 text = activity.getString(R.string.plugins_run)
                 isAllCaps = false
                 textSize = 13f
