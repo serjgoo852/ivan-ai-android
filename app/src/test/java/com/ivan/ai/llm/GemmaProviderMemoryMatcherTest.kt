@@ -75,7 +75,7 @@ class GemmaProviderMemoryMatcherTest {
 
         assertTrue(enriched.indexOf("Велосипед хранится в гараже.") < enriched.indexOf("[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]"))
         assertTrue(enriched.endsWith(originalQuestion))
-        assertEquals(1, Regex("\\\\[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]").findAll(enriched).count())
+        assertEquals(1, enriched.split("[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]").size - 1)
     }
 
 }
