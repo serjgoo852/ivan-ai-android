@@ -1967,3 +1967,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Main APK artifact `17415476832`, expires 2026-12-28 07:03:12 UTC. ZIP SHA-256 `05a3db6c5a7cc6daa3bfa025a826f98baf631329957b3ebe3e98580c5ae79b94`; APK size 156,139,139 bytes; APK SHA-256 `206a0e65270ed0cb55b91451c50d8cd29fbc02e33ca9d148ddad400d132f83d1`; verified at `/mnt/data/Ivan-AI-Transparent-Activity.apk`.
 - Separate Gemma 4 inference evaluation #92 / run `50747740291` — FAILURE: the 113 rubric unit tests passed, then model download/inference harness returned external HTTP 500. This is separate from the activity-panel code; no Gemma/model code was changed.
 - Huawei physical acceptance test remains NOT RUN. CI confirms compilation, JVM tests and APK generation, not on-device favicon retrieval or image-thumbnail rendering.
+
+
+## 2026-12-21 — Исправление расположения инструкции и сценария соглашения
+
+- Главный экран: кнопка «Инструкция для пользователя» добавлена сразу под кнопкой «Локальная модель» (третьей кнопкой управления). По нажатию открывается прокручиваемая полная инструкция.
+- Экран модели: постоянные разделы инструкции/соглашения и checkbox удалены. При нажатии «Загрузить модель» до новой загрузки открывается соглашение с двумя кнопками «Соглашаюсь» и «Не соглашаюсь». Только положительное согласие запускает DownloadManager; отказ или закрытие диалога ничего не загружает.
+- Если файл модели уже есть, кнопка продолжает прежнюю проверку и инициализацию напрямую — без соглашения и повторной загрузки. Удалено хранение согласия в SharedPreferences.
+- Изменения ограничены MainActivity.kt, ModelActivity.kt, activity_main.xml, RU/EN strings и документацией. Не менялись Manifest/permissions, камера, чат/история, память/шифрование, GemmaProvider/model/runtime/prompt, Vosk/STT/TTS, IME/клавиатура, аватар и workflows.
+- Ветка fix/restore-guide-and-download-agreement-flow; CI и read-back должны быть завершены до объявления готовности. Huawei runtime test остаётся отдельной проверкой.
