@@ -1,17 +1,15 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий код:** `50c82565f8c9dfd2db24fe9a0100e86481958a042656de93c4bb17f9a438ae20` — CameraX preview + ручной захват кадра.
-- **Сборка:** Android Debug #740 / run `50707733285` — SUCCESS; Online JVM #602 / run `50707733305` — SUCCESS.
-- **APK:** artifact `17398902691`; ZIP SHA-256 `e4b8164f86feffc3fd56e1bc54270f38abb5b0db9665652749017538cd3b58d1`; APK SHA-256 `7f6b89804217e20fc5dff1f569f9e39e8e089d452a39ddb9ddca0d90a0a1b51b`; 156,111,695 bytes.
-- **Камера:** кнопка `КАМЕРА` в панели; launcher новой версии — `Иван AI Камера` (`com.ivan.ai.next`). Старое приложение `com.ivan.ai` не удалять.
-- **Камера / этап 1:** live preview при открытом экране; ручной захват кадра; снимок добавляется во вложения чата; затем пользователь задаёт вопрос. Непрерывное автоописание кадров и голосовой запуск не реализованы.
+- **Текущий код:** `338696978f19538df8e36ca887f934f8a0a6e662297656493e88f89d598253cb` — камера: отдельная кнопка на главном экране и отдельная широкая кнопка в чате; overlay скрывается перед открытием камеры.
+- **Предыдущая сборка:** Android Debug #740 / run `50707733285` — SUCCESS, но на Huawei пользователь подтвердил отсутствие результата; причина — full-screen overlay закрывал экран камеры.
+- **Новая проверка:** Android Debug Build #741 / run `50708761655`; Online Context JVM Tests #604 / run `50708761649` — статус проверять в Actions.
+- **Камера:** открыть приложение `Иван AI Камера` (`com.ivan.ai.next`), нажать `ОТКРЫТЬ КАМЕРУ`; в панели чата кнопка камеры вынесена в отдельную широкую строку. Старое приложение `com.ivan.ai` не удалять.
+- **Поток:** CameraX preview → ручная кнопка `ОПИСАТЬ КАДР` → снимок как вложение → вопрос Gemma. Непрерывное автоописание видеопотока и голосовой запуск не реализованы.
 - **Разрешение:** добавлено только `android.permission.CAMERA`; прочие permissions не менялись.
-- **Мультимодальность:** существующий ImageAttachmentLoader → Gemma `Content.ImageBytes`; лимит длинной стороны изображения 512 px; лимит изображений/контекста сохраняется.
-- **Runtime:** context 2048; ordinary output 512; image-only output 256; document/PDF output 768; timeout 120000 ms.
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`; capacity 150 MiB.
 - **Не менять без отдельного разрешения:** memory/crypto/Keystore, chat/history/submission, mic/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, keyboard/IME, avatar/animation, остальные permissions.
-- **Проверка:** CI не заменяет тест на Huawei. Проверить preview, front/back switch, capture, chat attachment и описание Gemma на устройстве.
+- **Проверка:** CI не заменяет тест на Huawei. Нужен on-device preview, переключение камер, захват кадра, прикрепление в чат и описание.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
 - **Журналы:** `GEMINI_MEMORY.md`, `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`.
 
