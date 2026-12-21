@@ -183,4 +183,12 @@
     <string name="plugin_png_create">Создать PNG</string>
     <string name="plugin_dispatch_disabled">Плагин выключен. Включите его в управлении плагинами.</string>
     <string name="plugin_render_failed">Не удалось создать схему: %1$s</string>
+    <string name="plugins_catalog_button">Каталог готовых плагинов</string>
+    <string name="plugins_catalog_title">Готовые плагины</string>
+    <string name="plugins_catalog_loading">Загружаю каталог плагинов…</string>
+    <string name="plugins_catalog_install">Загрузить и установить</string>
+    <string name="plugins_catalog_downloading">Загрузка…</string>
+    <string name="plugins_catalog_installed">Установлен</string>
+    <string name="plugins_catalog_success">Пакет плагина установлен.</string>
+    <string name="plugins_catalog_error">Не удалось установить плагин: %1$s</string>
 </resources>
