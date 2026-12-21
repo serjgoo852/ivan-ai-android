@@ -422,6 +422,9 @@ class LocalMemoryStoreTest {
     @Test fun recognizesRussianDictatedPhoneNumbersAsDigitsWithoutChangingOtherCaptureRules() {
         val spoken = "Запомни мой новый номер телефона: восемь девятьсот восемьдесят четыре один семь восемь шесть девять девять девять"
         assertEquals("89841786999", LocalMemoryStore.extractPersonalPhoneNumber(spoken))
+        val explicitPayload = requireNotNull(LocalMemoryStore.parseExplicitRememberCommand(spoken))
+        assertEquals("89841786999", LocalMemoryStore.normalizeReplacementValue(explicitPayload, "phone"))
+        assertTrue(LocalMemoryStore.conversationalFacts(spoken).any { it.second == "phone" && it.first.endsWith("89841786999") })
         assertEquals("89841786999", LocalMemoryStore.spokenRussianPhoneDigits(
             "восемь девятьсот восемьдесят четыре один семь восемь шесть девять девять девять"
         ))
