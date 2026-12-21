@@ -1,18 +1,24 @@
 package com.ivan.ai
 
+import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.MediaStore
 import android.provider.Settings
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Environment
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AppCompatActivity
+import android.widget.Toast
 import com.ivan.ai.databinding.ActivityMainBinding
 import com.ivan.ai.service.OverlayForegroundService
 import com.ivan.ai.service.OverlayImportContract
+
+private const val STATE_PENDING_CAMERA_URI = "pending_camera_capture_uri"
 
 class MainActivity : AppCompatActivity() {
 
@@ -23,6 +29,18 @@ class MainActivity : AppCompatActivity() {
     }
     private val activationPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         forwardImportedUri(uri, isActivation = true)
+    }
+
+    private var pendingCameraUri: Uri? = null
+
+    private val cameraCapture = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        val capturedUri = pendingCameraUri
+        pendingCameraUri = null
+        if (success && capturedUri != null) {
+            forwardImportedUri(capturedUri, isActivation = false)
+        } else {
+            capturedUri?.let { contentResolver.delete(it, null, null) }
+        }
     }
 
     private val requestAudioPermission =
@@ -39,6 +57,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingCameraUri = savedInstanceState?.getString(STATE_PENDING_CAMERA_URI)?.let(Uri::parse)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         handlePickerRequest(intent)
@@ -84,7 +103,37 @@ class MainActivity : AppCompatActivity() {
         when (intent?.action) {
             OverlayImportContract.ACTION_PICK_DOCUMENT -> documentPicker.launch(arrayOf("*/*"))
             OverlayImportContract.ACTION_PICK_ACTIVATION -> activationPicker.launch(arrayOf("*/*"))
+            OverlayImportContract.ACTION_CAPTURE_IMAGE -> launchCameraCapture()
         }
+    }
+
+    private fun launchCameraCapture() {
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "ivan_ai_" + System.currentTimeMillis() + ".jpg")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(
+                    MediaStore.Images.Media.RELATIVE_PATH,
+                    Environment.DIRECTORY_PICTURES + "/Ivan AI"
+                )
+            }
+        }
+        val outputUri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        if (outputUri == null) {
+            Toast.makeText(this, R.string.camera_launch_failed, Toast.LENGTH_LONG).show()
+            return
+        }
+        pendingCameraUri = outputUri
+        runCatching { cameraCapture.launch(outputUri) }.onFailure {
+            contentResolver.delete(outputUri, null, null)
+            pendingCameraUri = null
+            Toast.makeText(this, R.string.camera_launch_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(STATE_PENDING_CAMERA_URI, pendingCameraUri?.toString())
+        super.onSaveInstanceState(outState)
     }
 
     private fun forwardImportedUri(uri: Uri?, isActivation: Boolean) {

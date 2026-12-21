@@ -149,6 +149,7 @@ class OverlayController(private val context: Context) {
         root.findViewById<Button>(R.id.microphoneButton)?.text = localized.getString(R.string.microphone)
         root.findViewById<Button>(R.id.sendButton)?.text = localized.getString(R.string.send)
         root.findViewById<Button>(R.id.importFileButton)?.text = localized.getString(R.string.import_file_short)
+        root.findViewById<Button>(R.id.cameraButton)?.text = localized.getString(R.string.camera_capture_short)
         root.findViewById<Button>(R.id.stopButton)?.text = localized.getString(R.string.chat_stop_response)
         root.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
         root.findViewById<CharacterAvatarView>(R.id.speakingAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
@@ -287,6 +288,7 @@ class OverlayController(private val context: Context) {
         val settingsButton = view.findViewById<Button>(R.id.settingsButton)
         val settingsPanel = view.findViewById<View>(R.id.settingsPanel)
         val importFileButton = view.findViewById<Button>(R.id.importFileButton)
+        val cameraButton = view.findViewById<Button>(R.id.cameraButton)
         val activationFileButton = view.findViewById<Button>(R.id.activationFileButton)
         val activationStatus = view.findViewById<TextView>(R.id.activationStatus)
         val pitchSeekBar = view.findViewById<SeekBar>(R.id.pitchSeekBar)
@@ -313,6 +315,7 @@ class OverlayController(private val context: Context) {
             settingsPanel.visibility = if (settingsPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
         importFileButton.setOnClickListener { launchFilePicker(isActivation = false) }
+        cameraButton.setOnClickListener { launchCameraCapture() }
         activationFileButton.setOnClickListener { launchFilePicker(isActivation = true) }
         pitchSeekBar.max = TtsPitch.MAX_PROGRESS - TtsPitch.MIN_PROGRESS
         pitchSeekBar.progress = ((pitchValue * 100f).toInt() - TtsPitch.MIN_PROGRESS).coerceIn(0, pitchSeekBar.max)
@@ -425,6 +428,16 @@ class OverlayController(private val context: Context) {
         refreshDraftAttachments()
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
+        }
+    }
+
+    private fun launchCameraCapture() {
+        val intent = Intent(context, com.ivan.ai.MainActivity::class.java).apply {
+            action = com.ivan.ai.service.OverlayImportContract.ACTION_CAPTURE_IMAGE
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        runCatching { context.startActivity(intent) }.onFailure {
+            Toast.makeText(localizedContext(), R.string.camera_launch_failed, Toast.LENGTH_LONG).show()
         }
     }
 

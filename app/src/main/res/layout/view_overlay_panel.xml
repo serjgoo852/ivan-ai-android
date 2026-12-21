@@ -306,6 +306,21 @@
                 android:contentDescription="@string/microphone" />
 
             <Button
+                android:id="@+id/cameraButton"
+                android:layout_width="52dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="4dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="2dp"
+                android:background="@drawable/bg_button_light"
+                android:text="@string/camera_capture_short"
+                android:textColor="@color/blue_700"
+                android:textSize="8sp"
+                android:singleLine="true"
+                android:contentDescription="@string/camera_capture_short" />
+
+            <Button
                 android:id="@+id/sendButton"
                 android:layout_width="0dp"
                 android:layout_height="44dp"

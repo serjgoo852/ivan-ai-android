@@ -58,6 +58,8 @@
     <string name="settings_short">SET.</string>
     <string name="import_file">Import file</string>
     <string name="import_file_short">FILE</string>
+    <string name="camera_capture_short">PHOTO</string>
+    <string name="camera_launch_failed">Could not open the camera. Check that a camera app is installed.</string>
     <string name="file_attached_for_next_question">File attached: %1$s. Its contents will be included with your next question.</string>
     <string name="activation_choose_file">Activation file</string>
     <string name="activation_status_default">Not activated. License verification will be available after a key generator is added.</string>

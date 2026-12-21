@@ -59,6 +59,8 @@
     <string name="settings_short">НАСТР.</string>
     <string name="import_file">Загрузить файл</string>
     <string name="import_file_short">ФАЙЛ</string>
+    <string name="camera_capture_short">ФОТО</string>
+    <string name="camera_launch_failed">Не удалось открыть камеру. Проверьте, что приложение камеры установлено.</string>
     <string name="file_attached_for_next_question">Файл прикреплён: %1$s. Содержимое будет добавлено к следующему вопросу.</string>
     <string name="activation_choose_file">Файл активации</string>
     <string name="activation_status_default">Не активировано. Проверка лицензии будет подключена после появления генератора ключей.</string>
