@@ -1,0 +1,23 @@
+package com.ivan.ai.plugins
+
+import com.ivan.ai.plugins.radio.RadioCommand
+import com.ivan.ai.plugins.radio.RadioCommandParser
+import org.junit.Assert.*
+import org.junit.Test
+
+class RadioCommandParserTest {
+    @Test fun parsesBasicPlaybackCommands() {
+        assertEquals(RadioCommand.Play(), RadioCommandParser.parse("включи радио"))
+        assertEquals(RadioCommand.Stop, RadioCommandParser.parse("выключи радио"))
+        assertEquals(RadioCommand.Next, RadioCommandParser.parse("следующее радио"))
+        assertEquals(RadioCommand.Previous, RadioCommandParser.parse("предыдущее радио"))
+        assertEquals(RadioCommand.Pause, RadioCommandParser.parse("пауза"))
+    }
+    @Test fun parsesStationName() {
+        assertEquals(RadioCommand.Play("radio paradise"), RadioCommandParser.parse("радио Radio Paradise"))
+    }
+    @Test fun ignoresOrdinaryPrompts() {
+        assertNull(RadioCommandParser.parse("какая сегодня погода"))
+        assertNull(RadioCommandParser.parse("расскажи о музыке"))
+    }
+}
