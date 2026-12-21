@@ -42,4 +42,39 @@ class GemmaProviderMemoryMatcherTest {
             "Пользователя зовут"
         ).forEach { assertFalse("Unexpected user-name memory match", containsUserNameMemory(it)) }
     }
+
+    @Test fun changedPersistentMemoryRevisionForcesSessionRefresh() {
+        assertTrue(
+            shouldResetMemorySession(
+                "sha256:old",
+                "sha256:new",
+                "same visible context",
+                "same visible context"
+            )
+        )
+        assertFalse(
+            shouldResetMemorySession(
+                "sha256:same",
+                "sha256:same",
+                "same visible context",
+                "same visible context"
+            )
+        )
+    }
+
+    @Test fun unavailableRevisionFallsBackToComparingContextContent() {
+        assertTrue(shouldResetMemorySession(null, null, "", "Пользователя зовут Сергей."))
+        assertFalse(shouldResetMemorySession(null, null, "Пользователя зовут Сергей.", "Пользователя зовут Сергей."))
+    }
+
+    @Test fun retrievedMemoryIsInsertedBeforeTheOriginalQuestionWithoutRewritingIt() {
+        val originalQuestion = "Где хранится мой велосипед?"
+        val prompt = "[ОНЛАЙН-КОНТЕКСТ]\\nПроверенный источник\\n[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]\\n$originalQuestion"
+        val enriched = appendRetrievedMemory(prompt, "[ДОПОЛНИТЕЛЬНЫЕ ЗАПИСИ]\\nВелосипед хранится в гараже.")
+
+        assertTrue(enriched.indexOf("Велосипед хранится в гараже.") < enriched.indexOf("[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]"))
+        assertTrue(enriched.endsWith(originalQuestion))
+        assertEquals(1, Regex("\\\\[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]").findAll(enriched).count())
+    }
+
 }
