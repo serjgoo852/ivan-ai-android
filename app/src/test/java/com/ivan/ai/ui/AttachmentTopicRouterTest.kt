@@ -11,6 +11,27 @@ class AttachmentTopicRouterTest {
     }
 
     @Test
+    fun explicitRememberCommandHasPriorityOverAttachmentRouting() {
+        assertTrue(AttachmentTopicRouter.isPersonalMemoryTask("Запомни, мою собаку зовут Барс"))
+        assertTrue(AttachmentTopicRouter.isClearlyNewTopic("Запомни, мою собаку зовут Барс"))
+    }
+
+    @Test
+    fun conversationalPetFactIsRoutedToPersonalMemory() {
+        assertTrue(AttachmentTopicRouter.isPersonalMemoryTask("Мою собаку зовут Барс"))
+    }
+
+    @Test
+    fun petNameQuestionIsRoutedToPersonalMemory() {
+        assertTrue(AttachmentTopicRouter.isPersonalMemoryTask("Как зовут мою собаку?"))
+    }
+
+    @Test
+    fun explicitDocumentQuestionIsNotRoutedToPersonalMemory() {
+        assertFalse(AttachmentTopicRouter.isPersonalMemoryTask("Как зовут собаку, указанную в документе?"))
+    }
+
+    @Test
     fun savedPetQuestionSwitchesAwayFromDocument() {
         assertTrue(AttachmentTopicRouter.isClearlyNewTopic("Как зовут мою собаку?"))
     }
