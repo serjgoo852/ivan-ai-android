@@ -329,7 +329,7 @@ class OverlayController(private val context: Context) {
         settingsButton.setOnClickListener {
             settingsPanel.visibility = if (settingsPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
-        addAttachmentButton.setOnClickListener { showAttachmentChooser() }
+        addAttachmentButton.setOnClickListener { launchAttachmentChooser() }
         activationFileButton.setOnClickListener { launchFilePicker(isActivation = true) }
         pitchSeekBar.max = TtsPitch.MAX_PROGRESS - TtsPitch.MIN_PROGRESS
         pitchSeekBar.progress = ((pitchValue * 100f).toInt() - TtsPitch.MIN_PROGRESS).coerceIn(0, pitchSeekBar.max)
@@ -446,22 +446,23 @@ class OverlayController(private val context: Context) {
         }
     }
 
-    private fun showAttachmentChooser() {
-        val localized = localizedContext()
-        val choices = arrayOf(
-            localized.getString(R.string.attachment_choice_photo),
-            localized.getString(R.string.attachment_choice_file)
-        )
-        android.app.AlertDialog.Builder(localized)
-            .setTitle(R.string.attachment_chooser_title)
-            .setItems(choices) { _, which ->
-                when (which) {
-                    0 -> launchCameraCapture()
-                    1 -> launchFilePicker(isActivation = false)
-                }
-            }
-            .setNegativeButton(R.string.guide_close, null)
-            .show()
+    private fun launchAttachmentChooser() {
+        // A system overlay has no Activity window token. Route the chooser
+        // through MainActivity so AlertDialog is attached to a valid Activity.
+        hidePanel()
+        val intent = Intent(context, com.ivan.ai.MainActivity::class.java).apply {
+            action = com.ivan.ai.service.OverlayImportContract.ACTION_PICK_ATTACHMENT
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
+        }
+        runCatching { context.startActivity(intent) }.onFailure { error ->
+            Log.e("IvanAI.Attachments", "ATTACHMENT_CHOOSER_LAUNCH_FAILED", error)
+            runCatching { showPanel() }
+            Toast.makeText(localizedContext(), R.string.file_picker_unavailable, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun launchCameraCapture() {
