@@ -2,8 +2,8 @@
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
 - **Текущий код:** `6365ba43f017f3d0dbffb2a3ba42e785c59b88cc70304a409729a43cc7df5320` — отдельная кнопка «ФОТО» рядом с «ФАЙЛ»; снимок возвращается в черновик чата и отправляется в Gemma через ImageAttachmentLoader.
-- **Предыдущая сборка:** Android Debug #740 / run `50707733285` — SUCCESS, но на Huawei пользователь подтвердил отсутствие результата; причина — full-screen overlay закрывал экран камеры.
-- **Новая проверка:** Android Debug Build #747 / run `50709633794` — SUCCESS; #746 не прошла пользовательскую проверку видимости кнопки.
+- **Последняя зелёная сборка:** Android Debug #759 / run `50728624837` — SUCCESS на предыдущем коммите; artifact `17407715701`.
+- **Текущая проверка:** Android Debug Build #767 / run `50731030645` — выполняется; Online Context JVM #653 / run `50731030654` — SUCCESS. Отдельная Gemma inference evaluation #88 завершилась ошибкой внешнего HTTP 500 в harness, не в Android-сборке.
 - **Камера:** в чате нажать `ФОТО` рядом с `ФАЙЛ`; CameraCaptureActivity делает снимок, возвращает URI, OverlayController добавляет фото в ChatDraft и открывает чат с вопросом «Опиши, что изображено на фото». Нажать «Отправить» для анализа Gemma. Старое приложение `com.ivan.ai` не удалять.
 - **Поток:** CameraX preview → снимок → MainActivity result URI → OverlayForegroundService → ChatDraft → ImageAttachmentLoader.loadPngBytes → GemmaProvider.generate(imageBytes). Vosk/STT остаётся диктовкой текста; запуск камеры голосом отключён. Live video не реализовано.
 - **Разрешение:** добавлено только `android.permission.CAMERA`; прочие permissions не менялись.
