@@ -186,6 +186,15 @@
     <string name="plugin_png_create">Create PNG</string>
     <string name="plugin_dispatch_disabled">The plugin is disabled. Enable it in plugin management.</string>
     <string name="plugin_render_failed">Could not create diagram: %1$s</string>
+    <string name="plugins_download_button">Get plugin</string>
+    <string name="plugins_source_title">Where should the plugin come from?</string>
+    <string name="plugins_source_catalog">Ready-made plugin catalog</string>
+    <string name="plugins_source_file">File on this device</string>
+    <string name="plugins_source_url">JSON package link</string>
+    <string name="plugins_url_title">Plugin link</string>
+    <string name="plugins_url_hint">https://example.com/plugin.json</string>
+    <string name="plugins_url_empty">Enter an HTTPS link to a JSON package.</string>
+    <string name="plugins_importing">Validating and installing package…</string>
     <string name="plugins_catalog_button">Browse plugin catalog</string>
     <string name="plugins_catalog_title">Ready-made plugins</string>
     <string name="plugins_catalog_loading">Loading plugin catalog…</string>
