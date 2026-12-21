@@ -65,6 +65,12 @@
     <string name="assistant_activity_expand">Развернуть</string>
     <string name="assistant_activity_collapse">Свернуть</string>
     <string name="assistant_activity_done">Работа завершена</string>
+    <string name="assistant_resource_attached">Файл прикреплён</string>
+    <string name="assistant_resource_reading">Читает файл…</string>
+    <string name="assistant_resource_read">Файл прочитан</string>
+    <string name="assistant_resource_preparing">Подготавливает изображение…</string>
+    <string name="assistant_resource_ready">Подготовлено для анализа</string>
+    <string name="assistant_resource_failed">Не удалось прочитать</string>
     <string name="settings_short">НАСТР.</string>
     <string name="import_file">Загрузить файл</string>
     <string name="import_file_short">ФАЙЛ</string>

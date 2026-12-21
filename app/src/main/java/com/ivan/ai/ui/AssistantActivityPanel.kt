@@ -16,6 +16,8 @@ import com.ivan.ai.R
 import com.ivan.ai.llm.AssistantActivityEvent
 import com.ivan.ai.llm.AssistantPhase
 import com.ivan.ai.llm.AssistantSiteActivity
+import com.ivan.ai.llm.AssistantResourceActivity
+import com.ivan.ai.llm.AssistantResourceStage
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
@@ -76,6 +78,7 @@ class AssistantActivityPanel(
             when {
                 event.phase != null -> addPhaseRow(event.phase)
                 event.site != null -> addSiteRow(event.site)
+                event.resource != null -> addResourceRow(event.resource)
             }
         }
     }
@@ -146,6 +149,95 @@ class AssistantActivityPanel(
         timeline.addView(row)
     }
 
+    private fun addResourceRow(activity: AssistantResourceActivity) {
+        val extension = activity.title.substringAfterLast('.', "").lowercase()
+        val isImage = activity.mimeType.startsWith("image/", ignoreCase = true) ||
+            extension in setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic")
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(3), 0, dp(3))
+        }
+        val icon = ImageView(context).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = activity.title
+            if (isImage) setImageResource(android.R.drawable.ic_menu_gallery)
+            else setImageResource(
+                when (extension) {
+                    "pdf" -> android.R.drawable.ic_menu_view
+                    "doc", "docx", "rtf" -> android.R.drawable.ic_menu_agenda
+                    "txt", "md", "csv", "json", "xml" -> android.R.drawable.ic_menu_edit
+                    else -> android.R.drawable.ic_menu_save
+                }
+            )
+            tag = activity.uri
+        }
+        row.addView(icon, LinearLayout.LayoutParams(dp(40), dp(40)))
+        if (isImage && activity.uri.isNotBlank()) loadImageThumbnail(activity.uri, icon)
+
+        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(TextView(context).apply {
+            text = activity.title
+            textSize = 11f
+            setTextColor(context.getColor(R.color.text_primary))
+            maxLines = 2
+        })
+        column.addView(TextView(context).apply {
+            val stage = context.getString(activity.stage.labelRes)
+            text = if (activity.detail.isBlank()) stage else "$stage · ${activity.detail.take(120)}"
+            textSize = 10f
+            setTextColor(context.getColor(R.color.blue_700))
+            maxLines = 2
+        })
+        row.addView(column, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(8)
+        })
+        timeline.addView(row)
+    }
+
+    private fun loadImageThumbnail(uriString: String, image: ImageView) {
+        thumbnailCache[uriString]?.let {
+            image.setImageBitmap(it)
+            return
+        }
+        if (!loadingThumbnails.add(uriString)) return
+        thumbnailExecutor.execute {
+            var bitmap: Bitmap? = null
+            try {
+                val uri = Uri.parse(uriString)
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, bounds)
+                }
+                if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                    var sample = 1
+                    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 128) sample *= 2
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = sample
+                        inPreferredConfig = Bitmap.Config.RGB_565
+                    }
+                    bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, options)
+                    }
+                }
+            } catch (_: Exception) {
+                // Keep the genuine image placeholder when the URI cannot be reopened.
+            }
+            val loaded = bitmap
+            loadingThumbnails.remove(uriString)
+            if (loaded != null) thumbnailCache[uriString] = loaded
+            mainHandler.post {
+                if (loaded != null) {
+                    for (index in 0 until timeline.childCount) {
+                        val row = timeline.getChildAt(index) as? LinearLayout ?: continue
+                        val icon = row.getChildAt(0) as? ImageView ?: continue
+                        if (icon.tag == uriString) icon.setImageBitmap(loaded)
+                    }
+                }
+            }
+        }
+    }
+
     private fun loadFavicon(host: String, image: ImageView) {
         faviconCache[host]?.let {
             image.setImageBitmap(it)
@@ -155,6 +247,8 @@ class AssistantActivityPanel(
         faviconExecutor.execute {
             var bitmap: Bitmap? = null
             val sources = listOf(
+                "https://$host/favicon.ico",
+                "https://$host/favicon.png",
                 "https://icons.duckduckgo.com/ip3/$host.ico",
                 "https://www.google.com/s2/favicons?domain=$host&sz=64"
             )
@@ -200,6 +294,9 @@ class AssistantActivityPanel(
         private val faviconExecutor = Executors.newFixedThreadPool(2)
         private val faviconCache = ConcurrentHashMap<String, Bitmap>()
         private val loadingFavicons = ConcurrentHashMap.newKeySet<String>()
+        private val thumbnailExecutor = Executors.newFixedThreadPool(2)
+        private val thumbnailCache = ConcurrentHashMap<String, Bitmap>()
+        private val loadingThumbnails = ConcurrentHashMap.newKeySet<String>()
         private val mainHandler = Handler(Looper.getMainLooper())
     }
 }

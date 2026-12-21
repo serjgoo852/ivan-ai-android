@@ -43,6 +43,8 @@ import com.ivan.ai.llm.GemmaProvider
 import com.ivan.ai.llm.AssistantPhase
 import com.ivan.ai.llm.AssistantSiteActivity
 import com.ivan.ai.llm.AssistantActivityEvent
+import com.ivan.ai.llm.AssistantResourceActivity
+import com.ivan.ai.llm.AssistantResourceStage
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.hypot
@@ -68,6 +70,7 @@ class OverlayController(private val context: Context) {
     private var isSpeechPlaying = false
     private var assistantPhase = AssistantPhase.IDLE
     private val assistantActivityEvents = mutableListOf<AssistantActivityEvent>()
+    private val stagedResourceActivities = mutableListOf<AssistantResourceActivity>()
     private var assistantActivityPanel: AssistantActivityPanel? = null
     private var microphoneButtonDefaultBackground: android.graphics.drawable.Drawable? = null
     private var microphoneUiState = VoiceUiState.IDLE
@@ -492,6 +495,14 @@ class OverlayController(private val context: Context) {
         val mimeType = context.contentResolver.getType(uri).orEmpty()
         val extension = displayName.substringAfterLast('.', "").lowercase()
         if (mimeType.startsWith("image/", ignoreCase = true) || extension in SUPPORTED_IMAGE_EXTENSIONS) {
+            stageAssistantResourceActivity(
+                AssistantResourceActivity(
+                    title = displayName,
+                    uri = uri.toString(),
+                    mimeType = mimeType.ifBlank { "image/*" },
+                    stage = AssistantResourceStage.ATTACHED
+                )
+            )
             chatDraft.addAttachment(
                 AttachmentPromptContext.image(displayName),
                 ChatMessage(uri.toString(), ChatMessageType.IMAGE, true),
@@ -523,6 +534,9 @@ class OverlayController(private val context: Context) {
             return
         }
 
+        stageAssistantResourceActivity(
+            AssistantResourceActivity(displayName, uri.toString(), mimeType, AssistantResourceStage.READING)
+        )
         memoryPreparationExecutor.execute {
             try {
                 val documentExtension = when {
@@ -538,6 +552,15 @@ class OverlayController(private val context: Context) {
                     AttachmentPromptContext.text(displayName, result.text)
                 }
                 handler.post {
+                    stageAssistantResourceActivity(
+                        AssistantResourceActivity(
+                            displayName,
+                            uri.toString(),
+                            mimeType,
+                            if (result.isScannedPdf) AssistantResourceStage.ATTACHED else AssistantResourceStage.READ,
+                            if (result.isScannedPdf) "PDF-скан · ${result.pageCount} стр." else "Текст извлечён"
+                        )
+                    )
                     chatDraft.addAttachment(
                         attachmentContext,
                         ChatMessage(localizedContext().getString(R.string.file_attached_for_next_question, displayName), isFromUser = true),
@@ -555,6 +578,9 @@ class OverlayController(private val context: Context) {
             } catch (error: Exception) {
                 Log.e("IvanDocuments", "DOCUMENT_IMPORT_FAILED: name=$displayName", error)
                 handler.post {
+                    stageAssistantResourceActivity(
+                        AssistantResourceActivity(displayName, uri.toString(), mimeType, AssistantResourceStage.FAILED)
+                    )
                     appendImportedMessage(
                         ChatMessage(
                             localizedContext().getString(
@@ -696,7 +722,9 @@ class OverlayController(private val context: Context) {
             return
         }
         chatDraft.replaceText(input.text.toString())
+        val includedAttachmentNames = chatDraft.stagedAttachments().map { it.displayName }.toSet()
         val submission = chatDraft.prepareSubmission() ?: return
+        stagedResourceActivities.removeAll { it.title !in includedAttachmentNames }
         input.text.clear()
         refreshDraftAttachments()
         submitDraft(submission)
@@ -745,6 +773,8 @@ class OverlayController(private val context: Context) {
 
         updateAvatarState(AvatarState.THINKING)
         assistantActivityEvents.clear()
+        stagedResourceActivities.forEach { assistantActivityEvents.add(AssistantActivityEvent(resource = it)) }
+        stagedResourceActivities.clear()
         updateAssistantPhase(AssistantPhase.THINKING)
         scheduleDemoReply(
             submission.prompt,
@@ -774,13 +804,66 @@ class OverlayController(private val context: Context) {
             val preparationStartedAt = SystemClock.elapsedRealtimeNanos()
             val imageBytes = try {
                 val selectedImages = imageUris.map { uriString ->
-                    ImageAttachmentLoader.loadPngBytes(context, Uri.parse(uriString))
+                    val uri = Uri.parse(uriString)
+                    val name = queryDisplayName(uri)
+                    val mime = context.contentResolver.getType(uri).orEmpty().ifBlank { "image/*" }
+                    handler.post {
+                        addAssistantResourceActivity(
+                            AssistantResourceActivity(name, uriString, mime, AssistantResourceStage.READING)
+                        )
+                    }
+                    try {
+                        ImageAttachmentLoader.loadPngBytes(context, uri).also {
+                            handler.post {
+                                addAssistantResourceActivity(
+                                    AssistantResourceActivity(
+                                        name, uriString, mime, AssistantResourceStage.READY,
+                                        "Изображение подготовлено для анализа"
+                                    )
+                                )
+                            }
+                        }
+                    } catch (error: Exception) {
+                        handler.post {
+                            addAssistantResourceActivity(
+                                AssistantResourceActivity(name, uriString, mime, AssistantResourceStage.FAILED)
+                            )
+                        }
+                        throw error
+                    }
                 }
                 if (imageUris.isNotEmpty() && selectedImages.isEmpty()) {
                     throw IOException(localizedContext().getString(R.string.file_open_error))
                 }
                 val selectedDocumentPages = documentUris.mapNotNull { uriString ->
-                    DocumentAttachmentLoader.renderRelevantPdfPageBytes(localizedContext(), Uri.parse(uriString), prompt)
+                    val uri = Uri.parse(uriString)
+                    val name = queryDisplayName(uri)
+                    val mime = context.contentResolver.getType(uri).orEmpty().ifBlank { "application/pdf" }
+                    handler.post {
+                        addAssistantResourceActivity(
+                            AssistantResourceActivity(name, uriString, mime, AssistantResourceStage.READING)
+                        )
+                    }
+                    try {
+                        DocumentAttachmentLoader.renderRelevantPdfPageBytes(localizedContext(), uri, prompt).also { pageBytes ->
+                            handler.post {
+                                addAssistantResourceActivity(
+                                    AssistantResourceActivity(
+                                        name, uriString, mime,
+                                        if (pageBytes != null) AssistantResourceStage.READY else AssistantResourceStage.READ,
+                                        if (pageBytes != null) "Страница подготовлена для визуального анализа" else "Текстовый слой PDF извлечён"
+                                    )
+                                )
+                            }
+                        }
+                    } catch (error: Exception) {
+                        handler.post {
+                            addAssistantResourceActivity(
+                                AssistantResourceActivity(name, uriString, mime, AssistantResourceStage.FAILED)
+                            )
+                        }
+                        throw error
+                    }
                 }
                 val combined = selectedImages + selectedDocumentPages
                 if (combined.size > MAX_MULTIMODAL_IMAGES_PER_REQUEST) {
@@ -1078,6 +1161,21 @@ class OverlayController(private val context: Context) {
             while (assistantActivityEvents.size > 32) assistantActivityEvents.removeAt(0)
         }
         updateAssistantActivityPanel()
+    }
+
+    private fun addAssistantResourceActivity(activity: AssistantResourceActivity) {
+        if (assistantActivityEvents.lastOrNull()?.resource != activity) {
+            assistantActivityEvents.add(AssistantActivityEvent(resource = activity))
+            while (assistantActivityEvents.size > 32) assistantActivityEvents.removeAt(0)
+        }
+        updateAssistantActivityPanel()
+    }
+
+    private fun stageAssistantResourceActivity(activity: AssistantResourceActivity) {
+        if (stagedResourceActivities.lastOrNull() != activity) {
+            stagedResourceActivities.add(activity)
+            while (stagedResourceActivities.size > 16) stagedResourceActivities.removeAt(0)
+        }
     }
 
     private fun updateAssistantActivityPanel() {
