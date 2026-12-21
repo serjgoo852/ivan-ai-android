@@ -130,6 +130,8 @@ class ChatPluginRouter(context: Context) {
     }
 
     companion object {
+        private val RADIO_INTENT = Regex("(радио|радиостанц|радиоканал|включи\\s+музык|останови\\s+радио|выключи\\s+радио)", RegexOption.IGNORE_CASE)
+        private val RADIO_STOP = Regex("(останови|выключи|поставь\\s+на\\s+стоп).*радио|радио.*(останови|выключи)", RegexOption.IGNORE_CASE)
         private val VISUAL_INTENT = Regex(
             "(создай|сделай|нарисуй|построй|сгенерируй|подготовь).{0,55}" +
                 "(схем|блок.?схем|диаграмм|инфографик|карт[уы]\\s+процесс|архитектурн\\w*\\s+(схем|карт))|" +
