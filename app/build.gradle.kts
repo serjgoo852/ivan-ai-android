@@ -12,7 +12,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.ivan.ai"
+        applicationId = "com.ivan.ai.next"
         minSdk = 26
         targetSdk = 34
         versionCode = 1
