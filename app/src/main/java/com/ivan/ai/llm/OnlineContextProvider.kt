@@ -192,7 +192,8 @@ object OnlineContextProvider {
         userPrompt: String,
         onlineSearchEnabled: Boolean,
         shouldCancel: () -> Boolean = { false },
-        onPhaseChanged: (AssistantPhase) -> Unit = {}
+        onPhaseChanged: (AssistantPhase) -> Unit = {},
+        onSiteActivity: (AssistantSiteActivity) -> Unit = {}
     ): String {
         val requestNetworkEpoch = networkCancellationEpoch.get()
         var requestDeadline: NetworkDeadline? = null
@@ -215,7 +216,7 @@ object OnlineContextProvider {
                 requestDeadline = NetworkDeadline.after(NETWORK_BUDGET_MS)
                 onPhaseChanged(AssistantPhase.SEARCHING)
                 activeNetworkDeadline.set(requestDeadline)
-                try { fetchRelevantContext(userPrompt, isCancelled, onPhaseChanged) } finally { activeNetworkDeadline.remove() }
+                try { fetchRelevantContext(userPrompt, isCancelled, onPhaseChanged, onSiteActivity) } finally { activeNetworkDeadline.remove() }
             }
         }
         val finalOnlineContext = when {
@@ -316,14 +317,15 @@ object OnlineContextProvider {
     private fun fetchRelevantContext(
         prompt: String,
         shouldCancel: () -> Boolean,
-        onPhaseChanged: (AssistantPhase) -> Unit
+        onPhaseChanged: (AssistantPhase) -> Unit,
+        onSiteActivity: (AssistantSiteActivity) -> Unit
     ): String {
         if (shouldCancel()) throw CancellationException("Запрос отменён.")
         return try {
             when {
                 weatherPattern.containsMatchIn(prompt) -> weatherContext(prompt, shouldCancel)
                 isCurrencyRequest(prompt) -> currencyContext(prompt, shouldCancel)
-                else -> searchContext(prompt, shouldCancel, onPhaseChanged)
+                else -> searchContext(prompt, shouldCancel, onPhaseChanged, onSiteActivity)
             }
         } catch (_: NetworkDeadlineExceededException) {
             "Общий бюджет сетевого этапа исчерпан (20 секунд). Свежие данные не подтверждены."
@@ -344,12 +346,14 @@ object OnlineContextProvider {
     private fun searchContext(
         prompt: String,
         shouldCancel: () -> Boolean,
-        onPhaseChanged: (AssistantPhase) -> Unit
+        onPhaseChanged: (AssistantPhase) -> Unit,
+        onSiteActivity: (AssistantSiteActivity) -> Unit
     ): String {
         val contactRequest = isContactRequest(prompt)
         val linkRequest = OnlineQueryRules.isLinkRequest(prompt)
         val officialLink = if (linkRequest) OnlineQueryRules.officialSiteLink(prompt) else null
         if (officialLink != null) {
+            onSiteActivity(AssistantSiteActivity("Официальная ссылка", officialLink, AssistantSiteStage.FOUND))
             return "ОФИЦИАЛЬНАЯ ССЫЛКА (домен закреплён по названию сервиса):\n" +
                 officialLink + "\nВыдай эту ссылку пользователю без поиска альтернативных доменов."
         }
@@ -362,6 +366,7 @@ object OnlineContextProvider {
         val query = (if (linkRequest) OnlineQueryRules.linkSearchQuery(prompt)
             else buildSearchQuery(prompt, contactRequest)).take(360)
         if (query.isBlank()) return "Поиск не выполнен: пустой запрос."
+        onSiteActivity(AssistantSiteActivity(query, stage = AssistantSiteStage.SEARCHING))
         val searchQueries = if (contactRequest &&
             prompt.contains("Владимиро-Александров", ignoreCase = true)
         ) listOf(
@@ -375,6 +380,9 @@ object OnlineContextProvider {
             val results = if (primary.isEmpty()) searchDuckDuckGo(searchQuery, shouldCancel) else primary
             results.take(if (contactRequest) 4 else MAX_RESULTS)
         }.distinctBy { it.url }.take(MAX_RESULTS)
+        webItems.take(3).forEach { item ->
+            onSiteActivity(AssistantSiteActivity(item.title, item.url, AssistantSiteStage.FOUND))
+        }
         val osm = if (contactRequest) runOptionalSource(shouldCancel) {
             openStreetMapContactContext(prompt, shouldCancel)
         } else ""
@@ -383,7 +391,10 @@ object OnlineContextProvider {
         } else ""
         val contacts = if (contactRequest) {
             onPhaseChanged(AssistantPhase.READING_SITE)
-            extractContactFacts(webItems, shouldCancel)
+            extractContactFacts(webItems, shouldCancel, onSiteActivity)
+        } else ""
+        val readPages = if (!contactRequest && !linkRequest) {
+            readSearchPages(webItems, shouldCancel, onSiteActivity)
         } else ""
         if (webItems.isEmpty() && osm.isBlank() && wiki.isBlank() && contacts.isBlank()) {
             return if (contactRequest) {
@@ -393,6 +404,10 @@ object OnlineContextProvider {
             }
         }
         return buildString {
+            if (readPages.isNotBlank()) {
+                appendLine("ПРОЧИТАННЫЕ СТРАНИЦЫ (текст получен непосредственно с сайтов):")
+                appendLine(readPages)
+            }
             if (contactRequest && contacts.isNotBlank()) {
                 appendLine("НАЙДЕННЫЕ КОНТАКТЫ (приоритет ответа):")
                 appendLine(contacts)
@@ -538,7 +553,42 @@ object OnlineContextProvider {
             "Это официальная запись ФССП. Назови телефон прямо и кратко; не подменяй его контактами другого ОСП."
     }
 
-    private fun extractContactFacts(items: List<SearchItem>, shouldCancel: () -> Boolean): String {
+    private fun readSearchPages(
+        items: List<SearchItem>,
+        shouldCancel: () -> Boolean,
+        onSiteActivity: (AssistantSiteActivity) -> Unit
+    ): String {
+        val pages = mutableListOf<String>()
+        items.filter { isHttpUrl(it.url) }.take(2).forEach { item ->
+            if (shouldCancel()) throw CancellationException("Запрос отменён.")
+            onSiteActivity(AssistantSiteActivity(item.title, item.url, AssistantSiteStage.OPENING))
+            try {
+                val html = requestText(
+                    item.url, "text/html,application/xhtml+xml", shouldCancel,
+                    maxBytes = MAX_CONTACT_PAGE_BYTES,
+                    connectTimeoutMs = 3_500, readTimeoutMs = 4_500
+                )
+                val pageText = sanitizeExternalText(html).take(1_600)
+                if (pageText.isNotBlank()) {
+                    pages += "Сайт: ${item.title} (${item.url})\\n$pageText"
+                    onSiteActivity(AssistantSiteActivity(item.title, item.url, AssistantSiteStage.READ, "Текст страницы получен"))
+                } else {
+                    onSiteActivity(AssistantSiteActivity(item.title, item.url, AssistantSiteStage.FAILED, "Страница открылась, читаемый текст не найден"))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                onSiteActivity(AssistantSiteActivity(item.title, item.url, AssistantSiteStage.FAILED, error.javaClass.simpleName))
+            }
+        }
+        return pages.joinToString("\\n\\n").take(3_200)
+    }
+
+    private fun extractContactFacts(
+        items: List<SearchItem>,
+        shouldCancel: () -> Boolean,
+        onSiteActivity: (AssistantSiteActivity) -> Unit
+    ): String {
         val found = linkedSetOf<String>()
         val phonePatterns = listOf(
             Regex("""(?<!\d)(?:\+7|8)[\s().-]*\d{3,5}(?:[\s().-]*\d){5,7}(?!\d)"""),
@@ -570,13 +620,15 @@ object OnlineContextProvider {
                 }
                 .take(3).forEach { candidate ->
                     if (shouldCancel()) return@forEach
-                    runOptionalSource(shouldCancel) {
+                    onSiteActivity(AssistantSiteActivity(candidate.title, candidate.url, AssistantSiteStage.OPENING))
+                    try {
                         val html = requestText(
                             candidate.url, "text/html,application/xhtml+xml", shouldCancel,
                             maxBytes = MAX_CONTACT_PAGE_BYTES,
                             connectTimeoutMs = 3_500, readTimeoutMs = 4_500
                         )
                         val pageText = sanitizeExternalText(html).take(12_000)
+                        onSiteActivity(AssistantSiteActivity(candidate.title, candidate.url, AssistantSiteStage.READ, "Страница проверена"))
                         phonePatterns.forEach { pattern ->
                             pattern.findAll(pageText).take(6).forEach {
                                 found += "Телефон (страница " + candidate.url + "): " + it.value.trim()
@@ -585,7 +637,10 @@ object OnlineContextProvider {
                         addressPattern.findAll(pageText).take(4).forEach {
                             found += "Адрес (страница " + candidate.url + "): " + it.value.trim()
                         }
-                        ""
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        onSiteActivity(AssistantSiteActivity(candidate.title, candidate.url, AssistantSiteStage.FAILED, error.javaClass.simpleName))
                     }
                 }
         }
