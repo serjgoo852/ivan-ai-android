@@ -1,8 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий main (база ветки):** `680425abf3c2b3549a9bf08e7fab2b67b15ff2e072093ecda5fe3ed7e5edae21` — PR #21 с панелью реальных файлов и миниатюр.
-- **Рабочая ветка:** `fix/restore-user-guide-agreement`; восстанавливается обязательная инструкция и соглашение перед загрузкой Gemma; CI/PR ожидаются.
+- **Текущий main:** `9ac0406043fb0093434d1d9d433507f4f1e6f696359c1ce7a72cf31bc9cd94ba` — PR #22: инструкция и соглашение перед загрузкой Gemma восстановлены.
 - **Панель действий:** PR #21 merged; реальные favicon посещённых сайтов, имя/тип читаемого файла, миниатюра исходного изображения при доступном URI; статусы чтения/подготовки/ошибки без выдуманных событий.
 - **Последняя зелёная сборка:** Android Debug #814 / run `50747740075` — SUCCESS; artifact `17415476832`; APK SHA-256 `206a0e65270ed0cb55b91451c50d8cd29fbc02e33ca9d148ddad400d132f83d1`.
 - **Проверки:** Online Context JVM #724 / run `50747740025` — SUCCESS; Android Debug #814 / run `50747740075` — SUCCESS (unit tests + assembleDebug + artifact). Физический тест на Huawei ещё не выполнен.
@@ -17,6 +16,16 @@
 - **Проверка:** CI не заменяет тест на Huawei. Нужен on-device preview, переключение камер, захват кадра, прикрепление в чат и описание.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
 - **Журналы:** `GEMINI_MEMORY.md`, `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`.
+
+
+## 2026-12-21 — PR #22 объединён: инструкция и соглашение возвращены перед загрузкой модели
+
+- PR #22 `Restore user guide and agreement before model download` объединён в `main` squash-коммитом `9ac0406043fb0093434d1d9d433507f4f1e6f696359c1ce7a72cf31bc9cd94ba`.
+- Встроенные документы RU/EN размещены на экране `ModelActivity` перед кнопкой загрузки Gemma. Оба раздела раскрываются отдельно; чекбокс подтверждения сохраняет редакцию согласия в SharedPreferences.
+- Новая загрузка блокируется без согласия двумя уровнями: disabled primary button и проверка внутри `startModelDownload()`. Уже имеющийся файл можно проверить/запустить без повторной загрузки.
+- Источники документов сохранены: `docs/USER_GUIDE_RU.md`, `docs/USER_AGREEMENT_RU.md`; quick-start и остальные журналы обновлены.
+- Ветка PR: `fix/restore-user-guide-agreement`; PR #22 merged. Branch PR CI #817 / run `50749806309` и JVM #732 / run `50749806264` завершились SUCCESS, но Android workflow PR явно checkout-ит `main`, поэтому эти branch checks не доказывают сборку кода PR. Для точной проверки merge SHA запущены main Android Debug #818 / run `50750095005` и Online Context JVM #733 / run `50750095043`; результаты ожидаются.
+- Huawei runtime acceptance test ещё не выполнен. До его выполнения не утверждать, что внешний вид и consent gate проверены на устройстве.
 
 ## 2026-12-21 — Камера: снимок и анализ через существующий vision pipeline
 
