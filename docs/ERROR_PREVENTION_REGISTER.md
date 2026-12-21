@@ -1,5 +1,14 @@
 # ERROR PREVENTION REGISTER — Ivan AI Android
 
+## A-155 — Normalize Russian spoken numerals before saving personal phone numbers
+
+- Speech-to-text may return phone digits as Russian number words. Do not treat a personal phone as unrecognized solely because the transcript lacks digit characters.
+- Parse only the leading value following a personal phone label (or an explicitly selected phone category); convert units, teens, tens and hundreds, preserving sequential unit words as separate digits.
+- Support a spoken «плюс» prefix. Stop at the first non-number word; do not mine unrelated prose or order numbers.
+- Keep the 7–15 digit validation, single-current-phone upsert, encrypted IVM1 write and read-back verification. Never acknowledge a phone save before the exact digits are verified.
+- Regression tests must cover both explicit «Запомни…» and conversational capture, compound number words, restart lookup behavior, and unrelated-number false positives.
+- Status: code SHA `24ef404f`; Android Debug Build #737 and Online Context JVM Tests #598 SUCCESS. Huawei runtime test pending.
+
 ## A-154 — Clear retained PDF state when a real standalone image replaces it
 
 - The document cache is process/session state owned by the Gemma provider singleton; recreating a conversation or overlay controller does not necessarily clear it.

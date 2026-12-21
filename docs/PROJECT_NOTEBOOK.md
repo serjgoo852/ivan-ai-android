@@ -1,25 +1,39 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Кодовый SHA для APK:** `c8592db89ea167c20f7e2a639132f91a241d9f8fcedc3d72617e8098f5db04b9` (новое фото после overflow; vision input 512 px).
+- **Кодовый SHA для APK:** `24ef404f25cc292cf4d02e1ecb14304d7ba3b33c4e727a7ba42b357b6802fc31` (русская диктовка номера телефона).
 - **Последний Gemma evaluation:** #80 FAIL (run `50243458778`); #82 (run `50248262352`) ещё выполняется.
-- **Обязательные CI:** Android Debug #710 / run `50248470165` — SUCCESS; Online JVM #588 / run `50248470049` — SUCCESS.
+- **Обязательные CI:** Android Debug #737 / run `50702647420` — SUCCESS; Online JVM #598 / run `50702647391` — SUCCESS.
 - **Live Data:** #50 — SUCCESS.
 - **Gemma CPU:** #74 FAIL 107/86 (run `50212944608`; arithmetic, grammar/stress, safety failures incl. breaker rating and gas-switch warning); #75/#76 FAIL 110/90; #78 FAIL 112/84, D01/D02/D03 PASS.
-- **Свежий APK:** artifact `17205300863` (run `50248470165`); APK 154,988,378 bytes SHA-256 `5ae27ca8fcbcd88ec149ca7cdee6862058bbc64e4a288943d8728b82e39abe88`; ZIP 99,344,536 bytes SHA-256 `cafa29d09f78b59798a1ca396a2e733766b14e62b2e3b93c67d0d9f3e6bd1b04`; expires 2026-12-25 07:30:33 UTC.
+- **Свежий APK:** artifact `17396883123`, run `50702647420`; ZIP 99,348,378 bytes; SHA-256 `4af95fb431e318bcec3fa9e446396fba9805916be74ede6b12a768d3c8b870d5`; expires 2026-12-28 00:44:20 UTC.
 - **Runtime:** context 2048; ordinary output 512; image-only output 256; document/PDF output 768; image reserve 512/image; max image edge 512 px; timeout 120000 ms.
 - **PDF:** повреждённый текстовый слой отбрасывается; первая пустая/повреждённая страница идёт в visual fallback. Первый ответ — прямой краткий пересказ содержания простым языком, без методического разбора.
 - **Контекст:** PDF-кэш переживает rollover для follow-up; реальный новый image payload без нового документа очищает старый PDF; scanned-PDF image сохраняет документ.
 - **Дата:** дата в документе/фото имеет приоритет; календарная дата не подставляется.
 - **Busy UI:** короткие wait-only ответы включая «Жду» подавляются.
 - **Ошибки:** внутренние названия модели не показываются пользователю.
-- **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`.
+- **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`; capacity 150 MiB; model-context transfer up to 2048 bytes.
 - **Защищено:** Manifest/permissions, memory/crypto/Keystore, RU/EN, chat/repeat, mic/STT/Vosk/TTS, attachment cleanup, icon, splash, avatar, light UI.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
-- **Устройство:** регрессия воспроизведена на Huawei; новый APK собран, device retest ещё не выполнен.
+- **Устройство:** имя, Владивосток и прохладная погода восстановились после перезапуска; phone speech-capture fix built, Huawei retest pending.
 - **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
+- **Телефон:** Russian spoken numerals are normalized to digits before the existing encrypted write/read-back verification; both CI workflows pass.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
 
+
+## 2026-12-21 — Исправление распознавания продиктованного номера телефона
+
+- Пользовательский тест на Huawei после установки: имя пользователя, город Владивосток и предпочтение прохладной погоды сохранились и восстановились после повторного запуска. Отдельно воспроизводилась ошибка при сохранении номера телефона.
+- Диагностика: телефонный путь в `LocalMemoryStore` распознавал только последовательности цифровых символов. Если распознавание речи возвращало русские числительные словами, извлечение номера завершалось отказом до записи.
+- Исправление в `LocalMemoryStore.kt`: добавлено преобразование русских числительных в цифры (единицы, числа 10–19, десятки и сотни), в том числе составных групп вроде «девятьсот восемьдесят четыре» → «984»; поддерживается произнесённый префикс «плюс». Преобразование ограничено значением после личной метки телефона либо явной категорией phone.
+- Исправлены оба маршрута: явная команда «Запомни…» и автоматический захват личного телефонного факта. После нормализации остаются прежние ограничения 7–15 цифр, единственная актуальная запись phone, запись в зашифрованный файл и обязательная проверка чтением обратно до подтверждения.
+- Добавлены JVM-регрессии для русской диктовки, составных числительных, «плюс семь», явной команды сохранения, автоматического захвата и защиты от ошибочного распознавания номера заказа.
+- Изменены только `app/src/main/java/com/ivan/ai/llm/LocalMemoryStore.kt` и `app/src/test/java/com/ivan/ai/llm/LocalMemoryStoreTest.kt`. Не менялись `ivan_memory.enc`, IVM1/AES-GCM/Keystore, ёмкость файла 150 MiB, передача контекста модели (до 2048 байт), Vosk/микрофон/STT/TTS, UI, история чата, Manifest/permissions, GemmaProvider и модель.
+- Проверенный кодовый SHA на `main`: `24ef404f25cc292cf4d02e1ecb14304d7ba3b33c4e727a7ba42b357b6802fc31`.
+- Android Debug Build #737 / run `50702647420`: JVM unit tests PASS; `:app:assembleDebug` PASS; artifact upload PASS. Online Context JVM Tests #598 / run `50702647391`: SUCCESS.
+- APK artifact `17396883123`, run `50702647420`, ZIP 99,348,378 bytes, SHA-256 `4af95fb431e318bcec3fa9e446396fba9805916be74ede6b12a768d3c8b870d5`; expires 2026-12-28 00:44:20 UTC.
+- Проверка на физическом Huawei после установки этого APK ещё не выполнена. Для неё требуется продиктовать тестовый номер словами, затем запросить «Мой номер телефона» и повторить запрос после полного закрытия и повторного запуска приложения. Не считать CI заменой проверки на устройстве.
 
 ## 2026-12-18 — Итоги исправления PDF → фото, CI и APK
 
