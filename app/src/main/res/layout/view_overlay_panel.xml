@@ -105,21 +105,6 @@
             android:singleLine="true" />
     </LinearLayout>
 
-    <Button
-        android:id="@+id/cameraButton"
-        android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="4dp"
-        android:minWidth="0dp"
-        android:minHeight="54dp"
-        android:background="@drawable/bg_button_blue"
-        android:text="@string/camera_capture_short"
-        android:textColor="@color/white"
-        android:textSize="15sp"
-        android:textStyle="bold"
-        android:contentDescription="@string/camera_capture_short" />
-
     <LinearLayout
         android:id="@+id/settingsPanel"
         android:layout_width="match_parent"
