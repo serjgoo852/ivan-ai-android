@@ -358,7 +358,17 @@ object OnlineContextProvider {
                 officialLink + "\nВыдай эту ссылку пользователю без поиска альтернативных доменов."
         }
         val officialVillageContact = if (contactRequest) officialVillageFsspContactContext(prompt) else ""
-        if (officialVillageContact.isNotBlank()) return officialVillageContact
+        if (officialVillageContact.isNotBlank()) {
+            onSiteActivity(
+                AssistantSiteActivity(
+                    "Официальный реестр ФССП",
+                    "https://linkeddata.fssp.gov.ru/page/resource/agency_25036",
+                    AssistantSiteStage.FOUND,
+                    "Контактные данные из реестра"
+                )
+            )
+            return officialVillageContact
+        }
         val officialLocalContact = if (contactRequest) {
             OnlineQueryRules.officialLocalContactContext(prompt).orEmpty()
         } else ""
@@ -394,6 +404,7 @@ object OnlineContextProvider {
             extractContactFacts(webItems, shouldCancel, onSiteActivity)
         } else ""
         val readPages = if (!contactRequest && !linkRequest) {
+            if (webItems.isNotEmpty()) onPhaseChanged(AssistantPhase.READING_SITE)
             readSearchPages(webItems, shouldCancel, onSiteActivity)
         } else ""
         if (webItems.isEmpty() && osm.isBlank() && wiki.isBlank() && contacts.isBlank()) {
