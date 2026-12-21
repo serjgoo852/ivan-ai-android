@@ -43,7 +43,15 @@ object LocalMemoryStore {
     private val CODE_WORD_CATEGORY_TERMS = listOf("кодовое слово", "code word", "keyword")
     private val BIRTHDAY_CATEGORY_TERMS = listOf("день рождения", "родился", "родилась", "birthday", "born on")
     private val PERSONAL_PHONE_PATTERN = Regex("""(?iu)\b(?:(?:мой|моя|мне|my)\s+)?(?:(?:новый|старый|правильный|new|mobile)\s+)?(?:номер(?:\s+телефона)?|телефон|phone\s+number|mobile\s+number|phone)\s*(?:(?:теперь|сейчас|это|is|now|такой|следующий)\s*)?(?:[:=—-]\s*)?(\+?\d[\d\s().-]{5,}\d)""")
-    private val PERSONAL_PHONE_INTENT_PATTERN = Regex("""(?iu)\b(?:мой|моя|мне|my|remember|save|запомни|сохрани|запиши|новый|new)\b.{0,60}\b(?:номер|телефон|phone|mobile)\b""")
+    private val PERSONAL_PHONE_INTENT_PATTERN = Regex(
+        """(?iu)(?:\b(?:мой|моя|мне|my)\b.{0,60}\b(?:номер(?:\s+телефона)?|телефон|phone|mobile)\b|\b(?:remember|save|store|запомни|сохрани|запиши)\b.{0,60}\b(?:номер|телефон|phone|mobile)\b|\bновый\s+номер(?:\s+телефона)?\b)"""
+    )
+    private val PHONE_PURCHASE_OR_BUDGET_PATTERN = Regex(
+        """(?iu)\b(?:купить|покуп\p{L}*|цен\p{L}*|стоим\p{L}*|бюджет\p{L}*|сумм\p{L}*|рубл\p{L}*|тысяч\p{L}*|тыс|доллар\p{L}*|евро|buy|purchase|price|cost|budget)\b"""
+    )
+    private val EXPLICIT_PHONE_SAVE_PATTERN = Regex(
+        """(?iu)\b(?:remember|save|store|запомни|сохрани|запиши)\b"""
+    )
     private val PHONE_ONLY_PATTERN = Regex("""^\s*\+?\d[\d\s().-]*\d\s*$""")
     private val PINNED_CATEGORY_ORDER = listOf("phone", "user_name", "pet", "code_word", "address", "birthday")
     private val PINNED_CATEGORY_SET = PINNED_CATEGORY_ORDER.toSet()
@@ -558,8 +566,11 @@ object LocalMemoryStore {
         }
     }
 
-    internal fun hasPersonalPhoneIntent(prompt: String): Boolean =
-        PERSONAL_PHONE_INTENT_PATTERN.containsMatchIn(prompt)
+    internal fun hasPersonalPhoneIntent(prompt: String): Boolean {
+        val explicitSave = EXPLICIT_PHONE_SAVE_PATTERN.containsMatchIn(prompt)
+        if (!explicitSave && PHONE_PURCHASE_OR_BUDGET_PATTERN.containsMatchIn(prompt)) return false
+        return PERSONAL_PHONE_INTENT_PATTERN.containsMatchIn(prompt)
+    }
 
     /**
      * A phone lookup is a read operation, not a failed phone-capture attempt.
