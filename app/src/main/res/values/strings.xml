@@ -135,4 +135,12 @@
     <string name="chat_listen">Слушать</string>
     <string name="tts_voice_missing">Русский голос TTS не найден. Проверьте движок озвучивания.</string>
     <string name="tts_start_failed">Не удалось запустить синтез речи.</string>
+
+    <string name="assistant_site_searching">Ищу по запросу</string>
+    <string name="assistant_site_found">Найден источник</string>
+    <string name="assistant_site_opening">Открываю страницу</string>
+    <string name="assistant_site_reading">Читаю страницу</string>
+    <string name="assistant_site_read">Страница прочитана</string>
+    <string name="assistant_site_failed">Не удалось прочитать страницу</string>
+
 </resources>
