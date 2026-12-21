@@ -20,7 +20,6 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.KeyStore
 import java.util.UUID
-import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -163,7 +162,7 @@ class LocalMemoryStoreInstrumentedTest {
         val temporaryFile = File(directory, "ivan_memory_test.enc.tmp")
 
         fun write(entries: List<String>, beforeCommit: () -> Unit = {}) {
-            val json = JSONArray().apply { entries.forEach(::put) }.toString()
+            val json = JSONArray().apply { entries.forEach { put(it) } }.toString()
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, existingOrCreateKey())
             val ciphertext = cipher.doFinal(json.toByteArray(Charsets.UTF_8))
