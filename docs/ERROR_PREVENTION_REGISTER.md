@@ -1,3 +1,5 @@
+- Финальная проверка main: JVM `50787820892` и Android Debug Build `50787820898` — SUCCESS; APK artifact `17432540392`. Huawei runtime verification pending.
+
 - Статус: PR #31 merged в `main` (`1c962a4d96e765d9a9e6bb5c9e7b55e215fc6a9cba69ef3f8418d26c20d4001e`); JVM run `50787591203` и Android Debug Build `50787591188` — SUCCESS; APK artifact `17431213582`. Требуется runtime-проверка на Huawei; CI не подтверждает результат внешнего поиска.
 
 ## A-157 — Универсальная маршрутизация публичных телефонов организаций
