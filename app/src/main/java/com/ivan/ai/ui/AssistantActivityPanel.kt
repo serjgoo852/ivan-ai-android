@@ -182,7 +182,13 @@ class AssistantActivityPanel(
             loadingFavicons.remove(host)
             if (loaded != null) faviconCache[host] = loaded
             mainHandler.post {
-                if (image.tag == host && loaded != null) image.setImageBitmap(loaded)
+                if (loaded != null) {
+                    for (index in 0 until timeline.childCount) {
+                        val row = timeline.getChildAt(index) as? LinearLayout ?: continue
+                        val icon = row.getChildAt(0) as? ImageView ?: continue
+                        if (icon.tag == host) icon.setImageBitmap(loaded)
+                    }
+                }
             }
         }
     }
