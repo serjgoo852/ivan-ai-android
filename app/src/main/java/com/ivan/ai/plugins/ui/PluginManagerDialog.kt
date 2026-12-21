@@ -118,7 +118,9 @@ class PluginManagerDialog(private val activity: Activity, private val onPngReady
                         onPngReady,
                         initialTitle = pack?.templateTitle.orEmpty(),
                         initialNodes = pack?.templateNodes?.joinToString("\n")
-                            ?: "Пользователь\nРеестр плагинов\nДиспетчер инструментов\nPNG-конструктор"
+                            ?: "Пользователь\nРеестр плагинов\nДиспетчер инструментов\nPNG-конструктор",
+                        pluginId = descriptor.id,
+                        toolId = if (downloaded == null) SchemaPngPlugin.TOOL_RENDER else DownloadedSchemaPngPlugin.TOOL_RENDER
                     ).show()
                 }
             }, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginStart = dp(8) })
