@@ -207,4 +207,9 @@
     <string name="plugins_catalog_no_update">Установлена последняя версия.</string>
     <string name="plugins_catalog_updated">Плагин обновлён.</string>
 
+    <string name="image_viewer_title">Просмотр изображения</string>
+    <string name="image_viewer_save">Сохранить в галерею</string>
+    <string name="image_viewer_saved">Изображение сохранено в галерею.</string>
+    <string name="image_viewer_save_failed">Не удалось сохранить изображение.</string>
+    <string name="image_viewer_zoom_hint">Разведите два пальца, чтобы увеличить изображение</string>
 </resources>
