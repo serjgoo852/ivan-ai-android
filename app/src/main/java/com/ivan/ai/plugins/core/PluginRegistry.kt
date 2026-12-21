@@ -7,6 +7,8 @@ class PluginRegistry {
   require(!plugins.containsKey(id)) { "Plugin already registered: $id" }
   plugins[id]=plugin
  }
+ @Synchronized fun replace(plugin:PluginContract) { plugins[plugin.descriptor.id]=plugin }
+ @Synchronized fun remove(pluginId:String):PluginContract?=plugins.remove(pluginId)
  @Synchronized fun find(pluginId:String):PluginContract?=plugins[pluginId]
  @Synchronized fun all():List<PluginContract> = plugins.values.toList()
 }
