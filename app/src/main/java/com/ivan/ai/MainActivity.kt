@@ -33,6 +33,12 @@ class MainActivity : AppCompatActivity() {
         forwardImportedUri(uri, isActivation = true)
     }
 
+    private var pendingPluginImport: ((Uri?) -> Unit)? = null
+    private val pluginPackagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        pendingPluginImport?.invoke(uri)
+        pendingPluginImport = null
+    }
+
     private val cameraScreen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val photoUri = result.data?.data
         if (result.resultCode == RESULT_OK && photoUri != null) {
@@ -118,10 +124,17 @@ class MainActivity : AppCompatActivity() {
         binding.btnUserGuide.setOnClickListener { showUserGuide() }
 
         binding.btnPlugins.setOnClickListener {
-            PluginManagerDialog(this) { png ->
-                pendingPluginPng = png
-                pluginPngSaver.launch("ivan-schema.png")
-            }.show()
+            PluginManagerDialog(
+                this,
+                onPngReady = { png ->
+                    pendingPluginPng = png
+                    pluginPngSaver.launch("ivan-schema.png")
+                },
+                onPickPluginFile = { callback ->
+                    pendingPluginImport = callback
+                    pluginPackagePicker.launch(arrayOf("application/json", "text/json", "*/*"))
+                }
+            ).show()
         }
 
         binding.btnLanguageRussian.setOnClickListener { changeLanguage("ru") }
