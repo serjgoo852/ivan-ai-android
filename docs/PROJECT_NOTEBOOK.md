@@ -1,7 +1,8 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий main:** `9ac0406043fb0093434d1d9d433507f4f1e6f696359c1ce7a72cf31bc9cd94ba` — PR #22: инструкция и соглашение перед загрузкой Gemma восстановлены.
+- **Последний кодовый merge:** `9ac0406043fb0093434d1d9d433507f4f1e6f696359c1ce7a72cf31bc9cd94ba` — PR #22: инструкция и соглашение перед загрузкой Gemma восстановлены.
+- **Проверки восстановления:** Android Debug #818 / run `50750095005` SUCCESS; Online Context JVM #733 / run `50750095043` SUCCESS; APK artifact `17416046551`.
 - **Панель действий:** PR #21 merged; реальные favicon посещённых сайтов, имя/тип читаемого файла, миниатюра исходного изображения при доступном URI; статусы чтения/подготовки/ошибки без выдуманных событий.
 - **Последняя зелёная сборка:** Android Debug #814 / run `50747740075` — SUCCESS; artifact `17415476832`; APK SHA-256 `206a0e65270ed0cb55b91451c50d8cd29fbc02e33ca9d148ddad400d132f83d1`.
 - **Проверки:** Online Context JVM #724 / run `50747740025` — SUCCESS; Android Debug #814 / run `50747740075` — SUCCESS (unit tests + assembleDebug + artifact). Физический тест на Huawei ещё не выполнен.
@@ -17,6 +18,16 @@
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
 - **Журналы:** `GEMINI_MEMORY.md`, `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`.
 
+
+
+## 2026-12-21 — Финальная проверка восстановления инструкции и соглашения
+
+- Кодовый merge PR #22: `9ac0406043fb0093434d1d9d433507f4f1e6f696359c1ce7a72cf31bc9cd94ba`.
+- Main Android Debug Build #818 / run `50750095005` — SUCCESS: JVM unit tests, `:app:assembleDebug` и artifact upload завершились успешно на main после merge. Artifact `17416046551` (`ivan-ai-android-debug`), размер ZIP 100,333,186 bytes, срок хранения до 2026-12-28 07:20 UTC.
+- Main Online Context JVM Tests #733 / run `50750095043` — SUCCESS.
+- PR #22 branch CI #817/#732 также SUCCESS, но workflow PR checkout использовал main; поэтому главным доказательством сборки merged-кода является main push run #818.
+- Текущий функциональный статус: инструкция и соглашение доступны в `ModelActivity` как раскрываемые RU/EN разделы; согласие версии 1 сохраняется; загрузка Gemma блокируется без согласия на уровне UI и метода загрузки. На устройстве Huawei визуальная проверка раскрытия/согласия/загрузки ещё не проведена.
+- Юридическая оговорка: текст соглашения является встроенным пользовательским уведомлением/условиями редакции 1.0; он не проверен юристом и не заменяет обязательные лицензии сторонней модели/компонентов. В сборке намеренно не выдуманы юрлицо, оператор или контакт поддержки.
 
 ## 2026-12-21 — PR #22 объединён: инструкция и соглашение возвращены перед загрузкой модели
 
