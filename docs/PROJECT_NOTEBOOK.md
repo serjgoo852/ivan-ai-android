@@ -1,8 +1,9 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
-- **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Последний кодовый merge:** `9ac0406043fb0093434d1d9d433507f4f1e6f696359c1ce7a72cf31bc9cd94ba` — PR #22: инструкция и соглашение перед загрузкой Gemma восстановлены.
-- **Проверки восстановления:** Android Debug #818 / run `50750095005` SUCCESS; Online Context JVM #733 / run `50750095043` SUCCESS; APK artifact `17416046551`.
+- **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; основная ветка `main`.
+- **Текущая рабочая ветка:** `fix/restore-guide-and-download-agreement-flow`; PR и CI ещё ожидаются.
+- **Текущая правка:** инструкция — кнопкой под «Локальная модель» на главном экране; соглашение — диалог только перед новой загрузкой с двумя кнопками.
+- **Предыдущая проверенная сборка main:** Android Debug #818 / run `50750095005` SUCCESS; artifact `17416046551` (предыдущий UI до текущего исправления).
 - **Панель действий:** PR #21 merged; реальные favicon посещённых сайтов, имя/тип читаемого файла, миниатюра исходного изображения при доступном URI; статусы чтения/подготовки/ошибки без выдуманных событий.
 - **Последняя зелёная сборка:** Android Debug #814 / run `50747740075` — SUCCESS; artifact `17415476832`; APK SHA-256 `206a0e65270ed0cb55b91451c50d8cd29fbc02e33ca9d148ddad400d132f83d1`.
 - **Проверки:** Online Context JVM #724 / run `50747740025` — SUCCESS; Android Debug #814 / run `50747740075` — SUCCESS (unit tests + assembleDebug + artifact). Физический тест на Huawei ещё не выполнен.
