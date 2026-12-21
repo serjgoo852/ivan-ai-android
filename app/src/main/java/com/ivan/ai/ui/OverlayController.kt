@@ -659,6 +659,14 @@ class OverlayController(private val context: Context) {
             return
         }
         chatDraft.replaceText(input.text.toString())
+        val draftText = input.text.toString()
+        if (CameraVoiceCommand.isOpenCameraCommand(draftText)) {
+            Log.i("IvanAI.VoiceCommand", "OPEN_CAMERA_COMMAND_INTERCEPTED_IN_SEND")
+            chatDraft.replaceText("")
+            input.text.clear()
+            launchCameraCapture()
+            return
+        }
         val submission = chatDraft.prepareSubmission() ?: return
         input.text.clear()
         refreshDraftAttachments()
