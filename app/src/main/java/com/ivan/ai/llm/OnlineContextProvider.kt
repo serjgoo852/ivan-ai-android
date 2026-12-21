@@ -390,9 +390,9 @@ object OnlineContextProvider {
         for (searchQuery in searchQueries) {
             if (shouldCancel()) throw CancellationException("Запрос отменён.")
             val providerResults = listOf(
-                runOptionalSource(shouldCancel) { searchSearxng(searchQuery, shouldCancel) },
-                runOptionalSource(shouldCancel) { searchDuckDuckGo(searchQuery, shouldCancel) },
-                runOptionalSource(shouldCancel) { searchBing(searchQuery, shouldCancel) }
+                runOptionalSearchSource(shouldCancel) { searchSearxng(searchQuery, shouldCancel) },
+                runOptionalSearchSource(shouldCancel) { searchDuckDuckGo(searchQuery, shouldCancel) },
+                runOptionalSearchSource(shouldCancel) { searchBing(searchQuery, shouldCancel) }
             )
             // Round-robin results so a full SearXNG page cannot crowd out DDG/Bing.
             for (resultIndex in 0 until MAX_RESULTS) {
@@ -473,6 +473,18 @@ object OnlineContextProvider {
         } catch (_: Exception) {
             ""
         }
+
+    private fun runOptionalSearchSource(
+        shouldCancel: () -> Boolean,
+        block: () -> List<SearchItem>
+    ): List<SearchItem> = try {
+        if (shouldCancel()) throw CancellationException("Запрос отменён.")
+        block()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        emptyList()
+    }
 
     private fun sanitizeNetworkContext(value: String): String =
         value.replace(Regex("""[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]"""), " ")
