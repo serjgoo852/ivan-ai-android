@@ -1977,3 +1977,9 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Если файл модели уже есть, кнопка продолжает прежнюю проверку и инициализацию напрямую — без соглашения и повторной загрузки. Удалено хранение согласия в SharedPreferences.
 - Изменения ограничены MainActivity.kt, ModelActivity.kt, activity_main.xml, RU/EN strings и документацией. Не менялись Manifest/permissions, камера, чат/история, память/шифрование, GemmaProvider/model/runtime/prompt, Vosk/STT/TTS, IME/клавиатура, аватар и workflows.
 - Ветка fix/restore-guide-and-download-agreement-flow; CI и read-back должны быть завершены до объявления готовности. Huawei runtime test остаётся отдельной проверкой.
+
+
+### Исправление по результату CI
+
+- Первый PR CI выявил compile error: у ScrollView нет собственного `LayoutParams`. В обоих диалогах заменено на `FrameLayout.LayoutParams`, соответствующий родительскому контейнеру ScrollView.
+- Исправление внесено в `MainActivity.kt` и `ModelActivity.kt`; повторные Android Debug #821 / run `50753184851` и Online Context JVM #746 / run `50753184880` ожидаются. Не считать сборку успешной до завершения повторных запусков.
