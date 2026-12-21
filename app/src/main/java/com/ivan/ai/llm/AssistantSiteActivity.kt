@@ -17,3 +17,9 @@ data class AssistantSiteActivity(
     val stage: AssistantSiteStage,
     val detail: String = ""
 )
+
+
+data class AssistantActivityEvent(
+    val phase: AssistantPhase? = null,
+    val site: AssistantSiteActivity? = null
+)

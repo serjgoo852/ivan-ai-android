@@ -60,6 +60,10 @@
     <string name="assistant_phase_reading_site">Reading the website…</string>
     <string name="assistant_phase_writing">Writing a reply…</string>
     <string name="assistant_phase_speaking">Speaking…</string>
+    <string name="assistant_activity_title">Ivan’s activity</string>
+    <string name="assistant_activity_expand">Expand</string>
+    <string name="assistant_activity_collapse">Collapse</string>
+    <string name="assistant_activity_done">Work completed</string>
     <string name="settings_short">SET.</string>
     <string name="import_file">Import file</string>
     <string name="import_file_short">FILE</string>
