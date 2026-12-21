@@ -48,16 +48,36 @@ class LocalMemoryStoreInstrumentedTest {
 
     @After
     fun cleanupTestStorageAndKeys() {
-        // Only aliases generated with the test-only prefix are ever registered here.
-        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        aliases.forEach { alias ->
-            check(alias.startsWith(TEST_KEY_PREFIX)) { "Refusing to delete a non-test Keystore alias." }
-            if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
+        val cleanupErrors = mutableListOf<Throwable>()
+        // Attempt every key deletion independently; one failure must not skip file cleanup.
+        runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) } }
+            .onSuccess { keyStore ->
+                aliases.forEach { alias ->
+                    runCatching {
+                        check(alias.startsWith(TEST_KEY_PREFIX)) {
+                            "Refusing to delete a non-test Keystore alias."
+                        }
+                        if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
+                    }.onFailure(cleanupErrors::add)
+                }
+                runCatching {
+                    keyStore.load(null)
+                    aliases.forEach { alias -> check(!keyStore.containsAlias(alias)) }
+                }.onFailure(cleanupErrors::add)
+            }
+            .onFailure(cleanupErrors::add)
+
+        // File cleanup is attempted even if Keystore cleanup failed.
+        runCatching {
+            if (testDirectory.exists()) check(testDirectory.deleteRecursively())
+            check(!testDirectory.exists()) { "Test storage directory was not removed." }
+        }.onFailure(cleanupErrors::add)
+
+        if (cleanupErrors.isNotEmpty()) {
+            val failure = AssertionError("Isolated Android memory test cleanup failed.")
+            cleanupErrors.forEach(failure::addSuppressed)
+            throw failure
         }
-        testDirectory.deleteRecursively()
-        check(!testDirectory.exists()) { "Test storage directory was not removed." }
-        keyStore.load(null)
-        aliases.forEach { alias -> check(!keyStore.containsAlias(alias)) }
     }
 
     @Test
@@ -189,7 +209,9 @@ class LocalMemoryStoreInstrumentedTest {
                     )
                 }
             } finally {
-                temporaryFile.delete()
+                if (temporaryFile.exists()) {
+                    check(temporaryFile.delete()) { "Test temporary file cleanup failed." }
+                }
             }
         }
 
