@@ -2480,3 +2480,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - APK size: 156,111,695 bytes; APK SHA-256: `7f6b89804217e20fc5dff1f569f9e39e8e089d452a39ddb9ddca0d90a0a1b51b`.
 - Artifact expires 2026-12-28 01:30:08 UTC.
 - CI success confirms compilation, JVM tests and artifact upload. Camera preview/permission/physical camera and end-to-end vision still require Huawei verification.
+
+
+## 2026-12-21 — Camera UI discovery and overlay stacking fix
+
+- User reported that CameraX build #740 produced no visible camera controls and did not open the camera on Huawei. This is a device-runtime failure; CI success was not evidence that the flow worked.
+- Root cause found by source inspection: the chat panel is a full-screen `TYPE_APPLICATION_OVERLAY`. `OverlayController.launchCameraCapture()` started `MainActivity` without removing that overlay, so the panel remained above `CameraCaptureActivity` and could cover/block the camera preview and controls.
+- Corrective code: remove the full-screen chat panel with `hidePanel()` before starting the camera intent. The floating handle remains available; it is not full-screen.
+- Discoverability correction: add a dedicated, full-width `ОТКРЫТЬ КАМЕРУ` button to the launcher screen and move the chat-panel camera button to its own full-width row instead of squeezing it into the crowded microphone/send/file row. Wire the launcher button to the existing camera Activity Result flow. RU/EN labels added.
+- Scoped files: `activity_main.xml`, `view_overlay_panel.xml`, `MainActivity.kt`, `OverlayController.kt`, RU/EN `strings.xml`. No changes to memory/encryption, chat/history/send/persist, microphone/STT/Vosk/TTS, Gemma model/provider/prompt/parameters, avatar/assets, or workflows.
+- Code commits (in order): `ade1773`, `bdc1e64`, `b36d473`, `777b515`, `9ca4e59`, `3386969`; current source HEAD at this entry: `338696978f19538df8e36ca887f934f8a0a6e662297656493e88f89d598253cb`.
+- Android Debug Build #741 / run `50708761655` and Online Context JVM Tests #604 / run `50708761649` were queued at documentation time; outcomes must be recorded after completion.
+- Huawei runtime retest is still required. Do not claim the camera works until Sergey confirms on-device behavior.
