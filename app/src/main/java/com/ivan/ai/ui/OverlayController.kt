@@ -311,6 +311,7 @@ class OverlayController(private val context: Context) {
         val pitchPreviewButton = view.findViewById<Button>(R.id.pitchPreviewButton)
         val stopOverlayButton = view.findViewById<Button>(R.id.stopOverlayButton)
         val adapter = ChatAdapter(chatMessages, ::openLink, { text -> replaceInputDraft(input, text) }, ::replayAssistantSpeech)
+        adapter.setOnImageClickListener { imageUri -> ImageViewerDialog(context).show(imageUri) }
 
         recyclerView.layoutManager = LinearLayoutManager(context)
         recyclerView.adapter = adapter
