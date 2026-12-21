@@ -9,8 +9,9 @@ import com.ivan.ai.plugins.core.PluginToolDispatcher
 import java.io.File
 
 /**
- * Narrow chat intent router for installed plugins.
- * It intercepts only explicit diagram-generation requests; all other prompts stay on Gemma.
+ * Routes explicit visual-output requests to installed data-only plugins.
+ * Plugin implementations remain inside the app; JSON packages provide versioned
+ * metadata, templates and renderer configuration without executable code.
  */
 class ChatPluginRouter(context: Context) {
     data class ChatResult(val pluginTitle: String, val message: String, val file: File)
@@ -21,47 +22,97 @@ class ChatPluginRouter(context: Context) {
 
     fun tryHandle(prompt: String): ChatResult? {
         val normalized = prompt.trim()
-        if (!DIAGRAM_INTENT.containsMatchIn(normalized)) return null
+        if (!VISUAL_INTENT.containsMatchIn(normalized)) return null
 
+        val installed = store.all()
         val registry = PluginRegistry()
         registry.register(SchemaPngPlugin())
-        store.all().forEach { pack ->
+        installed.forEach { pack ->
             runCatching { registry.register(DownloadedSchemaPngPlugin(pack)) }
         }
-        val downloaded = store.all().firstOrNull {
+
+        // Prefer the professional renderer when it is installed; otherwise use
+        // the built-in PNG renderer. Do not select an arbitrary downloaded plugin.
+        val downloaded = installed.firstOrNull {
             it.engine == PluginPackage.ENGINE_DIAGRAM_PRO
         }
         val pluginId = downloaded?.id ?: SchemaPngPlugin.PLUGIN_ID
         val plugin = registry.find(pluginId) ?: return null
         val dispatcher = PluginToolDispatcher(registry, preferences)
-        val body = normalized.substringAfter(':', "").trim()
-        val nodes = if (body.isNotBlank()) {
-            body.split(Regex("[\\n;]+")).map { it.trim() }.filter { it.isNotBlank() }
-                .take(12).joinToString("\n")
-        } else downloaded?.templateNodes?.joinToString("\n").orEmpty()
-        val title = when {
-            downloaded != null -> downloaded.templateTitle
-            normalized.contains("схем", true) -> "Схема по запросу"
-            else -> "Новая схема"
+
+        val nodes = extractDiagramItems(normalized).ifEmpty {
+            downloaded?.templateNodes.orEmpty()
+        }.take(12)
+        if (nodes.isEmpty()) return null
+
+        val title = extractTitle(normalized).ifBlank {
+            when {
+                normalized.contains("инфограф", true) -> "Инфографика"
+                normalized.contains("архитектур", true) -> "Архитектура системы"
+                normalized.contains("процесс", true) -> "Карта процесса"
+                else -> downloaded?.templateTitle ?: "Схема по запросу"
+            }
         }
+
         val result = dispatcher.dispatch(
             appContext,
             pluginId,
             if (downloaded == null) SchemaPngPlugin.TOOL_RENDER else DownloadedSchemaPngPlugin.TOOL_RENDER,
-            mapOf("title" to title, "nodes" to nodes)
+            mapOf("title" to title, "nodes" to nodes.joinToString("\n"))
         )
-        if (result !is PluginResult.Success) return null
+        if (result !is PluginResult.Success || result.mimeType != "image/png") return null
         val outputBytes = result.outputBytes ?: return null
         if (outputBytes.isEmpty()) return null
-        val output = File(appContext.cacheDir, "plugin_diagram_${System.currentTimeMillis()}.png")
+
+        val output = File(appContext.cacheDir, "plugin_visual_${System.currentTimeMillis()}.png")
         output.writeBytes(outputBytes)
-        return ChatResult(plugin.descriptor.title, "Готово. Плагин «${plugin.descriptor.title}» создал схему PNG.", output)
+        return ChatResult(
+            plugin.descriptor.title,
+            "Готово. Плагин «${plugin.descriptor.title}» создал изображение PNG.",
+            output
+        )
+    }
+
+    private fun extractDiagramItems(prompt: String): List<String> {
+        val body = prompt.substringAfter(':', prompt).trim()
+        val explicitLines = body.lineSequence()
+            .map { it.trim().replace(Regex("^(?:[-*•]+|\\d+[.)])\\s*"), "") }
+            .filter { it.length in 3..100 }
+            .filterNot { line ->
+                line.matches(Regex("(?i)(создай|сделай|нарисуй|построй|сгенерируй).*")) ||
+                    line.startsWith("стиль:", true) ||
+                    line.startsWith("формат:", true) ||
+                    line.startsWith("требования:", true)
+            }
+            .distinct()
+            .take(12)
+            .toList()
+        if (explicitLines.size >= 2) return explicitLines
+
+        return body.split(Regex("[.!?;\\n]+"))
+            .map { it.trim().replace(Regex("^(?:[-*•]+|\\d+[.)])\\s*"), "") }
+            .filter { it.length in 3..100 }
+            .distinct()
+            .take(12)
+    }
+
+    private fun extractTitle(prompt: String): String {
+        val firstLine = prompt.lineSequence().firstOrNull()?.trim().orEmpty()
+        val quoted = Regex("[«“\"]([^»”\"]{3,80})[»”\"]").find(firstLine)?.groupValues?.getOrNull(1)
+        if (!quoted.isNullOrBlank()) return quoted
+        return firstLine
+            .replace(Regex("(?i)^(создай|сделай|нарисуй|построй|сгенерируй)\\s+"), "")
+            .take(80)
+            .trim()
+            .trimEnd('.', ':')
     }
 
     companion object {
-        private val DIAGRAM_INTENT = Regex(
-            "(создай|сделай|нарисуй|построй|сгенерируй).{0,35}(схем|блок.?схем|диаграмм)|" +
-                "(схем|блок.?схем|диаграмм).{0,35}(создай|сделай|нарисуй|построй)",
+        private val VISUAL_INTENT = Regex(
+            "(создай|сделай|нарисуй|построй|сгенерируй|подготовь).{0,55}" +
+                "(схем|блок.?схем|диаграмм|инфографик|карт[уы]\s+процесс|архитектурн\w*\s+(схем|карт))|" +
+                "(схем|блок.?схем|диаграмм|инфографик|карту\s+процесс).{0,55}" +
+                "(создай|сделай|нарисуй|построй|сгенерируй|подготовь)",
             RegexOption.IGNORE_CASE
         )
     }
