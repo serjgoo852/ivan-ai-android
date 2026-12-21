@@ -2298,3 +2298,18 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 
 - A-159 completion: PR #22 merged at `9ac0406043fb0093434d1d9d433507f4f1e6f696359c1ce7a72cf31bc9cd94ba`. Main Android Debug #818 / run `50750095005` SUCCESS (JVM tests + assembleDebug + artifact upload); artifact `17416046551`. Main Online Context JVM #733 / run `50750095043` SUCCESS. Huawei physical acceptance remains pending.
+
+
+## 2026-12-21 — Исправление расположения инструкции и сценария соглашения
+
+- Главный экран: кнопка «Инструкция для пользователя» добавлена сразу под кнопкой «Локальная модель» (третьей кнопкой управления). По нажатию открывается прокручиваемая полная инструкция.
+- Экран модели: постоянные разделы инструкции/соглашения и checkbox удалены. При нажатии «Загрузить модель» до новой загрузки открывается соглашение с двумя кнопками «Соглашаюсь» и «Не соглашаюсь». Только положительное согласие запускает DownloadManager; отказ или закрытие диалога ничего не загружает.
+- Если файл модели уже есть, кнопка продолжает прежнюю проверку и инициализацию напрямую — без соглашения и повторной загрузки. Удалено хранение согласия в SharedPreferences.
+- Изменения ограничены MainActivity.kt, ModelActivity.kt, activity_main.xml, RU/EN strings и документацией. Не менялись Manifest/permissions, камера, чат/история, память/шифрование, GemmaProvider/model/runtime/prompt, Vosk/STT/TTS, IME/клавиатура, аватар и workflows.
+- Ветка fix/restore-guide-and-download-agreement-flow; CI и read-back должны быть завершены до объявления готовности. Huawei runtime test остаётся отдельной проверкой.
+
+
+### Исправление по результату CI
+
+- Первый PR CI выявил compile error: у ScrollView нет собственного `LayoutParams`. В обоих диалогах заменено на `FrameLayout.LayoutParams`, соответствующий родительскому контейнеру ScrollView.
+- Исправление внесено в `MainActivity.kt` и `ModelActivity.kt`; повторные Android Debug #821 / run `50753184851` и Online Context JVM #746 / run `50753184880` ожидаются. Не считать сборку успешной до завершения повторных запусков.

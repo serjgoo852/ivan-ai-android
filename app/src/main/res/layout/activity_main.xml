@@ -61,6 +61,13 @@
             android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold"
             android:fontFamily="sans" android:includeFontPadding="true"
             android:backgroundTint="@null" android:minWidth="0dp" />
+        <Button android:id="@+id/btnUserGuide" android:layout_width="match_parent"
+            android:layout_height="54dp" android:layout_marginTop="10dp"
+            android:background="@drawable/bg_main_button_pause" android:elevation="1dp"
+            android:gravity="center" android:minHeight="54dp" android:paddingStart="14dp"
+            android:paddingEnd="14dp" android:text="@string/user_guide_button"
+            android:textAllCaps="false" android:textColor="@color/white"
+            android:textSize="14sp" android:textStyle="bold" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginStart="3dp" android:layout_marginTop="19dp"
             android:layout_marginBottom="8dp" android:text="@string/main_language_label"
