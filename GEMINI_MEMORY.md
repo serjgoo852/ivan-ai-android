@@ -2492,3 +2492,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Code commits (in order): `ade1773`, `bdc1e64`, `b36d473`, `777b515`, `9ca4e59`, `3386969`; current source HEAD at this entry: `338696978f19538df8e36ca887f934f8a0a6e662297656493e88f89d598253cb`.
 - Android Debug Build #741 / run `50708761655` and Online Context JVM Tests #604 / run `50708761649` were queued at documentation time; outcomes must be recorded after completion.
 - Huawei runtime retest is still required. Do not claim the camera works until Sergey confirms on-device behavior.
+
+
+### Validation result — camera overlay launch fix (2026-12-21)
+
+- Android Debug Build #746 / run `50708761655` — SUCCESS; source SHA `338696978f19538df8e36ca887f934f8a0a6e662297656493e88f89d598253cb`.
+- Online Context JVM Tests #610 / run `50708761649` — SUCCESS on the same source SHA.
+- Artifact ID `17399113306`; ZIP SHA-256 `9db5fe496990f13052f5cc6245a4307354da27e53b8748efb855b063b2874e3f`; APK size 156,112,283 bytes; APK SHA-256 `d3619bac88f3a2ef0b35cb0d0ff57b9171394c7871722e3b41210033f287668a`; artifact expires 2026-12-28 01:39:22 UTC.
+- The APK was downloaded and inspected in the build workspace. This verifies artifact availability and source/build association, not camera operation on Huawei. On-device verification remains pending.
