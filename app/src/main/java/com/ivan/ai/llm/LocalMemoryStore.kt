@@ -350,8 +350,9 @@ object LocalMemoryStore {
         val cleaned = raw.trim().trim(' ', '.', ',', ':', ';', '—', '-')
         if (cleaned.endsWith("?") || cleaned.length > 120) return ""
         if (category == "phone") {
-            val phone = Regex("""\+?\d[\d\s().-]{5,}\d""").find(cleaned)?.value
-            return phone?.replace(Regex("""\s+"""), " ")?.trim().orEmpty()
+            val numericPhone = Regex("""\+?\d[\d\s().-]{5,}\d""").find(cleaned)?.value
+            if (numericPhone != null) return numericPhone.replace(Regex("""\s+"""), " ").trim()
+            return spokenRussianPhoneDigits(cleaned).orEmpty()
         }
         if (category == "pet") {
             val extracted = Regex("""(?iu)(?:собак[\p{L}]*|пс[\p{L}]*|питомц[\p{L}]*|dog|cat|pet)[^.!?]{0,35}?(?:зовут|кличк[\p{L}]*|name\s+is|(?:is\s+)?named|called)\s+([\p{L}][\p{L}'-]{1,30})""")
@@ -392,10 +393,76 @@ object LocalMemoryStore {
      * only through an explicit remember command, avoiding broad chat mining.
      */
     internal fun extractPersonalPhoneNumber(prompt: String): String? {
-        val candidate = PERSONAL_PHONE_PATTERN.find(prompt)?.groupValues?.getOrNull(1)
+        val numericCandidate = PERSONAL_PHONE_PATTERN.find(prompt)?.groupValues?.getOrNull(1)
             ?.replace(Regex("""\s+"""), " ")?.trim()
-            ?: return null
-        return candidate.takeIf { it.count(Char::isDigit) in 7..15 }
+        if (numericCandidate != null && numericCandidate.count(Char::isDigit) in 7..15) {
+            return numericCandidate
+        }
+
+        // Speech recognizers may return Russian number words instead of digit characters.
+        // Parse only the value following a personal phone label; never mine unrelated text.
+        val valuePrefix = Regex(
+            """(?iu)\b(?:(?:мой|моя|мне|my)\s+)?(?:(?:новый|старый|правильный|new|mobile)\s+)?(?:номер(?:\s+телефона)?|телефон|phone\s+number|mobile\s+number|phone)\s*(?:(?:теперь|сейчас|это|is|now|такой|следующий)\s*)?(?:[:=—-]\s*)?"""
+        ).find(prompt) ?: return null
+        val spoken = spokenRussianPhoneDigits(prompt.substring(valuePrefix.range.last + 1)) ?: return null
+        return spoken.takeIf { it.count(Char::isDigit) in 7..15 }
+    }
+
+    /**
+     * Converts a leading sequence of Russian spoken number words to phone digits.
+     * Tens/hundreds are combined ("девятьсот восемьдесят четыре" -> "984"),
+     * while consecutive unit words remain separate digits ("восемь девять" -> "89").
+     */
+    internal fun spokenRussianPhoneDigits(raw: String): String? {
+        val cleaned = raw.trim()
+        val plusPrefix = Regex("""(?iu)^плюс\s+""").containsMatchIn(cleaned)
+        val value = cleaned.replace(Regex("""(?iu)^плюс\s+"""), "")
+        val words = mapOf(
+            "ноль" to 0, "нуль" to 0,
+            "один" to 1, "одна" to 1, "одно" to 1, "одну" to 1,
+            "два" to 2, "две" to 2, "три" to 3, "четыре" to 4, "пять" to 5,
+            "шесть" to 6, "семь" to 7, "восемь" to 8, "девять" to 9,
+            "десять" to 10, "одиннадцать" to 11, "двенадцать" to 12,
+            "тринадцать" to 13, "четырнадцать" to 14, "пятнадцать" to 15,
+            "шестнадцать" to 16, "семнадцать" to 17, "восемнадцать" to 18, "девятнадцать" to 19,
+            "двадцать" to 20, "тридцать" to 30, "сорок" to 40, "пятьдесят" to 50,
+            "шестьдесят" to 60, "семьдесят" to 70, "восемьдесят" to 80, "девяносто" to 90,
+            "сто" to 100, "двести" to 200, "триста" to 300, "четыреста" to 400,
+            "пятьсот" to 500, "шестьсот" to 600, "семьсот" to 700,
+            "восемьсот" to 800, "девятьсот" to 900
+        )
+        val digits = StringBuilder()
+        var compoundValue = 0
+        var compoundStarted = false
+        var consumedWords = 0
+        Regex("""(?iu)[\p{L}]+""").findAll(value).forEach { match ->
+            val number = words[match.value.lowercase()] ?: return@forEach
+            // Stop at the first non-number word. A phone value is a leading sequence,
+            // so trailing speech or commentary cannot silently add digits.
+            if (consumedWords > 0) {
+                val previousEnd = Regex("""(?iu)[\p{L}]+""").findAll(value)
+                    .take(consumedWords).last().range.last
+                val between = value.substring(previousEnd + 1, match.range.first)
+                if (Regex("""(?iu)[\p{L}]""").containsMatchIn(between)) return@forEach
+            }
+            consumedWords++
+            when {
+                number >= 100 || number in 10..99 -> {
+                    compoundValue += number
+                    compoundStarted = true
+                }
+                compoundStarted -> {
+                    compoundValue += number
+                    digits.append(compoundValue)
+                    compoundValue = 0
+                    compoundStarted = false
+                }
+                else -> digits.append(number)
+            }
+        }
+        if (compoundStarted) digits.append(compoundValue)
+        if (consumedWords == 0 || digits.isEmpty()) return null
+        return (if (plusPrefix) "+" else "") + digits.toString()
     }
 
     internal fun conversationalFacts(prompt: String): List<Pair<String, String>> {
