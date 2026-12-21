@@ -440,8 +440,7 @@ class OverlayController(private val context: Context) {
             view.requestApplyInsets()
         }
         updateAvatarState(avatarState)
-        updateAssistantPhase(assistantPhase)
-        updateAssistantSiteActivities()
+        updateAssistantActivityPanel()
         refreshDraftAttachments()
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
