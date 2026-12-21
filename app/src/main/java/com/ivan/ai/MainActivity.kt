@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.graphics.Color
-import android.view.Gravity
 import android.widget.ScrollView
 import android.widget.TextView
 import android.util.Log
