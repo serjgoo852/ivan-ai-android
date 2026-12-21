@@ -32,10 +32,16 @@ class PluginCatalogClient {
                 "Invalid package filename."
             }
             require(hash.matches(Regex("[a-f0-9]{64}"))) { "Invalid package checksum." }
+            val id = item.getString("id")
+            val title = item.getString("title")
+            val description = item.getString("description")
+            require(id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "Invalid catalog plugin ID." }
+            require(title.isNotBlank() && title.length <= 80) { "Invalid catalog plugin title." }
+            require(description.isNotBlank() && description.length <= 240) { "Invalid catalog plugin description." }
             PluginCatalogEntry(
-                id = item.getString("id"),
-                title = item.getString("title"),
-                description = item.getString("description"),
+                id = id,
+                title = title,
+                description = description,
                 packageFile = file,
                 sha256 = hash
             )
@@ -63,6 +69,7 @@ class PluginCatalogClient {
             connectTimeout = 12_000
             readTimeout = 20_000
             requestMethod = "GET"
+            instanceFollowRedirects = false
             setRequestProperty("User-Agent", "IvanAI-PluginCatalog/1")
         }
         try {
