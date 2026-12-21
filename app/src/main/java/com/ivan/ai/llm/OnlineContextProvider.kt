@@ -53,7 +53,7 @@ object OnlineContextProvider {
     private const val READ_TIMEOUT_MS = 10_000
     private const val MAX_RESPONSE_BYTES = 420_000
     private const val MAX_RESULTS = 8
-    private const val MAX_CONTEXT_CHARS = 900
+    private const val MAX_CONTEXT_CHARS = 3600
     private const val MAX_CONTACT_PAGE_BYTES = 100_000
     private const val USER_AGENT = "IvanAI-Android/1.0 (https://github.com/serjgoo852/ivan-ai-android)"
     private val searxngInstances = listOf(
@@ -384,12 +384,29 @@ object OnlineContextProvider {
             "ФССП Владимиро-Александровское Комсомольская 22 телефон osp36@r25.fssp.gov.ru",
             query
         ) else listOf(query)
-        val webItems = searchQueries.flatMap { searchQuery ->
+        // Combine independent engines. Previously DuckDuckGo was queried only when
+        // SearXNG returned zero rows, so one weak SearXNG response suppressed every fallback.
+        val collectedItems = mutableListOf<SearchItem>()
+        for (searchQuery in searchQueries) {
             if (shouldCancel()) throw CancellationException("Запрос отменён.")
-            val primary = searchSearxng(searchQuery, shouldCancel)
-            val results = if (primary.isEmpty()) searchDuckDuckGo(searchQuery, shouldCancel) else primary
-            results.take(if (contactRequest) 4 else MAX_RESULTS)
-        }.distinctBy { it.url }.take(MAX_RESULTS)
+            val providerResults = listOf(
+                runOptionalSearchSource(shouldCancel) { searchSearxng(searchQuery, shouldCancel) },
+                runOptionalSearchSource(shouldCancel) { searchDuckDuckGo(searchQuery, shouldCancel) },
+                runOptionalSearchSource(shouldCancel) { searchBing(searchQuery, shouldCancel) }
+            )
+            // Round-robin results so a full SearXNG page cannot crowd out DDG/Bing.
+            for (resultIndex in 0 until MAX_RESULTS) {
+                providerResults.forEach { results ->
+                    results.getOrNull(resultIndex)?.let(collectedItems::add)
+                }
+            }
+            val uniqueCount = collectedItems.distinctBy { it.url }.size
+            if (uniqueCount >= (if (contactRequest) 4 else MAX_RESULTS)) break
+            val remaining = activeNetworkDeadline.get()?.remainingMillis()
+            if (remaining != null && remaining < 5_000L) break
+            if (collectedItems.isNotEmpty() && !contactRequest) break
+        }
+        val webItems = collectedItems.distinctBy { it.url }.take(MAX_RESULTS)
         webItems.take(3).forEach { item ->
             onSiteActivity(AssistantSiteActivity(item.title, item.url, AssistantSiteStage.FOUND, item.snippet.take(150)))
         }
@@ -457,6 +474,18 @@ object OnlineContextProvider {
             ""
         }
 
+    private fun runOptionalSearchSource(
+        shouldCancel: () -> Boolean,
+        block: () -> List<SearchItem>
+    ): List<SearchItem> = try {
+        if (shouldCancel()) throw CancellationException("Запрос отменён.")
+        block()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        emptyList()
+    }
+
     private fun sanitizeNetworkContext(value: String): String =
         value.replace(Regex("""[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]"""), " ")
             .replace(Regex("""[ \t]{2,}"""), " ")
@@ -504,15 +533,16 @@ object OnlineContextProvider {
 
     private fun searchSearxng(query: String, shouldCancel: () -> Boolean): List<SearchItem> {
         val encoded = URLEncoder.encode(query, "UTF-8")
-        for (instance in searxngInstances) {
+        // Two independent mirrors are enough for one request; keep time for other engines.
+        for (instance in searxngInstances.take(2)) {
             if (shouldCancel()) throw CancellationException("Запрос отменён.")
             try {
                 val body = requestText(
                     instance + "/search?q=" + encoded + "&format=json&language=ru-RU",
                     "application/json",
                     shouldCancel,
-                    connectTimeoutMs = 3_500,
-                    readTimeoutMs = 4_500,
+                    connectTimeoutMs = 1_800,
+                    readTimeoutMs = 2_200,
                     requireHttp200 = true
                 )
                 if (body.isBlank() || body.trimStart().startsWith("<") ||
@@ -543,10 +573,71 @@ object OnlineContextProvider {
         val html = requestText(
             "https://html.duckduckgo.com/html/?q=" + encoded,
             "text/html,application/xhtml+xml",
-            shouldCancel
+            shouldCancel,
+            connectTimeoutMs = 1_800,
+            readTimeoutMs = 2_200
         )
         if (isAntiBotPage(html)) return emptyList()
         return parseResults(html)
+    }
+
+    /** Bing's public RSS endpoint provides structured results without an API key. */
+    private fun searchBing(query: String, shouldCancel: () -> Boolean): List<SearchItem> {
+        val encoded = URLEncoder.encode(query, "UTF-8")
+        val xml = requestText(
+            "https://www.bing.com/search?format=rss&setlang=ru&cc=ru&q=" + encoded,
+            "application/rss+xml,application/xml;q=0.9,*/*;q=0.8",
+            shouldCancel,
+            connectTimeoutMs = 1_800,
+            readTimeoutMs = 2_200
+        )
+        if (isAntiBotPage(xml)) return emptyList()
+        return parseBingRss(xml)
+    }
+
+    private fun parseBingRss(xml: String): List<SearchItem> {
+        val parser = Xml.newPullParser()
+        parser.setInput(StringReader(xml))
+        val results = mutableListOf<SearchItem>()
+        var inItem = false
+        var title = ""
+        var link = ""
+        var description = ""
+        var event = parser.eventType
+        while (event != XmlPullParser.END_DOCUMENT && results.size < MAX_RESULTS) {
+            when (event) {
+                XmlPullParser.START_TAG -> when {
+                    parser.name.equals("item", ignoreCase = true) -> {
+                        inItem = true
+                        title = ""
+                        link = ""
+                        description = ""
+                    }
+                    inItem && parser.name.equals("title", ignoreCase = true) ->
+                        title = parser.nextText()
+                    inItem && parser.name.equals("link", ignoreCase = true) ->
+                        link = parser.nextText()
+                    inItem && parser.name.equals("description", ignoreCase = true) ->
+                        description = parser.nextText()
+                }
+                XmlPullParser.END_TAG -> if (
+                    inItem && parser.name.equals("item", ignoreCase = true)
+                ) {
+                    val cleanTitle = sanitizeExternalText(title).take(140)
+                    val cleanUrl = link.trim()
+                    if (cleanTitle.isNotBlank() && isHttpUrl(cleanUrl)) {
+                        results += SearchItem(
+                            cleanTitle,
+                            sanitizeExternalText(description).take(220),
+                            cleanUrl.take(220)
+                        )
+                    }
+                    inItem = false
+                }
+            }
+            event = parser.next()
+        }
+        return results.distinctBy { it.url }
     }
 
     private fun isHttpUrl(value: String): Boolean {
