@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.util.Log
 import android.provider.MediaStore
 import android.view.View
 import android.widget.Button
@@ -82,11 +83,14 @@ class CameraCaptureActivity : AppCompatActivity() {
                     .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                     .build()
                 provider.unbindAll()
+                Log.w("IvanAI.Camera", "bindToLifecycle start; selector=$cameraSelector")
                 provider.bindToLifecycle(this, cameraSelector, preview, capture)
+                Log.i("IvanAI.Camera", "bindToLifecycle success; selector=$cameraSelector")
                 imageCapture = capture
                 statusView.text = getString(R.string.camera_preview_ready)
                 captureButton.isEnabled = true
-            } catch (_: Exception) {
+            } catch (exception: Exception) {
+                Log.e("IvanAI.Camera", "bindToLifecycle failed", exception)
                 imageCapture = null
                 statusView.text = getString(R.string.camera_unavailable)
             }
@@ -122,6 +126,7 @@ class CameraCaptureActivity : AppCompatActivity() {
                     finish()
                 }
                 override fun onError(exception: ImageCaptureException) {
+                    Log.e("IvanAI.Camera", "OnImageSavedCallback.onError: ${exception.message}", exception)
                     captureInProgress = false
                     statusView.text = getString(R.string.camera_capture_failed)
                     captureButton.isEnabled = true
