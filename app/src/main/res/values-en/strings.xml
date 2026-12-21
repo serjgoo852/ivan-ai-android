@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Ivan AI</string>
+    <string name="app_name">Ivan AI Camera</string>
     <string name="main_subtitle">Your personal AI assistant</string>
     <string name="overlay_permission_required">The floating panel needs the “Display over other apps” permission.</string>
     <string name="overlay_permission_granted">Floating panel permission granted.</string>
@@ -58,7 +58,15 @@
     <string name="settings_short">SET.</string>
     <string name="import_file">Import file</string>
     <string name="import_file_short">FILE</string>
-    <string name="camera_capture_short">PHOTO</string>
+    <string name="camera_capture_short">CAMERA</string>
+    <string name="camera_screen_title">Ivan Camera</string>
+    <string name="camera_preview_ready">Camera is live. Tap “DESCRIBE FRAME” to send the image to Ivan.</string>
+    <string name="camera_permission_denied">Allow camera access so Ivan can receive images.</string>
+    <string name="camera_capture_frame">DESCRIBE FRAME</string>
+    <string name="camera_switch">SWITCH</string>
+    <string name="camera_capture_saving">Saving frame…</string>
+    <string name="camera_capture_failed">Could not capture a camera frame.</string>
+    <string name="camera_unavailable">Camera is unavailable on this device.</string>
     <string name="camera_launch_failed">Could not open the camera. Check that a camera app is installed.</string>
     <string name="file_attached_for_next_question">File attached: %1$s. Its contents will be included with your next question.</string>
     <string name="activation_choose_file">Activation file</string>
