@@ -1,3 +1,5 @@
+- Main CI после merge: JVM run `50787820892` SUCCESS; Android Debug Build `50787820898` SUCCESS; APK artifact `17432540392` (100,343,502 bytes). Физическая проверка на Huawei ещё не выполнена.
+
 - PR #31 merged в `main` squash-коммитом `1c962a4d96e765d9a9e6bb5c9e7b55e215fc6a9cba69ef3f8418d26c20d4001e`. Финальные branch checks: JVM run `50787591203` SUCCESS; Android Debug Build run `50787591188` SUCCESS; artifact `17431213582`. Проверка на Huawei ожидается.
 
 ## 2026-12-21 — Универсальный поиск телефонов организаций
