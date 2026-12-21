@@ -181,4 +181,12 @@
     <string name="plugin_png_create">Create PNG</string>
     <string name="plugin_dispatch_disabled">The plugin is disabled. Enable it in plugin management.</string>
     <string name="plugin_render_failed">Could not create diagram: %1$s</string>
+    <string name="plugins_catalog_button">Browse plugin catalog</string>
+    <string name="plugins_catalog_title">Ready-made plugins</string>
+    <string name="plugins_catalog_loading">Loading plugin catalog…</string>
+    <string name="plugins_catalog_install">Download and install</string>
+    <string name="plugins_catalog_downloading">Downloading…</string>
+    <string name="plugins_catalog_installed">Installed</string>
+    <string name="plugins_catalog_success">Plugin package installed.</string>
+    <string name="plugins_catalog_error">Could not install plugin: %1$s</string>
 </resources>
