@@ -208,7 +208,7 @@ class ModelActivity : AppCompatActivity() {
             setLineSpacing(dp(3).toFloat(), 1f)
         }
         val scroll = ScrollView(this).apply {
-            addView(agreementText, ScrollView.LayoutParams(-1, -2))
+            addView(agreementText, android.widget.FrameLayout.LayoutParams(-1, -2))
             isFillViewport = true
         }
         AlertDialog.Builder(this)
