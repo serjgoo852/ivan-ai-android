@@ -580,4 +580,32 @@ class LocalMemoryStoreTest {
         assertFalse(LocalMemoryStore.isCodeWordLookupQuestion("Что означает кодовое слово?"))
     }
 
+
+    @Test fun personalPhoneMemoryIsHiddenFromUnrelatedRequestsButAvailableForExplicitMemoryLookups() {
+        val memory = """
+            [ЛИЧНАЯ ПАМЯТЬ ПОЛЬЗОВАТЕЛЯ]
+            - Пользователя зовут Сергей.
+            - Номер телефона пользователя: 89841786999
+            - Питомца пользователя зовут Бим.
+        """.trimIndent()
+
+        val unrelated = isolatePersonalPhoneMemory(memory, "Телефон ФССП России")
+        assertTrue(unrelated.contains("Пользователя зовут Сергей."))
+        assertTrue(unrelated.contains("Питомца пользователя зовут Бим."))
+        assertFalse(unrelated.contains("89841786999"))
+
+        val personalLookup = isolatePersonalPhoneMemory(memory, "Какой у меня номер телефона?")
+        assertTrue(personalLookup.contains("89841786999"))
+
+        val memoryList = isolatePersonalPhoneMemory(memory, "Что ты обо мне помнишь?")
+        assertTrue(memoryList.contains("89841786999"))
+    }
+
+    @Test fun memorySessionResetsWhenRequestScopedPrivacyChangesStableSnapshot() {
+        val full = "Пользователя зовут Сергей.\\n- Номер телефона пользователя: 89841786999"
+        val filtered = "Пользователя зовут Сергей."
+        assertTrue(shouldResetMemorySession("revision-1", "revision-1", full, filtered))
+        assertTrue(shouldResetMemorySession("revision-1", "revision-1", filtered, full))
+        assertFalse(shouldResetMemorySession("revision-1", "revision-1", filtered, filtered))
+    }
 }
