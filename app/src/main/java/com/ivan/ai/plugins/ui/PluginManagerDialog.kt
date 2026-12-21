@@ -3,15 +3,18 @@ package com.ivan.ai.plugins.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.text.InputType
 import com.ivan.ai.R
 import com.ivan.ai.plugins.builtin.SchemaPngPlugin
 import com.ivan.ai.plugins.catalog.DownloadedSchemaPngPlugin
@@ -23,7 +26,11 @@ import com.ivan.ai.plugins.core.PluginRegistry
 import com.ivan.ai.plugins.core.PluginToolDispatcher
 import java.util.concurrent.Executors
 
-class PluginManagerDialog(private val activity: Activity, private val onPngReady: (ByteArray) -> Unit) {
+class PluginManagerDialog(
+    private val activity: Activity,
+    private val onPngReady: (ByteArray) -> Unit,
+    private val onPickPluginFile: ((Uri?) -> Unit) -> Unit
+) {
     private val preferences = PluginPreferences(activity)
     private val installedStore = InstalledPluginStore(activity)
     private val registry = PluginRegistry().apply {
@@ -48,10 +55,10 @@ class PluginManagerDialog(private val activity: Activity, private val onPngReady
             setPadding(0, 0, 0, dp(10))
         })
         root.addView(Button(activity).apply {
-            text = activity.getString(R.string.plugins_catalog_button)
+            text = activity.getString(R.string.plugins_download_button)
             isAllCaps = false
             minHeight = dp(52)
-            setOnClickListener { showCatalog() }
+            setOnClickListener { showSourceChooser() }
         }, LinearLayout.LayoutParams(-1, dp(56)).apply { bottomMargin = dp(12) })
         list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         root.addView(list)
@@ -147,6 +154,114 @@ class PluginManagerDialog(private val activity: Activity, private val onPngReady
                 }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
             }
             list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        }
+    }
+
+
+    private fun showSourceChooser() {
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.plugins_source_title)
+            .setItems(arrayOf(
+                activity.getString(R.string.plugins_source_catalog),
+                activity.getString(R.string.plugins_source_file),
+                activity.getString(R.string.plugins_source_url)
+            )) { _, which ->
+                when (which) {
+                    0 -> showCatalog()
+                    1 -> onPickPluginFile { uri -> if (uri != null) importFromUri(uri) }
+                    2 -> showUrlDialog()
+                }
+            }
+            .setNegativeButton(R.string.plugins_cancel, null)
+            .show()
+    }
+
+    private fun importFromUri(uri: Uri) {
+        Toast.makeText(activity, R.string.plugins_importing, Toast.LENGTH_SHORT).show()
+        io.execute {
+            val result = runCatching {
+                val text = activity.contentResolver.openInputStream(uri)?.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(4096)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= com.ivan.ai.plugins.catalog.PluginPackage.MAX_PACKAGE_BYTES) {
+                            "Plugin JSON is too large."
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                    String(output.toByteArray(), Charsets.UTF_8)
+                } ?: error("Could not open selected file.")
+                com.ivan.ai.plugins.catalog.PluginPackage.parse(text)
+            }
+            main.post {
+                if (activity.isFinishing || activity.isDestroyed) return@post
+                result.onSuccess { installImportedPackage(it) }
+                    .onFailure { Toast.makeText(activity, activity.getString(R.string.plugins_catalog_error, it.message ?: ""), Toast.LENGTH_LONG).show() }
+            }
+        }
+    }
+
+    private fun showUrlDialog() {
+        val input = EditText(activity).apply {
+            hint = activity.getString(R.string.plugins_url_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setSingleLine(true)
+        }
+        val container = LinearLayout(activity).apply {
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(input, LinearLayout.LayoutParams(-1, dp(52)))
+        }
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.plugins_url_title)
+            .setView(container)
+            .setNegativeButton(R.string.plugins_cancel, null)
+            .setPositiveButton(R.string.plugins_download_button) { _, _ ->
+                val address = input.text.toString().trim()
+                if (address.isBlank()) {
+                    Toast.makeText(activity, R.string.plugins_url_empty, Toast.LENGTH_SHORT).show()
+                } else {
+                    downloadFromUrl(address)
+                }
+            }
+            .show()
+    }
+
+    private fun downloadFromUrl(address: String) {
+        Toast.makeText(activity, R.string.plugins_importing, Toast.LENGTH_SHORT).show()
+        io.execute {
+            val result = runCatching { PluginCatalogClient().downloadFromUrl(address) }
+            main.post {
+                if (activity.isFinishing || activity.isDestroyed) return@post
+                result.onSuccess { installImportedPackage(it) }
+                    .onFailure { Toast.makeText(activity, activity.getString(R.string.plugins_catalog_error, it.message ?: ""), Toast.LENGTH_LONG).show() }
+            }
+        }
+    }
+
+    private fun installImportedPackage(pack: com.ivan.ai.plugins.catalog.PluginPackage) {
+        val result = runCatching {
+            val previous = installedStore.all().firstOrNull { it.id == pack.id }
+            if (previous != null && compareVersions(pack.version, previous.version) <= 0) {
+                false
+            } else {
+                installedStore.install(pack)
+                registry.replace(DownloadedSchemaPngPlugin(pack))
+                true
+            }
+        }
+        result.onSuccess { installed ->
+            if (installed) {
+                renderCards()
+                Toast.makeText(activity, R.string.plugins_catalog_success, Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(activity, R.string.plugins_catalog_no_update, Toast.LENGTH_LONG).show()
+            }
+        }.onFailure {
+            Toast.makeText(activity, activity.getString(R.string.plugins_catalog_error, it.message ?: ""), Toast.LENGTH_LONG).show()
         }
     }
 
