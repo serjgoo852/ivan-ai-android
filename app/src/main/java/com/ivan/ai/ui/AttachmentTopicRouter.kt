@@ -1,5 +1,7 @@
 package com.ivan.ai.ui
 
+import com.ivan.ai.llm.LocalMemoryStore
+
 /**
  * Conservative topic router for a retained attachment.
  *
@@ -21,11 +23,25 @@ internal object AttachmentTopicRouter {
         """(?iu)\b(?:погод[\p{L}\p{N}_]*|температур[\p{L}\p{N}_]*|курс\s+(?:евро|доллара|валют[\p{L}\p{N}_]*)|новост[\p{L}\p{N}_]*|сейчас\s+врем[\p{L}\p{N}_]*|который\s+час|сколько\s+времени|привет|здравствуй|как\s+дела|посчитай|вычисли|рассчитай)\b"""
     )
 
+    /**
+     * Memory commands and saved-personal-fact questions have priority over any
+     * retained attachment. Use the same parsers as LocalMemoryStore so routing
+     * and actual memory handling agree on what constitutes a memory operation.
+     */
+    fun isPersonalMemoryTask(message: String): Boolean {
+        val text = message.trim()
+        if (text.isBlank()) return false
+        return explicitMemoryCommand.containsMatchIn(text) ||
+            LocalMemoryStore.parseExplicitRememberCommand(text) != null ||
+            LocalMemoryStore.conversationalFacts(text).isNotEmpty() ||
+            LocalMemoryStore.isPetNameQuestion(text) ||
+            memoryFactQuestion.containsMatchIn(text)
+    }
+
     fun isClearlyNewTopic(message: String): Boolean {
         val text = message.trim()
         if (text.isBlank()) return false
-        if (explicitMemoryCommand.containsMatchIn(text)) return true
-        if (memoryFactQuestion.containsMatchIn(text) && !attachmentReference.containsMatchIn(text)) return true
+        if (isPersonalMemoryTask(text)) return true
         if (attachmentReference.containsMatchIn(text)) return false
         return independentTopic.containsMatchIn(text)
     }
