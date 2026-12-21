@@ -674,14 +674,6 @@ class OverlayController(private val context: Context) {
             return
         }
         chatDraft.replaceText(input.text.toString())
-        val draftText = input.text.toString()
-        if (CameraVoiceCommand.isOpenCameraCommand(draftText)) {
-            Log.i("IvanAI.VoiceCommand", "OPEN_CAMERA_COMMAND_INTERCEPTED_IN_SEND")
-            chatDraft.replaceText("")
-            input.text.clear()
-            launchCameraCapture()
-            return
-        }
         val submission = chatDraft.prepareSubmission() ?: return
         input.text.clear()
         refreshDraftAttachments()
@@ -699,11 +691,6 @@ class OverlayController(private val context: Context) {
 
     private fun handleRecognizedVoiceText(recognizedText: String) {
         handler.post {
-            if (CameraVoiceCommand.isOpenCameraCommand(recognizedText)) {
-                Log.i("IvanAI.VoiceCommand", "OPEN_CAMERA_COMMAND_RECOGNIZED")
-                launchCameraCapture()
-                return@post
-            }
             val updated = chatDraft.appendRecognizedText(recognizedText)
             val input = panelView?.findViewById<EditText>(R.id.chatInput)
             input?.setText(updated)
@@ -765,6 +752,9 @@ class OverlayController(private val context: Context) {
                 val selectedImages = imageUris.map { uriString ->
                     ImageAttachmentLoader.loadPngBytes(context, Uri.parse(uriString))
                 }
+                if (imageUris.isNotEmpty() && selectedImages.isEmpty()) {
+                    throw IOException(localizedContext().getString(R.string.file_open_error))
+                }
                 val selectedDocumentPages = documentUris.mapNotNull { uriString ->
                     DocumentAttachmentLoader.renderRelevantPdfPageBytes(localizedContext(), Uri.parse(uriString), prompt)
                 }
@@ -782,9 +772,6 @@ class OverlayController(private val context: Context) {
                     updateStopButtonVisibility()
                 }
                 return@execute
-            }
-            if (imageUris.isNotEmpty() && imageBytes.isEmpty()) {
-                throw IOException(localizedContext().getString(R.string.file_open_error))
             }
             if (imageBytes.isNotEmpty()) {
                 Log.i("IvanGemma", "IMAGE_INPUT_READY: images=${imageBytes.size}; bytes=${imageBytes.sumOf { it.size }}")
