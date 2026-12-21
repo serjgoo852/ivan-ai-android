@@ -2257,3 +2257,28 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Collapsed state shows the current phase; expanded state shows the complete request timeline, search query, found/opened/read sites, favicon fallback, and excerpts actually retrieved. Do not label search snippets as visited pages.
 - Validate XML placement against chatAccuracyWarning and messageComposer; run JVM and Android CI, then verify the visual placement on Huawei. A successful build alone does not confirm the intended UI placement.
 - Status: PR #20 merged at e025acd0c89068810182b96305e569352b5f762b9ac73d16cc83c464db31cb05. Branch JVM #716 and main JVM #717 SUCCESS; Android Debug #812 SUCCESS; APK artifact 17414725484 verified. Huawei device acceptance remains NOT RUN.
+
+
+## A-158 — Show only resources actually opened or processed
+
+- The activity panel may show a website favicon only for an actual result/opened URL, and a document name/type only for a URI actually imported/read. Never invent browsing or file activity.
+- Keep separate stages: search result FOUND is not a visited page; READ only follows a successful page fetch with readable content. For attachments, READ follows successful document extraction; image READY means image bytes were prepared, not that Gemma has recognized the image.
+- Show a thumbnail only from the actual image URI and retain a neutral type icon if the URI cannot be reopened. Load thumbnails and favicons off the UI thread, with bounded decoding and fallback icons.
+- Keep attachment events in the same chronological collapsible panel above the warning and composer; do not insert them into chat bubbles or alter camera, model, memory, voice, or keyboard flows.
+- PR #21 merged at `419d95a172f4fe5c1fa8b786feeaed42aa463e7457410cdd7e2e374c31fb0ffe`; PR CI #813/#723 and main CI #814/#724 SUCCESS. Main APK artifact `17415476832` verified. Huawei UI acceptance remains NOT RUN.
+
+
+
+## 2026-12-21 — Реальные файлы и миниатюры в панели действий (PR #21)
+
+- Пользователь одобрил расширение сворачиваемой панели действий над предупреждением и полем ввода: показывать только фактические ресурсы и операции, без выдуманных сайтов, файлов или изображений.
+- PR #21 `feature/transparent-activity-resources` объединён в `main` squash-коммитом `419d95a172f4fe5c1fa8b786feeaed42aa463e7457410cdd7e2e374c31fb0ffe`.
+- Сайты: сохранены реальные события FOUND / OPENING / READ / FAILED; загрузчик favicon сначала пробует favicon самого сайта (`/favicon.ico`, `/favicon.png`), затем публичные резервные источники. Если логотип недоступен, остаётся нейтральная иконка.
+- Файлы: добавлены реальные события прикрепления/чтения/подготовки/ошибки. Документы показывают имя и тип файла; состояние READ выставляется после успешного `DocumentAttachmentLoader.read`. Сканированные PDF отдельно помечаются и не выдаются за текстово прочитанные.
+- Изображения: журнал показывает миниатюру из исходного URI, если URI реально доступен; до обработки отображается заглушка. READY выставляется после успешной подготовки PNG через `ImageAttachmentLoader.loadPngBytes`; это не утверждение, что модель уже распознала содержимое.
+- Изменены только `AssistantSiteActivity.kt` (модель событий), `AssistantActivityPanel.kt`, `OverlayController.kt` (передача реальных событий вложений) и RU/EN `strings.xml`. Не менялись CameraCaptureActivity/камера, Manifest/permissions, LocalMemoryStore/шифрование, GemmaProvider/model/runtime/prompt, Vosk/STT/TTS, клавиатура/IME, аватар и workflow.
+- PR CI: Android Debug #813 / run `50747441966` — SUCCESS; Online Context JVM #723 / run `50747441939` — SUCCESS.
+- Main CI: Android Debug #814 / run `50747740075` — SUCCESS (JVM unit tests, assembleDebug, artifact upload); Online Context JVM #724 / run `50747740025` — SUCCESS.
+- Main APK artifact `17415476832`, expires 2026-12-28 07:03:12 UTC. ZIP SHA-256 `05a3db6c5a7cc6daa3bfa025a826f98baf631329957b3ebe3e98580c5ae79b94`; APK size 156,139,139 bytes; APK SHA-256 `206a0e65270ed0cb55b91451c50d8cd29fbc02e33ca9d148ddad400d132f83d1`; verified at `/mnt/data/Ivan-AI-Transparent-Activity.apk`.
+- Separate Gemma 4 inference evaluation #92 / run `50747740291` — FAILURE: the 113 rubric unit tests passed, then model download/inference harness returned external HTTP 500. This is separate from the activity-panel code; no Gemma/model code was changed.
+- Huawei physical acceptance test remains NOT RUN. CI confirms compilation, JVM tests and APK generation, not on-device favicon retrieval or image-thumbnail rendering.
