@@ -6,7 +6,7 @@ import androidx.core.content.ContextCompat
 import com.ivan.ai.plugins.api.*
 import com.ivan.ai.plugins.catalog.PluginStation
 
-class RadioPlugin(private val stations: List<PluginStation> = DEFAULT_STATIONS) : PluginContract {
+class RadioPlugin(val stations: List<PluginStation> = DEFAULT_STATIONS) : PluginContract {
     override val descriptor = PluginDescriptor(
         id = PLUGIN_ID, title = "Интернет-радио", version = "1.0.0",
         description = "Отдельный устанавливаемый пакет интернет-радио. Воспроизведение продолжится при выключенном экране.",
