@@ -46,7 +46,7 @@ internal object OnlineQueryRules {
         // A contact lookup may name any organization, not only a fixed list of services.
         // Remove personal-number wording and generic command words before checking for a target.
         val subject = contactSearchSubject(prompt)
-        val hasOrganizationTarget = Regex("""(?iu)[\\p{L}]{2,}""").findAll(subject).any {
+        val hasOrganizationTarget = Regex("""(?iu)[\p{L}]{2,}""").findAll(subject).any {
             it.value.lowercase() !in setOf("в", "во", "на", "по", "для", "из", "россии", "россия")
         }
         // Keep short place-based service requests, and accept explicit contact requests for
@@ -66,10 +66,10 @@ internal object OnlineQueryRules {
         val prefix = commandPrefixes.firstOrNull { subject.startsWith(it, ignoreCase = true) }
         if (prefix != null) subject = subject.substring(prefix.length).trim()
         subject = subject.replace(
-            Regex("""(?iu)(?<![\\p{L}])(?:номер\\s+телефона|телефон|контактные\\s+данные|контакты|адрес|график\\s+работы|часы\\s+работы|в\\s+интернете|в\\s+сети|пожалуйста|мне|мой|моя|моё|свой|своя|своё)(?![\\p{L}])"""),
+            Regex("""(?iu)(?<![\p{L}])(?:номер\s+телефона|телефон|контактные\s+данные|контакты|адрес|график\s+работы|часы\s+работы|в\s+интернете|в\s+сети|пожалуйста|мне|мой|моя|моё|свой|своя|своё)(?![\p{L}])"""),
             " "
         )
-        return subject.replace(Regex("""[\\s,.;:!?—-]+"""), " ").trim()
+        return subject.replace(Regex("""[\s,.;:!?—-]+"""), " ").trim()
     }
 
     fun contactPlace(prompt: String): String? {
