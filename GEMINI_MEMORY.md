@@ -2595,3 +2595,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Main APK artifact `17415476832`, expires 2026-12-28 07:03:12 UTC. ZIP SHA-256 `05a3db6c5a7cc6daa3bfa025a826f98baf631329957b3ebe3e98580c5ae79b94`; APK size 156,139,139 bytes; APK SHA-256 `206a0e65270ed0cb55b91451c50d8cd29fbc02e33ca9d148ddad400d132f83d1`; verified at `/mnt/data/Ivan-AI-Transparent-Activity.apk`.
 - Separate Gemma 4 inference evaluation #92 / run `50747740291` — FAILURE: the 113 rubric unit tests passed, then model download/inference harness returned external HTTP 500. This is separate from the activity-panel code; no Gemma/model code was changed.
 - Huawei physical acceptance test remains NOT RUN. CI confirms compilation, JVM tests and APK generation, not on-device favicon retrieval or image-thumbnail rendering.
+
+
+## 2026-12-21 — Восстановление инструкции и пользовательского соглашения перед загрузкой Gemma
+
+- Проверен актуальный `main`: в `MainActivity.kt` кнопка модели открывает `ModelActivity`; текущий `ModelActivity.kt` не содержал пользовательской инструкции, текста соглашения или шага согласия. В истории файла ModelActivity от первого Gemma-варианта до текущей версии такого экрана также не обнаружено; поэтому точный прежний текст восстановить из Git нельзя.
+- Создана ветка `fix/restore-user-guide-agreement` от main `680425abf3c2b3549a9bf08e7fab2b67b15ff2e072093ecda5fe3ed7e5edae21`.
+- В `ModelActivity.kt` добавлены сворачиваемые разделы «Инструкция пользователя» и «Пользовательское соглашение», RU/EN строки и обязательный checkbox. Пока согласие не отмечено, кнопка загрузки модели отключена; сам метод `startModelDownload()` дополнительно проверяет согласие, поэтому прямой обход UI не запускает загрузку. Версия согласия хранится в SharedPreferences; при изменении редакции можно потребовать повторное подтверждение.
+- Руководство дополнено реальными функциями текущей сборки: локальная Gemma и требования к месту, интернет-поиск и передача поискового запроса внешним сервисам, офлайн-распознавание речи и TTS, камера/фото, PDF/DOCX/TXT, зашифрованная локальная память, панель фактических действий и ограничения ИИ.
+- Соглашение описывает локальную обработку, сетевую передачу поискового запроса, ответственность пользователя, сторонние лицензии, ограничения гарантий и отсутствие заявленного юрлица/службы поддержки. Не выдумываются оператор, адрес, коммерческая гарантия или юридическая организация.
+- Добавлены документы `docs/USER_GUIDE_RU.md` и `docs/USER_AGREEMENT_RU.md`; app strings в `values/strings.xml` и `values-en/strings.xml` содержат встроенные версии для RU/EN.
+- Не менялись Manifest/permissions, MainActivity, камера, чат/история, память/шифрование, GemmaProvider/model/runtime/prompt, Vosk/STT/TTS, клавиатура/IME, аватар и workflows.
+- CI и APK для этой ветки ожидаются; проверка компиляции и runtime-поведения ещё не подтверждена. До зелёного CI и read-back не считать восстановление завершённым.
