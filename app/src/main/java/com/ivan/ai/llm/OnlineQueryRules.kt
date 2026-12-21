@@ -43,9 +43,33 @@ internal object OnlineQueryRules {
         val explicit = Regex(
             """(?iu)(?<![\p{L}])(?:телефон\p{L}*|номер(?:\s+телефона)?|контакт\p{L}*|адрес|регистратур\p{L}*|график\s+работ\p{L}*|часы\s+работ\p{L}*|вызвать\s+скорую)(?![\p{L}])"""
         ).containsMatchIn(prompt)
-        // Organization contact lookups do not always include a city. A named service plus
-        // an explicit phone/contact request is sufficient to activate contact extraction.
-        return (hasPlace && (service || explicit)) || (service && explicit)
+        // A contact lookup may name any organization, not only a fixed list of services.
+        // Remove personal-number wording and generic command words before checking for a target.
+        val subject = contactSearchSubject(prompt)
+        val hasOrganizationTarget = Regex("""(?iu)[\\p{L}]{2,}""").findAll(subject).any {
+            it.value.lowercase() !in setOf("в", "во", "на", "по", "для", "из", "россии", "россия")
+        }
+        // Keep short place-based service requests, and accept explicit contact requests for
+        // arbitrary named organizations (banks, schools, shops, agencies, clinics, etc.).
+        return (hasPlace && (service || explicit)) || (service && explicit) ||
+            (explicit && hasOrganizationTarget)
+    }
+
+    fun contactSearchSubject(prompt: String): String {
+        var subject = prompt.trim()
+        val commandPrefixes = listOf(
+            "найди в интернете", "найдите в интернете", "поищи в интернете", "поищите в интернете",
+            "найди в сети", "найдите в сети", "найди мне", "найдите мне",
+            "поищи", "поищите", "найди", "найдите", "подскажи", "подскажите",
+            "покажи", "покажите", "мне нужен", "мне нужна", "мне нужно", "нужен", "нужна", "нужно"
+        )
+        val prefix = commandPrefixes.firstOrNull { subject.startsWith(it, ignoreCase = true) }
+        if (prefix != null) subject = subject.substring(prefix.length).trim()
+        subject = subject.replace(
+            Regex("""(?iu)(?<![\\p{L}])(?:номер\\s+телефона|телефон|контактные\\s+данные|контакты|адрес|график\\s+работы|часы\\s+работы|в\\s+интернете|в\\s+сети|пожалуйста|мне|мой|моя|моё|свой|своя|своё)(?![\\p{L}])"""),
+            " "
+        )
+        return subject.replace(Regex("""[\\s,.;:!?—-]+"""), " ").trim()
     }
 
     fun contactPlace(prompt: String): String? {
