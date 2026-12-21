@@ -20,6 +20,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.KeyStore
 import java.util.UUID
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -112,18 +113,14 @@ class LocalMemoryStoreInstrumentedTest {
         recreatedStore.write(originalEntries)
         val wrongKeyAlias = newTestAlias()
         createKey(wrongKeyAlias)
+        val wrongKeyStore = TestLocalMemoryStore(testDirectory, wrongKeyAlias)
+        var rejectedByGcm = false
         try {
-            val wrongKeyStore = TestLocalMemoryStore(testDirectory, wrongKeyAlias)
-            var rejected = false
-            try {
-                wrongKeyStore.read()
-            } catch (_: Exception) {
-                rejected = true
-            }
-            assertTrue("AES-GCM must reject ciphertext encrypted by another key.", rejected)
-        } finally {
-            // @After remains the authoritative cleanup path.
+            wrongKeyStore.read()
+        } catch (_: AEADBadTagException) {
+            rejectedByGcm = true
         }
+        assertTrue("AES-GCM must reject ciphertext encrypted by another key.", rejectedByGcm)
 
         // Inject a failure after the temporary file is fully written but before
         // replacement. The prior committed ciphertext must remain byte-for-byte intact.
