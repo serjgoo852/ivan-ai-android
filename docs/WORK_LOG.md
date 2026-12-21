@@ -1,3 +1,5 @@
+- Финальная проверка после merge на `main` SHA `1c962a4d96e765d9a9e6bb5c9e7b55e215fc6a9cba69ef3f8418d26c20d4001e`: Online Context JVM run `50787820892` — SUCCESS; Android Debug Build run `50787820898` — SUCCESS. APK artifact `17432540392` (`ivan-ai-android-debug`, 100,343,502 bytes; expires 2026-12-28 11:14 UTC). Huawei runtime test pending.
+
 - Ветка `fix/general-organization-contact-search`; baseline main `15ce3e2ce40bbd991e30c9bda0455400ff626917b30f12dcd4124bcf3e118f37`. PR #31 merged squash в `main`: `1c962a4d96e765d9a9e6bb5c9e7b55e215fc6a9cba69ef3f8418d26c20d4001e`.
 - JVM tests на финальном head ветки: run `50787591203` — SUCCESS. Android Debug Build: run `50787591188` — SUCCESS; APK artifact `17431213582` (`ivan-ai-android-debug`, 100,344,949 bytes). Отдельные main runs `50787820892` / `50787820898` запущены после merge; их статус проверяется.
 - Huawei runtime test pending: проверить запросы для нескольких организаций и подтвердить, что ответ содержит только публичный номер с источником либо честное сообщение, что номер не найден. CI не доказывает доступность конкретного номера в реальной сети.
