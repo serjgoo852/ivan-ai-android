@@ -13,11 +13,13 @@ import com.ivan.ai.plugins.core.PluginToolDispatcher
 class SchemaPngDialog(
  private val context:Context,
  private val dispatcher:PluginToolDispatcher,
- private val onPngReady:(ByteArray)->Unit
+ private val onPngReady:(ByteArray)->Unit,
+ private val initialTitle:String = "",
+ private val initialNodes:String = "Пользователь\\nРеестр плагинов\\nДиспетчер инструментов\\nPNG-конструктор"
 ) {
  fun show() {
   val container=LinearLayout(context).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(20),dp(12),dp(20),dp(4)) }
-  val title=EditText(context).apply { hint=context.getString(R.string.plugin_png_title_hint); setSingleLine(true) }
+  val title=EditText(context).apply { hint=context.getString(R.string.plugin_png_title_hint); setSingleLine(true); setText(initialTitle) }
   val nodes=EditText(context).apply {
    hint=context.getString(R.string.plugin_png_nodes_hint); minLines=5; maxLines=10; gravity=Gravity.TOP
    setText("Пользователь\nРеестр плагинов\nДиспетчер инструментов\nPNG-конструктор")
