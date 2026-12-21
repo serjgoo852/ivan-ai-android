@@ -70,10 +70,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnOpenCamera.setOnClickListener {
-            launchCameraCapture()
-        }
-
         binding.btnStopOverlay.setOnClickListener {
             stopService(Intent(this, OverlayForegroundService::class.java))
         }
