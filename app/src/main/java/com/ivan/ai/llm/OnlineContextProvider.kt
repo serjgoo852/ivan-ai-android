@@ -65,6 +65,24 @@ object OnlineContextProvider {
     )
 
     private data class SearchItem(val title: String, val snippet: String, val url: String)
+
+    private data class SearchDomain(val domain: String, val aliases: Regex) {
+        fun matches(rawUrl: String): Boolean {
+            val host = runCatching { URL(rawUrl).host.lowercase(Locale.ROOT) }.getOrNull() ?: return false
+            return host == domain || host.endsWith(".$domain")
+        }
+    }
+
+    // Keep searches on a named marketplace/retailer instead of substituting unrelated sources.
+    private val searchDomains = listOf(
+        SearchDomain("ozon.ru", Regex("""(?iu)(?<![\\p{L}])(?:озон|ozon)(?![\\p{L}])""")),
+        SearchDomain("wildberries.ru", Regex("""(?iu)(?<![\\p{L}])(?:вайлдберриз|wildberries|wb)(?![\\p{L}])""")),
+        SearchDomain("market.yandex.ru", Regex("""(?iu)(?<![\\p{L}])(?:яндекс\\s*маркет|yandex\\s*market)(?![\\p{L}])""")),
+        SearchDomain("avito.ru", Regex("""(?iu)(?<![\\p{L}])(?:авито|avito)(?![\\p{L}])""")),
+        SearchDomain("dns-shop.ru", Regex("""(?iu)(?<![\\p{L}])(?:днс|dns)(?![\\p{L}])""")),
+        SearchDomain("mvideo.ru", Regex("""(?iu)(?<![\\p{L}])(?:м\\s*видео|mvideo)(?![\\p{L}])"""))
+    )
+
     private data class DivFrame(val start: Int, val isResultCard: Boolean)
     private data class CurrencyPair(val base: String, val quote: String)
     private data class TimeZoneEntry(val zoneId: String, val label: String, val aliases: List<String>)
@@ -373,8 +391,10 @@ object OnlineContextProvider {
             OnlineQueryRules.officialLocalContactContext(prompt).orEmpty()
         } else ""
         if (officialLocalContact.isNotBlank()) return officialLocalContact
-        val query = (if (linkRequest) OnlineQueryRules.linkSearchQuery(prompt)
-            else buildSearchQuery(prompt, contactRequest)).take(360)
+        val requestedDomain = requestedSearchDomain(prompt)
+        val baseQuery = if (linkRequest) OnlineQueryRules.linkSearchQuery(prompt)
+            else buildSearchQuery(prompt, contactRequest)
+        val query = (if (requestedDomain != null) "site:${requestedDomain.domain} $baseQuery" else baseQuery).take(360)
         if (query.isBlank()) return "Поиск не выполнен: пустой запрос."
         onSiteActivity(AssistantSiteActivity(query, stage = AssistantSiteStage.SEARCHING))
         val searchQueries = if (contactRequest &&
@@ -406,14 +426,16 @@ object OnlineContextProvider {
             if (remaining != null && remaining < 5_000L) break
             if (collectedItems.isNotEmpty() && !contactRequest) break
         }
-        val webItems = collectedItems.distinctBy { it.url }.take(MAX_RESULTS)
+        val webItems = collectedItems.distinctBy { it.url }
+            .filter { requestedDomain == null || requestedDomain.matches(it.url) }
+            .take(MAX_RESULTS)
         webItems.take(3).forEach { item ->
             onSiteActivity(AssistantSiteActivity(item.title, item.url, AssistantSiteStage.FOUND, item.snippet.take(150)))
         }
         val osm = if (contactRequest) runOptionalSource(shouldCancel) {
             openStreetMapContactContext(prompt, shouldCancel)
         } else ""
-        val wiki = if (isReferenceFactRequest(prompt) || webItems.isEmpty()) {
+        val wiki = if (requestedDomain == null && (isReferenceFactRequest(prompt) || webItems.isEmpty())) {
             runOptionalSource(shouldCancel) { wikipediaContext(query, shouldCancel) }
         } else ""
         val contacts = if (contactRequest) {
@@ -500,6 +522,10 @@ object OnlineContextProvider {
     private fun isReferenceFactRequest(prompt: String): Boolean =
         Regex("""(?iu)(?<![\p{L}])(?:кто\s+такой|что\s+такое|биографи\p{L}*|истори\p{L}*|энциклопеди\p{L}*|википеди\p{L}*)(?![\p{L}])""")
             .containsMatchIn(prompt)
+    
+    private fun requestedSearchDomain(prompt: String): SearchDomain? =
+        searchDomains.firstOrNull { it.aliases.containsMatchIn(prompt) }
+
 
     private fun buildSearchQuery(prompt: String, contactRequest: Boolean = false): String {
         var query = prompt.trim().replace(Regex("""\s+"""), " ")
