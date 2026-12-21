@@ -346,7 +346,7 @@ object LocalMemoryStore {
         return kept to (entries.size - kept.size)
     }
 
-    private fun normalizeReplacementValue(raw: String, category: String): String {
+    internal fun normalizeReplacementValue(raw: String, category: String): String {
         val cleaned = raw.trim().trim(' ', '.', ',', ':', ';', '—', '-')
         if (cleaned.endsWith("?") || cleaned.length > 120) return ""
         if (category == "phone") {
