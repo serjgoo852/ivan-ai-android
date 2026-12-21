@@ -2166,3 +2166,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - APK size: 156,111,695 bytes; APK SHA-256: `7f6b89804217e20fc5dff1f569f9e39e8e089d452a39ddb9ddca0d90a0a1b51b`.
 - Artifact expires 2026-12-28 01:30:08 UTC.
 - CI success confirms compilation, JVM tests and artifact upload. Camera preview/permission/physical camera and end-to-end vision still require Huawei verification.
+
+
+## A-158 — Remove full-screen application overlay before launching camera UI
+
+- The chat panel uses a full-screen `TYPE_APPLICATION_OVERLAY`. Starting an Activity beneath it does not make the Activity visible or touchable; the overlay can continue covering the camera preview and its controls.
+- Before launching the camera flow from the overlay, remove the full-screen panel. Keep the small floating handle only if it does not obstruct the camera controls.
+- Provide a dedicated, full-width camera action on the launcher screen and a separate full-width camera row in the chat panel; do not compress the camera action into the narrow microphone/send/file control row.
+- Validate both entry points: launcher button and chat-panel button. Verify camera preview, permission prompt, capture, return to app and image attachment. CI success does not replace Huawei runtime testing.
+- Status: fix committed on main through `338696978f19538df8e36ca887f934f8a0a6e662297656493e88f89d598253cb`; Android Debug Build #741 and Online Context JVM Tests #604 pending at record creation.
