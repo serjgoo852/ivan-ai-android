@@ -17,7 +17,6 @@ import android.widget.Toast
 import android.text.InputType
 import com.ivan.ai.R
 import com.ivan.ai.plugins.builtin.SchemaPngPlugin
-import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.catalog.DownloadedSchemaPngPlugin
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
 import com.ivan.ai.plugins.catalog.PluginCatalogClient
@@ -36,8 +35,15 @@ class PluginManagerDialog(
     private val installedStore = InstalledPluginStore(activity)
     private val registry = PluginRegistry().apply {
         register(SchemaPngPlugin())
-        register(RadioPlugin())
-        installedStore.all().forEach { register(DownloadedSchemaPngPlugin(it)) }
+        installedStore.all().forEach { pack ->
+            when (pack.engine) {
+                com.ivan.ai.plugins.catalog.PluginPackage.ENGINE_RADIO ->
+                    register(com.ivan.ai.plugins.radio.RadioPlugin(pack.stations))
+                com.ivan.ai.plugins.catalog.PluginPackage.ENGINE_SCHEMA_PNG,
+                com.ivan.ai.plugins.catalog.PluginPackage.ENGINE_DIAGRAM_PRO ->
+                    register(DownloadedSchemaPngPlugin(pack))
+            }
+        }
     }
     private val dispatcher = PluginToolDispatcher(registry, preferences)
     private val io = Executors.newSingleThreadExecutor()
@@ -83,13 +89,13 @@ class PluginManagerDialog(
                 setBackgroundColor(0xFFF0F4F8.toInt())
             }
             card.addView(TextView(activity).apply {
-                text = when { descriptor.id == RadioPlugin.PLUGIN_ID -> descriptor.title; downloaded == null -> activity.getString(R.string.plugin_png_name); else -> descriptor.title }
+                text = descriptor.title
                 textSize = 17f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(0xFF17243A.toInt())
             })
             card.addView(TextView(activity).apply {
-                text = if (downloaded == null && descriptor.id != RadioPlugin.PLUGIN_ID) activity.getString(R.string.plugin_png_description) else descriptor.description
+                text = descriptor.description
                 textSize = 13f
                 setTextColor(0xFF526174.toInt())
                 setPadding(0, dp(5), 0, dp(8))
@@ -111,7 +117,7 @@ class PluginManagerDialog(
                 setOnClickListener { preferences.setEnabled(descriptor.id, !enabled); renderCards() }
             }, LinearLayout.LayoutParams(0, dp(64), 1f))
             actions.addView(Button(activity).apply {
-                visibility = if (descriptor.id == RadioPlugin.PLUGIN_ID) android.view.View.GONE else android.view.View.VISIBLE
+                visibility = if (downloaded == null) android.view.View.GONE else android.view.View.VISIBLE
                 text = activity.getString(R.string.plugins_run)
                 isAllCaps = false
                 textSize = 13f
@@ -135,7 +141,7 @@ class PluginManagerDialog(
                 }
             }, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginStart = dp(8) })
             card.addView(actions)
-            if (downloaded != null) {
+            if (downloaded != null || descriptor.id == "radio.internet") {
                 card.addView(Button(activity).apply {
                     text = activity.getString(R.string.plugins_uninstall)
                     isAllCaps = false
@@ -252,7 +258,7 @@ class PluginManagerDialog(
                 false
             } else {
                 installedStore.install(pack)
-                registry.replace(DownloadedSchemaPngPlugin(pack))
+                registerInstalledPackage(pack)
                 true
             }
         }
@@ -343,7 +349,7 @@ class PluginManagerDialog(
                         Toast.makeText(activity, R.string.plugins_catalog_no_update, Toast.LENGTH_LONG).show()
                     } else {
                         val (pack, wasUpdate) = update
-                        registry.replace(DownloadedSchemaPngPlugin(pack))
+                        registerInstalledPackage(pack)
                         renderCards()
                         button.isEnabled = true
                         button.text = activity.getString(R.string.plugins_catalog_installed)
@@ -355,6 +361,16 @@ class PluginManagerDialog(
                     Toast.makeText(activity, activity.getString(R.string.plugins_catalog_error, it.message ?: ""), Toast.LENGTH_LONG).show()
                 }
             }
+        }
+    }
+
+    private fun registerInstalledPackage(pack: com.ivan.ai.plugins.catalog.PluginPackage) {
+        when (pack.engine) {
+            com.ivan.ai.plugins.catalog.PluginPackage.ENGINE_RADIO ->
+                registry.replace(com.ivan.ai.plugins.radio.RadioPlugin(pack.stations))
+            com.ivan.ai.plugins.catalog.PluginPackage.ENGINE_SCHEMA_PNG,
+            com.ivan.ai.plugins.catalog.PluginPackage.ENGINE_DIAGRAM_PRO ->
+                registry.replace(DownloadedSchemaPngPlugin(pack))
         }
     }
 
