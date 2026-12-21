@@ -151,6 +151,7 @@ class AssistantActivityPanel(
             image.setImageBitmap(it)
             return
         }
+        if (!loadingFavicons.add(host)) return
         faviconExecutor.execute {
             var bitmap: Bitmap? = null
             val sources = listOf(
@@ -178,6 +179,7 @@ class AssistantActivityPanel(
                 }
             }
             val loaded = bitmap
+            loadingFavicons.remove(host)
             if (loaded != null) faviconCache[host] = loaded
             mainHandler.post {
                 if (image.tag == host && loaded != null) image.setImageBitmap(loaded)
@@ -191,6 +193,7 @@ class AssistantActivityPanel(
     companion object {
         private val faviconExecutor = Executors.newFixedThreadPool(2)
         private val faviconCache = ConcurrentHashMap<String, Bitmap>()
+        private val loadingFavicons = ConcurrentHashMap.newKeySet<String>()
         private val mainHandler = Handler(Looper.getMainLooper())
     }
 }
