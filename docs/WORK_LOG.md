@@ -2840,3 +2840,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Corrective change: move the single existing `cameraButton` directly below the chat header, before settings/chat content. Make it full-width, 54dp high, blue background, white bold 15sp label. Keep the existing `cameraButton.setOnClickListener { launchCameraCapture() }` binding. Remove the bottom-row copy; there is exactly one camera button in the chat layout.
 - No changes to memory/encryption, chat/history/send/persist, microphone/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, avatar, permissions, or workflows.
 - Code commit: `5182eccc36752eead8be03fae1386324990f60879d80c72de11d6217ad9929b0`. Android Debug Build #747 / run `50709633794` queued; record outcome and artifact hash when complete. On-device Huawei retest remains required; do not claim camera operation until user confirms.
+
+
+### Build validation — camera button moved below chat header (2026-12-21)
+
+- Android Debug Build #747 / run `50709633794` — SUCCESS; commit `5182eccc36752eead8be03fae1386324990f60879d80c72de11d6217ad9929b0`.
+- JVM unit tests in the same Android Debug Build job — SUCCESS.
+- Artifact ID `17399786601`; ZIP SHA-256 `a455280a626bad9e600b84741ef0355c125a8f1f1f1a87256f7a7f960355b88a`; APK size 156,112,283 bytes; APK SHA-256 `76b0c2cc16413558bf8ff251d55c607074e5c714c03946bbae59037388504b82`; expires 2026-12-28 01:47:35 UTC.
+- APK extracted and verified at `/mnt/data/ivan747check/app-debug.apk` in the current build workspace. This verifies build artifact integrity only; Huawei runtime UI and camera behavior remain unverified until the user tests it.
