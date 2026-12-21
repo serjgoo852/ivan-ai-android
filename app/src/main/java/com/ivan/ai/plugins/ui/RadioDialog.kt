@@ -74,6 +74,7 @@ class RadioDialog(private val activity: Activity) {
     }
 
     private fun play(station: RadioStation) {
+        store.setCurrentIndex(selectedIndex)
         val intent = Intent(activity, RadioPlaybackService::class.java).setAction(RadioPlaybackService.ACTION_PLAY)
             .putExtra(RadioPlaybackService.EXTRA_NAME, station.name).putExtra(RadioPlaybackService.EXTRA_URL, station.streamUrl)
         ContextCompat.startForegroundService(activity, intent)
