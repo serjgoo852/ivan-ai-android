@@ -389,14 +389,16 @@ object OnlineContextProvider {
         val collectedItems = mutableListOf<SearchItem>()
         for (searchQuery in searchQueries) {
             if (shouldCancel()) throw CancellationException("Запрос отменён.")
-            collectedItems += runOptionalSource(shouldCancel) {
-                searchSearxng(searchQuery, shouldCancel)
-            }
-            collectedItems += runOptionalSource(shouldCancel) {
-                searchDuckDuckGo(searchQuery, shouldCancel)
-            }
-            collectedItems += runOptionalSource(shouldCancel) {
-                searchBing(searchQuery, shouldCancel)
+            val providerResults = listOf(
+                runOptionalSource(shouldCancel) { searchSearxng(searchQuery, shouldCancel) },
+                runOptionalSource(shouldCancel) { searchDuckDuckGo(searchQuery, shouldCancel) },
+                runOptionalSource(shouldCancel) { searchBing(searchQuery, shouldCancel) }
+            )
+            // Round-robin results so a full SearXNG page cannot crowd out DDG/Bing.
+            for (resultIndex in 0 until MAX_RESULTS) {
+                providerResults.forEach { results ->
+                    results.getOrNull(resultIndex)?.let(collectedItems::add)
+                }
             }
             val uniqueCount = collectedItems.distinctBy { it.url }.size
             if (uniqueCount >= (if (contactRequest) 4 else MAX_RESULTS)) break
