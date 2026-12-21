@@ -66,7 +66,7 @@ internal object OnlineQueryRules {
         val prefix = commandPrefixes.firstOrNull { subject.startsWith(it, ignoreCase = true) }
         if (prefix != null) subject = subject.substring(prefix.length).trim()
         subject = subject.replace(
-            Regex("""(?iu)(?<![\p{L}])(?:номер\s+телефона|телефон|контактные\s+данные|контакты|адрес|график\s+работы|часы\s+работы|в\s+интернете|в\s+сети|пожалуйста|мне|мой|моя|моё|свой|своя|своё)(?![\p{L}])"""),
+            Regex("""(?iu)(?<![\p{L}])(?:номер\s+телефона|телефон|контактные\s+данные|контакты|адрес|график\s+работы|часы\s+работы|в\s+интернете|в\s+сети|пожалуйста|мне|мой|моя|моё|свой|своя|своё|как|узнать|найти|посмотреть)(?![\p{L}])"""),
             " "
         )
         return subject.replace(Regex("""[\s,.;:!?—-]+"""), " ").trim()
