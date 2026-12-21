@@ -1,12 +1,12 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Кодовый SHA для APK:** `24ef404f25cc292cf4d02e1ecb14304d7ba3b33c4e727a7ba42b357b6802fc31` (русская диктовка номера телефона).
-- **Последний Gemma evaluation:** #80 FAIL (run `50243458778`); #82 (run `50248262352`) ещё выполняется.
-- **Обязательные CI:** Android Debug #737 / run `50702647420` — SUCCESS; Online JVM #598 / run `50702647391` — SUCCESS.
+- **Кодовый SHA для APK:** `e66639f2f6140a46a1aaa73fc7a72895dec60acc924b9ab9596bcc4938d9f07b` (камера: снимок через MediaStore в существующий Gemma vision pipeline).
+- **Последний Gemma evaluation:** #83 (run `50705946811`) выполняется; код модели в задаче камеры не менялся.
+- **Обязательные CI:** Android Debug #739 / run `50705946836` — SUCCESS; Online JVM #600 / run `50705946812` — SUCCESS.
 - **Live Data:** #50 — SUCCESS.
 - **Gemma CPU:** #74 FAIL 107/86 (run `50212944608`; arithmetic, grammar/stress, safety failures incl. breaker rating and gas-switch warning); #75/#76 FAIL 110/90; #78 FAIL 112/84, D01/D02/D03 PASS.
-- **Свежий APK:** artifact `17396883123`, run `50702647420`; ZIP 99,348,378 bytes; SHA-256 `4af95fb431e318bcec3fa9e446396fba9805916be74ede6b12a768d3c8b870d5`; expires 2026-12-28 00:44:20 UTC.
+- **Свежий APK:** artifact `17398542084`, run `50705946836`; ZIP 99,348,221 bytes; SHA-256 `54b8d3a09956a0dbeb91c1a4eda329b77f03d7db2ea73cdebcc8ee196e078780`; expires 2026-12-28 01:14:25 UTC.
 - **Runtime:** context 2048; ordinary output 512; image-only output 256; document/PDF output 768; image reserve 512/image; max image edge 512 px; timeout 120000 ms.
 - **PDF:** повреждённый текстовый слой отбрасывается; первая пустая/повреждённая страница идёт в visual fallback. Первый ответ — прямой краткий пересказ содержания простым языком, без методического разбора.
 - **Контекст:** PDF-кэш переживает rollover для follow-up; реальный новый image payload без нового документа очищает старый PDF; scanned-PDF image сохраняет документ.
@@ -16,10 +16,22 @@
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`; capacity 150 MiB; model-context transfer up to 2048 bytes.
 - **Защищено:** Manifest/permissions, memory/crypto/Keystore, RU/EN, chat/repeat, mic/STT/Vosk/TTS, attachment cleanup, icon, splash, avatar, light UI.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
-- **Устройство:** имя, Владивосток и прохладная погода восстановились после перезапуска; phone speech-capture fix built, Huawei retest pending.
+- **Устройство:** имя, город, погода, телефон и имя собаки проверены пользователем; camera capture #739 built, Huawei runtime test pending.
 - **Ночные проверки:** .github/workflows/nightly-regression.yml; cron 20:00/23:00/02:00 UTC (3 раза за ночь); полный Gemma CPU evaluation — 16:00 UTC; ручной запуск workflow_dispatch; результаты автоматически фиксируются в пяти журналах.
 - **Телефон:** Russian spoken numerals are normalized to digits before the existing encrypted write/read-back verification; both CI workflows pass.
 - **Журналы:** `GEMINI_MEMORY.md` и четыре файла в `docs/`.
+
+
+## 2026-12-21 — Камера: снимок и анализ через существующий vision pipeline
+
+- Baseline: `main` SHA `2bdb4f29aa7f74ae73c0888ec6f603214d99dbb29ab9e5f312ed9cb927655d30`; implementation SHA `e66639f2f6140a46a1aaa73fc7a72895dec60acc924b9ab9596bcc4938d9f07b`.
+- В репозитории уже был полноценный путь анализа прикреплённых изображений: `Content.ImageBytes`, LiteRT-LM vision backend GPU с CPU fallback, ограничение изображения 512 px, резерв контекста изображения и существующий `ImageAttachmentLoader`. Модель и мультимодальный runtime не менялись.
+- Добавлена кнопка «ФОТО». Она запускает системную камеру через `ActivityResultContracts.TakePicture` с выходным URI MediaStore; снимок сохраняется в `Pictures/Ivan AI`, затем URI передаётся в существующий import service и добавляется как обычное image-вложение чата. После отправки изображение обрабатывается существующим loader и поступает в Gemma вместе с текстовым вопросом.
+- Системная камера получает URI через стандартные read/write grant flags. Приложение не открывает camera hardware напрямую: новая `CAMERA` permission, изменение `AndroidManifest.xml`, CameraX и новые зависимости не потребовались. Отмена съёмки удаляет пустую MediaStore-запись; URI незавершённой съёмки сохраняется в state Activity.
+- Изменены только `MainActivity.kt`, `OverlayController.kt`, `OverlayImportContract.kt`, `view_overlay_panel.xml`, русские и английские `strings.xml`. Не менялись Manifest/permissions, `GemmaProvider`, `GemmaMultimodalInput`, модель/параметры, память/криптография, история/отправка чата, микрофон/Vosk/STT/TTS, аватар и workflows.
+- Android Debug Build #739 / run `50705946836` — SUCCESS; JVM unit tests, APK assembly и artifact upload прошли. Online Context JVM Tests #600 / run `50705946812` — SUCCESS. APK artifact `17398542084`; ZIP SHA-256 `54b8d3a09956a0dbeb91c1a4eda329b77f03d7db2ea73cdebcc8ee196e078780`; APK SHA-256 `14e0528fd5c97a7ce04d26d445431d79cc30431aeff895d42a8112030089d9f0`; APK 154,989,502 bytes; expires 2026-12-28 01:14:25 UTC.
+- Gemma CPU inference evaluation #83 / run `50705946811` оставалась in progress на момент записи; код модели и prompt в этой задаче не менялись.
+- Ограничение первого этапа: это фото по команде, а не live video/непрерывное наблюдение. Huawei runtime test pending: открыть «ФОТО», сделать снимок, вернуться в чат, задать «Что ты видишь?» и отправить; проверить thumbnail, передачу изображения модели, описание и сохранение записи в истории/галерее.
 
 
 ## 2026-12-21 — Исправление распознавания продиктованного номера телефона

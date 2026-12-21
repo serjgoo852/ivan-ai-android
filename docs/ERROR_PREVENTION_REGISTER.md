@@ -1,5 +1,14 @@
 # ERROR PREVENTION REGISTER — Ivan AI Android
 
+## A-156 — Capture camera photos through the existing multimodal image path
+
+- Prefer the system camera via `ActivityResultContracts.TakePicture` and a MediaStore output URI for a full-resolution still; do not pass only camera metadata or a low-resolution preview bitmap.
+- Let the camera app write through the explicit URI grant. Avoid adding direct camera access or a `CAMERA` permission when the system-camera flow satisfies the requested still-photo capture.
+- Forward the completed URI through the existing import service and reuse `ImageAttachmentLoader` and Gemma's existing `Content.ImageBytes` path. Preserve the current image size, image-count and context-budget limits.
+- Delete the pending MediaStore row on cancellation or launch failure, and save the pending URI across Activity recreation to avoid losing the capture result.
+- Do not claim live observation: a single still photo is not a continuous camera stream. Physical Huawei testing is required; successful CI proves compilation/unit tests, not camera-app interoperability or on-device vision quality.
+
+
 ## A-155 — Normalize Russian spoken numerals before saving personal phone numbers
 
 - Speech-to-text may return phone digits as Russian number words. Do not treat a personal phone as unrecognized solely because the transcript lacks digit characters.

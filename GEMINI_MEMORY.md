@@ -1,3 +1,14 @@
+## 2026-12-21 — Камера: снимок и анализ через существующий vision pipeline
+
+- Baseline: `main` SHA `2bdb4f29aa7f74ae73c0888ec6f603214d99dbb29ab9e5f312ed9cb927655d30`; implementation SHA `e66639f2f6140a46a1aaa73fc7a72895dec60acc924b9ab9596bcc4938d9f07b`.
+- В репозитории уже был полноценный путь анализа прикреплённых изображений: `Content.ImageBytes`, LiteRT-LM vision backend GPU с CPU fallback, ограничение изображения 512 px, резерв контекста изображения и существующий `ImageAttachmentLoader`. Модель и мультимодальный runtime не менялись.
+- Добавлена кнопка «ФОТО». Она запускает системную камеру через `ActivityResultContracts.TakePicture` с выходным URI MediaStore; снимок сохраняется в `Pictures/Ivan AI`, затем URI передаётся в существующий import service и добавляется как обычное image-вложение чата. После отправки изображение обрабатывается существующим loader и поступает в Gemma вместе с текстовым вопросом.
+- Системная камера получает URI через стандартные read/write grant flags. Приложение не открывает camera hardware напрямую: новая `CAMERA` permission, изменение `AndroidManifest.xml`, CameraX и новые зависимости не потребовались. Отмена съёмки удаляет пустую MediaStore-запись; URI незавершённой съёмки сохраняется в state Activity.
+- Изменены только `MainActivity.kt`, `OverlayController.kt`, `OverlayImportContract.kt`, `view_overlay_panel.xml`, русские и английские `strings.xml`. Не менялись Manifest/permissions, `GemmaProvider`, `GemmaMultimodalInput`, модель/параметры, память/криптография, история/отправка чата, микрофон/Vosk/STT/TTS, аватар и workflows.
+- Android Debug Build #739 / run `50705946836` — SUCCESS; JVM unit tests, APK assembly и artifact upload прошли. Online Context JVM Tests #600 / run `50705946812` — SUCCESS. APK artifact `17398542084`; ZIP SHA-256 `54b8d3a09956a0dbeb91c1a4eda329b77f03d7db2ea73cdebcc8ee196e078780`; APK SHA-256 `14e0528fd5c97a7ce04d26d445431d79cc30431aeff895d42a8112030089d9f0`; APK 154,989,502 bytes; expires 2026-12-28 01:14:25 UTC.
+- Gemma CPU inference evaluation #83 / run `50705946811` оставалась in progress на момент записи; код модели и prompt в этой задаче не менялись.
+- Ограничение первого этапа: это фото по команде, а не live video/непрерывное наблюдение. Huawei runtime test pending: открыть «ФОТО», сделать снимок, вернуться в чат, задать «Что ты видишь?» и отправить; проверить thumbnail, передачу изображения модели, описание и сохранение записи в истории/галерее.
+
 ## 2026-12-21 — Исправление распознавания продиктованного номера телефона
 
 - Пользовательский тест на Huawei после установки: имя пользователя, город Владивосток и предпочтение прохладной погоды сохранились и восстановились после повторного запуска. Отдельно воспроизводилась ошибка при сохранении номера телефона.
