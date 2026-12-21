@@ -149,6 +149,7 @@ class OverlayController(private val context: Context) {
         root.findViewById<Button>(R.id.microphoneButton)?.text = localized.getString(R.string.microphone)
         root.findViewById<Button>(R.id.sendButton)?.text = localized.getString(R.string.send)
         root.findViewById<Button>(R.id.importFileButton)?.text = localized.getString(R.string.import_file_short)
+        root.findViewById<Button>(R.id.cameraButton)?.text = localized.getString(R.string.camera_button)
         root.findViewById<Button>(R.id.stopButton)?.text = localized.getString(R.string.chat_stop_response)
         root.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
         root.findViewById<CharacterAvatarView>(R.id.speakingAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
@@ -287,6 +288,7 @@ class OverlayController(private val context: Context) {
         val settingsButton = view.findViewById<Button>(R.id.settingsButton)
         val settingsPanel = view.findViewById<View>(R.id.settingsPanel)
         val importFileButton = view.findViewById<Button>(R.id.importFileButton)
+        val cameraButton = view.findViewById<Button>(R.id.cameraButton)
         val activationFileButton = view.findViewById<Button>(R.id.activationFileButton)
         val activationStatus = view.findViewById<TextView>(R.id.activationStatus)
         val pitchSeekBar = view.findViewById<SeekBar>(R.id.pitchSeekBar)
@@ -313,6 +315,7 @@ class OverlayController(private val context: Context) {
             settingsPanel.visibility = if (settingsPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
         importFileButton.setOnClickListener { launchFilePicker(isActivation = false) }
+        cameraButton.setOnClickListener { launchCameraCapture() }
         activationFileButton.setOnClickListener { launchFilePicker(isActivation = true) }
         pitchSeekBar.max = TtsPitch.MAX_PROGRESS - TtsPitch.MIN_PROGRESS
         pitchSeekBar.progress = ((pitchValue * 100f).toInt() - TtsPitch.MIN_PROGRESS).coerceIn(0, pitchSeekBar.max)
@@ -453,7 +456,7 @@ class OverlayController(private val context: Context) {
         }
     }
 
-    fun importFile(uri: Uri, isActivation: Boolean) {
+    fun importFile(uri: Uri, isActivation: Boolean, openChatAfterImport: Boolean = false) {
         val displayName = queryDisplayName(uri)
         if (isActivation) {
             val status = localizedContext().getString(R.string.activation_file_pending, displayName)
@@ -472,7 +475,19 @@ class OverlayController(private val context: Context) {
                 ChatMessage(uri.toString(), ChatMessageType.IMAGE, true),
                 displayName
             )
-            refreshDraftAttachments()
+            if (openChatAfterImport && chatDraft.currentText().isBlank()) {
+                chatDraft.replaceText(localizedContext().getString(R.string.camera_default_prompt))
+            }
+            Log.i("IvanAI.Camera", "CAMERA_IMAGE_STAGED: name=$displayName; uri=$uri; openChat=$openChatAfterImport")
+            if (openChatAfterImport && !panelAttached) {
+                showPanel()
+            } else {
+                refreshDraftAttachments()
+                panelView?.findViewById<EditText>(R.id.chatInput)?.let { input ->
+                    val draftText = chatDraft.currentText()
+                    if (input.text.toString() != draftText) input.setText(draftText)
+                }
+            }
             Toast.makeText(localizedContext(), R.string.image_attached_notice, Toast.LENGTH_SHORT).show()
             return
         }
@@ -768,6 +783,9 @@ class OverlayController(private val context: Context) {
                 }
                 return@execute
             }
+            if (imageUris.isNotEmpty() && imageBytes.isEmpty()) {
+                throw IOException(localizedContext().getString(R.string.file_open_error))
+            }
             if (imageBytes.isNotEmpty()) {
                 Log.i("IvanGemma", "IMAGE_INPUT_READY: images=${imageBytes.size}; bytes=${imageBytes.sumOf { it.size }}")
             }
@@ -822,6 +840,7 @@ class OverlayController(private val context: Context) {
             Log.i("IvanPerf", "stage=memory_request_prepare elapsed_ms=${(SystemClock.elapsedRealtimeNanos() - preparationStartedAt) / 1_000_000}; revision=${memoryContext.revision}")
             handler.post {
                 if (preparationEpoch != requestPreparationEpoch.get()) return@post
+                Log.i("IvanGemma", "GEMMA_MULTIMODAL_DISPATCH: images=${imageBytes.size}; imageUris=${imageUris.size}")
                 GemmaProvider.generate(
                     context.applicationContext,
                     GemmaModelStore.modelFile(context),
