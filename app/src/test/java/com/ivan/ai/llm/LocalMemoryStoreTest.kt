@@ -168,6 +168,21 @@ class LocalMemoryStoreTest {
             LocalMemoryStore.conversationalFacts("Мою собаку зовут Бим"))
     }
 
+    @Test fun automaticNotebookCapturesMeaningfulStatementsButSkipsQuestionsAndCommands() {
+        assertEquals(
+            "Я живу во Владивостоке и предпочитаю прохладную погоду",
+            LocalMemoryStore.extractAutomaticNote("Я живу во Владивостоке и предпочитаю прохладную погоду.")
+        )
+        assertEquals(
+            "I work with Android projects and prefer offline tools",
+            LocalMemoryStore.extractAutomaticNote("I work with Android projects and prefer offline tools.")
+        )
+        assertEquals(null, LocalMemoryStore.extractAutomaticNote("Как меня зовут?"))
+        assertEquals(null, LocalMemoryStore.extractAutomaticNote("Расскажи подробнее о проекте"))
+        assertEquals(null, LocalMemoryStore.extractAutomaticNote("Спасибо"))
+        assertEquals(null, LocalMemoryStore.extractAutomaticNote("Короткая заметка"))
+    }
+
     @Test fun parsesExplicitRememberCommandsInBothLanguages() {
         assertEquals("я люблю шахматы", LocalMemoryStore.parseExplicitRememberCommand("Запомни: я люблю шахматы"))
         assertEquals("I prefer concise answers", LocalMemoryStore.parseExplicitRememberCommand("Remember that I prefer concise answers"))
