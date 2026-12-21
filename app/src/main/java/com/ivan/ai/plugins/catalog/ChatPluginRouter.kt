@@ -32,7 +32,9 @@ class ChatPluginRouter(context: Context) {
         }
 
         val radio = RadioPlugin()
-        if (RADIO_INTENT.containsMatchIn(normalized)) {
+        val pendingRadioChoice = appContext.getSharedPreferences("ivan_radio_plugin", Context.MODE_PRIVATE)
+            .getBoolean("awaiting_station_choice", false)
+        if (RADIO_INTENT.containsMatchIn(normalized) || (pendingRadioChoice && normalized.matches(Regex("#?\\d+")))) {
             val dispatcher = PluginToolDispatcher(registry, preferences)
             val stop = RADIO_STOP.containsMatchIn(normalized)
             val stationNumber = Regex("(?:радио|станц\\w*)\\s*#?\\s*(\\d+)", RegexOption.IGNORE_CASE)
@@ -43,6 +45,8 @@ class ChatPluginRouter(context: Context) {
                 stationNumber != null -> RadioPlugin.TOOL_PLAY
                 else -> RadioPlugin.TOOL_LIST
             }
+            appContext.getSharedPreferences("ivan_radio_plugin", Context.MODE_PRIVATE).edit()
+                .putBoolean("awaiting_station_choice", tool == RadioPlugin.TOOL_LIST).apply()
             val result = dispatcher.dispatch(appContext, RadioPlugin.PLUGIN_ID, tool,
                 if (stationNumber == null) emptyMap() else mapOf("station" to stationNumber))
             val message = when (result) {
