@@ -2,6 +2,7 @@ package com.ivan.ai.plugins.catalog
 
 import android.content.Context
 import com.ivan.ai.plugins.api.PluginResult
+import com.ivan.ai.plugins.api.PluginPermission
 import com.ivan.ai.plugins.builtin.SchemaPngPlugin
 import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.core.PluginRegistry
@@ -37,7 +38,7 @@ class ChatPluginRouter(context: Context) {
             val input = if (radioCommand is RadioCommand.Play && !radioCommand.stationQuery.isNullOrBlank()) {
                 mapOf("station" to radioCommand.stationQuery)
             } else emptyMap()
-            PluginToolDispatcher(registry, preferences).dispatch(appContext, RadioPlugin.PLUGIN_ID, tool, input)
+            PluginToolDispatcher(registry, preferences, grantedPermissions = setOf(PluginPermission.NETWORK)).dispatch(appContext, RadioPlugin.PLUGIN_ID, tool, input)
             // Execute the control action; Gemma still supplies the conversational acknowledgement.
             return null
         }
