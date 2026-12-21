@@ -515,13 +515,15 @@ object LocalMemoryStore {
      * fragments are not treated as facts.
      */
     internal fun extractAutomaticNote(prompt: String): String? {
-        val note = prompt.trim().replace(Regex("""\\s+"""), " ")
+        val note = prompt.trim().replace(Regex("""\s+"""), " ")
             .trimEnd('.', '!', '?', ' ')
         if (note.length !in 24..2_000) return null
-        if (note.contains('?') || note.contains('؟')) return null
-        if (Regex("""(?iu)^\\s*(?:что|кто|где|когда|почему|зачем|как|сколько|какой|какая|какие|можно ли|подскажи|расскажи|объясни|найди|покажи|сделай|создай|удали|запомни|сохрани|what|who|where|when|why|how|can you|please|tell me|show me|find|make|create|delete|remember)\\b""")
-            .containsMatchIn(note)) return null
-        if (Regex("""(?iu)^(?:привет|здравствуй|доброе утро|добрый вечер|спасибо|ок|хорошо|понятно|да|нет|ладно)\\b""")
+        if (prompt.contains('?') || prompt.contains('؟')) return null
+        val commandPrefix = Regex(
+            """(?iu)^\s*(?:что|кто|где|когда|почему|зачем|как|сколько|какой|какая|какие|можно ли|подскажи|расскажи|объясни|найди|покажи|сделай|создай|удали|запомни|сохрани|what|who|where|when|why|how|can you|please|tell me|show me|find|make|create|delete|remember)(?:\b|\s)"""
+        )
+        if (commandPrefix.containsMatchIn(note)) return null
+        if (Regex("""(?iu)^(?:привет|здравствуй|доброе утро|добрый вечер|спасибо|ок|хорошо|понятно|да|нет|ладно)(?:\b|\s)""")
             .containsMatchIn(note)) return null
         return note
     }
