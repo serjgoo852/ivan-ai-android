@@ -1,16 +1,16 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий код:** `338696978f19538df8e36ca887f934f8a0a6e662297656493e88f89d598253cb` — камера: кнопка чата перенесена непосредственно под заголовок; overlay скрывается перед открытием камеры.
+- **Текущий код:** `6365ba43f017f3d0dbffb2a3ba42e785c59b88cc70304a409729a43cc7df5320` — отдельная кнопка «ФОТО» рядом с «ФАЙЛ»; снимок возвращается в черновик чата и отправляется в Gemma через ImageAttachmentLoader.
 - **Предыдущая сборка:** Android Debug #740 / run `50707733285` — SUCCESS, но на Huawei пользователь подтвердил отсутствие результата; причина — full-screen overlay закрывал экран камеры.
 - **Новая проверка:** Android Debug Build #747 / run `50709633794` — SUCCESS; #746 не прошла пользовательскую проверку видимости кнопки.
-- **Камера:** открыть приложение `Иван AI Камера` (`com.ivan.ai.next`), нажать `ОТКРЫТЬ КАМЕРУ`; в панели чата кнопка камеры вынесена в отдельную широкую строку. Старое приложение `com.ivan.ai` не удалять.
-- **Поток:** CameraX preview → ручная кнопка `ОПИСАТЬ КАДР` → снимок как вложение → вопрос Gemma. Непрерывное автоописание видеопотока и голосовой запуск не реализованы.
+- **Камера:** в чате нажать `ФОТО` рядом с `ФАЙЛ`; CameraCaptureActivity делает снимок, возвращает URI, OverlayController добавляет фото в ChatDraft и открывает чат с вопросом «Опиши, что изображено на фото». Нажать «Отправить» для анализа Gemma. Старое приложение `com.ivan.ai` не удалять.
+- **Поток:** CameraX preview → снимок → MainActivity result URI → OverlayForegroundService → ChatDraft → ImageAttachmentLoader.loadPngBytes → GemmaProvider.generate(imageBytes). Vosk/STT остаётся диктовкой текста; запуск камеры голосом отключён. Live video не реализовано.
 - **Разрешение:** добавлено только `android.permission.CAMERA`; прочие permissions не менялись.
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`; capacity 150 MiB.
 - **Не менять без отдельного разрешения:** memory/crypto/Keystore, chat/history/submission, mic/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, keyboard/IME, avatar/animation, остальные permissions.
-- **APK:** artifact `17399113306`; APK SHA-256 `d3619bac88f3a2ef0b35cb0d0ff57b9171394c7871722e3b41210033f287668a`; 156,112,283 bytes.
-- **APK #747:** artifact `17399786601`; SHA-256 `76b0c2cc16413558bf8ff251d55c607074e5c714c03946bbae59037388504b82`; 156,112,283 bytes.
+- **Последняя подтверждённая сборка до кнопки:** Android Debug #759 / artifact `17407715701`; новая сборка для кнопки #767 ожидает завершения CI. APK не проверен на Huawei.
+- **Камера:** диагностические логи `CAMERA_IMAGE_STAGED`, `IMAGE_INPUT_READY`, `GEMMA_MULTIMODAL_DISPATCH` позволяют проверить передачу URI, PNG bytes и входа в Gemma.
 - **Проверка:** CI не заменяет тест на Huawei. Нужен on-device preview, переключение камер, захват кадра, прикрепление в чат и описание.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
 - **Журналы:** `GEMINI_MEMORY.md`, `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`.
