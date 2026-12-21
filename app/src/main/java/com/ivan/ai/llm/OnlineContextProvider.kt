@@ -399,7 +399,7 @@ object OnlineContextProvider {
                 searchBing(searchQuery, shouldCancel)
             }
             val uniqueCount = collectedItems.distinctBy { it.url }.size
-            if (uniqueCount >= if (contactRequest) 4 else MAX_RESULTS) break
+            if (uniqueCount >= (if (contactRequest) 4 else MAX_RESULTS)) break
             val remaining = activeNetworkDeadline.get()?.remainingMillis()
             if (remaining != null && remaining < 5_000L) break
             if (collectedItems.isNotEmpty() && !contactRequest) break
