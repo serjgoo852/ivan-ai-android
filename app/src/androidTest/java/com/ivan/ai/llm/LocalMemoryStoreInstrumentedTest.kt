@@ -107,10 +107,10 @@ class LocalMemoryStoreInstrumentedTest {
             envelopeFile.delete()
             productionNamedFileInTestSandbox.delete()
             productionNamedTempInTestSandbox.delete()
-            runCatching {
-                keyStore.load(null)
-                keyStore.deleteEntry(alias)
-            }
+            keyStore.load(null)
+            keyStore.deleteEntry(alias)
+            keyStore.load(null)
+            assertFalse(keyStore.containsAlias(alias))
             assertFalse(envelopeFile.exists())
             assertFalse(productionNamedFileInTestSandbox.exists())
             assertFalse(productionNamedTempInTestSandbox.exists())
