@@ -125,6 +125,27 @@ class PluginManagerDialog(private val activity: Activity, private val onPngReady
                 }
             }, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginStart = dp(8) })
             card.addView(actions)
+            if (downloaded != null) {
+                card.addView(Button(activity).apply {
+                    text = activity.getString(R.string.plugins_uninstall)
+                    isAllCaps = false
+                    setOnClickListener {
+                        AlertDialog.Builder(activity)
+                            .setTitle(R.string.plugins_uninstall_title)
+                            .setMessage(activity.getString(R.string.plugins_uninstall_confirm, descriptor.title))
+                            .setNegativeButton(R.string.plugins_cancel, null)
+                            .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
+                                if (installedStore.uninstall(descriptor.id)) {
+                                    registry.remove(descriptor.id)
+                                    renderCards()
+                                    Toast.makeText(activity, R.string.plugins_uninstall_success, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(activity, R.string.plugins_uninstall_failed, Toast.LENGTH_LONG).show()
+                                }
+                            }.show()
+                    }
+                }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
+            }
             list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         }
     }
@@ -166,9 +187,8 @@ class PluginManagerDialog(private val activity: Activity, private val onPngReady
                 setPadding(0, dp(4), 0, dp(8))
             })
             card.addView(Button(activity).apply {
-                text = activity.getString(if (installed) R.string.plugins_catalog_installed else R.string.plugins_catalog_install)
+                text = activity.getString(if (installed) R.string.plugins_catalog_check_update else R.string.plugins_catalog_install)
                 isAllCaps = false
-                isEnabled = !installed
                 minHeight = dp(52)
                 setOnClickListener { installFromCatalog(entry, this) }
             })
@@ -187,24 +207,41 @@ class PluginManagerDialog(private val activity: Activity, private val onPngReady
         button.text = activity.getString(R.string.plugins_catalog_downloading)
         io.execute {
             val result = runCatching {
-                val pack = PluginCatalogClient().download(entry)
-                installedStore.install(pack)
-                pack
+                PluginCatalogClient().download(entry)
             }
             main.post {
                 if (activity.isFinishing || activity.isDestroyed) return@post
                 result.onSuccess { pack ->
-                    registry.register(DownloadedSchemaPngPlugin(pack))
-                    renderCards()
-                    button.text = activity.getString(R.string.plugins_catalog_installed)
-                    Toast.makeText(activity, R.string.plugins_catalog_success, Toast.LENGTH_LONG).show()
+                    val previous = installedStore.all().firstOrNull { it.id == pack.id }
+                    if (previous != null && compareVersions(pack.version, previous.version) <= 0) {
+                        button.isEnabled = true
+                        button.text = activity.getString(R.string.plugins_catalog_check_update)
+                        Toast.makeText(activity, R.string.plugins_catalog_no_update, Toast.LENGTH_LONG).show()
+                    } else {
+                        installedStore.install(pack)
+                        registry.replace(DownloadedSchemaPngPlugin(pack))
+                        renderCards()
+                        button.isEnabled = true
+                        button.text = activity.getString(R.string.plugins_catalog_installed)
+                        Toast.makeText(activity, if (previous == null) R.string.plugins_catalog_success else R.string.plugins_catalog_updated, Toast.LENGTH_LONG).show()
+                    }
                 }.onFailure {
                     button.isEnabled = true
-                    button.text = activity.getString(R.string.plugins_catalog_install)
+                    button.text = activity.getString(R.string.plugins_catalog_check_update)
                     Toast.makeText(activity, activity.getString(R.string.plugins_catalog_error, it.message ?: ""), Toast.LENGTH_LONG).show()
                 }
             }
         }
+    }
+
+    private fun compareVersions(left: String, right: String): Int {
+        val a = left.split(".").map { it.toIntOrNull() ?: 0 }
+        val b = right.split(".").map { it.toIntOrNull() ?: 0 }
+        for (index in 0 until maxOf(a.size, b.size)) {
+            val comparison = (a.getOrElse(index) { 0 }).compareTo(b.getOrElse(index) { 0 })
+            if (comparison != 0) return comparison
+        }
+        return 0
     }
 
     private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
