@@ -1,4 +1,5 @@
 name: Plugin Branch Validation
+# Validation rerun after fixing the PNG dialog Kotlin compilation issue
 
 on:
   push:
