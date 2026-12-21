@@ -8,9 +8,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.text.Spannable
 import android.text.SpannableStringBuilder
-import android.text.style.RelativeSizeSpan
-import android.text.style.StyleSpan
-import android.graphics.Typeface
 import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
 import android.widget.Button
@@ -33,8 +30,6 @@ class ChatAdapter(
 ) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
 
     private var avatarState: AvatarState = AvatarState.IDLE
-    private var assistantPhase: AssistantPhase = AssistantPhase.IDLE
-    private var assistantSiteActivities: List<AssistantSiteActivity> = emptyList()
 
     override fun getItemViewType(position: Int): Int {
         return when (messages[position].type) {
