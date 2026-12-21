@@ -71,7 +71,8 @@ class OverlayForegroundService : Service() {
             intent.data?.let { uri ->
                 overlayController?.importFile(
                     uri,
-                    intent.getBooleanExtra(OverlayImportContract.EXTRA_IS_ACTIVATION, false)
+                    intent.getBooleanExtra(OverlayImportContract.EXTRA_IS_ACTIVATION, false),
+                    intent.getBooleanExtra(OverlayImportContract.EXTRA_OPEN_CHAT_AFTER_IMPORT, false)
                 )
             }
         }
