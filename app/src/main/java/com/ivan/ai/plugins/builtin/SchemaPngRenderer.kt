@@ -46,11 +46,12 @@ object SchemaPngRenderer {
    val y=top+index*(nodeHeight+gap)
    val rect=RectF(left,y,left+nodeWidth,y+nodeHeight)
    canvas.drawRoundRect(rect,24f,24f,fill); canvas.drawRoundRect(rect,24f,24f,border)
+   text.textSize=if(label.isEmpty()) 31f else minOf(31f,(nodeWidth-64f)/label.length*1.75f)
    canvas.drawText(label,width/2f,y+64f,text)
    if(index<nodes.lastIndex) {
-    val cx=width/2f; val sy=y+nodeHeight+8f; val ey=y+nodeHeight+gap-12f
+    val cx=width/2f; val sy=y+nodeHeight+8f; val ey=y+nodeHeight+gap-24f
     canvas.drawLine(cx,sy,cx,ey,arrow)
-    canvas.drawLine(cx,ey,cx-13f,ey-15f,arrow); canvas.drawLine(cx,ey,cx+13f,ey-15f,arrow)
+    canvas.drawLine(cx,ey,cx-13f,ey+15f,arrow); canvas.drawLine(cx,ey,cx+13f,ey+15f,arrow)
    }
   }
   return ByteArrayOutputStream().use { out ->
