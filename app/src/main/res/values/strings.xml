@@ -74,6 +74,11 @@
     <string name="settings_short">НАСТР.</string>
     <string name="import_file">Загрузить файл</string>
     <string name="import_file_short">ФАЙЛ</string>
+    <string name="add_attachment_button">+</string>
+    <string name="add_attachment_description">Добавить фото или файл</string>
+    <string name="attachment_chooser_title">Добавить вложение</string>
+    <string name="attachment_choice_photo">Фото</string>
+    <string name="attachment_choice_file">Файл</string>
     <string name="camera_button">КАМЕРА</string>
     <string name="camera_default_prompt">Опиши, что изображено на фото.</string>
     <string name="camera_screen_title">Камера Ивана</string>
