@@ -42,7 +42,7 @@ class LocalMemoryStoreInstrumentedTest {
         get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     private val testDirectory: File by lazy {
-        File(instrumentationContext.noBackupFilesDir, "local-memory-store-instrumented")
+        File(instrumentationContext.noBackupFilesDir, "local-memory-store-instrumented-${UUID.randomUUID()}")
     }
 
     private val aliases = linkedSetOf<String>()
