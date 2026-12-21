@@ -207,23 +207,29 @@ class PluginManagerDialog(private val activity: Activity, private val onPngReady
         button.text = activity.getString(R.string.plugins_catalog_downloading)
         io.execute {
             val result = runCatching {
-                PluginCatalogClient().download(entry)
+                val pack = PluginCatalogClient().download(entry)
+                val previous = installedStore.all().firstOrNull { it.id == pack.id }
+                if (previous != null && compareVersions(pack.version, previous.version) <= 0) {
+                    null
+                } else {
+                    installedStore.install(pack)
+                    pack to (previous != null)
+                }
             }
             main.post {
                 if (activity.isFinishing || activity.isDestroyed) return@post
-                result.onSuccess { pack ->
-                    val previous = installedStore.all().firstOrNull { it.id == pack.id }
-                    if (previous != null && compareVersions(pack.version, previous.version) <= 0) {
+                result.onSuccess { update ->
+                    if (update == null) {
                         button.isEnabled = true
                         button.text = activity.getString(R.string.plugins_catalog_check_update)
                         Toast.makeText(activity, R.string.plugins_catalog_no_update, Toast.LENGTH_LONG).show()
                     } else {
-                        installedStore.install(pack)
+                        val (pack, wasUpdate) = update
                         registry.replace(DownloadedSchemaPngPlugin(pack))
                         renderCards()
                         button.isEnabled = true
                         button.text = activity.getString(R.string.plugins_catalog_installed)
-                        Toast.makeText(activity, if (previous == null) R.string.plugins_catalog_success else R.string.plugins_catalog_updated, Toast.LENGTH_LONG).show()
+                        Toast.makeText(activity, if (wasUpdate) R.string.plugins_catalog_updated else R.string.plugins_catalog_success, Toast.LENGTH_LONG).show()
                     }
                 }.onFailure {
                     button.isEnabled = true
