@@ -1,8 +1,13 @@
 package com.ivan.ai
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.graphics.Color
+import android.view.Gravity
+import android.widget.ScrollView
+import android.widget.TextView
 import android.util.Log
 import android.provider.Settings
 import android.Manifest
@@ -90,6 +95,8 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, ModelActivity::class.java))
         }
 
+        binding.btnUserGuide.setOnClickListener { showUserGuide() }
+
         binding.btnLanguageRussian.setOnClickListener { changeLanguage("ru") }
         binding.btnLanguageEnglish.setOnClickListener { changeLanguage("en") }
     }
@@ -149,6 +156,27 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
+    private fun showUserGuide() {
+        val guideText = TextView(this).apply {
+            text = getString(R.string.model_guide_body)
+            textSize = 14f
+            setTextColor(Color.rgb(35, 45, 58))
+            setPadding(dp(20), dp(12), dp(20), dp(16))
+            setLineSpacing(dp(3).toFloat(), 1f)
+        }
+        val scroll = ScrollView(this).apply {
+            addView(guideText, ScrollView.LayoutParams(-1, -2))
+            isFillViewport = true
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.user_guide_button)
+            .setView(scroll)
+            .setPositiveButton(R.string.guide_close, null)
+            .show()
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun changeLanguage(language: String) {
         if (AppLanguage.setLanguage(this, language)) {
