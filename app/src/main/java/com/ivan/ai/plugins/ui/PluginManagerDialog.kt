@@ -106,19 +106,10 @@ class PluginManagerDialog(
                 setTextColor(if (enabled) 0xFF167A56.toInt() else 0xFF64748B.toInt())
             })
             val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+            val radioPlugin = registered as? com.ivan.ai.plugins.radio.RadioPlugin
             actions.addView(Button(activity).apply {
-                text = activity.getString(if (enabled) R.string.plugins_toggle_off else R.string.plugins_toggle_on)
-                isAllCaps = false
-                textSize = 13f
-                gravity = Gravity.CENTER
-                setPadding(dp(4), dp(4), dp(4), dp(4))
-                minHeight = dp(60)
-                maxLines = 2
-                setOnClickListener { preferences.setEnabled(descriptor.id, !enabled); renderCards() }
-            }, LinearLayout.LayoutParams(0, dp(64), 1f))
-            actions.addView(Button(activity).apply {
-                visibility = if (downloaded == null) android.view.View.GONE else android.view.View.VISIBLE
-                text = activity.getString(R.string.plugins_run)
+                visibility = if (downloaded == null && radioPlugin == null) android.view.View.GONE else android.view.View.VISIBLE
+                text = if (radioPlugin != null) "Открыть радио" else activity.getString(R.string.plugins_run)
                 isAllCaps = false
                 textSize = 13f
                 gravity = Gravity.CENTER
@@ -127,17 +118,21 @@ class PluginManagerDialog(
                 maxLines = 2
                 isEnabled = enabled
                 setOnClickListener {
-                    val pack = downloaded?.pack
-                    SchemaPngDialog(
-                        activity,
-                        dispatcher,
-                        onPngReady,
-                        initialTitle = pack?.templateTitle.orEmpty(),
-                        initialNodes = pack?.templateNodes?.joinToString("\n")
-                            ?: "Пользователь\nРеестр плагинов\nДиспетчер инструментов\nPNG-конструктор",
-                        pluginId = descriptor.id,
-                        toolId = if (downloaded == null) SchemaPngPlugin.TOOL_RENDER else DownloadedSchemaPngPlugin.TOOL_RENDER
-                    ).show()
+                    if (radioPlugin != null) {
+                        RadioDialog(activity, radioPlugin).show()
+                    } else {
+                        val pack = downloaded?.pack
+                        SchemaPngDialog(
+                            activity,
+                            dispatcher,
+                            onPngReady,
+                            initialTitle = pack?.templateTitle.orEmpty(),
+                            initialNodes = pack?.templateNodes?.joinToString("\\n")
+                                ?: "Пользователь\\nРеестр плагинов\\nДиспетчер инструментов\\nPNG-конструктор",
+                            pluginId = descriptor.id,
+                            toolId = if (downloaded == null) SchemaPngPlugin.TOOL_RENDER else DownloadedSchemaPngPlugin.TOOL_RENDER
+                        ).show()
+                    }
                 }
             }, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginStart = dp(8) })
             card.addView(actions)
