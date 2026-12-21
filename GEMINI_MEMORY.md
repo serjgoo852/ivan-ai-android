@@ -2530,3 +2530,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - APK artifact `17400432505`, source SHA `786de861601df8ab02dc97d439c9b0324a2b0c7682cf970c9b88d74597b0126a`; ZIP SHA-256 `f277b5ffa820f96163f376400e33d35044d2754fb7b69933d13ddc7206b0e0b3`; APK size 156,111,199 bytes; APK SHA-256 `6c6206debf27be7965f57f8b57308c92ec5d5a9b380a81f8907a6aec9933d94d`; artifact expires 2026-12-28 01:59:22 UTC.
 - Физическая проверка на Huawei ещё не выполнена. CI подтверждает тесты, компиляцию и APK, но не распознавание конкретного произношения и открытие камеры на устройстве.
 - Защищённые зоны не менялись: `VoiceController`/Vosk lifecycle, разрешение микрофона, TTS, память/шифрование/Keystore, история/отправка чата, GemmaProvider/модель/prompt/параметры, аватар, клавиатура и workflow.
+
+## 2026-12-21 — отдельная кнопка фото в чате
+- Убрана маршрутизация фраз распознавания речи «включи/открой камеру» в запуск камеры; обычный Vosk/STT ввод снова только добавляет распознанный текст в черновик. Саму голосовую подсистему, микрофон и TTS не меняли.
+- В нижнюю панель чата добавлена отдельная кнопка «ФОТО» рядом с «ФАЙЛ». Она запускает существующую CameraCaptureActivity.
+- После успешного снимка MainActivity передаёт URI в OverlayForegroundService с флагом возврата в чат. OverlayController добавляет ChatMessageType.IMAGE в ChatDraft, при пустом тексте подставляет «Опиши, что изображено на фото.» и повторно открывает панель с миниатюрой.
+- При отправке ChatDraft.Submission.imageUris проходит в ImageAttachmentLoader.loadPngBytes; полученные PNG bytes передаются в GemmaProvider.generate(imageBytes=...). Добавлены диагностические события CAMERA_IMAGE_STAGED и GEMMA_MULTIMODAL_DISPATCH; пустой список bytes при наличии image URI считается ошибкой подготовки, а не нормальным мультимодальным запросом.
+- Сохранены неизменными: LocalMemoryStore/шифрование, GemmaProvider, VoiceController/Vosk/TTS, история чата, CameraCaptureActivity и её CameraX capture, AndroidManifest/permissions, CI workflow-файлы, аватар и маски.
+- Изменены только MainActivity.kt, OverlayForegroundService.kt, OverlayImportContract.kt, OverlayController.kt, view_overlay_panel.xml и русская/английская strings.xml. CI не редактировался; запуски Actions инициированы обычными push автоматически.
+- Проверка исходников GitHub read-back: кнопка, возвратный флаг, staging в ChatDraft, ImageAttachmentLoader и передача imageBytes в GemmaProvider присутствуют. Unit/Android CI на момент записи ещё выполняются; проверка на Huawei ещё не выполнена.
