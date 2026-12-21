@@ -73,6 +73,11 @@
     <string name="settings_short">SET.</string>
     <string name="import_file">Import file</string>
     <string name="import_file_short">FILE</string>
+    <string name="add_attachment_button">+</string>
+    <string name="add_attachment_description">Add photo or file</string>
+    <string name="attachment_chooser_title">Add attachment</string>
+    <string name="attachment_choice_photo">Photo</string>
+    <string name="attachment_choice_file">File</string>
     <string name="camera_button">CAMERA</string>
     <string name="camera_default_prompt">Describe what is shown in the photo.</string>
     <string name="camera_screen_title">Ivan Camera</string>
