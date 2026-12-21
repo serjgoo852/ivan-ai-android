@@ -77,10 +77,10 @@ object OnlineContextProvider {
     private val searchDomains = listOf(
         SearchDomain("ozon.ru", Regex("""(?iu)(?<![\p{L}])(?:озон\p{L}*|ozon)(?![\p{L}])""")),
         SearchDomain("wildberries.ru", Regex("""(?iu)(?<![\p{L}])(?:вайлдберриз\p{L}*|wildberries|wb)(?![\p{L}])""")),
-        SearchDomain("market.yandex.ru", Regex("""(?iu)(?<![\p{L}])(?:яндекс\\s*маркет|yandex\\s*market)(?![\p{L}])""")),
+        SearchDomain("market.yandex.ru", Regex("""(?iu)(?<![\p{L}])(?:яндекс\s*маркет|yandex\s*market)(?![\p{L}])""")),
         SearchDomain("avito.ru", Regex("""(?iu)(?<![\p{L}])(?:авито|avito)(?![\p{L}])""")),
         SearchDomain("dns-shop.ru", Regex("""(?iu)(?<![\p{L}])(?:днс\p{L}*|dns)(?![\p{L}])""")),
-        SearchDomain("mvideo.ru", Regex("""(?iu)(?<![\p{L}])(?:м\\s*видео|mvideo)(?![\p{L}])"""))
+        SearchDomain("mvideo.ru", Regex("""(?iu)(?<![\p{L}])(?:м\s*видео|mvideo)(?![\p{L}])"""))
     )
 
     private data class DivFrame(val start: Int, val isResultCard: Boolean)
