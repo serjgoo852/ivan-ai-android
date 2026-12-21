@@ -1,5 +1,6 @@
 package com.ivan.ai.llm
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -69,8 +70,8 @@ class GemmaProviderMemoryMatcherTest {
 
     @Test fun retrievedMemoryIsInsertedBeforeTheOriginalQuestionWithoutRewritingIt() {
         val originalQuestion = "Где хранится мой велосипед?"
-        val prompt = "[ОНЛАЙН-КОНТЕКСТ]\\nПроверенный источник\\n[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]\\n$originalQuestion"
-        val enriched = appendRetrievedMemory(prompt, "[ДОПОЛНИТЕЛЬНЫЕ ЗАПИСИ]\\nВелосипед хранится в гараже.")
+        val prompt = "[ОНЛАЙН-КОНТЕКСТ]\nПроверенный источник\n[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]\n$originalQuestion"
+        val enriched = appendRetrievedMemory(prompt, "[ДОПОЛНИТЕЛЬНЫЕ ЗАПИСИ]\nВелосипед хранится в гараже.")
 
         assertTrue(enriched.indexOf("Велосипед хранится в гараже.") < enriched.indexOf("[ЗАПРОС ПОЛЬЗОВАТЕЛЯ]"))
         assertTrue(enriched.endsWith(originalQuestion))
