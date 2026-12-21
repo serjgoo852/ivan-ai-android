@@ -1,15 +1,15 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий код:** `6365ba43f017f3d0dbffb2a3ba42e785c59b88cc70304a409729a43cc7df5320` — отдельная кнопка «ФОТО» рядом с «ФАЙЛ»; снимок возвращается в черновик чата и отправляется в Gemma через ImageAttachmentLoader.
-- **Последняя зелёная сборка:** Android Debug #759 / run `50728624837` — SUCCESS на предыдущем коммите; artifact `17407715701`.
-- **Текущая проверка:** Android Debug Build #767 / run `50731030645` — SUCCESS; artifact `17408636299`; JVM unit tests и APK assembly прошли. Online Context JVM #653 / run `50731030654` — SUCCESS. Gemma inference evaluation #88 завершилась на внешнем HTTP 500 в harness, не в Android-сборке.
+- **Текущий код:** `9f356c1388102de1f695806a5bde302610ff0bb9ff6624f56e1eefe4c822dec7` — камера «ФОТО» + восстановленный индикатор действий под вопросом и live-строка поиска сайтов с favicon, названием, доменом и статусом чтения.
+- **Последняя зелёная сборка с индикатором:** Android Debug #791 / run `50741551720` — SUCCESS на PR SHA `25010e11`; artifact `17411984058` (APK SHA-256 `9402cb9368e395bf0409a4f72d56ecd38fc862efe625a72de949bd4dfdd703cf`). Main build #797 / run `50741868659` выполняется.
+- **Текущая проверка:** Online Context JVM #686 / run `50741551617` — SUCCESS; Android Debug #791 / run `50741551720` — SUCCESS (unit tests + assembleDebug + artifact). Main Android Debug #797 / run `50741868659` — выполняется; проверять по Actions. Физический тест на Huawei обязателен после установки.
 - **Камера:** в чате нажать `ФОТО` рядом с `ФАЙЛ`; CameraCaptureActivity делает снимок, возвращает URI, OverlayController добавляет фото в ChatDraft и открывает чат с вопросом «Опиши, что изображено на фото». Нажать «Отправить» для анализа Gemma. Старое приложение `com.ivan.ai` не удалять.
 - **Поток:** CameraX preview → снимок → MainActivity result URI → OverlayForegroundService → ChatDraft → ImageAttachmentLoader.loadPngBytes → GemmaProvider.generate(imageBytes). Vosk/STT остаётся диктовкой текста; запуск камеры голосом отключён. Live video не реализовано.
 - **Разрешение:** добавлено только `android.permission.CAMERA`; прочие permissions не менялись.
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`; capacity 150 MiB.
 - **Не менять без отдельного разрешения:** memory/crypto/Keystore, chat/history/submission, mic/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, keyboard/IME, avatar/animation, остальные permissions.
-- **APK с кнопкой:** artifact `17408636299` из Android Debug #767; устанавливать поверх `com.ivan.ai.next` («Иван AI Камера»), старое `com.ivan.ai` не удалять. На Huawei ещё не проверен.
+- **APK с кнопкой камеры и индикатором:** artifact `17411984058` из Android Debug #791; APK SHA-256 `9402cb9368e395bf0409a4f72d56ecd38fc862efe625a72de949bd4dfdd703cf`. Устанавливать поверх `com.ivan.ai.next` («Иван AI Камера»), старое `com.ivan.ai` не удалять. On-device ещё не проверен.
 - **Камера:** диагностические логи `CAMERA_IMAGE_STAGED`, `IMAGE_INPUT_READY`, `GEMMA_MULTIMODAL_DISPATCH` позволяют проверить передачу URI, PNG bytes и входа в Gemma.
 - **Проверка:** CI не заменяет тест на Huawei. Нужен on-device preview, переключение камер, захват кадра, прикрепление в чат и описание.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
@@ -1900,3 +1900,9 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Для обычного web-поиска приложение запрашивает до двух найденных страниц в рамках общего сетевого бюджета; для контактных запросов отображаются реальные страницы, которые уже открывает contact extractor. Иконки сайтов загружаются асинхронно с fallback-иконкой, чтобы не блокировать UI.
 - Изменены только activity/web path, `ChatAdapter`, `OverlayController`, `GemmaProvider`, `OnlineContextProvider`, три chat row layouts и ru/en strings; добавлен `AssistantSiteActivity.kt`. Не тронуты камера, Manifest/permissions, LocalMemoryStore/шифрование, модель/GemmaModelStore, Vosk/TTS, аватар и существующие workflow.
 - CI: Online Context JVM #685 / run `50741395854` SUCCESS на SHA `90076bd1...`; #686 / run `50741551617` на финальном SHA `25010e11...` выполняется на момент записи. Android Debug PR run использует жёсткий checkout `main`, поэтому его нельзя считать сборкой ветки; APK появится после merge и push в main. Установка и favicon/network поведение на Huawei ещё не проверены.
+
+
+## 2026-12-21 — Восстановление индикатора и web-site activity
+- PR #19 merged в main: 9f356c1388102de1f695806a5bde302610ff0bb9ff6624f56e1eefe4c822dec7.
+- Вопрос чата показывает THINKING / SEARCHING / READING_SITE / WRITING / SPEAKING. Под вопросом показываются поисковый запрос, до трёх найденных источников с favicon, заголовком и доменом, статусы открытия/чтения/ошибки; фактически прочитанный текст передаётся в контекст модели. Не выдавать поисковый сниппет за посещённую страницу.
+- Online Context JVM #686 и Android Debug #791 SUCCESS на PR SHA. Artifact #17411984058, APK SHA-256: 9402cb9368e395bf0409a4f72d56ecd38fc862efe625a72de949bd4dfdd703cf. Main build #797 после merge запущен, ожидается финальный статус. Huawei acceptance ещё не выполнен.
