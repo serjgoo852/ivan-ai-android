@@ -120,7 +120,10 @@ class ModelActivity : AppCompatActivity() {
                     .putInt(KEY_CONSENT_VERSION, if (checked) CURRENT_CONSENT_VERSION else 0)
                     .apply()
                 updatePrimaryButtonEnabled()
-                if (!checked) statusText.text = getString(R.string.model_consent_required)
+                if (!modelFile.isFile && downloadId <= 0L) {
+                    statusText.text = if (checked) getString(R.string.model_status_not_downloaded)
+                    else getString(R.string.model_consent_required)
+                }
             }
         }
         content.addView(consentCheckBox, spaced())
