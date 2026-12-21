@@ -1,5 +1,5 @@
 {
-  "catalogVersion": 3,
+  "catalogVersion": 4,
   "plugins": [
     {
       "id": "diagram.professional",
@@ -7,6 +7,13 @@
       "description": "Профессиональные блок-схемы и карты процессов. Обновление пакета без переустановки APK.",
       "packageFile": "diagram-professional.json",
       "sha256": "9f4bdd187399540530c580081ae918fc5d15c334a706f43b73a005aa830daf84"
+    },
+    {
+      "id": "radio.internet",
+      "title": "Ivan AI — Интернет-радио",
+      "description": "Устанавливаемый пакет радиостанций с фоновым воспроизведением.",
+      "packageFile": "radio-internet.json",
+      "sha256": "9a840d8837ac83945ff16b2e30232c185a4cfe35dd67db79c05f858c80202d1e"
     }
   ]
 }
