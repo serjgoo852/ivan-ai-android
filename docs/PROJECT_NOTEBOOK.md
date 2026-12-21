@@ -1,16 +1,17 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; ветка `main`.
-- **Текущий main:** `e025acd0c89068810182b96305e569352b5f762b9ac73d16cc83c464db31cb05` — камера «ФОТО» + отдельная сворачиваемая панель действий над предупреждением и полем ввода.
-- **Панель действий:** PR #20 merged; в раскрытом виде отображает хронологию фаз и переходы FOUND → OPENING → READ/FAILED, favicon и домены.
-- **Последняя зелёная сборка:** Android Debug #812 / run `50745244985` — SUCCESS на main; artifact `17414725484`; APK SHA-256 `26b07cc7ad4557d8bac84303b537c26244e955f9992c9972ad05c59400860cc0`.
-- **Проверки:** Online Context JVM #717 / run `50745244961` — SUCCESS; Android Debug #812 / run `50745244985` — SUCCESS (unit tests + assembleDebug + artifact). Физический тест на Huawei обязателен после установки.
+- **Текущий main:** `419d95a172f4fe5c1fa8b786feeaed42aa463e7457410cdd7e2e374c31fb0ffe` — панель действий дополнена реальными файлами и миниатюрами изображений.
+- **Панель действий:** PR #21 merged; реальные favicon посещённых сайтов, имя/тип читаемого файла, миниатюра исходного изображения при доступном URI; статусы чтения/подготовки/ошибки без выдуманных событий.
+- **Последняя зелёная сборка:** Android Debug #814 / run `50747740075` — SUCCESS; artifact `17415476832`; APK SHA-256 `206a0e65270ed0cb55b91451c50d8cd29fbc02e33ca9d148ddad400d132f83d1`.
+- **Проверки:** Online Context JVM #724 / run `50747740025` — SUCCESS; Android Debug #814 / run `50747740075` — SUCCESS (unit tests + assembleDebug + artifact). Физический тест на Huawei ещё не выполнен.
+- **Gemma evaluation:** #92 / run `50747740291` — FAILURE из-за внешнего HTTP 500 после успешных 113 rubric tests; к панели действий не относится, Gemma-код не менялся.
 - **Камера:** в чате нажать `ФОТО` рядом с `ФАЙЛ`; CameraCaptureActivity делает снимок, возвращает URI, OverlayController добавляет фото в ChatDraft и открывает чат с вопросом «Опиши, что изображено на фото». Нажать «Отправить» для анализа Gemma. Старое приложение `com.ivan.ai` не удалять.
 - **Поток:** CameraX preview → снимок → MainActivity result URI → OverlayForegroundService → ChatDraft → ImageAttachmentLoader.loadPngBytes → GemmaProvider.generate(imageBytes). Vosk/STT остаётся диктовкой текста; запуск камеры голосом отключён. Live video не реализовано.
 - **Разрешение:** добавлено только `android.permission.CAMERA`; прочие permissions не менялись.
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`; capacity 150 MiB.
 - **Не менять без отдельного разрешения:** memory/crypto/Keystore, chat/history/submission, mic/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, keyboard/IME, avatar/animation, остальные permissions.
-- **APK с исправленной панелью действий:** artifact `17414725484` из Android Debug #812; размер 156,136,223 bytes; SHA-256 `26b07cc7ad4557d8bac84303b537c26244e955f9992c9972ad05c59400860cc0`; файл `/mnt/data/Ivan-AI-Activity-Panel.apk`. Устанавливать поверх `com.ivan.ai.next` («Иван AI Камера»), старое `com.ivan.ai` не удалять. Huawei acceptance ещё не выполнен.
+- **APK с прозрачной панелью действий:** artifact `17415476832` из Android Debug #814; размер 156,139,139 bytes; SHA-256 `206a0e65270ed0cb55b91451c50d8cd29fbc02e33ca9d148ddad400d132f83d1`; файл `/mnt/data/Ivan-AI-Transparent-Activity.apk`. Устанавливать поверх `com.ivan.ai.next` («Иван AI Камера»), старое `com.ivan.ai` не удалять. Huawei acceptance ещё не выполнен.
 - **Камера:** диагностические логи `CAMERA_IMAGE_STAGED`, `IMAGE_INPUT_READY`, `GEMMA_MULTIMODAL_DISPATCH` позволяют проверить передачу URI, PNG bytes и входа в Gemma.
 - **Проверка:** CI не заменяет тест на Huawei. Нужен on-device preview, переключение камер, захват кадра, прикрепление в чат и описание.
 - **GitHub:** [repository](https://github.com/serjgoo852/ivan-ai-android) · [Actions](https://github.com/serjgoo852/ivan-ai-android/actions).
@@ -1930,3 +1931,18 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Main artifact 17414725484 (ivan-ai-android-debug), expires 2026-12-28 06:44:52 UTC. APK size 156,136,223 bytes; APK SHA-256 26b07cc7ad4557d8bac84303b537c26244e955f9992c9972ad05c59400860cc0. ZIP SHA-256 949be874b2007507c6fcb66aa2a1f66b1167ece91eba3ff7067c2d2db03e80ef. Extracted and verified at /mnt/data/Ivan-AI-Activity-Panel.apk.
 - UI layout read-back: assistantActivityPanel is before chatAccuracyWarning and messageComposer; chat row layouts no longer contain assistantActivityContainer and ChatAdapter no longer appends status or website rows into user messages.
 - Huawei physical acceptance test remains NOT RUN. The APK is built and verified; it has not been installed or tested on the user's device from this session.
+
+
+## 2026-12-21 — Реальные файлы и миниатюры в панели действий (PR #21)
+
+- Пользователь одобрил расширение сворачиваемой панели действий над предупреждением и полем ввода: показывать только фактические ресурсы и операции, без выдуманных сайтов, файлов или изображений.
+- PR #21 `feature/transparent-activity-resources` объединён в `main` squash-коммитом `419d95a172f4fe5c1fa8b786feeaed42aa463e7457410cdd7e2e374c31fb0ffe`.
+- Сайты: сохранены реальные события FOUND / OPENING / READ / FAILED; загрузчик favicon сначала пробует favicon самого сайта (`/favicon.ico`, `/favicon.png`), затем публичные резервные источники. Если логотип недоступен, остаётся нейтральная иконка.
+- Файлы: добавлены реальные события прикрепления/чтения/подготовки/ошибки. Документы показывают имя и тип файла; состояние READ выставляется после успешного `DocumentAttachmentLoader.read`. Сканированные PDF отдельно помечаются и не выдаются за текстово прочитанные.
+- Изображения: журнал показывает миниатюру из исходного URI, если URI реально доступен; до обработки отображается заглушка. READY выставляется после успешной подготовки PNG через `ImageAttachmentLoader.loadPngBytes`; это не утверждение, что модель уже распознала содержимое.
+- Изменены только `AssistantSiteActivity.kt` (модель событий), `AssistantActivityPanel.kt`, `OverlayController.kt` (передача реальных событий вложений) и RU/EN `strings.xml`. Не менялись CameraCaptureActivity/камера, Manifest/permissions, LocalMemoryStore/шифрование, GemmaProvider/model/runtime/prompt, Vosk/STT/TTS, клавиатура/IME, аватар и workflow.
+- PR CI: Android Debug #813 / run `50747441966` — SUCCESS; Online Context JVM #723 / run `50747441939` — SUCCESS.
+- Main CI: Android Debug #814 / run `50747740075` — SUCCESS (JVM unit tests, assembleDebug, artifact upload); Online Context JVM #724 / run `50747740025` — SUCCESS.
+- Main APK artifact `17415476832`, expires 2026-12-28 07:03:12 UTC. ZIP SHA-256 `05a3db6c5a7cc6daa3bfa025a826f98baf631329957b3ebe3e98580c5ae79b94`; APK size 156,139,139 bytes; APK SHA-256 `206a0e65270ed0cb55b91451c50d8cd29fbc02e33ca9d148ddad400d132f83d1`; verified at `/mnt/data/Ivan-AI-Transparent-Activity.apk`.
+- Separate Gemma 4 inference evaluation #92 / run `50747740291` — FAILURE: the 113 rubric unit tests passed, then model download/inference harness returned external HTTP 500. This is separate from the activity-panel code; no Gemma/model code was changed.
+- Huawei physical acceptance test remains NOT RUN. CI confirms compilation, JVM tests and APK generation, not on-device favicon retrieval or image-thumbnail rendering.
