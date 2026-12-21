@@ -32,7 +32,8 @@ class RadioPlaybackService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
+        val command = intent?.action
+        when (command) {
             ACTION_PLAY -> {
                 stationName = intent.getStringExtra(EXTRA_NAME).orEmpty()
                 stationUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
@@ -44,12 +45,10 @@ class RadioPlaybackService : Service() {
             ACTION_RESUME -> if (player != null) { player?.start(); notifyStatus("В эфире: $stationName", true) } else startPlayback()
             ACTION_STOP -> { releasePlayer(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
             ACTION_NEXT, ACTION_PREVIOUS -> {
-                val index = intent.getIntExtra(EXTRA_INDEX, 0)
+                val index = intent?.getIntExtra(EXTRA_INDEX, 0) ?: 0
                 val stations = RadioStationStore(this).all()
-                val next = if (intent.action == ACTION_NEXT) (index + 1) % stations.size else (index - 1 + stations.size) % stations.size
+                val next = if (command == ACTION_NEXT) (index + 1) % stations.size else (index - 1 + stations.size) % stations.size
                 val station = stations[next]
-                val play = Intent(this, RadioPlaybackService::class.java).setAction(ACTION_PLAY)
-                    .putExtra(EXTRA_NAME, station.name).putExtra(EXTRA_URL, station.streamUrl)
                 startForeground(NOTIFICATION_ID, notification("Подключение: ${station.name}", false))
                 stationName = station.name; stationUrl = station.streamUrl; startPlayback()
             }
