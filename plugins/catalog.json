@@ -1,12 +1,12 @@
 {
-  "catalogVersion": 2,
+  "catalogVersion": 3,
   "plugins": [
     {
       "id": "diagram.professional",
       "title": "Ivan AI — Профессиональные диаграммы",
-      "description": "Профессиональные блок-схемы и карты процессов с экспортом PNG высокого разрешения.",
+      "description": "Профессиональные блок-схемы и карты процессов. Обновление пакета без переустановки APK.",
       "packageFile": "diagram-professional.json",
-      "sha256": "aeb651241cf85a374faae36c6688f0538ec9ad39e82eacaeca9afc27329eb343"
+      "sha256": "9f4bdd187399540530c580081ae918fc5d15c334a706f43b73a005aa830daf84"
     }
   ]
 }
