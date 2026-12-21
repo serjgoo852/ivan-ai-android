@@ -56,6 +56,11 @@
     <string name="assistant_busy_wait">Иван уже готовит ответ. Дождитесь завершения.</string>
     <string name="avatar_state_thinking">Думаю</string>
     <string name="avatar_state_speaking">Говорю</string>
+    <string name="assistant_phase_thinking">Думаю…</string>
+    <string name="assistant_phase_searching">Ищу в интернете…</string>
+    <string name="assistant_phase_reading_site">Читаю найденный сайт…</string>
+    <string name="assistant_phase_writing">Формирую ответ…</string>
+    <string name="assistant_phase_speaking">Отвечаю голосом…</string>
     <string name="settings_short">НАСТР.</string>
     <string name="import_file">Загрузить файл</string>
     <string name="import_file_short">ФАЙЛ</string>
@@ -130,4 +135,12 @@
     <string name="chat_listen">Слушать</string>
     <string name="tts_voice_missing">Русский голос TTS не найден. Проверьте движок озвучивания.</string>
     <string name="tts_start_failed">Не удалось запустить синтез речи.</string>
+
+    <string name="assistant_site_searching">Ищу по запросу</string>
+    <string name="assistant_site_found">Найден источник</string>
+    <string name="assistant_site_opening">Открываю страницу</string>
+    <string name="assistant_site_reading">Читаю страницу</string>
+    <string name="assistant_site_read">Страница прочитана</string>
+    <string name="assistant_site_failed">Не удалось прочитать страницу</string>
+
 </resources>

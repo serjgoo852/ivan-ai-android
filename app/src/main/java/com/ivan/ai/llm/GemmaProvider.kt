@@ -184,6 +184,8 @@ object GemmaProvider {
         memoryRevision: String? = null,
         imageBytes: List<ByteArray> = emptyList(),
         clearImageContext: Boolean = false,
+        onPhaseChanged: (AssistantPhase) -> Unit = {},
+        onSiteActivityChanged: (AssistantSiteActivity) -> Unit = {},
         onComplete: (String?, String?) -> Unit
     ) {
         // The actual image payload is authoritative: a new photo replaces a retained
@@ -241,9 +243,13 @@ object GemmaProvider {
                 Log.i("IvanPerf", "stage=model_session_check elapsed_ms=${(System.nanoTime() - initializeStarted) / 1_000_000}; initialized=${conversation != null}")
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
                 val onlineStarted = System.nanoTime()
-                val enrichedPrompt = OnlineContextProvider.enrichPrompt(promptWithSessionDocument, onlineSearchEnabled) {
-                    requestEpoch != generationCancellationEpoch.get()
-                }
+                val enrichedPrompt = OnlineContextProvider.enrichPrompt(
+                    promptWithSessionDocument,
+                    onlineSearchEnabled,
+                    shouldCancel = { requestEpoch != generationCancellationEpoch.get() },
+                    onPhaseChanged = onPhaseChanged,
+                    onSiteActivity = onSiteActivityChanged
+                )
                 val onlineElapsed = System.nanoTime() - onlineStarted
                 Log.i("IvanPerf", "stage=online_context elapsed_ms=${onlineElapsed / 1_000_000}; enabled=$onlineSearchEnabled")
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
@@ -258,6 +264,8 @@ object GemmaProvider {
                     imageBytes = requestImageBytes,
                     requestEpoch = requestEpoch,
                     retryAfterContextError = true,
+                    onPhaseChanged = onPhaseChanged,
+                    onSiteActivityChanged = onSiteActivityChanged,
                     onComplete = onComplete
                 )
             } catch (error: Throwable) {
@@ -564,6 +572,8 @@ object GemmaProvider {
         imageBytes: List<ByteArray>,
         requestEpoch: Long,
         retryAfterContextError: Boolean,
+        onPhaseChanged: (AssistantPhase) -> Unit,
+        onSiteActivityChanged: (AssistantSiteActivity) -> Unit,
         onComplete: (String?, String?) -> Unit
     ) {
         if (requestEpoch != generationCancellationEpoch.get()) return
@@ -617,6 +627,7 @@ object GemmaProvider {
                         if (!generation.cancelRequested.get()) {
                             if (firstTokenLogged.compareAndSet(false, true)) {
                                 Log.i("IvanPerf", "stage=first_model_chunk elapsed_ms=${(System.nanoTime() - generationStartedAt) / 1_000_000}")
+                                onPhaseChanged(AssistantPhase.WRITING)
                             }
                             output.append(message.toString())
                         }
@@ -658,7 +669,7 @@ object GemmaProvider {
                                 Log.e("IvanGemma", "Generation error details: ${errorDetail(error)}")
                                 val fallbackRequested = shouldRetryImageWithCpuVision(code, imageBytes.isNotEmpty(), useCpuVisionBackend)
                                 if (fallbackRequested && recoverWithCpuVisionBackend() && requestEpoch == generationCancellationEpoch.get()) {
-                                    startGeneration(conversation ?: return@execute, originalPrompt, enrichedPrompt, imageBytes, requestEpoch, false, onComplete)
+                                    startGeneration(conversation ?: return@execute, originalPrompt, enrichedPrompt, imageBytes, requestEpoch, false, onPhaseChanged, onSiteActivityChanged, onComplete)
                                     return@execute
                                 }
                                 val recovered = if (code == 3) recoverAfterInputTooLong()
@@ -674,6 +685,8 @@ object GemmaProvider {
                                         imageBytes = imageBytes,
                                         requestEpoch = requestEpoch,
                                         retryAfterContextError = false,
+                                        onPhaseChanged = onPhaseChanged,
+                                        onSiteActivityChanged = onSiteActivityChanged,
                                         onComplete = onComplete
                                     )
                                 } else {
@@ -699,7 +712,7 @@ object GemmaProvider {
                 val code = statusCode(error)
                 val fallbackRequested = shouldRetryImageWithCpuVision(code, imageBytes.isNotEmpty(), useCpuVisionBackend)
                 if (fallbackRequested && recoverWithCpuVisionBackend() && requestEpoch == generationCancellationEpoch.get()) {
-                    startGeneration(conversation ?: return, originalPrompt, enrichedPrompt, imageBytes, requestEpoch, false, onComplete)
+                    startGeneration(conversation ?: return, originalPrompt, enrichedPrompt, imageBytes, requestEpoch, false, onPhaseChanged, onSiteActivityChanged, onComplete)
                     return
                 }
                 val recovered = if (code == 3) recoverAfterInputTooLong()
@@ -714,6 +727,8 @@ object GemmaProvider {
                         imageBytes = imageBytes,
                         requestEpoch = requestEpoch,
                         retryAfterContextError = false,
+                        onPhaseChanged = onPhaseChanged,
+                        onSiteActivityChanged = onSiteActivityChanged,
                         onComplete = onComplete
                     )
                     return
