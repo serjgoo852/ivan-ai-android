@@ -64,6 +64,12 @@
     <string name="assistant_activity_expand">Expand</string>
     <string name="assistant_activity_collapse">Collapse</string>
     <string name="assistant_activity_done">Work completed</string>
+    <string name="assistant_resource_attached">File attached</string>
+    <string name="assistant_resource_reading">Reading file…</string>
+    <string name="assistant_resource_read">File read</string>
+    <string name="assistant_resource_preparing">Preparing image…</string>
+    <string name="assistant_resource_ready">Ready for analysis</string>
+    <string name="assistant_resource_failed">Could not read</string>
     <string name="settings_short">SET.</string>
     <string name="import_file">Import file</string>
     <string name="import_file_short">FILE</string>
