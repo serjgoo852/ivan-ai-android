@@ -2256,4 +2256,4 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Preserve a chronological event stream for phase transitions and site search/read states. Keep each distinct site-stage transition (FOUND, OPENING, READ, FAILED) as a separate chronological event; suppress only an immediate exact duplicate. Clear the stream only when a new user request starts.
 - Collapsed state shows the current phase; expanded state shows the complete request timeline, search query, found/opened/read sites, favicon fallback, and excerpts actually retrieved. Do not label search snippets as visited pages.
 - Validate XML placement against chatAccuracyWarning and messageComposer; run JVM and Android CI, then verify the visual placement on Huawei. A successful build alone does not confirm the intended UI placement.
-- Status: implementation in fix/activity-panel-above-composer; CI and device test NOT RUN.
+- Status: implementation in fix/activity-panel-above-composer; final PR head 7990be819c00b39f0cfe5672834da8d0f450c6a6734c6a7cdf2caff41a2b4452; Online Context JVM #711 / run 50744814644 and Android Debug PR #806 / run 50744814700 in progress; Huawei device test NOT RUN.
