@@ -106,15 +106,28 @@ class RadioPlaybackService : Service() {
                 handler.removeCallbacks(timeout)
                 handler.removeCallbacks(retry)
                 runCatching { player?.pause() }
+                abandonAudioFocus()
                 publish(STATUS_PAUSED, "Пауза")
             }
             ACTION_RESUME -> {
                 userPaused = false
                 focusPaused = false
+                if (stationUrl.isBlank()) {
+                    val stations = RadioStationStore(this).all()
+                    val station = stations.getOrNull(RadioStationStore(this).currentIndex())
+                    if (station != null) {
+                        stationName = station.name
+                        stationUrl = station.streamUrl
+                    }
+                }
                 if (prepared && player != null) {
-                    runCatching { player?.start() }
-                        .onSuccess { publish(STATUS_PLAYING, "Воспроизведение: $stationName") }
-                        .onFailure { failOrRetry("Не удалось возобновить поток: ${it.localizedMessage}") }
+                    if (!requestFocus()) {
+                        publish(STATUS_ERROR, "Не удалось возобновить: Android не выдал AudioFocus")
+                    } else {
+                        runCatching { player?.start() }
+                            .onSuccess { publish(STATUS_PLAYING, "Воспроизведение: $stationName") }
+                            .onFailure { failOrRetry("Не удалось возобновить поток: ${it.localizedMessage}") }
+                    }
                 } else {
                     retryCount = 0
                     startPlaybackAttempt()
@@ -327,10 +340,7 @@ class RadioPlaybackService : Service() {
         player = null
     }
 
-    private fun stopPlayback() {
-        handler.removeCallbacks(timeout)
-        handler.removeCallbacks(retry)
-        releasePlayerOnly()
+    private fun abandonAudioFocus() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
             focusRequest = null
@@ -339,6 +349,13 @@ class RadioPlaybackService : Service() {
             audioManager.abandonAudioFocus(focusListener)
         }
         focusPaused = false
+    }
+
+    private fun stopPlayback() {
+        handler.removeCallbacks(timeout)
+        handler.removeCallbacks(retry)
+        releasePlayerOnly()
+        abandonAudioFocus()
     }
 
     override fun onDestroy() {
