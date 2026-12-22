@@ -17,11 +17,21 @@ object RadioStationCatalog {
             "https://de1.api.radio-browser.info/json/stations/search?tag=$encoded&limit=40&hidebroken=true&order=clickcount&reverse=true"
         )
         val candidates = linkedMapOf<String, RadioStation>()
+        val failures = mutableListOf<Throwable>()
         endpoints.forEach { endpoint ->
-            fetchStations(endpoint).forEach { station -> candidates.putIfAbsent(station.streamUrl, station) }
+            // A temporary failure of the name endpoint must not suppress genre results (or vice versa).
+            runCatching { fetchStations(endpoint) }
+                .onSuccess { stations -> stations.forEach { station -> candidates.putIfAbsent(station.streamUrl, station) } }
+                .onFailure { failures += it }
         }
+        if (candidates.isEmpty() && failures.size == endpoints.size) {
+            val reason = failures.firstOrNull()?.localizedMessage ?: "нет соединения"
+            throw IllegalStateException("Не удалось связаться с каталогом радиостанций: $reason", failures.firstOrNull())
+        }
+
+        // Bound network probes: a catalogue can return many dead streams and each probe has a timeout.
         val available = mutableListOf<RadioStation>()
-        for (station in candidates.values) {
+        for (station in candidates.values.take(MAX_STREAM_CHECKS)) {
             if (checkStream(station.streamUrl) == null) {
                 available += station
                 if (available.size >= safeLimit) break
@@ -95,4 +105,6 @@ object RadioStationCatalog {
     }
 
     fun isStreamReachable(streamUrl: String): Boolean = checkStream(streamUrl) == null
+
+    private const val MAX_STREAM_CHECKS = 30
 }
