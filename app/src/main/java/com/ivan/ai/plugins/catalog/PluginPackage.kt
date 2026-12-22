@@ -77,7 +77,7 @@ data class PluginPackage(
                 }
                 ENGINE_TIMERS -> {
                     require(id == TIMER_PLUGIN_ID) { "Timer package has an unexpected plugin id." }
-                    val items = obj.optJSONArray("presets") ?: metadata.optJSONArray("presets") ?: JSONArray()
+                    val items = obj.optJSONArray("presets") ?: pluginObj.optJSONArray("presets") ?: JSONArray()
                     require(items.length() <= 16) { "Too many timer presets." }
                     val presets = (0 until items.length()).map { i ->
                         val item = items.getJSONObject(i)
