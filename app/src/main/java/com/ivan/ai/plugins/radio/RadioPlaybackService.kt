@@ -143,6 +143,12 @@ class RadioPlaybackService : Service() {
                         stationUrl = station.streamUrl
                     }
                 }
+                // ACTION_RESUME can also recreate a stopped service. A foreground-service
+                // start must enter foreground before asynchronous stream resolution begins.
+                if (!foregroundStarted && !ensureForeground("Connecting · ${stationName.ifBlank { "радио" }}")) {
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
                 if (prepared && player != null) {
                     if (!requestFocus()) {
                         publish(STATUS_ERROR, "Не удалось возобновить: Android не выдал AudioFocus")
