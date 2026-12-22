@@ -62,7 +62,7 @@ class RadioPlaybackService : Service() {
     private val timeout = Runnable {
         if (timeoutAttemptId == playbackAttemptId && !userPaused) {
             Log.e(TAG, "PLAYBACK_TIMEOUT station=$stationName attempt=$timeoutAttemptId timeoutMs=$PREPARE_TIMEOUT_MS")
-            failOrRetry("Таймаут: сервер не подготовил аудиопоток за ${PREPARE_TIMEOUT_MS / 1000} сек. Плеер сброшен; выполняется повтор.")
+            failOrRetry("PLAYBACK_TIMEOUT: сервер не подготовил аудиопоток за ${PREPARE_TIMEOUT_MS / 1000} сек. Плеер сброшен; выполняется повтор.")
         }
     }
     private val retry = Runnable {
@@ -218,7 +218,7 @@ class RadioPlaybackService : Service() {
             true
         } catch (e: Exception) {
             Log.e(TAG, "startForeground failed", e)
-            publish(STATUS_ERROR, "Android не разрешил фоновое воспроизведение: ${e.localizedMessage ?: e.javaClass.simpleName}")
+            publish(STATUS_ERROR, "FOREGROUND_SERVICE_START_FAILED [${e.javaClass.simpleName}]: ${e.localizedMessage ?: "нет подробностей"}")
             false
         }
     }
@@ -255,7 +255,7 @@ class RadioPlaybackService : Service() {
                     prepareResolvedStream(source, attempt)
                 }.onFailure { error ->
                     Log.e(TAG, "STREAM_RESOLVE_FAILED station=$stationName", error)
-                    failOrRetry("Не удалось открыть аудиопоток: ${error.localizedMessage ?: error.javaClass.simpleName}")
+                    failOrRetry("STREAM_RESOLVE_FAILED [${error.javaClass.simpleName}]: ${error.localizedMessage ?: "нет подробностей"}")
                 }
             }
         }
@@ -315,12 +315,13 @@ class RadioPlaybackService : Service() {
             publish(STATUS_BUFFERING, "Адрес разрешён; ожидание аудиоданных: $stationName")
             timeoutAttemptId = attempt
             handler.removeCallbacks(timeout)
-            handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
             next.prepareAsync()
+            // Arm the watchdog only after prepareAsync() has returned successfully.
+            handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
             Log.i(TAG, "prepareAsync started station=$stationName timeoutMs=$PREPARE_TIMEOUT_MS attempt=${retryCount + 1}/$MAX_RETRIES")
         } catch (e: Exception) {
             Log.e(TAG, "Stream setup exception", e)
-            failOrRetry("Не удалось открыть поток: ${e.localizedMessage ?: e.javaClass.simpleName}")
+            failOrRetry("MEDIA_PLAYER_SETUP_FAILED [${e.javaClass.simpleName}]: ${e.localizedMessage ?: "нет подробностей"}")
         }
     }
 
