@@ -18,6 +18,7 @@ import com.ivan.ai.plugins.catalog.DownloadedSchemaPngPlugin
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
 import com.ivan.ai.plugins.catalog.PluginCatalogClient
 import com.ivan.ai.plugins.catalog.PluginCatalogEntry
+import com.ivan.ai.plugins.catalog.PluginPackage
 import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.core.PluginRegistry
 import com.ivan.ai.plugins.core.PluginToolDispatcher
@@ -28,6 +29,7 @@ class PluginManagerDialog(
     private val activity: Activity,
     private val onPngReady: (ByteArray) -> Unit,
     private val onInstallRadioPlugin: () -> Unit = {},
+    private val onImportPluginPackage: (((PluginPackage) -> Unit) -> Unit) = {},
     private val onImportRadioStations: ((() -> Unit) -> Unit) = {}
 ) {
     private val preferences = PluginPreferences(activity)
@@ -55,6 +57,30 @@ class PluginManagerDialog(
             setPadding(0, 0, 0, dp(10))
         })
         list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugins_install_from_phone)
+            isAllCaps = false
+            minHeight = dp(54)
+            setOnClickListener {
+                onImportPluginPackage { pack ->
+                    runCatching {
+                        val existing = registry.find(pack.id)
+                        require(existing == null || existing is DownloadedSchemaPngPlugin) {
+                            "Этот идентификатор уже занят встроенным плагином."
+                        }
+                        installedStore.install(pack)
+                        val plugin = DownloadedSchemaPngPlugin(pack)
+                        registry.replace(plugin)
+                        preferences.setEnabled(plugin.descriptor.id, true)
+                        renderCards()
+                    }.onSuccess {
+                        Toast.makeText(activity, activity.getString(R.string.plugins_import_success, pack.title), Toast.LENGTH_LONG).show()
+                    }.onFailure { error ->
+                        Toast.makeText(activity, activity.getString(R.string.plugins_import_error, error.message ?: error.javaClass.simpleName), Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(10) })
         root.addView(list)
         val scroll = ScrollView(activity).apply { addView(root, ViewGroup.LayoutParams(-1, -2)) }
         dialog = AlertDialog.Builder(activity).setTitle(R.string.plugins_screen_title).setView(scroll)

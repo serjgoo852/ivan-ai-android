@@ -39,6 +39,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var onRadioStationsImported: (() -> Unit)? = null
+    private var onPluginPackageImported: ((com.ivan.ai.plugins.catalog.PluginPackage) -> Unit)? = null
+    private val pluginPackagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val callback = onPluginPackageImported
+        onPluginPackageImported = null
+        if (uri != null && callback != null) {
+            val result = runCatching {
+                val input = contentResolver.openInputStream(uri) ?: error("Не удалось открыть ZIP-файл.")
+                input.use { com.ivan.ai.plugins.catalog.PluginPackageArchive.parse(it) }
+            }
+            result.onSuccess(callback).onFailure { error ->
+                Log.e("IvanAI.Plugins", "Plugin ZIP import failed", error)
+                Toast.makeText(this, getString(R.string.plugins_import_error, error.message ?: error.javaClass.simpleName), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     private val radioStationPackPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val callback = onRadioStationsImported
         onRadioStationsImported = null
@@ -178,6 +193,10 @@ class MainActivity : AppCompatActivity() {
             onPngReady = { png ->
                 pendingPluginPng = png
                 pluginPngSaver.launch("ivan-schema.png")
+            },
+            onImportPluginPackage = { onImported ->
+                onPluginPackageImported = onImported
+                pluginPackagePicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*"))
             },
             onInstallRadioPlugin = {
                 radioPluginPicker.launch(
