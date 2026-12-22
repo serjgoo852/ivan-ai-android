@@ -241,7 +241,8 @@ class ChatAdapter(
         holder.radioPrevious?.setOnClickListener {
             onRadioAction?.invoke(RadioPluginBridge.ACTION_PREVIOUS)
                 ?: runCatching { RadioPluginBridge.send(context, RadioPluginBridge.ACTION_PREVIOUS) }
-        }\n        holder.radioPlayPause?.text = if (snapshot.state == RadioPluginBridge.STATUS_PLAYING) "Пауза" else "Старт"
+        }
+        holder.radioPlayPause?.text = if (snapshot.state == RadioPluginBridge.STATUS_PLAYING) "Пауза" else "Старт"
         holder.radioPlayPause?.setOnClickListener {
             val action = if (RadioPlaybackState.state.value.state == RadioPluginBridge.STATUS_PLAYING)
                 RadioPluginBridge.ACTION_PAUSE else RadioPluginBridge.ACTION_RESUME
