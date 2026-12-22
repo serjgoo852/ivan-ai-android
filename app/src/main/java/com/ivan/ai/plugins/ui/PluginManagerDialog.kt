@@ -25,6 +25,7 @@ import com.ivan.ai.plugins.core.PluginRegistry
 import com.ivan.ai.plugins.core.PluginToolDispatcher
 import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.radio.RadioPluginBridge
+import com.ivan.ai.plugins.radio.RadioPlaybackState
 import com.ivan.ai.plugins.notes.NotesPlugin
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.notes.NotesStore
@@ -223,6 +224,7 @@ class PluginManagerDialog(
                                     runCatching {
                                         RadioPluginBridge.send(activity.applicationContext, RadioPluginBridge.ACTION_STOP)
                                     }
+                                    RadioPlaybackState.setInstalled(false)
                                 }
                                 if (installedStore.uninstall(descriptor.id)) {
                                     if (descriptor.id == NotesPlugin.PLUGIN_ID) notesStore.all()
@@ -266,6 +268,7 @@ class PluginManagerDialog(
                         require(pack.id == RadioPlugin.PLUGIN_ID) { "Неверный ID плагина радио." }
                         installedStore.install(pack)
                         registry.replace(RadioPlugin())
+                        RadioPlaybackState.setInstalled(true)
                         preferences.setEnabled(pack.id, true)
                     }
                     else -> error("Неподдерживаемый тип плагина.")
