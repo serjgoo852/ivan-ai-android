@@ -180,6 +180,8 @@
     <string name="plugins_toggle_off">Disable</string>
     <string name="plugins_run">Create diagram</string>
     <string name="plugins_close">Close</string>
+    <string name="plugin_properties">Properties</string>
+    <string name="plugin_properties_fallback">No description is provided in this plugin manifest.</string>
     <string name="plugin_png_name">PNG diagram builder</string>
     <string name="plugin_png_description">Creates flowcharts and technical diagrams locally on the device.</string>
     <string name="plugin_png_saved">PNG diagram saved.</string>
