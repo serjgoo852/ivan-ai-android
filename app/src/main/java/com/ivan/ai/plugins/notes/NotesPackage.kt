@@ -8,7 +8,8 @@ data class NoteRecord(
     val title: String,
     val text: String,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val tag: String = ""
 )
 
 data class NotesPluginMetadata(
@@ -40,6 +41,7 @@ data class NotesPackage(
                     .put("text", note.text)
                     .put("createdAt", note.createdAt)
                     .put("updatedAt", note.updatedAt)
+                    .put("tag", note.tag)
             )
         }
         return JSONObject().put("plugin", metadata).put("notes", noteArray).toString(2)
@@ -99,7 +101,8 @@ data class NotesPackage(
                 val now = System.currentTimeMillis()
                 val createdAt = item.optLong("createdAt", now).coerceAtLeast(1L)
                 val updatedAt = item.optLong("updatedAt", createdAt).coerceAtLeast(createdAt)
-                parsed[noteId] = NoteRecord(noteId, title, text, createdAt, updatedAt)
+                val tag = item.optString("tag", "").trim().take(80)
+                parsed[noteId] = NoteRecord(noteId, title, text, createdAt, updatedAt, tag)
             }
             return NotesPackage(
                 NotesPluginMetadata(id, name, version, triggers, schema),
