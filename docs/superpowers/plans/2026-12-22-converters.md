@@ -35,6 +35,7 @@
 ### Task 2: Russian command parser
 **Files:** create `converters/ConverterCommandParser.kt`; test `ConverterCommandParserTest.kt`.
 - [x] Parse numeric and decimal-comma input, Russian aliases and multiword speed units.
+- [x] Preserve significant precision in output; avoid rounding tiny conversions to zero.
 - [x] Require exact aliases and avoid intercepting unrelated numeric text.
 - [x] Keep missing-plugin detection limited to known unit pairs.
 
