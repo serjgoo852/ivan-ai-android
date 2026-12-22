@@ -2234,3 +2234,10 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 ## 2026-12-22 — Мультитаймеры и alarm service
 
 В ветке подготовлены изменения TimerEngine/TimerStateFlow/TimerCommandParser, карточки чата, PluginManager и Manifest. Архитектура рассчитана на пять независимых таймеров с ID, сохранение списка в SharedPreferences JSON, однозначное управление по ID и общий текст статуса/TTS. Отдельная TimerAlarmService использует USAGE_ALARM, собственный high-importance channel без notification tone и действие остановки сигнала. Сборка/тесты пока не подтверждены.
+
+### 2026-12-22 — Проверка мультитаймеров и APK
+
+- Исправлена токенизация русской длительности: необязательное «на» больше не поглощается как часть числа; парсер ограничивает слова числа известными числительными и поддерживает составные десятки. Первичный CI `51051863670` обнаружил этот тестовый регресс; после исправления финальный Plugin Branch Validation `51052643775` завершился SUCCESS.
+- Финальный CI: persistent signing validation, plugin JVM tests, `:app:assembleDebug` и artifact upload — PASS. Artifact `17545040779`, архив содержит один `app-debug.apk` размером 156,405,707 bytes.
+- APK `/mnt/data/Ivan-AI-multitimer-alarm.apk`, SHA-256 `5f5bb7fc04064eed3bb56401ad7b57b7fe7bee0fc1c5eb7418005460d3f2a9f0`. `applicationId` сохранён `com.ivan.ai.next`; signing secrets validation прошла. Сравнение сертификата с установленной на Huawei версией и физическое тестирование сигнала ещё не выполнены.
+- Code commit `7e8f82494752e3cf5df3f17a11f38c983a55d5fa69b5be5db40ef43675cdf1f7`. Ветка `main` и workflow-файлы не изменялись. AndroidManifest содержит только новую регистрацию TimerAlarmService.

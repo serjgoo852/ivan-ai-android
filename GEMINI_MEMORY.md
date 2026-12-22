@@ -2924,3 +2924,10 @@ Plugin Branch Validation run `51046560818` succeeded for code commit `db10cb64e6
 ## 2026-12-22 — Five independent timers and alarm audio (in progress)
 
 User authorized a narrow AndroidManifest.xml addition only to register the timer alarm service. Work is on feature/plugin-system-png, not main: up to five independent timers with stable IDs, ID-targeted pause/resume/stop, shared list/status/TTS, a separate notification channel without notification tone, and USAGE_ALARM ringtone service. CI and Huawei validation are not yet confirmed. Do not claim completion or provide an APK until tests and build pass.
+
+### 2026-12-22 — Проверка мультитаймеров и APK
+
+- Исправлена токенизация русской длительности: необязательное «на» больше не поглощается как часть числа; парсер ограничивает слова числа известными числительными и поддерживает составные десятки. Первичный CI `51051863670` обнаружил этот тестовый регресс; после исправления финальный Plugin Branch Validation `51052643775` завершился SUCCESS.
+- Финальный CI: persistent signing validation, plugin JVM tests, `:app:assembleDebug` и artifact upload — PASS. Artifact `17545040779`, архив содержит один `app-debug.apk` размером 156,405,707 bytes.
+- APK `/mnt/data/Ivan-AI-multitimer-alarm.apk`, SHA-256 `5f5bb7fc04064eed3bb56401ad7b57b7fe7bee0fc1c5eb7418005460d3f2a9f0`. `applicationId` сохранён `com.ivan.ai.next`; signing secrets validation прошла. Сравнение сертификата с установленной на Huawei версией и физическое тестирование сигнала ещё не выполнены.
+- Code commit `7e8f82494752e3cf5df3f17a11f38c983a55d5fa69b5be5db40ef43675cdf1f7`. Ветка `main` и workflow-файлы не изменялись. AndroidManifest содержит только новую регистрацию TimerAlarmService.
