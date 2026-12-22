@@ -85,7 +85,7 @@ internal object RadioStreamResolver {
                 if (playlistMime || playlistPath) {
                     throw IOException("Плейлист не содержит пригодной HTTPS-ссылки на поток.")
                 }
-                return Resolved(current, redirects, playlists, type.ifBlank { "unknown" })
+                return Resolved(current, redirects, playlists, type.ifBlank { "unknown" }, REQUEST_HEADERS)
             } finally {
                 connection.disconnect()
             }
