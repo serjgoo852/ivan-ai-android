@@ -3025,3 +3025,12 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 - Финальный CI: persistent signing validation, plugin JVM tests, `:app:assembleDebug` и artifact upload — PASS. Artifact `17545040779`, архив содержит один `app-debug.apk` размером 156,405,707 bytes.
 - APK `/mnt/data/Ivan-AI-multitimer-alarm.apk`, SHA-256 `5f5bb7fc04064eed3bb56401ad7b57b7fe7bee0fc1c5eb7418005460d3f2a9f0`. `applicationId` сохранён `com.ivan.ai.next`; signing secrets validation прошла. Сравнение сертификата с установленной на Huawei версией и физическое тестирование сигнала ещё не выполнены.
 - Code commit `7e8f82494752e3cf5df3f17a11f38c983a55d5fa69b5be5db40ef43675cdf1f7`. Ветка `main` и workflow-файлы не изменялись. AndroidManifest содержит только новую регистрацию TimerAlarmService.
+
+
+## 2026-12-22 — «Конвертеры» (реализация в работе)
+
+- Ветка `feature/plugin-system-png`; утверждён универсальный встроенный движок `converters` на коэффициентах и смещениях, без интерпретатора формул.
+- Пакет `ivan.plugin.converters` версии `1.0.0` подготовлен как data-only JSON/ZIP: длина, масса, температура, объём, площадь, скорость, время и объём цифровых данных. Валюты исключены.
+- В приложении добавлены модели единиц/категорий, affine-конвертация, русскоязычный парсер, импорт JSON/ZIP, хранение пакета, чат-маршрутизация и карточка менеджера плагинов.
+- Пакет размещён в `plugins/ready-to-install/`; проверка CI и контроль итогового diff ещё выполняются. Не считать работу завершённой до успешной Plugin Branch Validation.
+- Защищённые зоны: `main`, `applicationId`, подпись, AndroidManifest, служба/канал/сигнал таймеров, Radio, Notes, PNG, камера, Gemma, память/шифрование, голос и workflow не изменять.
