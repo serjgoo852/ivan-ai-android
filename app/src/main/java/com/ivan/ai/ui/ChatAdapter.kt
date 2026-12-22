@@ -52,10 +52,20 @@ class ChatAdapter(
         radioScope?.cancel()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         radioScope = scope
+        RadioPlaybackState.setInstalled(
+            java.io.File(recyclerView.context.filesDir, "ivan_plugins/builtin.radio.json").isFile
+        )
         radioStateJob = scope.launch {
-            RadioPlaybackState.state.collect {
+            RadioPlaybackState.state.collect { snapshot ->
                 val position = messages.indexOfLast { it.type == ChatMessageType.RADIO }
-                if (position >= 0) notifyItemChanged(position)
+                if (!snapshot.installed) {
+                    if (position >= 0) {
+                        messages.removeAt(position)
+                        notifyItemRemoved(position)
+                    }
+                } else if (position >= 0) {
+                    notifyItemChanged(position)
+                }
             }
         }
         notesStateJob = scope.launch {
