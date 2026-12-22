@@ -2684,3 +2684,7 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Коммиты: `f6d5d468` (каталог и пустой список), `be5ef511` (service), `02aa74a0` (RadioDialog), `453b6788` (AudioFocus pause/resume), `7da2570e` (проверка пустого ответа). Финальный HEAD на момент записи: `7da2570e`.
 - Ограничения проверки: CI/build и JVM tests ещё не подтверждены; физическое воспроизведение на Huawei Nova 12s не выполнено. Статус Playing означает, что MediaPlayer.start() принят, а не акустическое измерение звука на динамике.
 - Logcat: `adb logcat -v time -s IvanRadio:I MediaPlayer:E AudioManager:I AndroidRuntime:E *:S`. Проверять `onStartCommand`, `Foreground service started type=mediaPlayback`, `AudioFocus request result=1`, `prepareAsync started`, `STATE=...`, `MediaPlayer error`, `startForeground failed`.
+
+- Дополнительная проверка кода после read-back: исправлен обработчик Enter в поле поиска (передаёт текст именно из EditText); пауза у неработающей службы теперь завершает пустой service instance; Resume повторно запрашивает AudioFocus и восстанавливает текущую станцию при её отсутствии в памяти процесса.
+- Дополнительные коммиты: `19417811` (поиск Enter), `ef1b709f` (idle pause/service lifecycle). Текущий кодовый HEAD: `ef1b709f`.
+- Read-back через GitHub подтвердил наличие всех изменений в четырёх исходных файлах. CI status для этого SHA пока не содержит запусков; Gradle compilation/unit tests не подтверждены.
