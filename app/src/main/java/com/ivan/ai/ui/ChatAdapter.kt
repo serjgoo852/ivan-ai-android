@@ -15,6 +15,15 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.ivan.ai.plugins.radio.RadioPlaybackState
+import com.ivan.ai.plugins.radio.RadioPluginBridge
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import com.ivan.ai.AppLanguage
 import com.ivan.ai.R
 import com.ivan.ai.model.AvatarState
@@ -26,11 +35,36 @@ class ChatAdapter(
     private val messages: MutableList<ChatMessage> = mutableListOf(),
     private val onLinkClick: ((String) -> Unit)? = null,
     private val onRepeatMessage: ((String) -> Unit)? = null,
-    private val onReplaySpeech: ((String) -> Unit)? = null
+    private val onReplaySpeech: ((String) -> Unit)? = null,
+    private val onRadioAction: ((String) -> Unit)? = null,
+    private val onOpenRadioWindow: (() -> Unit)? = null
 ) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
 
     private var avatarState: AvatarState = AvatarState.IDLE
     private var onImageClick: ((String) -> Unit)? = null
+    private var radioScope: CoroutineScope? = null
+    private var radioStateJob: Job? = null
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        radioScope?.cancel()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        radioScope = scope
+        radioStateJob = scope.launch {
+            RadioPlaybackState.state.collect {
+                val position = messages.indexOfLast { it.type == ChatMessageType.RADIO }
+                if (position >= 0) notifyItemChanged(position)
+            }
+        }
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        radioStateJob?.cancel()
+        radioScope?.cancel()
+        radioStateJob = null
+        radioScope = null
+        super.onDetachedFromRecyclerView(recyclerView)
+    }
 
     fun setOnImageClickListener(listener: (String) -> Unit) { onImageClick = listener }
 
@@ -39,6 +73,7 @@ class ChatAdapter(
             ChatMessageType.TEXT -> VIEW_TYPE_TEXT
             ChatMessageType.IMAGE -> VIEW_TYPE_IMAGE
             ChatMessageType.WEB -> VIEW_TYPE_WEB
+            ChatMessageType.RADIO -> VIEW_TYPE_RADIO
         }
     }
 
@@ -46,6 +81,7 @@ class ChatAdapter(
         val layoutId = when (viewType) {
             VIEW_TYPE_IMAGE -> R.layout.item_chat_image
             VIEW_TYPE_WEB -> R.layout.item_chat_web
+            VIEW_TYPE_RADIO -> R.layout.item_chat_radio
             else -> R.layout.item_chat_text
         }
         val view = LayoutInflater.from(AppLanguage.wrap(parent.context)).inflate(layoutId, parent, false)
@@ -54,6 +90,10 @@ class ChatAdapter(
 
     override fun onBindViewHolder(holder: MessageViewHolder, position: Int) {
         val message = messages[position]
+        if (message.type == ChatMessageType.RADIO) {
+            bindRadioCard(holder)
+            return
+        }
         val localized = AppLanguage.wrap(holder.itemView.context)
         val parsedText = LinkTextParser.parse(message.content)
         val displayText = SpannableStringBuilder(
@@ -77,6 +117,7 @@ class ChatAdapter(
             ChatMessageType.TEXT -> ""
             ChatMessageType.IMAGE -> localized.getString(R.string.image_message_label)
             ChatMessageType.WEB -> localized.getString(R.string.web_message_label)
+            ChatMessageType.RADIO -> "Радио"
         }
         holder.imagePreview?.apply {
             if (message.type == ChatMessageType.IMAGE) {
@@ -177,6 +218,51 @@ class ChatAdapter(
         }
     }
 
+    private fun bindRadioCard(holder: MessageViewHolder) {
+        val snapshot = RadioPlaybackState.state.value
+        val context = holder.itemView.context
+        holder.radioStation?.text = snapshot.stationName.ifBlank { "Интернет-радио" }
+        val label = when (snapshot.state) {
+            RadioPluginBridge.STATUS_PLAYING -> "Играет"
+            RadioPluginBridge.STATUS_CONNECTING, RadioPluginBridge.STATUS_BUFFERING -> "Подключаюсь"
+            RadioPluginBridge.STATUS_PAUSED -> "Пауза"
+            RadioPluginBridge.STATUS_ERROR -> "Ошибка"
+            else -> "Остановлено"
+        }
+        holder.radioStatus?.text = label
+        holder.radioDetail?.text = if (snapshot.state == RadioPluginBridge.STATUS_ERROR) {
+            snapshot.detail.ifBlank { "Причина не указана" }
+        } else snapshot.detail
+        holder.radioStatus?.setTextColor(when (snapshot.state) {
+            RadioPluginBridge.STATUS_PLAYING -> 0xFF167A56.toInt()
+            RadioPluginBridge.STATUS_ERROR -> 0xFFB42318.toInt()
+            else -> 0xFF526174.toInt()
+        })
+        holder.radioPlayPause?.text = if (snapshot.state == RadioPluginBridge.STATUS_PLAYING) "Пауза" else "Старт"
+        holder.radioPlayPause?.setOnClickListener {
+            val action = if (RadioPlaybackState.state.value.state == RadioPluginBridge.STATUS_PLAYING)
+                RadioPluginBridge.ACTION_PAUSE else RadioPluginBridge.ACTION_RESUME
+            onRadioAction?.invoke(action) ?: runCatching { RadioPluginBridge.send(context, action) }
+        }
+        holder.radioStop?.setOnClickListener {
+            onRadioAction?.invoke(RadioPluginBridge.ACTION_STOP)
+                ?: runCatching { RadioPluginBridge.send(context, RadioPluginBridge.ACTION_STOP) }
+        }
+        holder.radioNext?.setOnClickListener {
+            onRadioAction?.invoke(RadioPluginBridge.ACTION_NEXT)
+                ?: runCatching { RadioPluginBridge.send(context, RadioPluginBridge.ACTION_NEXT) }
+        }
+        holder.radioOpen?.setOnClickListener { onOpenRadioWindow?.invoke() }
+    }
+
+    fun upsertRadioCard() {
+        val card = messages.firstOrNull { it.type == ChatMessageType.RADIO }
+            ?: ChatMessage("", ChatMessageType.RADIO, false)
+        messages.removeAll { it.type == ChatMessageType.RADIO }
+        messages.add(card)
+        notifyDataSetChanged()
+    }
+
     override fun getItemCount(): Int = messages.size
 
     fun addMessage(message: ChatMessage) {
@@ -202,6 +288,13 @@ class ChatAdapter(
         val messageAvatar: CharacterAvatarView? = replaceAvatarPlaceholder(itemView)
         val repeatButton: Button? = itemView.findViewById(R.id.repeatMessageButton)
         val replaySpeechButton: Button? = itemView.findViewById(R.id.replaySpeechButton)
+        val radioStation: TextView? = itemView.findViewById(R.id.radioStationName)
+        val radioStatus: TextView? = itemView.findViewById(R.id.radioStatus)
+        val radioDetail: TextView? = itemView.findViewById(R.id.radioDetail)
+        val radioPlayPause: Button? = itemView.findViewById(R.id.radioPlayPause)
+        val radioStop: Button? = itemView.findViewById(R.id.radioStop)
+        val radioNext: Button? = itemView.findViewById(R.id.radioNext)
+        val radioOpen: Button? = itemView.findViewById(R.id.radioOpen)
 
         companion object {
             private fun replaceAvatarPlaceholder(itemView: View): CharacterAvatarView? {
@@ -228,5 +321,6 @@ class ChatAdapter(
         private const val VIEW_TYPE_TEXT = 0
         private const val VIEW_TYPE_IMAGE = 1
         private const val VIEW_TYPE_WEB = 2
+        private const val VIEW_TYPE_RADIO = 3
     }
 }
