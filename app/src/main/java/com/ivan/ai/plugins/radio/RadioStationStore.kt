@@ -126,9 +126,9 @@ class RadioStationStore(context: Context) {
                 scheme == "http" && uri.port == 80 -> -1
                 else -> uri.port
             }
-            val path = uri.rawPath.orEmpty().let { if (it.length > 1) it.trimEnd('/') else it }
+            val path = uri.path.orEmpty().let { if (it.length > 1) it.trimEnd('/') else it }
             return runCatching {
-                java.net.URI(scheme, null, host, port, path, uri.rawQuery, null).toASCIIString()
+                java.net.URI(scheme, null, host, port, path, uri.query, null).toASCIIString()
             }.getOrElse { value.trim().trimEnd('/').lowercase(java.util.Locale.ROOT) }
         }
 
