@@ -70,7 +70,10 @@ class PluginManagerDialog(
         if (isEnglish()) pack.descriptionEn.ifBlank { pack.description } else pack.description
 
     private fun localizedPluginTitle(id: String, fallback: String): String = when (id) {
-        NotesPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_notes_name)
+        NotesPlugin.PLUGIN_ID -> installedStore.notesPackage()?.plugin?.let { metadata ->
+            if (isEnglish()) metadata.nameEn.ifBlank { activity.getString(R.string.plugin_notes_name) }
+            else metadata.name
+        } ?: activity.getString(R.string.plugin_notes_name)
         RadioPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_radio_name)
         "ivan.plugin.timers" -> activity.getString(R.string.plugin_timers_name)
         PluginPackage.CONVERTER_PLUGIN_ID -> activity.getString(R.string.plugin_converters_name)
@@ -466,8 +469,9 @@ class PluginManagerDialog(
                     text = activity.getString(R.string.plugin_timer_start_preset, if (isEnglish()) preset.titleEn.ifBlank { preset.title } else preset.title)
                     isAllCaps = false
                     setOnClickListener {
+                        val presetTitle = if (isEnglish()) preset.titleEn.ifBlank { preset.title } else preset.title
                         val result = TimerEngine.execute(
-                            TimerCommand.Start(preset.durationSeconds * 1000L, preset.title)
+                            TimerCommand.Start(preset.durationSeconds * 1000L, presetTitle)
                         )
                         refreshStatus()
                         Toast.makeText(activity, result, Toast.LENGTH_SHORT).show()

@@ -119,7 +119,8 @@ class NotesStore(context: Context) {
     }
 
     private fun publishSnapshot(notes: List<NoteRecord>) {
-        NotesStateFlow.publish(notes, installedMarker.isFile)
+        val installed = installedMarker.isFile
+        NotesStateFlow.publish(if (installed) notes else emptyList(), installed)
     }
 
     private fun readNotes(): List<NoteRecord> {
