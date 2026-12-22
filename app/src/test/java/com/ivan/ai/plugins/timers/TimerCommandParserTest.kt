@@ -40,6 +40,7 @@ class TimerCommandParserTest {
         assertPreset("Запусти таймер чай", "Чай", 300_000L)
         assertPreset("Поставь таймер на кофе", "Кофе", 240_000L)
         assertPreset("Таймер яйца", "Яйца", 600_000L)
+        assertPreset("Запусти кофе", "Кофе", 240_000L)
     }
 
     @Test
