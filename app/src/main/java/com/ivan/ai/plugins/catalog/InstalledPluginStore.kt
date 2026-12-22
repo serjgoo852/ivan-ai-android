@@ -2,6 +2,8 @@ package com.ivan.ai.plugins.catalog
 
 import android.content.Context
 import java.io.File
+import org.json.JSONObject
+import com.ivan.ai.plugins.notes.NotesPackage
 
 class InstalledPluginStore(context: Context) {
     private val directory = File(context.filesDir, "ivan_plugins").apply { mkdirs() }
@@ -11,6 +13,7 @@ class InstalledPluginStore(context: Context) {
         ?.filter { it.isFile && it.extension == "json" }
         ?.sortedBy { it.name }
         ?.mapNotNull { file -> runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }.getOrNull() }
+        ?.filter { it.engine == PluginPackage.ENGINE_SCHEMA_PNG }
         .orEmpty()
 
     @Synchronized
@@ -24,12 +27,37 @@ class InstalledPluginStore(context: Context) {
     }
 
     @Synchronized
+    fun installedVersion(id: String): String? {
+        require(id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "Invalid plugin id." }
+        val file = File(directory, "$id.json")
+        if (!file.isFile) return null
+        return runCatching {
+            val root = JSONObject(file.readText(Charsets.UTF_8))
+            if (root.has("plugin")) root.getJSONObject("plugin").optString("version").takeIf { it.isNotBlank() }
+            else root.optString("version").takeIf { it.isNotBlank() }
+        }.getOrNull()
+    }
+
+    @Synchronized
     fun install(plugin: PluginPackage) {
         require(plugin.id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "Invalid plugin id." }
-        val target = File(directory, "${plugin.id}.json")
-        val temporary = File(directory, "${plugin.id}.json.tmp")
-        val backup = File(directory, "${plugin.id}.json.bak")
-        temporary.writeText(plugin.toJson(), Charsets.UTF_8)
+        require(plugin.engine in setOf(PluginPackage.ENGINE_SCHEMA_PNG, PluginPackage.ENGINE_RADIO)) {
+            "Unsupported installed plugin engine."
+        }
+        writeAtomically(plugin.id, plugin.toJson())
+    }
+
+    @Synchronized
+    fun installNotes(plugin: NotesPackage) {
+        require(plugin.plugin.id == NotesPackage.PLUGIN_ID) { "Invalid notes plugin id." }
+        writeAtomically(plugin.plugin.id, plugin.toJson())
+    }
+
+    private fun writeAtomically(id: String, json: String) {
+        val target = File(directory, "$id.json")
+        val temporary = File(directory, "$id.json.tmp")
+        val backup = File(directory, "$id.json.bak")
+        temporary.writeText(json, Charsets.UTF_8)
         if (target.exists()) {
             if (backup.exists()) check(backup.delete()) { "Could not prepare plugin backup." }
             check(target.renameTo(backup)) { "Could not prepare previous plugin version." }
