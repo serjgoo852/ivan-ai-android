@@ -2026,3 +2026,9 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Name and genre API calls now fail independently; a transient failure of one endpoint no longer discards successful results from the other. If both endpoints fail and yield no candidates, the UI receives a clear catalogue error.
 - Stream validation probes are bounded to 30 candidates per search (existing 4-second connect/read timeouts retained), avoiding unbounded sequential checks against dead streams.
 - Read-back verified. No CI run/status was returned for this commit; compilation and device audio remain unverified.
+
+
+## Radio AudioFocus lifecycle — 2026-12-22
+- Commit `9e2b94892ff9aa7e1bc0bf5d78fb781e38fa5fb436325d7dbddb3b42ae1a790b`, branch `feature/plugin-system-png`.
+- Reuse one `AudioFocusRequest` object across retry attempts so the service retains the correct handle for `abandonAudioFocusRequest()`. Abandon focus when the stream reaches terminal Error after exhausting retries.
+- Source read-back passed. GitHub returned no workflow runs/statuses for this commit; compile and Huawei sound output remain unverified.
