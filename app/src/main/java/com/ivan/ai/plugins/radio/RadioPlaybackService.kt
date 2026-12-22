@@ -16,6 +16,7 @@ import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import java.util.concurrent.Executors
@@ -445,6 +446,8 @@ class RadioPlaybackService : Service() {
         releasePlayerOnly()
         abandonAudioFocus()
     }
+
+    override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
         stopPlayback()

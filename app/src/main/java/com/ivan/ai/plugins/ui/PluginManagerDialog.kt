@@ -22,7 +22,6 @@ import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.core.PluginRegistry
 import com.ivan.ai.plugins.core.PluginToolDispatcher
 import com.ivan.ai.plugins.radio.RadioPlugin
-import com.ivan.ai.plugins.radio.RadioPluginBridge
 import java.util.concurrent.Executors
 
 class PluginManagerDialog(
@@ -55,14 +54,6 @@ class PluginManagerDialog(
             setTextColor(0xFF64748B.toInt())
             setPadding(0, 0, 0, dp(10))
         })
-        root.addView(Button(activity).apply {
-            text = activity.getString(R.string.plugins_install_from_phone)
-            isAllCaps = false
-            minHeight = dp(52)
-            setOnClickListener {
-                onInstallRadioPlugin()
-            }
-        }, LinearLayout.LayoutParams(-1, dp(56)).apply { bottomMargin = dp(12) })
         list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         root.addView(list)
         val scroll = ScrollView(activity).apply { addView(root, ViewGroup.LayoutParams(-1, -2)) }
@@ -139,11 +130,7 @@ class PluginManagerDialog(
             card.addView(actions)
             if (radio != null) {
                 card.addView(TextView(activity).apply {
-                    text = if (RadioPluginBridge.isInstalled(activity)) {
-                        "Отдельный модуль воспроизведения установлен. Обновляется независимо от Ивана."
-                    } else {
-                        "Модуль воспроизведения не установлен. Установи отдельное приложение Radio Plugin."
-                    }
+                    text = "Воспроизведение встроено в Ivan AI. Отдельный APK радио не требуется."
                     textSize = 12f
                     setTextColor(0xFF526174.toInt())
                     setPadding(0, dp(8), 0, dp(4))
