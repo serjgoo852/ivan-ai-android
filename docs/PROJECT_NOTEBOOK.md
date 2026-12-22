@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; основная ветка `main`.
-- **Плагины:** PNG-пилот; радио вынесено в отдельный APK module `:radio-plugin` с signature-protected IPC. Plugin-only workflow собирает `Ivan-Radio-Plugin.apk`; сборка/установка и звук на Huawei ожидают подтверждения.
+- **Плагины:** радио вынесено в отдельный APK `Ivan-Radio-Plugin`; workflow #7 SUCCESS, artifact `17496198289`. Host Kotlin compile/JVM tests passed без сборки полного APK; Huawei install/update/audio ещё не проверены.
 - **Последний merge:** PR #23 merged в `main`, SHA `b76b6c98d71ab490300ec9b67be7e30bf8362bc855e2c1f33a01fd2f83af27bc`.
 - **Текущий UI:** инструкция — кнопкой под «Локальная модель» на главном экране; соглашение — диалог только перед новой загрузкой с кнопками «Соглашаюсь» / «Не соглашаюсь»; повторное согласие для готовой модели не требуется.
 - **Проверки:** PR Online Context JVM #746 / run `50753184880` SUCCESS; main Android Debug #824 / run `50753445181` SUCCESS; main Online Context JVM #749 / run `50753445305` SUCCESS.
@@ -2041,3 +2041,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Workflow использует секреты подписи основного приложения; проверка секретов прошла в run 50936080564. Этот run ещё выполняется, артефакт пока не подтверждён.
 - Workflow обновлён: сначала `:app:compileDebugKotlin` и `:app:testDebugUnitTest` (без сборки host APK), затем только `:radio-plugin:assembleRelease`. Ожидается результат нового run.
 - Huawei install/update/audio acceptance test ещё не выполнен.
+
+
+## 2026-12-22 — Radio plugin APK: CI SUCCESS
+- Final workflow #7 / run `50936561060` at commit `b1a14cd674a952fde2f02d50b260389dd422a033f8f155c8314cc81815a59732` — SUCCESS.
+- Host `:app:compileDebugKotlin` and `:app:testDebugUnitTest` passed; no full host APK was built. Standalone `:radio-plugin:assembleRelease` and artifact upload passed.
+- Artifact `Ivan-Radio-Plugin`, ID `17496198289`, 1,571,140 bytes; expires 2027-01-05 00:38:06 UTC. [Download from GitHub Actions](https://github.com/serjgoo852/ivan-ai-android/actions/runs/50936561060/artifacts/17496198289).
+- Huawei install-over-existing-plugin, signature permission and audible playback are not yet tested.
