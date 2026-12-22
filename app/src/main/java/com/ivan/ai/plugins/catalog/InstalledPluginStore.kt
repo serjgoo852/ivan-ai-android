@@ -42,6 +42,13 @@ class InstalledPluginStore(context: Context) {
         .orEmpty()
 
     @Synchronized
+    fun notesPackage(): NotesPackage? {
+        val file = File(directory, "${NotesPackage.PLUGIN_ID}.json")
+        if (!file.isFile) return null
+        return runCatching { NotesPackage.parse(file.readText(Charsets.UTF_8)) }.getOrNull()
+    }
+
+    @Synchronized
     fun isInstalled(id: String): Boolean = File(directory, "$id.json").isFile
 
     @Synchronized
