@@ -147,7 +147,16 @@ class PluginManagerDialog(
                 setPadding(dp(4), dp(4), dp(4), dp(4))
                 minHeight = dp(60)
                 maxLines = 2
-                setOnClickListener { preferences.setEnabled(descriptor.id, !enabled); renderCards() }
+                setOnClickListener {
+                    val nextEnabled = !enabled
+                    if (radio != null && !nextEnabled) {
+                        runCatching {
+                            RadioPluginBridge.send(activity.applicationContext, RadioPluginBridge.ACTION_STOP)
+                        }
+                    }
+                    preferences.setEnabled(descriptor.id, nextEnabled)
+                    renderCards()
+                }
             }, LinearLayout.LayoutParams(0, dp(64), 1f))
             actions.addView(Button(activity).apply {
                 text = activity.getString(when { notesPlugin != null -> R.string.plugin_notes_export_json; radio != null -> R.string.plugin_radio_open; else -> R.string.plugins_run })
