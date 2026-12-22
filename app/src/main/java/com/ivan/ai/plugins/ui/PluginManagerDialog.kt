@@ -129,6 +129,15 @@ class PluginManagerDialog(
                 textSize = 12f
                 setTextColor(if (enabled) 0xFF167A56.toInt() else 0xFF64748B.toInt())
             })
+            card.addView(TextView(activity).apply {
+                text = activity.getString(
+                    R.string.plugin_installed_version,
+                    installedStore.installedVersion(descriptor.id) ?: descriptor.version
+                )
+                textSize = 12f
+                setTextColor(0xFF64748B.toInt())
+                setPadding(0, dp(3), 0, dp(6))
+            })
             val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
             actions.addView(Button(activity).apply {
                 text = activity.getString(if (enabled) R.string.plugins_toggle_off else R.string.plugins_toggle_on)
