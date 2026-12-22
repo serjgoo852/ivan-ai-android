@@ -105,6 +105,14 @@ class PluginManagerDialog(
             val downloaded = registered as? DownloadedSchemaPngPlugin
             val radio = registered as? RadioPlugin
             val notesPlugin = registered as? NotesPlugin
+            val manifestDescription = when {
+                notesPlugin != null -> installedStore.notesPackage()?.plugin?.description
+                    ?.takeIf { it.isNotBlank() } ?: descriptor.description
+                radio != null -> installedStore.radioPackage()?.description
+                    ?.takeIf { it.isNotBlank() } ?: descriptor.description
+                downloaded != null -> downloaded.pack.description
+                else -> descriptor.description
+            }
             val card = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -115,12 +123,6 @@ class PluginManagerDialog(
                 textSize = 17f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(0xFF17243A.toInt())
-            })
-            card.addView(TextView(activity).apply {
-                text = when { radio != null -> activity.getString(R.string.plugin_radio_description); notesPlugin != null -> activity.getString(R.string.plugin_notes_description); downloaded == null -> activity.getString(R.string.plugin_png_description); else -> descriptor.description }
-                textSize = 13f
-                setTextColor(0xFF526174.toInt())
-                setPadding(0, dp(5), 0, dp(8))
             })
             card.addView(TextView(activity).apply {
                 text = if (notesPlugin != null) {
@@ -186,6 +188,13 @@ class PluginManagerDialog(
                     ).show()
                 }
             }, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginStart = dp(8) })
+            actions.addView(Button(activity).apply {
+                text = activity.getString(R.string.plugin_properties)
+                isAllCaps = false
+                textSize = 13f
+                minHeight = dp(60)
+                setOnClickListener { showPluginProperties(descriptor.title, manifestDescription) }
+            }, LinearLayout.LayoutParams(0, dp(64), 0.9f).apply { marginStart = dp(8) })
             card.addView(actions)
             if (notesPlugin != null) {
                 card.addView(Button(activity).apply {
@@ -266,6 +275,23 @@ class PluginManagerDialog(
         renderConverterCard()
     }
 
+    private fun showPluginProperties(title: String, description: String) {
+        val body = TextView(activity).apply {
+            text = description.ifBlank { activity.getString(R.string.plugin_properties_fallback) }
+            textSize = 15f
+            setTextColor(0xFF17243A.toInt())
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+        }
+        val scroll = ScrollView(activity).apply {
+            addView(body, ViewGroup.LayoutParams(-1, -2))
+        }
+        AlertDialog.Builder(activity)
+            .setTitle(title)
+            .setView(scroll)
+            .setPositiveButton(R.string.plugins_close, null)
+            .show()
+    }
+
     private fun renderConverterCard() {
         val pack = installedStore.convertersPackage() ?: return
         val enabled = preferences.isEnabled(pack.id, true)
@@ -281,12 +307,6 @@ class PluginManagerDialog(
             setTextColor(0xFF17243A.toInt())
         })
         card.addView(TextView(activity).apply {
-            text = pack.description
-            textSize = 13f
-            setTextColor(0xFF526174.toInt())
-            setPadding(0, dp(5), 0, dp(8))
-        })
-        card.addView(TextView(activity).apply {
             text = (if (enabled) "Включён" else "Выключен") + " · " + pack.converterCategories.size + " категорий · версия " + pack.version
             textSize = 12f
             setTextColor(if (enabled) 0xFF167A56.toInt() else 0xFF64748B.toInt())
@@ -298,11 +318,16 @@ class PluginManagerDialog(
             setOnClickListener { preferences.setEnabled(pack.id, !preferences.isEnabled(pack.id, true)); renderCards() }
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
         actions.addView(Button(activity).apply {
-            text = "Открыть"
+            text = activity.getString(R.string.plugin_properties)
             isAllCaps = false
             isEnabled = enabled
             setOnClickListener { showConverterInfo(pack) }
         }, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(8) })
+        actions.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugin_properties)
+            isAllCaps = false
+            setOnClickListener { showPluginProperties(pack.title, pack.description) }
+        }, LinearLayout.LayoutParams(0, dp(52), 0.9f).apply { marginStart = dp(8) })
         card.addView(actions)
         card.addView(Button(activity).apply {
             text = activity.getString(R.string.plugins_uninstall)
@@ -345,12 +370,6 @@ class PluginManagerDialog(
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFF17243A.toInt())
-        })
-        card.addView(TextView(activity).apply {
-            text = pack.description
-            textSize = 13f
-            setTextColor(0xFF526174.toInt())
-            setPadding(0, dp(5), 0, dp(8))
         })
         card.addView(TextView(activity).apply {
             val state = if (!enabled) "Выключен" else if (timerSnapshot != null) {
