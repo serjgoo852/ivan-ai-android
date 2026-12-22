@@ -61,7 +61,12 @@ class ChatAdapter(
         notesStateJob = scope.launch {
             NotesStateFlow.state.collect { snapshot ->
                 val position = messages.indexOfLast { it.type == ChatMessageType.NOTES }
-                if (position >= 0) {
+                if (!snapshot.installed) {
+                    if (position >= 0) {
+                        messages.removeAt(position)
+                        notifyItemRemoved(position)
+                    }
+                } else if (position >= 0) {
                     notifyItemChanged(position)
                 } else if (snapshot.notes.isNotEmpty()) {
                     upsertNotesCard()
