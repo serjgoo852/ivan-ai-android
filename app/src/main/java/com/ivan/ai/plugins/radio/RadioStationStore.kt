@@ -8,7 +8,7 @@ import org.json.JSONObject
 class RadioStationStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
-    fun all(): List<RadioStation> = readStations(KEY_IMPORTED) + readStations(KEY_CUSTOM)
+    fun all(): List<RadioStation> = deduplicate(readStations(KEY_IMPORTED) + readStations(KEY_CUSTOM))
 
     fun currentIndex(): Int = prefs.getInt(KEY_CURRENT_INDEX, 0).coerceIn(0, (all().size - 1).coerceAtLeast(0))
 
@@ -23,7 +23,7 @@ class RadioStationStore(context: Context) {
             "user_" + url.trim().hashCode().toUInt().toString(16),
             name.trim(), url.trim(), genre.trim().ifBlank { "Моя станция" }, true
         )
-        val current = readStations(KEY_CUSTOM).filterNot { it.streamUrl.equals(station.streamUrl, true) }
+        val current = readStations(KEY_CUSTOM).filterNot { sameStation(it, station) }
         writeStations(KEY_CUSTOM, current + station)
         return station
     }
@@ -32,8 +32,8 @@ class RadioStationStore(context: Context) {
     fun remove(station: RadioStation): Boolean {
         val imported = readStations(KEY_IMPORTED)
         val custom = readStations(KEY_CUSTOM)
-        val nextImported = imported.filterNot { it.streamUrl.equals(station.streamUrl, true) }
-        val nextCustom = custom.filterNot { it.streamUrl.equals(station.streamUrl, true) }
+        val nextImported = imported.filterNot { sameStation(it, station) }
+        val nextCustom = custom.filterNot { sameStation(it, station) }
         val removed = nextImported.size != imported.size || nextCustom.size != custom.size
         if (removed) {
             writeStations(KEY_IMPORTED, nextImported)
@@ -68,7 +68,7 @@ class RadioStationStore(context: Context) {
         require(array.length() in 1..MAX_IMPORTED_STATIONS) {
             "В пакете должно быть от 1 до $MAX_IMPORTED_STATIONS станций."
         }
-        val parsed = LinkedHashMap<String, RadioStation>()
+        val parsed = mutableListOf<RadioStation>()
         for (index in 0 until array.length()) {
             val item = array.optJSONObject(index)
                 ?: throw IllegalArgumentException("Запись станции №${index + 1} должна быть объектом JSON.")
@@ -83,10 +83,11 @@ class RadioStationStore(context: Context) {
             val id = item.optString("id").trim().ifBlank {
                 "import_" + url.hashCode().toUInt().toString(16)
             }
-            parsed.putIfAbsent(url.lowercase(), RadioStation(id, name, url, genre, true))
+            val station = RadioStation(id, name, url, genre, true)
+            if (parsed.none { sameStation(it, station) }) parsed += station
         }
         require(parsed.isNotEmpty()) { "В JSON-пакете нет корректных станций." }
-        writeStations(KEY_IMPORTED, parsed.values.toList())
+        writeStations(KEY_IMPORTED, parsed)
         prefs.edit().putInt(KEY_CURRENT_INDEX, 0).apply()
         return parsed.size
     }
@@ -114,6 +115,45 @@ class RadioStationStore(context: Context) {
     }
 
     companion object {
+        /** URL and station-name canonicalization shared by imports, catalog search and storage. */
+        fun normalizeUrl(value: String): String {
+            val uri = runCatching { java.net.URI(value.trim()).normalize() }.getOrNull()
+                ?: return value.trim().trimEnd('/').lowercase(java.util.Locale.ROOT)
+            val scheme = uri.scheme?.lowercase(java.util.Locale.ROOT).orEmpty()
+            val host = uri.host?.lowercase(java.util.Locale.ROOT).orEmpty()
+            val port = when {
+                scheme == "https" && uri.port == 443 -> -1
+                scheme == "http" && uri.port == 80 -> -1
+                else -> uri.port
+            }
+            val path = uri.rawPath.orEmpty().let { if (it.length > 1) it.trimEnd('/') else it }
+            return runCatching {
+                java.net.URI(scheme, null, host, port, path, uri.rawQuery, null).toASCIIString()
+            }.getOrElse { value.trim().trimEnd('/').lowercase(java.util.Locale.ROOT) }
+        }
+
+        fun normalizeName(value: String): String =
+            value.trim().lowercase(java.util.Locale.ROOT).filter { it.isLetterOrDigit() }
+
+        fun sameStation(first: RadioStation, second: RadioStation): Boolean =
+            normalizeUrl(first.streamUrl) == normalizeUrl(second.streamUrl) ||
+                normalizeName(first.name) == normalizeName(second.name)
+
+        fun deduplicate(stations: List<RadioStation>): List<RadioStation> {
+            val urls = HashSet<String>()
+            val names = HashSet<String>()
+            return stations.filter { station ->
+                val url = normalizeUrl(station.streamUrl)
+                val name = normalizeName(station.name)
+                if (url.isBlank() || name.isBlank() || url in urls || name in names) false
+                else {
+                    urls += url
+                    names += name
+                    true
+                }
+            }
+        }
+
         const val FORMAT = "ivan-radio-stations"
         const val FORMAT_VERSION = 1
         private const val PREFERENCES = "ivan_radio_stations_v1"
