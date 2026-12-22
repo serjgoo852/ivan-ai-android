@@ -490,7 +490,10 @@ class OverlayController(private val context: Context) {
                 else com.ivan.ai.service.OverlayImportContract.ACTION_PICK_DOCUMENT
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
-        runCatching { context.startActivity(intent) }.onFailure {
+        hidePanel()
+        runCatching { context.startActivity(intent) }.onFailure { error ->
+            Log.e("IvanAI.Attachments", "FILE_PICKER_LAUNCH_FAILED", error)
+            restorePanel()
             Toast.makeText(localizedContext(), R.string.file_picker_unavailable, Toast.LENGTH_LONG).show()
         }
     }
@@ -1295,6 +1298,10 @@ class OverlayController(private val context: Context) {
         } catch (_: RuntimeException) {
             if (restorePanel) runCatching { showPanel() }
         }
+    }
+
+    fun restorePanel() {
+        showPanel()
     }
 
     private fun hidePanel() {
