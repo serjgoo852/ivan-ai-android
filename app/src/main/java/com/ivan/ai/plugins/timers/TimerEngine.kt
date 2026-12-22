@@ -52,6 +52,7 @@ object TimerEngine {
                 notifyFinished(app!!)
             } else {
                 remaining = endAt - System.currentTimeMillis()
+                publish()
                 schedule()
             }
         } else if (paused && remaining > 0L) publish() else clear()
@@ -64,13 +65,20 @@ object TimerEngine {
                 if (command.durationMillis !in 1000L..86400000L) {
                     return "Не удалось запустить таймер: длительность должна быть от 1 секунды до 24 часов."
                 }
+                val previousLabel = label
+                val hadActiveTimer = endAt > 0L && !paused && endAt > System.currentTimeMillis()
                 handler.removeCallbacks(tick)
                 label = command.label.ifBlank { "Таймер" }
                 remaining = command.durationMillis
                 paused = false
                 endAt = System.currentTimeMillis() + remaining
                 persist(); publish(); schedule()
-                "Таймер «$label» запущен."
+                val durationText = formatRemaining(command.durationMillis)
+                if (hadActiveTimer) {
+                    "Предыдущий таймер «$previousLabel» заменён. Запущен таймер «$label» — $durationText."
+                } else {
+                    "Запущен таймер «$label» — $durationText."
+                }
             }
             is TimerCommand.ShowPresets -> {
                 if (command.titles.isEmpty()) {
@@ -95,12 +103,13 @@ object TimerEngine {
             }
             TimerCommand.Stop -> { clear(); "Таймер остановлен." }
             TimerCommand.Status -> {
-                val snap = TimerStateFlow.state.value
-                if (snap == null) "Активного таймера нет."
-                else {
-                    val left = if (snap.isPaused) snap.remainingMillis else (snap.endAtEpochMillis - System.currentTimeMillis()).coerceAtLeast(0L)
-                    "Осталось: %d мин %d сек%s.".format(left / 60000L, (left / 1000L) % 60L, if (snap.isPaused) " (пауза)" else "")
+                val left = when {
+                    paused -> remaining
+                    endAt > 0L -> (endAt - System.currentTimeMillis()).coerceAtLeast(0L)
+                    else -> 0L
                 }
+                if (left <= 0L) "Активного таймера нет."
+                else "Текущий таймер «$label»: осталось ${formatRemaining(left)}${if (paused) " (пауза)" else ""}."
             }
         }
     }
@@ -108,6 +117,17 @@ object TimerEngine {
     @Synchronized fun pause() { execute(TimerCommand.Pause) }
     @Synchronized fun resume() { execute(TimerCommand.Resume) }
     @Synchronized fun stop() { clear() }
+
+    private fun formatRemaining(milliseconds: Long): String {
+        val totalSeconds = (milliseconds + 999L) / 1000L
+        val minutes = totalSeconds / 60L
+        val seconds = totalSeconds % 60L
+        return when {
+            minutes > 0L && seconds > 0L -> "$minutes мин $seconds сек"
+            minutes > 0L -> "$minutes мин"
+            else -> "$seconds сек"
+        }
+    }
 
     private fun schedule() { handler.removeCallbacks(tick); handler.postDelayed(tick, 1000L) }
     private fun publish() {
