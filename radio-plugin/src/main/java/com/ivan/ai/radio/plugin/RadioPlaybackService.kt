@@ -224,9 +224,8 @@ class RadioPlaybackService : Service() {
             failOrRetry("Android не выдал AudioFocus: звук занят другим приложением или система отклонила запрос")
             return
         }
-        // Bound URL resolution and MediaPlayer preparation together.
-        timeoutAttemptId = attempt
-        handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
+        // URL resolution has its own bounded HTTP deadline. The 12-second watchdog
+        // starts only after prepareAsync() is invoked, so it covers the actual player prepare phase.
         val requestedUrl = stationUrl
         resolverExecutor.execute {
             val resolved = runCatching { RadioStreamResolver.resolve(requestedUrl) }
@@ -300,8 +299,11 @@ class RadioPlaybackService : Service() {
             // Several radio hosts reject the platform's default user agent or require ICY negotiation.
             next.setDataSource(this, Uri.parse(resolvedUrl), source.requestHeaders)
             publish(STATUS_BUFFERING, "Адрес разрешён; ожидание аудиоданных: $stationName")
+            timeoutAttemptId = attempt
+            handler.removeCallbacks(timeout)
+            handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
             next.prepareAsync()
-            Log.i(TAG, "prepareAsync started station=$stationName attempt=${retryCount + 1}/$MAX_RETRIES")
+            Log.i(TAG, "prepareAsync started station=$stationName timeoutMs=$PREPARE_TIMEOUT_MS attempt=${retryCount + 1}/$MAX_RETRIES")
         } catch (e: Exception) {
             Log.e(TAG, "Stream setup exception", e)
             failOrRetry("Не удалось открыть поток: ${e.localizedMessage ?: e.javaClass.simpleName}")
