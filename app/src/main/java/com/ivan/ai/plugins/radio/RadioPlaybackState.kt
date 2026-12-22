@@ -1,30 +1,21 @@
 package com.ivan.ai.plugins.radio
 
-import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-/**
- * Same-process observable playback state shared by RadioPlaybackService and RadioDialog.
- * No broadcasts, Binder status requests, polling, or response timeout are involved.
- */
+/** One in-process source of truth shared by RadioDialog and the chat playback card. */
 object RadioPlaybackState {
-    data class Snapshot(val state: String, val detail: String)
+    data class Snapshot(val state: String, val detail: String, val stationName: String)
 
-    @Volatile
-    private var latest = Snapshot(RadioPluginBridge.STATUS_STOPPED, "Радио готово к запуску")
+    private val mutableState = MutableStateFlow(
+        Snapshot(RadioPluginBridge.STATUS_STOPPED, "Радио готово к запуску", "")
+    )
+    val state: StateFlow<Snapshot> = mutableState.asStateFlow()
 
-    private val listeners = CopyOnWriteArrayList<(Snapshot) -> Unit>()
+    fun current(): Snapshot = mutableState.value
 
-    fun current(): Snapshot = latest
-
-    fun subscribe(listener: (Snapshot) -> Unit): AutoCloseable {
-        listeners.add(listener)
-        listener(latest)
-        return AutoCloseable { listeners.remove(listener) }
-    }
-
-    fun publish(state: String, detail: String) {
-        val snapshot = Snapshot(state, detail)
-        latest = snapshot
-        listeners.forEach { callback -> runCatching { callback(snapshot) } }
+    fun publish(state: String, detail: String, stationName: String = mutableState.value.stationName) {
+        mutableState.value = Snapshot(state, detail, stationName)
     }
 }
