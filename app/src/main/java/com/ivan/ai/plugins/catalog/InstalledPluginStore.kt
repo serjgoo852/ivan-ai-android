@@ -58,6 +58,14 @@ class InstalledPluginStore(context: Context) {
     }
 
     @Synchronized
+    fun radioPackage(): PluginPackage? {
+        val file = File(directory, "builtin.radio.json")
+        if (!file.isFile) return null
+        return runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }
+            .getOrNull()?.takeIf { it.engine == PluginPackage.ENGINE_RADIO }
+    }
+
+    @Synchronized
     fun notesPackage(): NotesPackage? {
         val file = File(directory, "${NotesPackage.PLUGIN_ID}.json")
         if (!file.isFile) return null
