@@ -31,13 +31,14 @@ object RadioStationCatalog {
 
         // Bound network probes: a catalogue can return many dead streams and each probe has a timeout.
         val available = mutableListOf<RadioStation>()
-        for (station in candidates.values.take(MAX_STREAM_CHECKS)) {
+        val uniqueCandidates = RadioStationStore.deduplicate(candidates.values.toList())
+        for (station in uniqueCandidates.take(MAX_STREAM_CHECKS)) {
             if (checkStream(station.streamUrl) == null) {
                 available += station
                 if (available.size >= safeLimit) break
             }
         }
-        return available
+        return RadioStationStore.deduplicate(available)
     }
 
     private fun fetchStations(endpoint: String): List<RadioStation> {
