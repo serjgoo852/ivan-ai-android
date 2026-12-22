@@ -17,6 +17,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AppCompatActivity
 import android.widget.Toast
+import java.io.BufferedOutputStream
+import java.io.File
+import java.util.zip.ZipInputStream
 import com.ivan.ai.databinding.ActivityMainBinding
 import com.ivan.ai.service.OverlayForegroundService
 import com.ivan.ai.service.OverlayImportContract
@@ -36,8 +39,34 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val radioPluginPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) installRadioPlugin(uri)
+        if (uri != null) handleRadioPluginFile(uri)
     }
+
+    private var pendingRadioPluginApk: File? = null
+    private val extractedRadioPluginSaver =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")) { outputUri ->
+            val apk = pendingRadioPluginApk
+            pendingRadioPluginApk = null
+            if (outputUri == null || apk == null) {
+                apk?.delete()
+                return@registerForActivityResult
+            }
+            val saved = runCatching {
+                val output = contentResolver.openOutputStream(outputUri)
+                    ?: error("Не удалось создать APK-файл")
+                output.use { destination -> apk.inputStream().use { it.copyTo(destination) } }
+                installRadioPlugin(outputUri)
+            }
+            apk.delete()
+            saved.onFailure { error ->
+                Log.e("IvanAI.Plugins", "Could not save extracted plugin APK", error)
+                Toast.makeText(
+                    this,
+                    "Не удалось подготовить APK: ${error.localizedMessage ?: error.javaClass.simpleName}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
 
     private var onRadioStationsImported: (() -> Unit)? = null
     private val radioStationPackPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -138,7 +167,14 @@ class MainActivity : AppCompatActivity() {
                     pluginPngSaver.launch("ivan-schema.png")
                 },
                 onInstallRadioPlugin = {
-                    radioPluginPicker.launch(arrayOf("*/*"))
+                    radioPluginPicker.launch(
+                        arrayOf(
+                            "application/vnd.android.package-archive",
+                            "application/zip",
+                            "application/x-zip-compressed",
+                            "*/*"
+                        )
+                    )
                 },
                 onImportRadioStations = { onImported ->
                     onRadioStationsImported = onImported
@@ -193,20 +229,87 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun installRadioPlugin(uri: Uri) {
+    private fun handleRadioPluginFile(uri: Uri) {
         val displayName = runCatching {
             contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0).orEmpty() else ""
             }.orEmpty()
         }.getOrDefault("")
         val mimeType = runCatching { contentResolver.getType(uri) }.getOrNull()
-        if (!displayName.endsWith(".apk", ignoreCase = true) &&
-            mimeType != "application/vnd.android.package-archive"
-        ) {
-            Toast.makeText(this, "Выбери файл APK плагина радио", Toast.LENGTH_LONG).show()
-            return
+        when {
+            displayName.endsWith(".apk", ignoreCase = true) ||
+                mimeType == "application/vnd.android.package-archive" -> installRadioPlugin(uri)
+            displayName.endsWith(".zip", ignoreCase = true) ||
+                mimeType == "application/zip" ||
+                mimeType == "application/x-zip-compressed" -> extractRadioPluginArchive(uri)
+            else -> Toast.makeText(
+                this,
+                "Выбери APK или ZIP-архив, внутри которого находится APK плагина.",
+                Toast.LENGTH_LONG
+            ).show()
         }
+    }
 
+    /** Reads ZIP entries as a stream; archive paths are never extracted to disk. */
+    private fun extractRadioPluginArchive(uri: Uri) {
+        val extracted = File(cacheDir, "radio-plugin-${System.currentTimeMillis()}.apk")
+        val result = runCatching {
+            val input = contentResolver.openInputStream(uri)
+                ?: error("Не удалось открыть ZIP-архив")
+            var apkFound = false
+            var entryCount = 0
+            input.use { raw ->
+                ZipInputStream(raw).use { zip ->
+                    while (true) {
+                        val entry = zip.nextEntry ?: break
+                        entryCount++
+                        require(entryCount <= 256) { "В архиве слишком много файлов." }
+                        val safeName = entry.name.replace('\\\\', '/')
+                        require(!safeName.startsWith("/") && !safeName.split('/').any { it == ".." }) {
+                            "В архиве обнаружен небезопасный путь."
+                        }
+                        if (!entry.isDirectory && safeName.substringAfterLast('/').endsWith(".apk", ignoreCase = true)) {
+                            require(!apkFound) { "В архиве найдено несколько APK. Оставь только один файл плагина." }
+                            apkFound = true
+                            var total = 0L
+                            BufferedOutputStream(extracted.outputStream()).use { output ->
+                                val buffer = ByteArray(16 * 1024)
+                                while (true) {
+                                    val count = zip.read(buffer)
+                                    if (count < 0) break
+                                    total += count
+                                    require(total <= 100L * 1024L * 1024L) {
+                                        "APK внутри архива превышает лимит 100 МБ."
+                                    }
+                                    output.write(buffer, 0, count)
+                                }
+                            }
+                        }
+                        zip.closeEntry()
+                    }
+                }
+            }
+            require(apkFound && extracted.isFile && extracted.length() > 0L) {
+                "В ZIP-архиве не найден APK-файл плагина."
+            }
+        }
+        result.onSuccess {
+            pendingRadioPluginApk?.delete()
+            pendingRadioPluginApk = extracted
+            Toast.makeText(this, "APK извлечён. Выбери место сохранения для установки.", Toast.LENGTH_LONG).show()
+            extractedRadioPluginSaver.launch("ivan-radio-plugin.apk")
+        }.onFailure { error ->
+            extracted.delete()
+            Log.e("IvanAI.Plugins", "Radio plugin ZIP import failed", error)
+            Toast.makeText(
+                this,
+                "Не удалось открыть ZIP: ${error.localizedMessage ?: error.javaClass.simpleName}",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun installRadioPlugin(uri: Uri) {
         runCatching {
             val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
                 data = uri
