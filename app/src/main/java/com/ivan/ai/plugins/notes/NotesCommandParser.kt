@@ -7,43 +7,66 @@ sealed class NotesCommand {
     data class Delete(val target: String) : NotesCommand()
 }
 
-/** Parses explicit Notes commands and compound sequences without stealing ordinary chat. */
+/**
+ * Interprets a bounded, declarative rule set supplied by the installed Notes JSON.
+ * Only four built-in actions are supported; package data is never executed as code.
+ */
 object NotesCommandParser {
-    private val commandStart = Regex(
-        "(?i)\\s+и\\s+(?=(?:запиши|найди\\s+заметку|покажи\\s+(?:мои\\s+)?заметки|удали\\s+заметку)(?=\\s|$))"
-    )
+    fun parse(input: String): NotesCommand? = parse(input, NotesCommandConfig())
 
-    fun parse(input: String): NotesCommand? {
-        val command = normalize(input)
-        val listCommand = command.trimEnd('.', '!', '?').trim()
-        if (listCommand.equals("покажи заметки", ignoreCase = true) ||
-            listCommand.equals("покажи мои заметки", ignoreCase = true)
-        ) return NotesCommand.ListAll
+    fun parse(input: String, config: NotesCommandConfig): NotesCommand? =
+        parseSingle(normalize(input), config)
 
-        matchPayload(command, "запиши")?.let { raw ->
-            val text = raw.replace(Regex("^(?:заметку|заметка)(?=\\s|[:,—-])\\s*[:,—-]?\\s*", RegexOption.IGNORE_CASE), "").trim()
-            return text.takeIf { it.isNotBlank() }?.let(NotesCommand::Save)
+    fun parseSequence(input: String): List<NotesCommand> =
+        parseSequence(input, NotesCommandConfig())
+
+    fun parseSequence(input: String, config: NotesCommandConfig): List<NotesCommand> {
+        val normalized = normalize(input)
+        val parts = normalized.split(config.sequenceSeparator, ignoreCase = true)
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+        if (parts.isEmpty()) return emptyList()
+        if (parts.size == 1) return listOfNotNull(parseSingle(parts.single(), config))
+
+        val parsed = parts.mapIndexed { index, part ->
+            parseSingle(part, config) ?: if (index == 0) {
+                matchPayload(part, config.bareSearchPrefix)?.let(NotesCommand::Search)
+            } else null
         }
-        matchPayload(command, "найди заметку")?.let { return NotesCommand.Search(it) }
-        matchPayload(command, "удали заметку")?.let { return NotesCommand.Delete(it) }
+        return if (parsed.all { it != null }) parsed.filterNotNull() else emptyList()
+    }
+
+    private fun parseSingle(input: String, config: NotesCommandConfig): NotesCommand? {
+        val command = input.trim().trimEnd('.', '!', '?').trim()
+        for (rule in config.rules) {
+            if (rule.exact.isNotBlank() && command.equals(rule.exact, ignoreCase = true)) {
+                return commandFor(rule.action, "")
+            }
+            if (rule.prefix.isNotBlank()) {
+                val raw = matchPayload(command, rule.prefix) ?: continue
+                val payload = if (rule.stripLeading.isEmpty()) raw else {
+                    val leading = rule.stripLeading.firstOrNull { word ->
+                        raw.startsWith(word, ignoreCase = true) &&
+                            (raw.length == word.length || raw[word.length].isWhitespace() ||
+                                raw[word.length] in charArrayOf(':', ',', '—', '-'))
+                    }
+                    if (leading == null) raw else raw.substring(leading.length)
+                        .trimStart()
+                        .trimStart(':', ',', '—', '-')
+                        .trim()
+                }
+                return commandFor(rule.action, payload)
+            }
+        }
         return null
     }
 
-    /**
-     * Supports sequences such as "найди X и покажи заметки".
-     * A bare "найди X" is treated as a Notes search only inside a recognized
-     * compound Notes command, so ordinary "найди в интернете..." stays with the LLM/web path.
-     */
-    fun parseSequence(input: String): List<NotesCommand> {
-        val normalized = normalize(input)
-        val parts = commandStart.split(normalized).map { it.trim() }.filter { it.isNotBlank() }
-        if (parts.size <= 1) return listOfNotNull(parse(normalized))
-
-        return parts.mapIndexedNotNull { index, part ->
-            parse(part) ?: if (index == 0) {
-                matchPayload(part, "найди")?.let { NotesCommand.Search(it) }
-            } else null
-        }.takeIf { it.size == parts.size }.orEmpty()
+    private fun commandFor(action: String, payload: String): NotesCommand? = when (action) {
+        "save" -> payload.takeIf { it.isNotBlank() }?.let(NotesCommand::Save)
+        "search" -> payload.takeIf { it.isNotBlank() }?.let(NotesCommand::Search)
+        "list" -> if (payload.isBlank()) NotesCommand.ListAll else null
+        "delete" -> payload.takeIf { it.isNotBlank() }?.let(NotesCommand::Delete)
+        else -> null
     }
 
     private fun normalize(input: String): String =
