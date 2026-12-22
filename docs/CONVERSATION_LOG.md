@@ -2965,3 +2965,15 @@ User reported that stations found by search need to be removable and the radio w
 - APK artifact `17523061546`, ZIP size 100,506,049 bytes, expires 2026-12-29 07:37 UTC. Extracted `app-debug.apk`: 156,354,099 bytes; SHA-256 `24b1e01e5f7e280d74024fe98c6b6f36a9cc36cec8420c4c694983d32c2ddc9d`. ApplicationId remains `com.ivan.ai.next`.
 - Сравнение commit с исходным HEAD подтвердило: изменены только MainActivity, ChatMessage, ChatPluginRouter, новые файлы notes, PluginManagerDialog, ChatAdapter, OverlayController, layout карточки и RU/EN strings/tests. `main`, radio implementation, PNG renderer, camera, GemmaModelStore.kt, GemmaProvider.kt, LocalMemoryStore.kt, ivan_memory.enc, workflows, PR #18 и fix/avatar-motion не изменялись. На физическом Huawei импорт/экспорт и голосовой тест ещё не подтверждены.
 - Шаг №1 «Заметки / быстрый блокнот» реализован; следующий плагин не начинать без отдельной задачи пользователя. Радио и PNG-конструктор остаются заморожены.
+
+## 2026-12-22 — «Заметки»: команды управляются отдельным JSON-пакетом
+
+- Создана ветка `feature/notes-data-driven-rules` от `feature/plugin-system-png`; базовый кодовый SHA `9e44b2aa9bfa4bd1cc581bade8376ce48a038e9614947fd0ed74d6833d0bb6a2`.
+- Архитектурное исправление: пакет заметок теперь может содержать декларативные `commandRules`, `commandSequence` и `exactLookup`. Встроенный интерпретатор разрешает только фиксированные действия `save/search/list/delete`; пакет не загружает и не исполняет Kotlin, скрипты или произвольный код.
+- `InstalledPluginStore.notesPackage()` читает активную конфигурацию из установленного `ivan_plugins/ivan.plugin.notes.json`; `ChatPluginRouter` передаёт её парсеру и учитывает настройку точного поиска по заголовку/тегу. Импорт JSON обновляет эти правила без замены APK после установки совместимой версии приложения.
+- Парсер разделяет составные команды только перед известными командами; союз «и» внутри текста заметки не разрезает сохранение.
+- Отдельный пакет `plugins/packages/ivan-notes.json` повышен до 1.1.0 и содержит правила команд. После установки совместимой сборки приложения пакет можно обновлять независимо.
+- Добавлены тесты для пользовательских правил из JSON, сохранения текста с союзом, составного поиска/списка и отклонения неизвестных действий.
+- Важно: для первого появления интерпретатора требуется один раз обновить APK. Дальнейшие изменения поддерживаемых правил и триггеров доставляются отдельным JSON. Внешний исполняемый код по-прежнему запрещён.
+- CI пока не запущен: workflow Plugin Branch Validation настроен на push в `feature/plugin-system-png` и checkout этой же ветки. После переноса проверенного коммита в целевую feature-ветку требуется дождаться JVM tests и assembleDebug.
+- `main`, CI/workflow, радио, PNG, камера, Gemma, память/шифрование, голос, PR #18 и `fix/avatar-motion` не менялись.
