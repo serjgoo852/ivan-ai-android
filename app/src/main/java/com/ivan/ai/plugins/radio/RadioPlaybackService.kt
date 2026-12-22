@@ -197,6 +197,7 @@ class RadioPlaybackService : Service() {
 
     private fun publish(state: String, detail: String) {
         Log.i(TAG, "state=$state detail=$detail")
+        getSharedPreferences(STATUS_PREFS, MODE_PRIVATE).edit().putString(KEY_STATE, state).putString(KEY_DETAIL, detail).apply()
         updateNotification("$state · $detail", state == STATUS_PLAYING)
         sendBroadcast(Intent(ACTION_STATUS).setPackage(packageName)
             .putExtra(EXTRA_STATUS, state).putExtra(EXTRA_DETAIL, detail))
@@ -253,6 +254,9 @@ class RadioPlaybackService : Service() {
         private const val MAX_RETRIES = 3
         private const val RETRY_DELAY_MS = 1_500L
         private const val PREPARE_TIMEOUT_MS = 20_000L
+        const val STATUS_PREFS = "ivan_radio_runtime_status"
+        const val KEY_STATE = "state"
+        const val KEY_DETAIL = "detail"
         const val STATUS_CONNECTING = "Connecting"
         const val STATUS_BUFFERING = "Buffering"
         const val STATUS_PLAYING = "Playing"
