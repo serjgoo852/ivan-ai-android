@@ -41,6 +41,13 @@ class SheetMetalMassRulesTest {
         assertTrue(answer.contains("Масса листа: 8 кг"))
     }
 
+    @Test fun rejectsZeroExplicitDensityInsteadOfFallingBackToSteel() {
+        val answer = SheetMetalMassRules.answerFor(
+            "Рассчитай массу листа металла 1×1 м толщиной 1 мм, плотность материала 0 кг/м³"
+        )
+        assertTrue(answer!!.contains("Плотность должна быть положительным числом"))
+    }
+
     @Test fun ignoresUnrelatedArithmeticAndNonSheetQuestions() {
         assertTrue(SheetMetalMassRules.answerFor("Сколько весит стальной болт?") == null)
         assertTrue(SheetMetalMassRules.answerFor("3×3 м при 0,1 мм") == null)

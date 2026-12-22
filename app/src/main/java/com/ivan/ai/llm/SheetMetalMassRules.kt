@@ -11,13 +11,13 @@ internal object SheetMetalMassRules {
         """(?iu)(?:металл\p{L}*|стал\p{L}*|steel|metal|алюмини\p{L}*|мед\p{L}*|латун\p{L}*|титан\p{L}*|свинц\p{L}*|нержав\p{L}*|alumin\p{L}*|copper|brass|titanium|lead)"""
     )
     private val massIntentPattern = Regex(
-        """(?iu)(?:вес\p{L}*|масса\p{L}*|сколько\s+весит|сколько\s+будет\s+весить|рассчита\p{L}*|посчита\p{L}*|calculate|weight|mass)"""
+        """(?iu)(?:вес\p{L}*|масса\p{L}*|сколько\s+весит|сколько\s+будет\s+весить|рассчита\p{L}*|посчита\p{L}*|вычисли\p{L}*|calculate|weight|mass)"""
     )
     private val dimensionPattern = Regex(
         """(?iu)(\d+(?:[.,]\d+)?)\s*(мм|mm|см|cm|м|m)?\s*(?:[×xх*]|на)\s*(\d+(?:[.,]\d+)?)\s*(мм|mm|см|cm|м|m)\b"""
     )
     private val thicknessPattern = Regex(
-        """(?iu)(?:толщин\p{L}*|при)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(мм|mm|см|cm|м|m)\b"""
+        """(?iu)(?:толщин\p{L}*|при|thickness)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(мм|mm|см|cm|м|m)\b"""
     )
     private val densityPattern = Regex(
         """(?iu)(?:плотност\p{L}*(?:\s+(?:стали|металла|материала))?|density)\s*[:=]?\s*(?:около\s+|примерно\s+|about\s+)?(\d+(?:[.,]\d+)?)\s*(?:кг\s*/\s*м[³3]|kg\s*/\s*m[³3])"""
@@ -60,9 +60,12 @@ internal object SheetMetalMassRules {
         if (densityMatch == null && nonSteelPattern.containsMatchIn(prompt)) {
             return "Укажите плотность этого материала в кг/м³. Значение 7850 кг/м³ используется по умолчанию только для стали."
         }
-        val density = densityMatch?.let {
-            runCatching { decimal(it.groupValues[1]) }.getOrNull()
-        } ?: defaultSteelDensity
+        val density = if (densityMatch == null) {
+            defaultSteelDensity
+        } else {
+            runCatching { decimal(densityMatch.groupValues[1]) }.getOrNull()
+                ?: return "Плотность должна быть положительным числом в кг/м³."
+        }
         if (density.signum() <= 0) return "Плотность должна быть положительным числом в кг/м³."
 
         val volume = dimensions.lengthMeters.multiply(dimensions.widthMeters).multiply(thickness)
