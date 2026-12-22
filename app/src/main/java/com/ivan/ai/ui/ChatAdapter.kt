@@ -325,7 +325,8 @@ class ChatAdapter(
         val snapshot = TimerStateFlow.state.value
         val active = snapshot != null
         holder.timerStatus?.text = snapshot?.let {
-            val seconds = (it.remainingMillis + 999L) / 1000L
+            val left = if (it.isPaused) it.remainingMillis else (it.endAtEpochMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+            val seconds = (left + 999L) / 1000L
             "${it.label} · %02d:%02d".format(seconds / 60, seconds % 60) + if (it.isPaused) " · пауза" else ""
         } ?: "Нет активного таймера"
         holder.timerControlsRow?.visibility = if (active) View.VISIBLE else View.GONE
