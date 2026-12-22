@@ -57,8 +57,10 @@ class MainActivity : AppCompatActivity() {
         } else if (result.resultCode == RESULT_OK) {
             Log.e("IvanAI.Camera", "CAMERA_RESULT_EMPTY: camera returned RESULT_OK without a photo URI")
             Toast.makeText(this, R.string.camera_capture_failed, Toast.LENGTH_LONG).show()
+            restoreOverlayPanel()
         } else {
             Log.i("IvanAI.Camera", "CAMERA_RESULT_CANCELLED: resultCode=${result.resultCode}")
+            restoreOverlayPanel()
         }
     }
 
@@ -328,13 +330,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun restoreOverlayPanel() {
+        runCatching {
+            ContextCompat.startForegroundService(
+                this,
+                Intent(this, OverlayForegroundService::class.java).apply {
+                    action = OverlayImportContract.ACTION_RESTORE_PANEL
+                }
+            )
+        }.onFailure { error ->
+            Log.e("IvanAI.Attachments", "OVERLAY_RESTORE_FAILED", error)
+        }
+    }
+
     private fun forwardImportedUri(
         uri: Uri?,
         isActivation: Boolean,
         openChatAfterImport: Boolean = false
     ) {
         if (uri == null) {
-            Log.e("IvanAI.Camera", "CAMERA_IMPORT_SKIPPED: returned URI is null")
+            Log.i("IvanAI.Attachments", "PICKER_CANCELLED: restoring overlay panel")
+            restoreOverlayPanel()
             return
         }
         Log.i("IvanAI.Camera", "CAMERA_IMPORT_FORWARD: uri=$uri; openChat=$openChatAfterImport")
