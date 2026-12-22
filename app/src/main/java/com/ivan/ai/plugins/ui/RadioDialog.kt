@@ -258,6 +258,18 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                 textSize = 12f
                 setTextColor(0xFF64748B.toInt())
             })
+            row.addView(Button(activity).apply {
+                text = "Удалить"
+                isAllCaps = false
+                textSize = 11f
+                minHeight = dp(36)
+                minimumHeight = dp(36)
+                setPadding(dp(8), dp(2), dp(8), dp(2))
+                setOnClickListener { confirmRemoveStation(station) }
+            }, LinearLayout.LayoutParams(-2, dp(38)).apply {
+                topMargin = dp(4)
+                gravity = Gravity.END
+            })
             stationsList.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
         if (allStations.isEmpty()) {
@@ -267,6 +279,31 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                 setPadding(0, dp(4), 0, dp(8))
             })
         }
+    }
+
+    private fun confirmRemoveStation(station: RadioStation) {
+        AlertDialog.Builder(activity)
+            .setTitle("Удалить станцию?")
+            .setMessage("«${station.name}» будет удалена из списка и больше не появится после перезапуска окна радио.")
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Удалить") { _, _ ->
+                val snapshot = RadioPlaybackState.current()
+                if (snapshot.stationName.equals(station.name, ignoreCase = true) &&
+                    snapshot.state != RadioPluginBridge.STATUS_STOPPED
+                ) {
+                    runCatching { RadioPluginBridge.send(activity, RadioPluginBridge.ACTION_STOP) }
+                }
+                val removed = store.remove(station)
+                val count = store.all().size
+                selectedIndex = if (count == 0) 0 else selectedIndex.coerceIn(0, count - 1)
+                store.setCurrentIndex(selectedIndex)
+                renderStations()
+                showStatus(
+                    RadioPluginBridge.STATUS_STOPPED,
+                    if (removed) "Станция «${station.name}» удалена." else "Станция уже отсутствует в списке."
+                )
+            }
+            .show()
     }
 
     private fun showDiagnostic() {
