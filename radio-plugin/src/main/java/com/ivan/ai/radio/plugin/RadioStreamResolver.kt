@@ -44,7 +44,7 @@ internal object RadioStreamResolver {
                     if (++redirects > MAX_REDIRECTS) throw IOException("Слишком много HTTP-редиректов (>$MAX_REDIRECTS).")
                     val location = connection.getHeaderField("Location")
                         ?: throw IOException("HTTP $code без заголовка Location.")
-                    current = validateHttps(URL(current, location).toExternalForm())
+                    current = validateHttps(URL(URL(current), location).toExternalForm())
                     Log.i(TAG, "HTTP_REDIRECT code=$code count=$redirects host=${URL(current).host}")
                     continue
                 }
@@ -75,7 +75,7 @@ internal object RadioStreamResolver {
                 val candidate = firstPlaylistEntry(body)
                 if (candidate != null) {
                     if (++playlists > MAX_PLAYLIST_DEPTH) throw IOException("Слишком много вложенных плейлистов.")
-                    current = validateHttps(URL(current, candidate).toExternalForm())
+                    current = validateHttps(URL(URL(current), candidate).toExternalForm())
                     Log.i(TAG, "PLAYLIST_RESOLVED depth=$playlists host=${URL(current).host}")
                     continue
                 }
