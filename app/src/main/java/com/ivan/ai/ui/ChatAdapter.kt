@@ -328,6 +328,7 @@ class ChatAdapter(
             val seconds = (it.remainingMillis + 999L) / 1000L
             "${it.label} · %02d:%02d".format(seconds / 60, seconds % 60) + if (it.isPaused) " · пауза" else ""
         } ?: "Нет активного таймера"
+        holder.timerControlsRow?.visibility = if (active) View.VISIBLE else View.GONE
         holder.timerPause?.visibility = if (active) View.VISIBLE else View.GONE
         holder.timerStop?.visibility = if (active) View.VISIBLE else View.GONE
         holder.timerPause?.text = if (snapshot?.isPaused == true) "Продолжить" else "Пауза"
@@ -438,6 +439,7 @@ class ChatAdapter(
         val timerPause: Button? = itemView.findViewById(R.id.timerPause)
         val timerStop: Button? = itemView.findViewById(R.id.timerStop)
         val timerPresets: LinearLayout? = itemView.findViewById(R.id.timerPresetContainer)
+        val timerControlsRow: LinearLayout? = itemView.findViewById(R.id.timerControlsRow)
 
         companion object {
             private fun replaceAvatarPlaceholder(itemView: View): CharacterAvatarView? {
