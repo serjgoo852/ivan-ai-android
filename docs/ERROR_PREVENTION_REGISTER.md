@@ -1,5 +1,14 @@
 # ERROR PREVENTION REGISTER — Ivan AI Android
 
+## A-167 — Notes parser, tags and exact-intent routing
+
+- Strip only the optional leading words `заметку` / `заметка` immediately after `запиши`; never remove words from the actual note body.
+- Split compound Notes commands only when the conjunction is followed by a recognized Notes command. A bare generic `найди X` must not capture ordinary web-search prompts unless it is part of an explicit Notes sequence.
+- Search title, text and optional tag case-insensitively. Keep old note JSON readable when tag is absent; persist tag through local storage and package import/export.
+- Intercept exact title/tag matches before LLM only when Notes is installed and enabled. Prefer exact title matches over tag matches; handle multiple tag matches without silently choosing one.
+- Add JVM tests for command boundaries, compound sequences, title/text/tag matching, exact-match precedence and legacy package compatibility. Verify the final branch-head CI, not an earlier intermediate run.
+- Keep radio and PNG constructor code outside the Notes task diff.
+
 ## A-166 — Plugin registration must follow install state
 
 - Never register removable plugins unconditionally when opening the manager or routing chat commands. Radio and Notes must be registered only when their installed manifest exists in `filesDir/ivan_plugins`.
