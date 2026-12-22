@@ -2019,3 +2019,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 ## 2026-12-22 — Радио (feature/plugin-system-png)
 - Точечный фикс в RadioPlaybackService, RadioDialog, RadioStationCatalog и RadioPlugin; детали и проверки записаны в WORK_LOG/CONVERSATION_LOG/ERROR_PREVENTION_REGISTER.
 - CI и физическое воспроизведение на Huawei Nova 12s остаются pending; main и защищённые зоны не менялись.
+
+
+## Radio catalogue resilience — 2026-12-22
+- Branch: `feature/plugin-system-png`; commit `b411b61dd45484cf4ff69eb4d72872b67291d47bd480d41392dd84b7d395cb6c`.
+- Name and genre API calls now fail independently; a transient failure of one endpoint no longer discards successful results from the other. If both endpoints fail and yield no candidates, the UI receives a clear catalogue error.
+- Stream validation probes are bounded to 30 candidates per search (existing 4-second connect/read timeouts retained), avoiding unbounded sequential checks against dead streams.
+- Read-back verified. No CI run/status was returned for this commit; compilation and device audio remain unverified.
