@@ -3119,3 +3119,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Исправлено: перед открытием системного выбора файла панель скрывается; при ошибке запуска восстанавливается. Добавлено действие `ACTION_RESTORE_PANEL` через `OverlayForegroundService`. После возврата результата импорта сервис восстанавливает панель; при отмене file picker/camera `MainActivity` также запрашивает восстановление.
 - Изменены только `OverlayController.kt`, `MainActivity.kt`, `OverlayForegroundService.kt` и `OverlayImportContract.kt`. Manifest/permissions, камера как реализация захвата, чат/история, Gemma, память/шифрование, CI/workflows, радио-плагин и аватар не менялись.
 - Read-back всех четырёх файлов подтвердил новые маршруты и вызовы восстановления. GitHub Actions для итогового commit запущены; сборка и Huawei runtime ещё не подтверждены.
+
+
+## 2026-12-22 — Защита меню «+» от BadTokenException
+
+- При повторном аудите обнаружен отдельный риск падения непосредственно при нажатии «+»: `showAttachmentChooser()` создавал стандартный `AlertDialog` из контекста `OverlayForegroundService`, хотя окно панели использует `TYPE_APPLICATION_OVERLAY`. Для диалога не задавался overlay window type.
+- Исправлено: диалог создаётся через `create()`, затем до показа получает `WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY`. Вызов показа обёрнут в `runCatching` с `Log.e` для диагностики ошибки вместо необработанного падения.
+- Изменён только `OverlayController.kt`. Не затронуты камера, разрешения/Manifest, чат/история, память, Gemma, CI/workflows, радио-плагин и аватар.
+- Требуется проверить Kotlin compile/JVM tests/debug APK и затем реальное нажатие «+» на Huawei. Нельзя считать BadTokenException подтверждённой причиной без runtime stack trace; это устранение выявленного риска, а не доказательство причины всех прежних вылетов.
