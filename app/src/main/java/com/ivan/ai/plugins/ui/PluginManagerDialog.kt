@@ -224,9 +224,9 @@ class PluginManagerDialog(
                                     runCatching {
                                         RadioPluginBridge.send(activity.applicationContext, RadioPluginBridge.ACTION_STOP)
                                     }
-                                    RadioPlaybackState.setInstalled(false)
                                 }
                                 if (installedStore.uninstall(descriptor.id)) {
+                                    if (descriptor.id == RadioPlugin.PLUGIN_ID) RadioPlaybackState.setInstalled(false)
                                     if (descriptor.id == NotesPlugin.PLUGIN_ID) notesStore.all()
                                     registry.remove(descriptor.id)
                                     preferences.setEnabled(descriptor.id, false)
