@@ -56,14 +56,14 @@ object LinkTextParser {
         var index = 0
         while (index + 1 < text.length) {
             if (text.startsWith("**", index) &&
-                (index == 0 || text[index - 1] != '\\\\') &&
+                (index == 0 || text[index - 1] != '\\') &&
                 index + 2 < text.length && !text[index + 2].isWhitespace()
             ) {
                 var closing = index + 2
                 var found = false
-                while (closing + 1 < text.length && text[closing] != '\\n') {
+                while (closing + 1 < text.length && text[closing] != '\n') {
                     if (text.startsWith("**", closing) &&
-                        text[closing - 1] != '\\\\' &&
+                        text[closing - 1] != '\\' &&
                         !text[closing - 1].isWhitespace()
                     ) {
                         removed[index] = true
