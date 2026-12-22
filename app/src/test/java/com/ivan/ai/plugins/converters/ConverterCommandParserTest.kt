@@ -19,8 +19,7 @@ class ConverterCommandParserTest {
         ConverterCategory("speed", "Скорость", listOf(
             ConverterUnit("ms", "Метр в секунду", "м/с", listOf("метр в секунду", "метров в секунду"), 1.0),
             ConverterUnit("kmh", "Километр в час", "км/ч", listOf("километр в час", "километров в час", "километры в час"), 1.0 / 3.6)
-        ))
-        ,
+        )),
         ConverterCategory("temperature", "Температура", listOf(
             ConverterUnit("f", "Фаренгейт", "°F", listOf("фаренгейт", "фаренгейта"), 5.0 / 9.0, -160.0 / 9.0),
             ConverterUnit("c", "Цельсий", "°C", listOf("цельсий", "цельсия"), 1.0)
