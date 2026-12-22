@@ -57,17 +57,16 @@ class RadioDialog(private val activity: Activity) {
         }
         root.addView(status)
 
-        val search = EditText(activity).apply {
-            hint = "Название или жанр: jazz, rock, chill"
-            isSingleLine = true
-            imeOptions = EditorInfo.IME_ACTION_SEARCH
-            setOnEditorActionListener { _, actionId, event ->
-                val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
-                if (actionId == EditorInfo.IME_ACTION_SEARCH || enter) {
-                    searchCatalog(text.toString())
-                    true
-                } else false
-            }
+        val search = EditText(activity)
+        search.hint = "Название или жанр: jazz, rock, chill"
+        search.isSingleLine = true
+        search.imeOptions = EditorInfo.IME_ACTION_SEARCH
+        search.setOnEditorActionListener { view, actionId, event ->
+            val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || enter) {
+                searchCatalog(view.text.toString())
+                true
+            } else false
         }
         root.addView(search)
         root.addView(Button(activity).apply {
