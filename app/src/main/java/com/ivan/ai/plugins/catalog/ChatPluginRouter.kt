@@ -20,8 +20,6 @@ import com.ivan.ai.plugins.timers.TimerCommandParser
 import com.ivan.ai.plugins.timers.TimerEngine
 import com.ivan.ai.plugins.converters.ConverterCommandParser
 import com.ivan.ai.plugins.converters.ConverterEngine
-import java.math.BigDecimal
-import java.math.RoundingMode
 
 /**
  * Narrow chat intent router for installed plugins.
@@ -68,9 +66,8 @@ class ChatPluginRouter(context: Context) {
                 isConverterCommand = true
             )
             val converted = ConverterEngine.convert(converterCommand.value, converterCommand.fromUnit, converterCommand.toUnit)
-            val formatted = BigDecimal.valueOf(converted).setScale(6, RoundingMode.HALF_UP)
-                .stripTrailingZeros().toPlainString().replace('.', ',')
-            val original = BigDecimal.valueOf(converterCommand.value).stripTrailingZeros().toPlainString().replace('.', ',')
+            val formatted = ConverterFormatter.format(converted)
+            val original = ConverterFormatter.format(converterCommand.value)
             return ChatResult("Конвертеры", "$original ${converterCommand.fromUnit.symbol} = $formatted ${converterCommand.toUnit.symbol}", isConverterCommand = true)
         }
         if (converterPack == null && ConverterCommandParser.looksLikeConversionRequest(normalized)) {
