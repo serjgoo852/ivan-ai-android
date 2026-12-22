@@ -2595,3 +2595,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 **Причина:** ссылка ведёт на просмотр/отдачу исходного содержимого, а мобильный браузер не обязан начинать загрузку.
 
 **Предотвращение:** если нужен скачиваемый файл, получить точное содержимое из проверенного источника, создать реальный файл в рабочей среде, проверить его создание и выдать ссылку `sandbox:/mnt/data/<filename>`. Не использовать GitHub raw/blob как единственную ссылку на скачивание и не предлагать копировать текст вручную. Если запрос касается плагина — передавать JSON/ZIP, не APK.
+
+
+## 2026-12-22 — Исправлено управление и перехват команд плагина «Таймеры»
+
+- Ветка: `feature/plugin-system-png`; базовый кодовый SHA `6c296f83f5f3cae5e584c45777db0c220a27891d6df23fd0899a6d40733ed47c`; итоговый HEAD `2847aebf6ec6e4b23594bcb2ade4ea3ca389e8747c039af85921fb9cfbf355bf`.
+- Причина отсутствия кнопок: пакет таймеров сохранялся через `InstalledPluginStore.install()` и включался через `PluginPreferences`, но не входит в `PluginRegistry.all()`; отдельная карточка `renderTimerCard()` показывала только удаление и не отображала реальный enabled-state. Это отдельный встроенный движок, не schema-плагин.
+- В `PluginManagerDialog` добавлены отображение «Включён/Выключен», переключатель включения/выключения, кнопка «Открыть» с пресетами, паузой/продолжением и остановкой. Выключение останавливает активный таймер. Удаление по-прежнему удаляет пакет и выключает его.
+- Причина ухода «Покажи таймеры» в Gemma: `OverlayController` уже вызывал `ChatPluginRouter.tryHandle()` до генерации модели, но `TimerCommandParser` знал только единственное число «покажи таймер». Добавлены множественное число, «покажи все таймеры», «список таймеров», «открой таймеры» и аналогичные варианты. Router теперь также проверяет, что пакет установлен и включён, до запуска движка.
+- Существующая карточка `ChatMessageType.TIMERS` уже подключена: `OverlayController.upsertTimersCard()`, подписка `ChatAdapter` на `TimerStateFlow`, layout `item_chat_timers.xml`. Повторно её не создавали.
+- Добавлены тесты парсера (множественное число, пресет, длительность) и тест импорта вложенного timer manifest с пресетами. Plugin Branch Validation #235 / run `51038075598` — SUCCESS для итогового SHA: persistent signing validation, plugin JVM tests, `:app:assembleDebug` и artifact upload — PASS.
+- Сравнение от базового SHA показало ровно 6 изменённых файлов: `ChatPluginRouter.kt`, `PluginPreferences.kt`, `TimerCommandParser.kt`, `PluginManagerDialog.kt`, `PluginInstallPayloadTest.kt`, новый `TimerCommandParserTest.kt`. `main`, CI/workflows, Radio, PNG renderer, Notes, camera, Gemma, memory/encryption, PR #18 и `fix/avatar-motion` не менялись.
+- На физическом Huawei импорт ZIP и отображение команд ещё не подтверждены; требуется проверить установленной сборкой. Новые плагины остаются data-only JSON/ZIP, без отдельных APK.
