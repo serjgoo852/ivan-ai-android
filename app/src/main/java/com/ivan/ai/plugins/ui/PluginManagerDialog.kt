@@ -71,13 +71,12 @@ class PluginManagerDialog(
 
     private fun localizedPluginTitle(id: String, fallback: String): String = when (id) {
         NotesPlugin.PLUGIN_ID -> installedStore.notesPackage()?.plugin?.let { metadata ->
-            if (isEnglish()) metadata.nameEn.ifBlank { activity.getString(R.string.plugin_notes_name) }
-            else metadata.name
+            if (isEnglish()) metadata.nameEn.ifBlank { metadata.name } else metadata.name
         } ?: activity.getString(R.string.plugin_notes_name)
         RadioPlugin.PLUGIN_ID -> installedStore.radioPackage()?.let(::localizedPackTitle)
             ?: activity.getString(R.string.plugin_radio_name)
-        "ivan.plugin.timers" -> activity.getString(R.string.plugin_timers_name)
-        PluginPackage.CONVERTER_PLUGIN_ID -> activity.getString(R.string.plugin_converters_name)
+        "ivan.plugin.timers" -> installedStore.timerPackage()?.let(::localizedPackTitle) ?: fallback
+        PluginPackage.CONVERTER_PLUGIN_ID -> installedStore.convertersPackage()?.let(::localizedPackTitle) ?: fallback
         SchemaPngPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_png_name)
         else -> installedStore.all().firstOrNull { it.id == id }?.let(::localizedPackTitle) ?: fallback
     }
