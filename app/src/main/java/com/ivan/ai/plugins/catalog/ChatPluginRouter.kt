@@ -20,6 +20,7 @@ import com.ivan.ai.plugins.timers.TimerCommandParser
 import com.ivan.ai.plugins.timers.TimerEngine
 import com.ivan.ai.plugins.converters.ConverterCommandParser
 import com.ivan.ai.plugins.converters.ConverterEngine
+import com.ivan.ai.plugins.converters.ConverterFormatter
 
 /**
  * Narrow chat intent router for installed plugins.
