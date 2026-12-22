@@ -18,6 +18,7 @@ object RadioPluginBridge {
     const val ACTION_NEXT = "com.ivan.ai.radio.NEXT"
     const val ACTION_PREVIOUS = "com.ivan.ai.radio.PREVIOUS"
     const val ACTION_STATUS = "com.ivan.ai.radio.STATUS"
+    const val ACTION_STATUS_QUERY = "com.ivan.ai.radio.STATUS_QUERY"
     const val EXTRA_NAME = "station_name"
     const val EXTRA_URL = "station_url"
     const val EXTRA_INDEX = "station_index"
