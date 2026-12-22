@@ -12,11 +12,6 @@ sealed class TimerCommand {
 }
 
 object TimerCommandParser {
-    private val duration = Regex(
-        "(?:^|\\s)(?:на\\s*)?(\\d{1,5}|[а-я]+(?:\\s+[а-я]+)?)\\s*" +
-            "(секунд(?:у|ы|а)?|сек|с|минут(?:у|ы|а)?|мин|м|час(?:а|ов)?|ч)(?=$|\\s|[,.;!?])",
-        RegexOption.IGNORE_CASE
-    )
     private val pause = listOf("пауза таймера", "приостанови таймер", "поставь таймер на паузу", "пауза")
     private val resume = listOf("продолжи таймер", "возобнови таймер", "запусти таймер снова")
     private val stop = listOf("останови таймер", "отмени таймер", "сбрось таймер", "удали таймер")
@@ -44,6 +39,15 @@ object TimerCommandParser {
         "шестьдесят" to 60, "семьдесят" to 70, "восемьдесят" to 80, "девяносто" to 90,
         "сто" to 100
     )
+    private val numberWordPattern = numberWords.keys
+        .sortedByDescending { it.length }
+        .joinToString("|") { Regex.escape(it) }
+    private val duration = Regex(
+        "(?:^|\\s)(?:на\\s*)?(\\d{1,5}|(?:$numberWordPattern)(?:\\s+(?:$numberWordPattern))?)\\s*" +
+            "(секунд(?:у|ы|а)?|сек|с|минут(?:у|ы|а)?|мин|м|час(?:а|ов)?|ч)(?=$|\\s|[,.;!?])",
+        RegexOption.IGNORE_CASE
+    )
+
 
     fun parse(text: String, presets: List<TimerPreset> = emptyList()): TimerCommand? {
         val value = normalize(text)
