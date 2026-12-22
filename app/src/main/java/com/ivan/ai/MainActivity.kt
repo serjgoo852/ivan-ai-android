@@ -38,36 +38,6 @@ class MainActivity : AppCompatActivity() {
         forwardImportedUri(uri, isActivation = true)
     }
 
-    private val radioPluginPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) handleRadioPluginFile(uri)
-    }
-
-    private var pendingRadioPluginApk: File? = null
-    private val extractedRadioPluginSaver =
-        registerForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")) { outputUri ->
-            val apk = pendingRadioPluginApk
-            pendingRadioPluginApk = null
-            if (outputUri == null || apk == null) {
-                apk?.delete()
-                return@registerForActivityResult
-            }
-            val saved = runCatching {
-                val output = contentResolver.openOutputStream(outputUri)
-                    ?: error("Не удалось создать APK-файл")
-                output.use { destination -> apk.inputStream().use { it.copyTo(destination) } }
-                installRadioPlugin(outputUri)
-            }
-            apk.delete()
-            saved.onFailure { error ->
-                Log.e("IvanAI.Plugins", "Could not save extracted plugin APK", error)
-                Toast.makeText(
-                    this,
-                    "Не удалось подготовить APK: ${error.localizedMessage ?: error.javaClass.simpleName}",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
-
     private var onRadioStationsImported: (() -> Unit)? = null
     private val radioStationPackPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val callback = onRadioStationsImported
@@ -119,6 +89,38 @@ class MainActivity : AppCompatActivity() {
             }
             startOverlayService()
         }
+
+    private val radioPluginPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) handleRadioPluginFile(uri)
+    }
+
+    private var pendingRadioPluginApk: File? = null
+    private val extractedRadioPluginSaver =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")) { outputUri ->
+            val apk = pendingRadioPluginApk
+            pendingRadioPluginApk = null
+            if (outputUri == null || apk == null) {
+                apk?.delete()
+                return@registerForActivityResult
+            }
+            val saved = runCatching {
+                val output = contentResolver.openOutputStream(outputUri)
+                    ?: error("Не удалось создать APK-файл")
+                output.use { destination -> apk.inputStream().use { it.copyTo(destination) } }
+                installRadioPlugin(outputUri)
+            }
+            apk.delete()
+            saved.onFailure { error ->
+                Log.e("IvanAI.Plugins", "Could not save extracted plugin APK", error)
+                Toast.makeText(
+                    this,
+                    "Не удалось подготовить APK: ${error.localizedMessage ?: error.javaClass.simpleName}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+
+
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
