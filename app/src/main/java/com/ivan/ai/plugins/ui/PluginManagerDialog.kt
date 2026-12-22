@@ -225,6 +225,7 @@ class PluginManagerDialog(
                                     }
                                 }
                                 if (installedStore.uninstall(descriptor.id)) {
+                                    if (descriptor.id == NotesPlugin.PLUGIN_ID) notesStore.all()
                                     registry.remove(descriptor.id)
                                     preferences.setEnabled(descriptor.id, false)
                                     renderCards()
@@ -280,6 +281,7 @@ class PluginManagerDialog(
                 }
                 notesStore.importPackage(pack)
                 installedStore.installNotes(pack)
+                notesStore.all()
                 registry.replace(NotesPlugin())
                 preferences.setEnabled(NotesPlugin.PLUGIN_ID, true)
                 return pack.plugin.name
