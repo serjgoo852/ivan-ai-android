@@ -67,14 +67,20 @@ class OverlayForegroundService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
         overlayController?.showHandle()
-        if (intent?.action == OverlayImportContract.ACTION_IMPORT_URI) {
-            intent.data?.let { uri ->
-                overlayController?.importFile(
-                    uri,
-                    intent.getBooleanExtra(OverlayImportContract.EXTRA_IS_ACTIVATION, false),
-                    intent.getBooleanExtra(OverlayImportContract.EXTRA_OPEN_CHAT_AFTER_IMPORT, false)
-                )
+        when (intent?.action) {
+            OverlayImportContract.ACTION_IMPORT_URI -> {
+                intent.data?.let { uri ->
+                    overlayController?.importFile(
+                        uri,
+                        intent.getBooleanExtra(OverlayImportContract.EXTRA_IS_ACTIVATION, false),
+                        intent.getBooleanExtra(OverlayImportContract.EXTRA_OPEN_CHAT_AFTER_IMPORT, false)
+                    )
+                }
+                // Restore even for document imports and activation files. The panel may
+                // have been hidden while the system picker was in the foreground.
+                overlayController?.restorePanel()
             }
+            OverlayImportContract.ACTION_RESTORE_PANEL -> overlayController?.restorePanel()
         }
         return START_STICKY
     }
