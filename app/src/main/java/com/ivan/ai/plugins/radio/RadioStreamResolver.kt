@@ -92,7 +92,7 @@ internal object RadioStreamResolver {
                     throw IOException("Плейлист не содержит пригодной HTTPS-ссылки на прямой аудиопоток.")
                 }
                 if (!type.startsWith("audio/")) throw IOException(contentTypeFailure(type))
-                return Resolved(current, redirects, playlists, type, REQUEST_HEADERS)
+                return Resolved(current, redirects, playlists, type, code, originalUrl, REQUEST_HEADERS)
             } finally {
                 connection.disconnect()
             }
