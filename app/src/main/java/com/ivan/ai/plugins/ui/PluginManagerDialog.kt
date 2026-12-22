@@ -27,7 +27,11 @@ import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.radio.RadioPluginBridge
 import java.util.concurrent.Executors
 
-class PluginManagerDialog(private val activity: Activity, private val onPngReady: (ByteArray) -> Unit) {
+class PluginManagerDialog(
+    private val activity: Activity,
+    private val onPngReady: (ByteArray) -> Unit,
+    private val onInstallRadioPlugin: () -> Unit = {}
+) {
     private val preferences = PluginPreferences(activity)
     private val installedStore = InstalledPluginStore(activity)
     private val registry = PluginRegistry().apply {
@@ -144,7 +148,7 @@ class PluginManagerDialog(private val activity: Activity, private val onPngReady
                     setPadding(0, dp(8), 0, dp(4))
                 })
                 card.addView(Button(activity).apply {
-                    text = "Скачать / обновить плагин радио"
+                    text = "Открыть GitHub — скачать / обновить"
                     isAllCaps = false
                     setOnClickListener {
                         runCatching {
@@ -155,6 +159,11 @@ class PluginManagerDialog(private val activity: Activity, private val onPngReady
                             Toast.makeText(activity, "Не удалось открыть страницу загрузки плагина", Toast.LENGTH_LONG).show()
                         }
                     }
+                }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(6) })
+                card.addView(Button(activity).apply {
+                    text = "Выбрать APK на телефоне"
+                    isAllCaps = false
+                    setOnClickListener { onInstallRadioPlugin() }
                 }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(6) })
             }
             if (downloaded != null) {
