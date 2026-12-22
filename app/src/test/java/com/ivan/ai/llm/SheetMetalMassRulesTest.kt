@@ -1,5 +1,6 @@
-package com.ivan.ai.llm
+package com.ivan.ai.plugins
 
+import com.ivan.ai.llm.SheetMetalMassRules
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
