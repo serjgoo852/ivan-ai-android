@@ -3,6 +3,8 @@ package com.ivan.ai.plugins.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Typeface
+import android.content.Intent
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -22,6 +24,7 @@ import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.core.PluginRegistry
 import com.ivan.ai.plugins.core.PluginToolDispatcher
 import com.ivan.ai.plugins.radio.RadioPlugin
+import com.ivan.ai.plugins.radio.RadioPluginBridge
 import java.util.concurrent.Executors
 
 class PluginManagerDialog(private val activity: Activity, private val onPngReady: (ByteArray) -> Unit) {
@@ -129,6 +132,31 @@ class PluginManagerDialog(private val activity: Activity, private val onPngReady
                 }
             }, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginStart = dp(8) })
             card.addView(actions)
+            if (radio != null) {
+                card.addView(TextView(activity).apply {
+                    text = if (RadioPluginBridge.isInstalled(activity)) {
+                        "Отдельный модуль воспроизведения установлен. Обновляется независимо от Ивана."
+                    } else {
+                        "Модуль воспроизведения не установлен. Сначала скачай и установи APK плагина."
+                    }
+                    textSize = 12f
+                    setTextColor(0xFF526174.toInt())
+                    setPadding(0, dp(8), 0, dp(4))
+                })
+                card.addView(Button(activity).apply {
+                    text = "Скачать / обновить плагин радио"
+                    isAllCaps = false
+                    setOnClickListener {
+                        runCatching {
+                            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
+                                "https://github.com/serjgoo852/ivan-ai-android/actions/workflows/radio-plugin.yml"
+                            )))
+                        }.onFailure {
+                            Toast.makeText(activity, "Не удалось открыть страницу загрузки плагина", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(6) })
+            }
             if (downloaded != null) {
                 card.addView(Button(activity).apply {
                     text = activity.getString(R.string.plugins_uninstall)
