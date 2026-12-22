@@ -2048,3 +2048,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Host `:app:compileDebugKotlin` and `:app:testDebugUnitTest` passed; no full host APK was built. Standalone `:radio-plugin:assembleRelease` and artifact upload passed.
 - Artifact `Ivan-Radio-Plugin`, ID `17496198289`, 1,571,140 bytes; expires 2027-01-05 00:38:06 UTC. [Download from GitHub Actions](https://github.com/serjgoo852/ivan-ai-android/actions/runs/50936561060/artifacts/17496198289).
 - Huawei install-over-existing-plugin, signature permission and audible playback are not yet tested.
+
+
+## 2026-12-22 — Радио: выбор APK из памяти телефона
+- Пользователь сообщил, что в загрузке плагина отсутствует выбор источника файла.
+- В карточке радио добавлена отдельная кнопка «Выбрать APK на телефоне». Она открывает системный Android picker для выбора файла из доступных источников (Загрузки, Файлы и другие подключённые провайдеры).
+- Выбранный файл проверяется по расширению APK или MIME application/vnd.android.package-archive, затем передаётся системному установщику через ACTION_INSTALL_PACKAGE с временным правом чтения URI. Пользователь подтверждает установку средствами Android; тихая установка не выполняется.
+- Существующая кнопка GitHub теперь явно подписана «Открыть GitHub — скачать / обновить» и оставлена как альтернативный источник.
+- Изменены только PluginManagerDialog.kt и MainActivity.kt, а также журналы. AndroidManifest/permissions, камера, GemmaModelStore.kt, ivan_memory.enc, радио service/bridge, CI workflow и защищённые зоны не менялись.
+- Проверка компиляции host Kotlin и JVM unit tests должна быть выполнена отдельным radio-plugin workflow; полный host APK не собирать. Установка и обновление на Huawei остаются непроверенными до теста на устройстве.
