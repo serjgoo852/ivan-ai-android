@@ -163,32 +163,37 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnUserGuide.setOnClickListener { showUserGuide() }
 
-        binding.btnPlugins.setOnClickListener {
-            PluginManagerDialog(
-                this,
-                onPngReady = { png ->
-                    pendingPluginPng = png
-                    pluginPngSaver.launch("ivan-schema.png")
-                },
-                onInstallRadioPlugin = {
-                    radioPluginPicker.launch(
-                        arrayOf(
-                            "application/vnd.android.package-archive",
-                            "application/zip",
-                            "application/x-zip-compressed",
-                            "*/*"
-                        )
-                    )
-                },
-                onImportRadioStations = { onImported ->
-                    onRadioStationsImported = onImported
-                    radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
-                }
-            ).show()
+        binding.btnPlugins.setOnClickListener { showPluginManager() }
+        if (intent?.getBooleanExtra(EXTRA_OPEN_RADIO_WINDOW, false) == true) {
+            binding.btnPlugins.post { if (!isFinishing) showPluginManager() }
         }
 
         binding.btnLanguageRussian.setOnClickListener { changeLanguage("ru") }
         binding.btnLanguageEnglish.setOnClickListener { changeLanguage("en") }
+    }
+
+    private fun showPluginManager() {
+        PluginManagerDialog(
+            this,
+            onPngReady = { png ->
+                pendingPluginPng = png
+                pluginPngSaver.launch("ivan-schema.png")
+            },
+            onInstallRadioPlugin = {
+                radioPluginPicker.launch(
+                    arrayOf(
+                        "application/vnd.android.package-archive",
+                        "application/zip",
+                        "application/x-zip-compressed",
+                        "*/*"
+                    )
+                )
+            },
+            onImportRadioStations = { onImported ->
+                onRadioStationsImported = onImported
+                radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+            }
+        ).show()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -198,6 +203,7 @@ class MainActivity : AppCompatActivity() {
         }
         setIntent(intent)
         handlePickerRequest(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_RADIO_WINDOW, false)) showPluginManager()
     }
 
     private fun handlePickerRequest(intent: Intent?) {
@@ -416,6 +422,10 @@ class MainActivity : AppCompatActivity() {
         )
         binding.btnLanguageRussian.backgroundTintList = null
         binding.btnLanguageEnglish.backgroundTintList = null
+    }
+
+    companion object {
+        const val EXTRA_OPEN_RADIO_WINDOW = "com.ivan.ai.extra.OPEN_RADIO_WINDOW"
     }
 
     private fun startOverlayService() {
