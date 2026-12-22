@@ -169,7 +169,10 @@
 
     <string name="plugins_manage_button">Plugins and tools</string>
     <string name="plugins_screen_title">Ivan AI plugins</string>
-    <string name="plugins_screen_intro">Built-in tools. Executable code is never downloaded from the internet.</string>
+    <string name="plugins_screen_intro">Manage installed plugins: install or update from a separate JSON / ZIP package, enable, disable or uninstall. Plugin packages contain data only; no external executable code is loaded.</string>
+    <string name="plugins_install_from_phone">Install / update plugin (JSON or ZIP)</string>
+    <string name="plugins_import_success">Plugin “%1$s” installed in Ivan AI.</string>
+    <string name="plugins_import_error">Could not install plugin package: %1$s</string>
     <string name="plugins_status_ready">Ready</string>
     <string name="plugins_status_disabled">Disabled</string>
     <string name="plugins_toggle_on">Enable</string>
