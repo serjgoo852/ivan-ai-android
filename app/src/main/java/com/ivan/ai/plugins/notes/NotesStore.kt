@@ -146,6 +146,6 @@ class NotesStore(context: Context) {
             file.writeText(temporary.readText(Charsets.UTF_8), Charsets.UTF_8)
             temporary.delete()
         }
-        NotesStateFlow.publish(notes)
+        publishSnapshot(notes)
     }
 }
