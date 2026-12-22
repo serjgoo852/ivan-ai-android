@@ -44,6 +44,7 @@ data class NotesPluginMetadata(
     val id: String = NotesPackage.PLUGIN_ID,
     val name: String = "Заметки",
     val version: String = "1.0.0",
+    val description: String = "Локальный быстрый блокнот. Заметки хранятся на устройстве.",
     val triggers: List<String> = NotesPackage.DEFAULT_TRIGGERS,
     val cardSchema: String = NotesPackage.CARD_SCHEMA,
     val commandConfig: NotesCommandConfig = NotesCommandConfig()
@@ -67,6 +68,7 @@ data class NotesPackage(
             .put("id", plugin.id)
             .put("name", plugin.name)
             .put("version", plugin.version)
+            .put("description", plugin.description)
             .put("triggers", JSONArray(plugin.triggers))
             .put("cardSchema", plugin.cardSchema)
             .put("initialData", JSONObject().put("notes", JSONArray()))
@@ -114,6 +116,8 @@ data class NotesPackage(
             require(name.length <= 80) { "Слишком длинное название плагина." }
             val version = metadata.optString("version", "1.0.0").trim()
             require(version.matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+"))) { "Неверная версия пакета." }
+            val description = metadata.optString("description", "Локальный быстрый блокнот. Заметки хранятся на устройстве.").trim()
+            require(description.isNotBlank() && description.length <= 240) { "Неверное описание плагина." }
             val schema = metadata.optString("cardSchema", CARD_SCHEMA).trim()
             require(schema == CARD_SCHEMA) { "Неподдерживаемая схема карточки заметок." }
             val triggersJson = metadata.optJSONArray("triggers")
