@@ -39,10 +39,19 @@ class ChatPluginRouter(context: Context) {
 
     fun tryHandle(prompt: String): ChatResult? {
         val normalized = prompt.trim()
-        val timerCommand = TimerCommandParser.parse(normalized, store.timerPackage()?.timerPresets.orEmpty())
+        val timerPack = store.timerPackage()
+        val timerCommand = TimerCommandParser.parse(normalized, timerPack?.timerPresets.orEmpty())
         if (timerCommand != null) {
-            if (store.timerPackage() == null) return ChatResult("Таймеры",
-                "Плагин «Таймеры» не установлен. Импортируй ivan-timers.json в разделе «Плагины».", isTimerCommand = true)
+            if (timerPack == null) return ChatResult(
+                "Таймеры",
+                "Плагин «Таймеры» не установлен. Импортируй ivan-timers-1.0.0.zip в разделе «Плагины».",
+                isTimerCommand = true
+            )
+            if (!preferences.isEnabled(timerPack.id, true)) return ChatResult(
+                "Таймеры",
+                "Плагин «Таймеры» выключен. Включи его в разделе «Плагины».",
+                isTimerCommand = true
+            )
             TimerEngine.initialize(appContext)
             return ChatResult("Таймеры", TimerEngine.execute(timerCommand), isTimerCommand = true)
         }
