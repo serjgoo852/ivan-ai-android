@@ -59,9 +59,13 @@ class ChatAdapter(
             }
         }
         notesStateJob = scope.launch {
-            NotesStateFlow.state.collect {
+            NotesStateFlow.state.collect { snapshot ->
                 val position = messages.indexOfLast { it.type == ChatMessageType.NOTES }
-                if (position >= 0) notifyItemChanged(position)
+                if (position >= 0) {
+                    notifyItemChanged(position)
+                } else if (snapshot.notes.isNotEmpty()) {
+                    upsertNotesCard()
+                }
             }
         }
     }

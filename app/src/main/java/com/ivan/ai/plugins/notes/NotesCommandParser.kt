@@ -11,8 +11,9 @@ sealed class NotesCommand {
 object NotesCommandParser {
     fun parse(input: String): NotesCommand? {
         val command = input.trim().replace(Regex("^иван[, ]+", RegexOption.IGNORE_CASE), "").trim()
-        if (command.equals("покажи заметки", ignoreCase = true) ||
-            command.equals("покажи мои заметки", ignoreCase = true)
+        val listCommand = command.trimEnd('.', '!', '?').trim()
+        if (listCommand.equals("покажи заметки", ignoreCase = true) ||
+            listCommand.equals("покажи мои заметки", ignoreCase = true)
         ) return NotesCommand.ListAll
 
         matchPayload(command, "запиши")?.let { return NotesCommand.Save(it) }
