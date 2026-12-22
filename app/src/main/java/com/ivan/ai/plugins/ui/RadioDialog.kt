@@ -106,7 +106,7 @@ class RadioDialog(private val activity: Activity) {
             io.shutdownNow()
         }
         dialog.show()
-        ContextCompat.registerReceiver(activity, statusReceiver, IntentFilter(RadioPluginBridge.ACTION_STATUS), RadioPluginBridge.CONTROL_PERMISSION,
+        ContextCompat.registerReceiver(activity, statusReceiver, IntentFilter(RadioPluginBridge.ACTION_STATUS), RadioPluginBridge.CONTROL_PERMISSION, null,
             ContextCompat.RECEIVER_EXPORTED)
         receiverRegistered = true
 
