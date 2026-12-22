@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
@@ -14,7 +13,7 @@ import android.os.RemoteException
 import android.os.IBinder
 import androidx.core.content.ContextCompat
 
-/** Signature-protected IPC contract for the separately installed radio APK. */
+/** Signature-protected command IPC plus Binder callback status reads for the separately installed radio APK. */
 object RadioPluginBridge {
     const val PACKAGE = "com.ivan.ai.radio.plugin"
     const val SERVICE = "com.ivan.ai.radio.plugin.RadioPlaybackService"
