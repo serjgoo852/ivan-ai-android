@@ -188,9 +188,9 @@
     <string name="plugin_png_create">Создать PNG</string>
     <string name="plugin_dispatch_disabled">Плагин выключен. Включите его в управлении плагинами.</string>
     <string name="plugin_render_failed">Не удалось создать схему: %1$s</string>
-    <string name="plugins_install_from_phone">Загрузить плагины и инструменты (ZIP)</string>
+    <string name="plugins_install_from_phone">Установить / обновить плагин (JSON или ZIP)</string>
     <string name="plugins_import_success">Плагин «%1$s» установлен в Ivan AI.</string>
-    <string name="plugins_import_error">Не удалось установить ZIP-плагин: %1$s</string>
+    <string name="plugins_import_error">Не удалось установить пакет плагина: %1$s</string>
     <string name="plugins_catalog_button">Каталог готовых плагинов</string>
     <string name="plugins_catalog_title">Готовые плагины</string>
     <string name="plugins_catalog_loading">Загружаю каталог плагинов…</string>
