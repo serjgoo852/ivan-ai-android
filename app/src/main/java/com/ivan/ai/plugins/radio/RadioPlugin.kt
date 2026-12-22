@@ -29,7 +29,8 @@ class RadioPlugin : PluginContract {
         val selected = when (toolId) {
             TOOL_PLAY -> if (query.isBlank()) stations.getOrNull(index) else
                 stations.firstOrNull { it.name.contains(query, true) || it.id.equals(query, true) }
-                    ?: return PluginResult.Failure("Станция «$query» не найдена. Открой список радио.", "STATION_NOT_FOUND")
+                    ?: if (query.lowercase() in ASSISTANT_ADDRESS_NAMES) stations.getOrNull(index)
+                    else return PluginResult.Failure("Станция «$query» не найдена. Открой список радио.", "STATION_NOT_FOUND")
             TOOL_NEXT -> stations[(index + 1) % stations.size]
             TOOL_PREVIOUS -> stations[(index - 1 + stations.size) % stations.size]
             TOOL_PAUSE, TOOL_STOP -> null
@@ -60,5 +61,6 @@ class RadioPlugin : PluginContract {
         const val TOOL_STOP = "stop"
         const val TOOL_NEXT = "next"
         const val TOOL_PREVIOUS = "previous"
+        private val ASSISTANT_ADDRESS_NAMES = setOf("иван", "ваня", "иванчик")
     }
 }

@@ -25,21 +25,16 @@ object RadioCommandParser {
             value in setOf("радио", "включить радио")) return RadioCommand.Play()
 
         Regex("^радио\\s+(.+)$").matchEntire(value)?.let {
-            val query = stripAssistantSuffix(it.groupValues[1].trim())
+            val query = it.groupValues[1].trim()
             return if (query.isBlank()) RadioCommand.Play() else RadioCommand.Play(query)
         }
         Regex("^(?:включи|запусти|поставь)\\s+(.+)$").matchEntire(value)?.let {
             var query = it.groupValues[1].trim()
             if (query.startsWith("радио ")) query = query.removePrefix("радио ").trim()
-            query = stripAssistantSuffix(query)
-            if (query.isBlank() || query in ASSISTANT_NAMES) return RadioCommand.Play()
+            if (query.isBlank()) return RadioCommand.Play()
             return RadioCommand.Play(query)
         }
         return null
     }
 
-    private fun stripAssistantSuffix(query: String): String =
-        query.replace(Regex("[, ]+(?:иван|ваня|иванчик)$"), "").trim()
-
-    private val ASSISTANT_NAMES = setOf("иван", "ваня", "иванчик")
 }
