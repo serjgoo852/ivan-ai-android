@@ -2497,3 +2497,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - APK внутри артефакта: app-debug.apk, 156,296,220 bytes, SHA-256 275c8457057a8e9f6e1b1dc5765c97e816b8544fff73b82b61aa4b673016a750. APK v2 signing certificate SHA-256 31581134bad12ef9c9772187f9824fb2588d38394fed63efca656a91b7fbccc5 — совпадает с ранее использовавшейся постоянной подписью. APK Application ID: com.ivan.ai.next.
 - Не менялись камера, GemmaModelStore.kt, ivan_memory.enc, CI workflow-файлы, PR #18, fix/avatar-motion и main. Legacy workflow Build Ivan Radio Plugin APK run 50965052109 завершился failure только на шаге отдельного :radio-plugin APK; host integration/JVM tests прошли. Это ожидаемо после переноса RadioPlaybackService внутрь :app, но workflow оставлен без изменений по прямому ограничению пользователя.
 - Реальное воспроизведение на Huawei после установки этого APK ещё не подтверждено. CI доказывает компиляцию, тесты, подпись и наличие разрешения в упакованном manifest, но не гарантирует доступность конкретных радиосерверов или слышимый звук. Для проверки установить только новый Ivan AI APK и вручную запустить Авторадио Минск и РАДИО ВАНЯ.
+
+## 2026-12-22 — Radio window hidden behind chat overlay
+- Symptom: tapping «Открыть окно» launches MainActivity, but the full-screen TYPE_APPLICATION_OVERLAY chat remains above it.
+- Cause: Activity launch alone does not dismiss an application overlay.
+- Prevention/fix: call `hidePanel()` before `startActivity`; restore the overlay only on launch failure. Preserve floating handle behavior.
+
+## 2026-12-22 — Search results cannot be discarded
+- Symptom: catalog search adds many stations to the persistent list with no removal control.
+- Prevention/fix: provide a confirmation-gated remove action and remove by stream URL from both imported and custom preference sets; stop playback when deleting the currently playing station.
