@@ -3251,3 +3251,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - CI: Plugin Branch Validation #225 / run `51014299632` — SUCCESS для SHA `d07fd9beb4b8aa120f46da810197dc2b37d65945a88cac4abcae518107f6de79`; JVM tests, signing validation, `:app:assembleDebug` и artifact upload — PASS. Artifact `17527208874`, ZIP 100,520,900 bytes, SHA-256 `1eec176b32a2835ff57e9ab94999cc445e57ddc32ecdab2bea83e03ebe4f7ba2`, expires 2026-12-29 08:49 UTC.
 - `main`, CI/workflow, радио, PNG, камера, Gemma, память/шифрование, голос, PR #18 и `fix/avatar-motion` не менялись.
 - Экспорт через `NotesStore.exportPackage()` сохраняет активные metadata и декларативные правила установленного плагина, а не сбрасывает их к версии 1.0.0.
+
+
+## 2026-12-22 — Единый каталог переносимых плагинов
+
+- В `plugins/ready-to-install/` собраны доступные data-only пакеты: `ivan-notes.json` 1.1.0, `ivan-radio.json` 1.1.0 и `process-flow.json` 1.0.0.
+- Добавлен `ivan-ai-plugins.zip` с тремя JSON-пакетами и краткой инструкцией; ZIP хранится в репозитории и не зависит от срока жизни GitHub Actions artifact.
+- Добавлен русскоязычный README: ссылка на ZIP, перечень пакетов, порядок импорта и ограничения совместимости.
+- Проверено чтением GitHub: папка содержит README, ZIP и все три JSON; содержимое README включает ссылку на архив. На реальном телефоне скачивание и импорт ещё не проверены.
+- В архив включены только существующие устанавливаемые JSON-манифесты. Радио-движок и PNG/schema engine остаются встроенными в APK; JSON не заменяет APK и не добавляет новый исполняемый код. Для Notes 1.1.0 нужна сборка с декларативным интерпретатором.
+- Изменения выполнены только в `plugins/ready-to-install/` и журналах. Исходники приложения, `main`, CI/workflows, камера, Gemma, память/шифрование, голос, PR #18 и `fix/avatar-motion` не менялись.
