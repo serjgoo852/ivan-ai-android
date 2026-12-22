@@ -38,12 +38,22 @@ data class PluginPackage(
             require(format.isEmpty() || format == FORMAT) {
                 "Неподдерживаемый формат пакета плагина: $format"
             }
-            val metadata = obj.optJSONObject("plugin") ?: obj
-            val id = metadata.getString("id").trim()
-            val title = metadata.optString("title", metadata.optString("name", "")).trim()
-            val description = metadata.optString("description", "Встроенный плагин Ivan AI.").trim()
-            val version = metadata.getString("version").trim()
-            val engine = metadata.getString("engine")
+            val pluginObj = obj.optJSONObject("plugin") ?: JSONObject()
+            // Root values take precedence; nested plugin values are the fallback.
+            val id = obj.optString("id", "").trim()
+                .ifBlank { pluginObj.optString("id", "").trim() }
+            val name = obj.optString("name", "").trim()
+                .ifBlank { pluginObj.optString("name", "").trim() }
+            val title = obj.optString("title", "").trim()
+                .ifBlank { pluginObj.optString("title", "").trim() }
+                .ifBlank { name }
+                .ifBlank { pluginObj.optString("name", "").trim() }
+            val description = obj.optString("description", "").trim()
+                .ifBlank { pluginObj.optString("description", "Встроенный плагин Ivan AI.").trim() }
+            val version = obj.optString("version", "").trim()
+                .ifBlank { pluginObj.optString("version", "").trim() }
+            val engine = obj.optString("engine", "").trim()
+                .ifBlank { pluginObj.optString("engine", "").trim() }
             require(id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "Invalid plugin id." }
             require(title.isNotBlank() && title.length <= 80) { "Invalid plugin title." }
             require(description.isNotBlank() && description.length <= 240) { "Invalid plugin description." }

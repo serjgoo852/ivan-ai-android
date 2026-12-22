@@ -20,9 +20,12 @@ sealed class PluginInstallPayload {
                 "Неподдерживаемый формат пакета плагина: $format"
             }
 
-            val metadata = root.optJSONObject("plugin") ?: root
-            val pluginId = metadata.optString("id", "").trim()
-            val engine = metadata.optString("engine", "").trim()
+            val pluginObj = root.optJSONObject("plugin") ?: JSONObject()
+            // Accept both legacy flat packages and packages with plugin metadata nested.
+            val pluginId = root.optString("id", "").trim()
+                .ifBlank { pluginObj.optString("id", "").trim() }
+            val engine = root.optString("engine", "").trim()
+                .ifBlank { pluginObj.optString("engine", "").trim() }
 
             return when {
                 pluginId == NotesPackage.PLUGIN_ID ->
