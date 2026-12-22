@@ -153,7 +153,7 @@ data class NotesPackage(
             val sequenceJson = metadata.optJSONObject("commandSequence")
             val separator = sequenceJson?.optString("separator", "и")?.trim() ?: "и"
             val bareSearchPrefix = sequenceJson?.optString("bareSearchPrefix", "найди")?.trim() ?: "найди"
-            require(separator.length in 1..8 && !separator.any { it.isLetterOrDigit() }) { "Неверный разделитель составной команды." }
+            require(separator.length in 1..8 && !separator.any { it.isWhitespace() }) { "Неверный разделитель составной команды." }
             require(bareSearchPrefix.length in 1..32) { "Неверный префикс поиска." }
             val exactLookupEnabled = metadata.optJSONObject("exactLookup")?.optBoolean("enabled", true) ?: true
             val commandConfig = NotesCommandConfig(commandRules, separator, bareSearchPrefix, exactLookupEnabled)
