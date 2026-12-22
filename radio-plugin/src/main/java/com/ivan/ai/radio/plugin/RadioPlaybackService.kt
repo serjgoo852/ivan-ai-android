@@ -309,7 +309,7 @@ class RadioPlaybackService : Service() {
             .putString(KEY_STATE, state).putString(KEY_DETAIL, detail).apply()
         if (foregroundStarted) updateNotification("$state · $detail", state == STATUS_PLAYING)
         sendBroadcast(Intent(ACTION_STATUS).setPackage(HOST_PACKAGE)
-            .putExtra(EXTRA_STATUS, state).putExtra(EXTRA_DETAIL, detail))
+            .putExtra(EXTRA_STATUS, state).putExtra(EXTRA_DETAIL, detail), CONTROL_PERMISSION)
     }
 
     private fun updateNotification(text: String, playing: Boolean) {
@@ -317,10 +317,8 @@ class RadioPlaybackService : Service() {
     }
 
     private fun notification(status: String, playing: Boolean): Notification {
-        val open = PendingIntent.getActivity(this, 0, Intent().setPackage("com.ivan.ai.next"),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL_ID).setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("Ivan AI · Радио").setContentText(status).setContentIntent(open)
+            .setContentTitle("Ivan AI · Радио").setContentText(status)
             .setOnlyAlertOnce(true)
             .setOngoing(playing || status.startsWith("Connecting") || status.startsWith("Buffering"))
             .addAction(0, if (playing) "Пауза" else "Продолжить",
@@ -389,6 +387,7 @@ class RadioPlaybackService : Service() {
         const val STATUS_ERROR = "Error"
         const val STATUS_PAUSED = "Paused"
         const val STATUS_STOPPED = "Stopped"
+        const val CONTROL_PERMISSION = "com.ivan.ai.radio.permission.CONTROL"
         const val ACTION_PLAY = "com.ivan.ai.radio.PLAY"
         const val ACTION_PAUSE = "com.ivan.ai.radio.PAUSE"
         const val ACTION_RESUME = "com.ivan.ai.radio.RESUME"
