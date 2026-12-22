@@ -12,12 +12,41 @@ data class NoteRecord(
     val tag: String = ""
 )
 
+/**
+ * Safe declarative command rule. Actions are a closed allow-list interpreted by
+ * the app; imported packages cannot provide or execute code.
+ */
+data class NotesCommandRule(
+    val action: String,
+    val prefix: String = "",
+    val exact: String = "",
+    val stripLeading: List<String> = emptyList()
+)
+
+data class NotesCommandConfig(
+    val rules: List<NotesCommandRule> = DEFAULT_RULES,
+    val sequenceSeparator: String = "и",
+    val bareSearchPrefix: String = "найди",
+    val exactLookupEnabled: Boolean = true
+) {
+    companion object {
+        val DEFAULT_RULES = listOf(
+            NotesCommandRule("save", prefix = "запиши", stripLeading = listOf("заметку", "заметка")),
+            NotesCommandRule("search", prefix = "найди заметку"),
+            NotesCommandRule("list", exact = "покажи заметки"),
+            NotesCommandRule("list", exact = "покажи мои заметки"),
+            NotesCommandRule("delete", prefix = "удали заметку")
+        )
+    }
+}
+
 data class NotesPluginMetadata(
     val id: String = NotesPackage.PLUGIN_ID,
     val name: String = "Заметки",
     val version: String = "1.0.0",
     val triggers: List<String> = NotesPackage.DEFAULT_TRIGGERS,
-    val cardSchema: String = NotesPackage.CARD_SCHEMA
+    val cardSchema: String = NotesPackage.CARD_SCHEMA,
+    val commandConfig: NotesCommandConfig = NotesCommandConfig()
 )
 
 data class NotesPackage(
@@ -25,6 +54,15 @@ data class NotesPackage(
     val notes: List<NoteRecord>
 ) {
     fun toJson(): String {
+        val rules = JSONArray()
+        plugin.commandConfig.rules.forEach { rule ->
+            rules.put(JSONObject().apply {
+                put("action", rule.action)
+                if (rule.prefix.isNotBlank()) put("prefix", rule.prefix)
+                if (rule.exact.isNotBlank()) put("exact", rule.exact)
+                if (rule.stripLeading.isNotEmpty()) put("stripLeading", JSONArray(rule.stripLeading))
+            })
+        }
         val metadata = JSONObject()
             .put("id", plugin.id)
             .put("name", plugin.name)
@@ -32,6 +70,11 @@ data class NotesPackage(
             .put("triggers", JSONArray(plugin.triggers))
             .put("cardSchema", plugin.cardSchema)
             .put("initialData", JSONObject().put("notes", JSONArray()))
+            .put("commandRules", rules)
+            .put("commandSequence", JSONObject()
+                .put("separator", plugin.commandConfig.sequenceSeparator)
+                .put("bareSearchPrefix", plugin.commandConfig.bareSearchPrefix))
+            .put("exactLookup", JSONObject().put("enabled", plugin.commandConfig.exactLookupEnabled))
         val noteArray = JSONArray()
         notes.forEach { note ->
             noteArray.put(
@@ -82,6 +125,39 @@ data class NotesPackage(
                     }
                 }
             }
+
+            val rulesJson = metadata.optJSONArray("commandRules")
+            val commandRules = if (rulesJson == null) NotesCommandConfig.DEFAULT_RULES else {
+                require(rulesJson.length() in 1..24) { "Неверный список правил команд." }
+                (0 until rulesJson.length()).map { index ->
+                    val item = rulesJson.getJSONObject(index)
+                    val action = item.getString("action").trim().lowercase()
+                    require(action in setOf("save", "search", "list", "delete")) { "Недопустимое действие команды." }
+                    val prefix = item.optString("prefix", "").trim()
+                    val exact = item.optString("exact", "").trim()
+                    require((prefix.isNotBlank()) xor (exact.isNotBlank())) { "Правило должно содержать prefix или exact." }
+                    require(prefix.length <= 64 && exact.length <= 64) { "Слишком длинная команда." }
+                    val stripJson = item.optJSONArray("stripLeading")
+                    val stripLeading = if (stripJson == null) emptyList() else {
+                        require(stripJson.length() <= 8) { "Слишком много вводных слов." }
+                        (0 until stripJson.length()).map { n ->
+                            stripJson.getString(n).trim().also {
+                                require(it.isNotBlank() && it.length <= 32) { "Неверное вводное слово." }
+                            }
+                        }
+                    }
+                    require(action == "save" || stripLeading.isEmpty()) { "stripLeading разрешён только для save." }
+                    NotesCommandRule(action, prefix, exact, stripLeading)
+                }
+            }
+            val sequenceJson = metadata.optJSONObject("commandSequence")
+            val separator = sequenceJson?.optString("separator", "и")?.trim() ?: "и"
+            val bareSearchPrefix = sequenceJson?.optString("bareSearchPrefix", "найди")?.trim() ?: "найди"
+            require(separator.length in 1..8 && !separator.any { it.isLetterOrDigit() }) { "Неверный разделитель составной команды." }
+            require(bareSearchPrefix.length in 1..32) { "Неверный префикс поиска." }
+            val exactLookupEnabled = metadata.optJSONObject("exactLookup")?.optBoolean("enabled", true) ?: true
+            val commandConfig = NotesCommandConfig(commandRules, separator, bareSearchPrefix, exactLookupEnabled)
+
             val initialData = metadata.opt("initialData")
             require(initialData == null || initialData == JSONObject.NULL || initialData is JSONObject) {
                 "Поле initialData должно быть JSON-объектом."
@@ -105,7 +181,7 @@ data class NotesPackage(
                 parsed[noteId] = NoteRecord(noteId, title, text, createdAt, updatedAt, tag)
             }
             return NotesPackage(
-                NotesPluginMetadata(id, name, version, triggers, schema),
+                NotesPluginMetadata(id, name, version, triggers, schema, commandConfig),
                 parsed.values.sortedByDescending { it.updatedAt }
             )
         }
@@ -124,7 +200,6 @@ internal fun mergeNotesById(
     incoming.forEach { byId[it.id] = it }
     return byId.values.sortedByDescending { it.updatedAt }
 }
-
 
 internal fun searchNotes(notes: List<NoteRecord>, query: String): List<NoteRecord> {
     val term = query.trim()
