@@ -22,6 +22,7 @@ import com.ivan.ai.plugins.radio.RadioPlaybackState
 import com.ivan.ai.plugins.radio.RadioPluginBridge
 import com.ivan.ai.plugins.notes.NotesStateFlow
 import com.ivan.ai.plugins.notes.NotesPlugin
+import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.timers.TimerStateFlow
 import com.ivan.ai.plugins.timers.TimerEngine
 import com.ivan.ai.plugins.timers.TimerCommand
@@ -60,6 +61,8 @@ class ChatAdapter(
         radioScope?.cancel()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         radioScope = scope
+        // Initialize the persisted install marker before collecting the default StateFlow value.
+        NotesStore(recyclerView.context)
         // Prune stale Notes cards from restored chat history before the first layout.
         if (!InstalledPluginStore(recyclerView.context).isInstalled(NotesPlugin.PLUGIN_ID)) {
             messages.removeAll { it.type == ChatMessageType.NOTES }
