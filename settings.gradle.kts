@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "IvanAI"
-include(":app")
+include(":app", ":radio-plugin")
