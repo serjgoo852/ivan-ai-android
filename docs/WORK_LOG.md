@@ -3045,3 +3045,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Fixed focus-request handle lifecycle: API 26+ reuses the existing `AudioFocusRequest` through retry attempts rather than replacing it on every attempt; terminal failure abandons AudioFocus before publishing Error.
 - Read-back SHA: `809c55a50bb61506598d303311a302a59d6caebff2aa941f3867a594bef089e8`.
 - Verification: source read-back passed. No workflow runs/statuses were returned; no Gradle compile, JVM tests, APK, or Huawei playback test was performed.
+
+
+## 2026-12-22 — Radio extracted to independently installable APK
+- Added Gradle application module `:radio-plugin` with package `com.ivan.ai.radio.plugin`; moved the playback service, station model and station store into it. Removed the embedded host service source and manifest registration.
+- Added explicit host IPC bridge, signature-protected service permission and protected status broadcast. Host radio dialog and assistant plugin now route playback commands to the separately installed package. Previous/next are resolved against the host station list and sent as PLAY with the selected station.
+- Added Plugin Manager link to the dedicated GitHub Actions workflow. Added isolated workflow to sign and build `:radio-plugin:assembleRelease` using the same persistent Android signing secrets as the host app.
+- Run 50936080564 reached persistent-keystore validation successfully; plugin Gradle build was still in progress at the time of this log. No APK artifact or successful build claimed yet.
+- Workflow now includes host Kotlin compilation and JVM unit tests, but explicitly does not assemble the host APK. A follow-up run is pending.
+- Huawei installation, upgrade-in-place, signature permission and audible playback remain unverified.
