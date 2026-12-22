@@ -147,7 +147,7 @@ class PluginManagerDialog(
                     setPadding(0, dp(8), 0, dp(4))
                 })
                 card.addView(Button(activity).apply {
-                    text = "Загрузить плагин"
+                    text = "Загрузить APK / ZIP"
                     isAllCaps = false
                     minHeight = dp(52)
                     setOnClickListener { onInstallRadioPlugin() }
