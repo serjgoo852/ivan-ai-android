@@ -2434,3 +2434,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Не запускать APK напрямую из произвольного ZIP URI. Сохранять извлечённый файл через SAF CreateDocument и передавать выданный content URI системному Package Installer с read grant.
 - При изменении импортёра проверять оба маршрута: обычный APK и ZIP с одним APK; негативные случаи — пустой ZIP, ZIP без APK, несколько APK, небезопасный путь и превышение лимита.
 - На Huawei отдельно подтвердить системное сохранение извлечённого APK и установку/обновление; CI compile/unit tests не доказывают установку на устройстве.
+
+
+## A-162 — Не менять порядок существующих Activity Result launchers
+
+- `registerForActivityResult()` создаёт ключи, связанные с порядком регистрации в ActivityResultRegistry. Новые launcher-поля нельзя вставлять между существующими: при пересоздании Activity это может сместить соответствие сохранённых результатов и callback-ов.
+- При добавлении нового picker/CreateDocument/permission launcher размещать его после всех существовавших launcher-полей. Сначала зафиксировать исходный порядок; после правки выполнить read-back и сравнить последовательность.
+- Регрессионная проверка: документ picker из чата, activation picker, импорт JSON radio stations, camera result, PNG export и microphone permission должны сохранять прежние регистрации; ZIP picker и extracted APK saver — идти в конце.
+- Статус: исправлено в `MainActivity.kt`, commit `3fc87b34421f55b28c980b9221c212d7fa294475297c324cc4a4de0196ba5d19`; read-back порядка пройден. CI и Huawei runtime test pending.
