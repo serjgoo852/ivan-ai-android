@@ -104,7 +104,15 @@ class NotesStore(context: Context) {
     }
 
     @Synchronized
-    fun exportPackage(): String = NotesPackage.fromNotes(readNotes()).toJson()
+    fun exportPackage(): String {
+        val installedMetadata = if (installedMarker.isFile) {
+            runCatching { NotesPackage.parse(installedMarker.readText(Charsets.UTF_8)).plugin }.getOrNull()
+        } else null
+        return NotesPackage(
+            installedMetadata ?: NotesPluginMetadata(),
+            readNotes()
+        ).toJson()
+    }
 
     private fun publishSnapshot(notes: List<NoteRecord>) {
         NotesStateFlow.publish(notes, installedMarker.isFile)
