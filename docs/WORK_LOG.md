@@ -3111,3 +3111,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Исправление: возвращён прежний порядок всех существовавших launchers (`documentPicker`, `activationPicker`, `radioStationPackPicker`, `cameraScreen`, `pluginPngSaver`, `requestAudioPermission`); новые `radioPluginPicker` и `extractedRadioPluginSaver` перенесены строго после них. Обработчик кнопки «+», `OverlayController`, камера, SAF import flow, Manifest и permissions не менялись.
 - Commit: `3fc87b34421f55b28c980b9221c212d7fa294475297c324cc4a4de0196ba5d19`. Read-back подтвердил порядок регистраций. Это исправляет подтверждённое нарушение стабильности ActivityResultRegistry; реальный Huawei runtime и причину каждого intermittent crash можно подтвердить только после теста устройства/Crash log.
 - CI для commit ещё не подтверждён на момент записи; требуется проверить автоматический workflow после push.
+
+
+## 2026-12-22 — Исправление возврата панели после выбора фото/файла
+
+- Повторная проверка пользовательского маршрута выявила дефект, не покрытый прошлой проверкой: file picker запускался без скрытия полноэкранной overlay-панели; после импорта документа обновление вложений выполнялось только в существующей панели, поэтому результат мог оставаться невидимым. При отмене CameraCaptureActivity панель также не восстанавливалась.
+- Исправлено: перед открытием системного выбора файла панель скрывается; при ошибке запуска восстанавливается. Добавлено действие `ACTION_RESTORE_PANEL` через `OverlayForegroundService`. После возврата результата импорта сервис восстанавливает панель; при отмене file picker/camera `MainActivity` также запрашивает восстановление.
+- Изменены только `OverlayController.kt`, `MainActivity.kt`, `OverlayForegroundService.kt` и `OverlayImportContract.kt`. Manifest/permissions, камера как реализация захвата, чат/история, Gemma, память/шифрование, CI/workflows, радио-плагин и аватар не менялись.
+- Read-back всех четырёх файлов подтвердил новые маршруты и вызовы восстановления. GitHub Actions для итогового commit запущены; сборка и Huawei runtime ещё не подтверждены.
