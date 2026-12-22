@@ -3008,3 +3008,17 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Добавлены 5 JVM test-классов. Тесты не запускались: доступного локального Android/Gradle checkout в этой сессии нет; существующий CI workflow не менялся и запуск не инициировался. Статус: tests added / execution pending, не SUCCESS.
 - APK не собирался; Huawei Nova 12s не проверялся.
 - Замороженные файлы и .github/workflows/* не входят в diff; PR #18 и fix/avatar-motion не затрагивались.
+
+
+## 2026-12-22 — Точечное исправление радио в feature/plugin-system-png
+
+- Перед работой прочитаны `GEMINI_MEMORY.md`, `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md` и последний контекст обсуждения радио. Зафиксирован baseline: отдельная ветка `feature/plugin-system-png`, созданная от `main` SHA `9c1e69b`; основной `main` оставлен без изменений.
+- До исправления: радио-команды маршрутизировались через `ChatPluginRouter`, service был объявлен как `mediaPlayback`, UI уже имел базовый список/поиск/ручной URL, но проверка доступности давала только boolean, поиск шёл только по имени, а состояние/причина сбоя были неполными. Предыдущий CI #57 проверял пакетные операции, не доказывал звук на Huawei.
+- Изменены только: `app/src/main/java/com/ivan/ai/plugins/radio/RadioPlaybackService.kt`, `RadioPlugin.kt`, `RadioStationCatalog.kt`, `app/src/main/java/com/ivan/ai/plugins/ui/RadioDialog.kt`.
+- Service: состояния Connecting / Buffering / Playing / Error публикуются в SharedPreferences и broadcast; краткие причины MediaPlayer I/O/format/codec/timeout; таймаут prepareAsync 25 сек.; до трёх retry с задержкой; startForeground exception logging; AudioFocus request, transient/permanent loss, duck, gain, abandon/re-request.
+- Dialog: показывает состояние и причину, поиск по Enter/кнопке, отображает найденные станции, ручной HTTPS URL с проверкой и понятной причиной, повторяет немедленный запуск service при исключении.
+- Catalog: поиск Radio Browser по name и tag (жанр); проверка HTTP status, Content-Type и непустого ответа; не сохраняет невалидные или недоступные потоки.
+- Plugin: пустой список станций больше не приводит к индексации/modulo по нулю; возвращается понятная PluginResult.Failure.
+- Изменения записаны коммитами: `f6d5d468`, `a11b5141`, `be5ef511`, `02aa74a0`, `453b6788`, `7da2570e`; текущая ветка должна быть проверена read-back перед финализацией.
+- Не менялись CameraCaptureActivity/камера, GemmaModelStore.kt, `ivan_memory.enc`, Manifest/permissions, CI/workflows, PR #18, `fix/avatar-motion` и `main`. Manifest уже содержал регистрацию RadioPlaybackService с типом mediaPlayback; дополнительных правок не потребовалось.
+- Проверки Gradle/CI и физический Huawei playback на момент записи ещё не выполнены. Не заявлять, что звук на устройстве исправлен до реального теста.
