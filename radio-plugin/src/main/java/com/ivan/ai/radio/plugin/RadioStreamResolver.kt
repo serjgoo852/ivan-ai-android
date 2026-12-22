@@ -32,7 +32,6 @@ internal object RadioStreamResolver {
                 setRequestProperty("User-Agent", "IvanAI-Radio/1.3")
                 setRequestProperty("Accept", "audio/*, application/vnd.apple.mpegurl, application/x-mpegURL, */*")
                 setRequestProperty("Icy-MetaData", "0")
-                setRequestProperty("Range", "bytes=0-16383")
             }
             try {
                 val code = connection.responseCode
@@ -96,6 +95,7 @@ internal object RadioStreamResolver {
         }
         if (trimmed.startsWith("<")) {
             return Regex("""(?i)href\s*=\s*["']([^"']+)["']""").find(body)?.groupValues?.get(1)
+                ?: Regex("""(?is)<location>\s*([^<]+)\s*</location>""").find(body)?.groupValues?.get(1)?.trim()
         }
         return body.lineSequence()
             .map { it.trim().removePrefix("﻿") }

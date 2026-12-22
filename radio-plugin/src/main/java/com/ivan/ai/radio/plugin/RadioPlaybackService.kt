@@ -36,6 +36,7 @@ class RadioPlaybackService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private val timeout = Runnable {
+        Log.e(TAG, "PLAYBACK_TIMEOUT station=$stationName timeoutMs=$PREPARE_TIMEOUT_MS")
         failOrRetry("Таймаут: сервер не подготовил аудиопоток за ${PREPARE_TIMEOUT_MS / 1000} сек.")
     }
     private val retry = Runnable {

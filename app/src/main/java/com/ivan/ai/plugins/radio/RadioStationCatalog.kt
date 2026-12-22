@@ -91,7 +91,8 @@ object RadioStationCatalog {
             val type = connection.contentType.orEmpty().substringBefore(';').trim().lowercase()
             val allowed = type.isBlank() || type.startsWith("audio/") ||
                 type == "application/octet-stream" || type.contains("mpegurl") ||
-                type == "video/mp2t"
+                type.contains("scpls") || type.contains("xspf") || type.contains("asx") ||
+                type == "text/plain" || type == "video/mp2t"
             if (!allowed) return "Ссылка вернула не аудио (Content-Type: $type)"
             val firstByte = connection.inputStream.use { it.read() }
             if (firstByte < 0) "Сервер вернул пустой поток" else null
