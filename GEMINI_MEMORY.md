@@ -2722,3 +2722,9 @@ CI подтверждает компиляцию и упаковку. Отобр
 - `:radio-plugin:assembleRelease` passed and artifact upload succeeded. Artifact `17496198289`, name `Ivan-Radio-Plugin`, size 1,571,140 bytes, expires 2027-01-05 00:38:06 UTC. Download page: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50936561060/artifacts/17496198289
 - First host compile attempt found wrong ContextCompat.registerReceiver overload; fixed by passing permission, null Handler and RECEIVER_EXPORTED. Final run #7 compiled host successfully.
 - CI verifies compilation and packaging, not installation/update on Huawei or audible playback. Device acceptance remains pending.
+
+
+## 2026-12-22 — Радио: локальный выбор APK
+- В Plugin Manager добавлена кнопка «Выбрать APK на телефоне» рядом с отдельной ссылкой на GitHub Actions. Системный Android document picker позволяет выбрать APK из Загрузок/Файлов и других доступных источников.
+- MainActivity проверяет имя/MIME выбранного документа и открывает Android Package Installer с URI grant. Установка подтверждается пользователем; автоматической тихой установки нет.
+- Изменены PluginManagerDialog.kt и MainActivity.kt. Host Kotlin compile + JVM unit tests должны пройти через radio-plugin workflow; полный host APK не собирать. Установка на Huawei ещё не проверена.
