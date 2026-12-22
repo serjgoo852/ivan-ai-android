@@ -56,14 +56,6 @@ object TimerCommandParser {
             value.startsWith("таймер запусти ") || value.startsWith("таймер запустить ")
         if (!value.contains("таймер") && !startIntent) return null
 
-        val preset = presets.firstOrNull { candidate ->
-            val title = normalize(candidate.title)
-            title.isNotBlank() && Regex("(^|\\s)${Regex.escape(title)}($|\\s)").containsMatchIn(value)
-        }
-        if (preset != null && (startIntent || value.contains("таймер"))) {
-            return TimerCommand.Start(preset.durationSeconds * 1000L, preset.title)
-        }
-
         val match = duration.find(value)
         if (match != null) {
             val amount = parseAmount(match.groupValues[1]) ?: return null
@@ -76,6 +68,16 @@ object TimerCommandParser {
             val millis = amount.toLong() * multiplier
             if (amount !in 1..1440 || millis !in 1_000L..86_400_000L) return null
             return TimerCommand.Start(millis, "Таймер")
+        }
+
+        val startVerb = listOf("запусти", "запустить", "поставь", "поставить", "включи", "включить")
+            .any { value == it || value.startsWith("$it ") }
+        val preset = presets.firstOrNull { candidate ->
+            val title = normalize(candidate.title)
+            title.isNotBlank() && Regex("(^|\\s)${Regex.escape(title)}($|\\s)").containsMatchIn(value)
+        }
+        if (preset != null && (startIntent || startVerb || value.contains("таймер"))) {
+            return TimerCommand.Start(preset.durationSeconds * 1000L, preset.title)
         }
 
         if (startIntent) {
