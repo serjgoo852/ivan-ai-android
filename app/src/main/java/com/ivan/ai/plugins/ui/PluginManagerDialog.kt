@@ -30,6 +30,8 @@ import com.ivan.ai.plugins.notes.NotesPlugin
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.timers.TimerEngine
+import com.ivan.ai.plugins.timers.TimerCommand
+import com.ivan.ai.plugins.timers.TimerStateFlow
 import java.util.concurrent.Executors
 
 class PluginManagerDialog(
@@ -265,19 +267,130 @@ class PluginManagerDialog(
 
     private fun renderTimerCard() {
         val pack = installedStore.timerPackage() ?: return
-        val card = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); setBackgroundColor(0xFFF0F4F8.toInt()) }
-        card.addView(TextView(activity).apply { text = pack.title; textSize = 17f; typeface = Typeface.DEFAULT_BOLD; setTextColor(0xFF17243A.toInt()) })
-        card.addView(TextView(activity).apply { text = pack.description; textSize = 13f; setTextColor(0xFF526174.toInt()); setPadding(0, dp(5), 0, dp(8)) })
-        card.addView(TextView(activity).apply { text = "Установлен · версия ${pack.version}"; textSize = 12f; setTextColor(0xFF167A56.toInt()) })
-        card.addView(Button(activity).apply {
-            text = activity.getString(R.string.plugins_uninstall); isAllCaps = false
+        val enabled = preferences.isEnabled(pack.id, true)
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setBackgroundColor(0xFFF0F4F8.toInt())
+        }
+        card.addView(TextView(activity).apply {
+            text = pack.title
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF17243A.toInt())
+        })
+        card.addView(TextView(activity).apply {
+            text = pack.description
+            textSize = 13f
+            setTextColor(0xFF526174.toInt())
+            setPadding(0, dp(5), 0, dp(8))
+        })
+        card.addView(TextView(activity).apply {
+            text = (if (enabled) "Включён" else "Выключен") + " · версия ${pack.version}"
+            textSize = 12f
+            setTextColor(if (enabled) 0xFF167A56.toInt() else 0xFF64748B.toInt())
+        })
+
+        val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(Button(activity).apply {
+            text = activity.getString(if (enabled) R.string.plugins_toggle_off else R.string.plugins_toggle_on)
+            isAllCaps = false
             setOnClickListener {
-                AlertDialog.Builder(activity).setTitle(R.string.plugins_uninstall_title).setMessage("Удалить плагин «Таймеры»?")
-                    .setNegativeButton(R.string.plugins_cancel, null)
-                    .setPositiveButton(R.string.plugins_uninstall) { _, _ -> TimerEngine.stop(); installedStore.uninstall(pack.id); preferences.setEnabled(pack.id, false); renderCards() }.show()
+                val nextEnabled = !preferences.isEnabled(pack.id, true)
+                preferences.setEnabled(pack.id, nextEnabled)
+                if (!nextEnabled) TimerEngine.stop()
+                renderCards()
             }
-        }, LinearLayout.LayoutParams(-1, dp(48)))
+        }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        actions.addView(Button(activity).apply {
+            text = "Открыть"
+            isAllCaps = false
+            isEnabled = enabled
+            setOnClickListener { showTimerControls(pack) }
+        }, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(8) })
+        card.addView(actions)
+        card.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugins_uninstall)
+            isAllCaps = false
+            setOnClickListener {
+                AlertDialog.Builder(activity).setTitle(R.string.plugins_uninstall_title)
+                    .setMessage("Удалить плагин «Таймеры»?")
+                    .setNegativeButton(R.string.plugins_cancel, null)
+                    .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
+                        TimerEngine.stop()
+                        installedStore.uninstall(pack.id)
+                        preferences.setEnabled(pack.id, false)
+                        renderCards()
+                    }.show()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
         list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+    }
+
+    private fun showTimerControls(pack: PluginPackage) {
+        if (!preferences.isEnabled(pack.id, true)) return
+        TimerEngine.initialize(activity)
+        val content = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(4))
+        }
+        val status = TextView(activity).apply {
+            textSize = 16f
+            setTextColor(0xFF17243A.toInt())
+            setPadding(0, 0, 0, dp(8))
+        }
+        fun refreshStatus() {
+            status.text = TimerEngine.execute(TimerCommand.Status)
+        }
+        refreshStatus()
+        content.addView(status)
+        if (pack.timerPresets.isEmpty()) {
+            content.addView(TextView(activity).apply {
+                text = "В чате можно написать: «Поставь таймер на 5 минут» или «Покажи таймеры»."
+                textSize = 13f
+                setTextColor(0xFF526174.toInt())
+            })
+        } else {
+            pack.timerPresets.forEach { preset ->
+                content.addView(Button(activity).apply {
+                    text = "Запустить: ${preset.title}"
+                    isAllCaps = false
+                    setOnClickListener {
+                        val result = TimerEngine.execute(
+                            TimerCommand.Start(preset.durationSeconds * 1000L, preset.title)
+                        )
+                        refreshStatus()
+                        Toast.makeText(activity, result, Toast.LENGTH_SHORT).show()
+                    }
+                }, LinearLayout.LayoutParams(-1, dp(48)))
+            }
+        }
+        val controls = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        controls.addView(Button(activity).apply {
+            text = "Пауза / продолжить"
+            isAllCaps = false
+            setOnClickListener {
+                val command = if (TimerStateFlow.state.value?.isPaused == true) {
+                    TimerCommand.Resume
+                } else TimerCommand.Pause
+                Toast.makeText(activity, TimerEngine.execute(command), Toast.LENGTH_SHORT).show()
+                refreshStatus()
+            }
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        controls.addView(Button(activity).apply {
+            text = "Стоп"
+            isAllCaps = false
+            setOnClickListener {
+                TimerEngine.stop()
+                refreshStatus()
+            }
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(8) })
+        content.addView(controls)
+        AlertDialog.Builder(activity)
+            .setTitle(pack.title)
+            .setView(content)
+            .setPositiveButton(R.string.plugins_close, null)
+            .show()
     }
     private fun installPayload(payload: PluginInstallPayload): String {
         when (payload) {
