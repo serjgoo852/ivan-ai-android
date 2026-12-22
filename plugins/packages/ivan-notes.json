@@ -1,0 +1,18 @@
+{
+  "plugin": {
+    "id": "ivan.plugin.notes",
+    "name": "Заметки",
+    "version": "1.0.0",
+    "triggers": [
+      "запиши <текст>",
+      "найди заметку <запрос>",
+      "покажи заметки",
+      "удали заметку <id/название>"
+    ],
+    "cardSchema": "notes.compact.v1",
+    "initialData": {
+      "notes": []
+    }
+  },
+  "notes": []
+}
