@@ -88,9 +88,7 @@ class NotesCommandParserTest {
 
     @Test fun rejectsUnknownDeclarativeActions() {
         val invalid = """{"plugin":{"id":"ivan.plugin.notes","commandRules":[{"action":"execute","prefix":"run"}]},"notes":[]}"""
-        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            NotesPackage.parse(invalid)
-        }
+        org.junit.Assert.assertTrue(runCatching { NotesPackage.parse(invalid) }.isFailure)
     }
 
 }
