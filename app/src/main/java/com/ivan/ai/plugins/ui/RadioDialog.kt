@@ -91,6 +91,11 @@ class RadioDialog(private val activity: Activity) {
         ContextCompat.registerReceiver(activity, statusReceiver, IntentFilter(RadioPlaybackService.ACTION_STATUS),
             ContextCompat.RECEIVER_NOT_EXPORTED)
         receiverRegistered = true
+        val prefs = activity.getSharedPreferences(RadioPlaybackService.STATUS_PREFS, Activity.MODE_PRIVATE)
+        val savedState = prefs.getString(RadioPlaybackService.KEY_STATE, RadioPlaybackService.STATUS_STOPPED).orEmpty()
+        val savedDetail = prefs.getString(RadioPlaybackService.KEY_DETAIL, "Радио не запущено").orEmpty()
+        status.text = "$savedState — $savedDetail"
+        status.setTextColor(if (savedState == RadioPlaybackService.STATUS_ERROR) 0xFFB42318.toInt() else if (savedState == RadioPlaybackService.STATUS_PLAYING) 0xFF167A56.toInt() else 0xFF315A85.toInt())
         renderStations()
     }
 
