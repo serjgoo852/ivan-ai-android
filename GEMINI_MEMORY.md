@@ -2705,3 +2705,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Commit: `9e2b94892ff9aa7e1bc0bf5d78fb781e38fa5fb436325d7dbddb3b42ae1a790b` on `feature/plugin-system-png`.
 - `RadioPlaybackService.requestFocus()` now reuses the same `AudioFocusRequest` across playback retries instead of replacing the handle on each attempt. When all retries fail, it explicitly abandons AudioFocus before publishing terminal Error.
 - Read-back verified. No build/CI or physical playback verification is available for this commit.
+
+
+## 2026-12-22 — Вынос воспроизведения радио в отдельный APK
+- Ветка: `feature/plugin-system-png`. Радио выделено в Gradle application module `:radio-plugin`, applicationId `com.ivan.ai.radio.plugin`, версия 1.0.0. Движок MediaPlayer, retry/timeout, AudioFocus, уведомление и station store перенесены в отдельный модуль; встроенный RadioPlaybackService удалён из host manifest и исходников.
+- Хост использует `RadioPluginBridge` и явный ComponentName. Доступ к exported service и status broadcasts ограничен signature permission `com.ivan.ai.radio.permission.CONTROL`; хост запрашивает permission, plugin проверяет broadcast receiver через permission. Оба APK должны быть подписаны тем же постоянным keystore.
+- Plugin-only workflow: `.github/workflows/radio-plugin.yml`; artifact `Ivan-Radio-Plugin`; собирает только `:radio-plugin:assembleRelease`. Workflow использует те же секреты `ANDROID_DEBUG_KEYSTORE_BASE64`, `ANDROID_DEBUG_KEYSTORE_PASSWORD`, `ANDROID_DEBUG_KEY_ALIAS`, что и Android Debug workflow. GitHub подтвердил доступность всех трёх секретов на шаге проверки подписи в run 50936080564.
+- В Plugin Manager добавлена кнопка перехода к workflow для скачивания/обновления APK. После завершения workflow нужно скачать artifact ZIP, извлечь APK и установить его поверх предыдущего плагина. Изменения хоста не требуют сборки host APK для самого плагина, но уже установленный Иван должен содержать IPC bridge для работы с внешней службой.
+- Статус на момент записи: run 50936080564 ещё выполняется; artifact и успешная компиляция пока не подтверждены. Последующий workflow обновлён, чтобы проверять `:app:compileDebugKotlin` и `:app:testDebugUnitTest` без сборки полного host APK, а затем собирать только plugin APK; результат нового запуска ожидается.
+- Не проверено на Huawei: установка поверх текущей версии, выдача signature permission, запуск/статусы/звук. Не утверждать, что радио реально воспроизводит звук до device test.
