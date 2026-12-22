@@ -15,6 +15,12 @@ class ConverterEngineTest {
         val c = ConverterUnit("c", "Цельсий", "°C", listOf("цельсий", "цельсия"), 1.0)
         assertEquals(0.0, ConverterEngine.convert(32.0, f, c), 0.0000001)
     }
+    @Test fun converts180FToApproximately82Point22C() {
+        val fahrenheit = ConverterUnit("f", "Фаренгейт", "°F", emptyList(), 5.0 / 9.0, -160.0 / 9.0)
+        val celsius = ConverterUnit("c", "Цельсий", "°C", emptyList(), 1.0)
+        assertEquals(82.2222222222, ConverterEngine.convert(180.0, fahrenheit, celsius), 0.0000001)
+    }
+
     @Test fun distinguishesBinaryDataUnits() {
         val kib = ConverterUnit("kib", "Кибибайт", "КиБ", listOf("кибибайт"), 1024.0)
         val byte = ConverterUnit("b", "Байт", "Б", listOf("байт", "байты"), 1.0)
