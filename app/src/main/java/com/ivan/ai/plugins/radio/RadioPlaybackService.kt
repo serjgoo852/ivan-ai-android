@@ -101,6 +101,11 @@ class RadioPlaybackService : Service() {
                 startPlaybackAttempt()
             }
             ACTION_PAUSE -> {
+                if (stationUrl.isBlank() && player == null) {
+                    publish(STATUS_STOPPED, "Радио не запущено")
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
                 userPaused = true
                 focusPaused = false
                 handler.removeCallbacks(timeout)
