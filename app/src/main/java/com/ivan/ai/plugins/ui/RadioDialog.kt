@@ -107,7 +107,7 @@ class RadioDialog(private val activity: Activity) {
         }
         dialog.show()
         ContextCompat.registerReceiver(activity, statusReceiver, IntentFilter(RadioPluginBridge.ACTION_STATUS), RadioPluginBridge.CONTROL_PERMISSION,
-            ContextCompat.RECEIVER_NOT_EXPORTED)
+            ContextCompat.RECEIVER_EXPORTED)
         receiverRegistered = true
 
         val savedState = RadioPluginBridge.STATUS_STOPPED
