@@ -323,11 +323,6 @@ class PluginManagerDialog(
             isEnabled = enabled
             setOnClickListener { showConverterInfo(pack) }
         }, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(8) })
-        actions.addView(Button(activity).apply {
-            text = activity.getString(R.string.plugin_properties)
-            isAllCaps = false
-            setOnClickListener { showPluginProperties(pack.title, pack.description) }
-        }, LinearLayout.LayoutParams(0, dp(52), 0.9f).apply { marginStart = dp(8) })
         card.addView(actions)
         card.addView(Button(activity).apply {
             text = activity.getString(R.string.plugins_uninstall)
@@ -352,7 +347,7 @@ class PluginManagerDialog(
             "• " + category.title + ": " + category.units.take(5).joinToString(", ") { it.symbol }
         }
         AlertDialog.Builder(activity).setTitle(pack.title)
-            .setMessage(details + "\n\nВ чате: «10 км в мили», «Переведи 5 кг в фунты», «32 фаренгейта в цельсий».")
+            .setMessage(pack.description + "\n\n" + details + "\n\nВ чате: «10 км в мили», «Переведи 5 кг в фунты», «32 фаренгейта в цельсий».")
             .setPositiveButton(R.string.plugins_close, null).show()
     }
     private fun renderTimerCard() {
@@ -400,6 +395,11 @@ class PluginManagerDialog(
             isEnabled = enabled
             setOnClickListener { showTimerControls(pack) }
         }, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(8) })
+        actions.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugin_properties)
+            isAllCaps = false
+            setOnClickListener { showPluginProperties(pack.title, pack.description) }
+        }, LinearLayout.LayoutParams(0, dp(52), 0.9f).apply { marginStart = dp(8) })
         card.addView(actions)
         card.addView(Button(activity).apply {
             text = activity.getString(R.string.plugins_uninstall)
