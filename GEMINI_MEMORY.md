@@ -2908,3 +2908,7 @@ CI подтверждает компиляцию и упаковку. Отобр
 ## 2026-12-22 — Ivan AI timers follow-up
 
 Current branch: `feature/plugin-system-png`; app id `com.ivan.ai.next`. Timer parser now supports numeric durations and Russian number words (e.g. две минуты, одну минуту, тридцать пять секунд), preset-name launch from the installed timer package (tea/coffee/eggs), and bare start with first preset fallback. If no presets exist, TimerEngine returns an explicit instruction. Empty timer chat card shows quick-start buttons for installed presets; pause/stop controls are hidden until a timer is active. JVM tests cover these cases. CI and Huawei device validation are pending. Protected areas remain untouched.
+
+## 2026-12-22 — Timer fix CI result
+
+Final timer code commit: `cd5a41172a385f40b499af6165cb82ef394988ff0d26077fcbe4df85512c9dc1`. Plugin Branch Validation run `51042291483` passed persistent signing validation, all plugin JVM tests, debug APK assembly and artifact upload. APK artifact `17540132978`; extracted APK SHA-256 `7763d7cf91ab309c654cbf38771d89171b7e7dcd9cb50fe1793ee37cb04b7705`. Device test on Huawei remains pending. Root-cause regression: one-letter unit `м` matched inside `таймер`; parser now uses known number-word alternatives and unit token boundaries.
