@@ -179,6 +179,8 @@
     <string name="plugins_toggle_off">Выключить</string>
     <string name="plugins_run">Создать схему</string>
     <string name="plugins_close">Закрыть</string>
+    <string name="plugin_properties">Свойства</string>
+    <string name="plugin_properties_fallback">Описание для этого плагина не указано в манифесте.</string>
     <string name="plugin_png_name">PNG-конструктор схем</string>
     <string name="plugin_png_description">Создаёт блок-схемы и технические диаграммы локально на устройстве.</string>
     <string name="plugin_png_saved">PNG-схема сохранена.</string>
