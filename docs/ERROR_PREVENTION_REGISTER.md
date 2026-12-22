@@ -2396,3 +2396,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Receiver registration must use the AndroidX overload `registerReceiver(context, receiver, filter, broadcastPermission, scheduler, flags)`; the four-argument overload treats the fourth argument as integer flags and does not accept a permission string.
 - Corrected to pass the plugin signature permission, a null Handler, and `RECEIVER_EXPORTED`. Final workflow #7 / run `50936561060` compiled host Kotlin and passed JVM unit tests.
 - Standalone plugin release APK built successfully under the shared persistent signing key; artifact `17496198289`. Huawei install/update/audio remains pending.
+
+
+## 2026-12-22 — Радио: выбор APK из памяти телефона
+- Пользователь сообщил, что в загрузке плагина отсутствует выбор источника файла.
+- В карточке радио добавлена отдельная кнопка «Выбрать APK на телефоне». Она открывает системный Android picker для выбора файла из доступных источников (Загрузки, Файлы и другие подключённые провайдеры).
+- Выбранный файл проверяется по расширению APK или MIME application/vnd.android.package-archive, затем передаётся системному установщику через ACTION_INSTALL_PACKAGE с временным правом чтения URI. Пользователь подтверждает установку средствами Android; тихая установка не выполняется.
+- Существующая кнопка GitHub теперь явно подписана «Открыть GitHub — скачать / обновить» и оставлена как альтернативный источник.
+- Изменены только PluginManagerDialog.kt и MainActivity.kt, а также журналы. AndroidManifest/permissions, камера, GemmaModelStore.kt, ivan_memory.enc, радио service/bridge, CI workflow и защищённые зоны не менялись.
+- Проверка компиляции host Kotlin и JVM unit tests должна быть выполнена отдельным radio-plugin workflow; полный host APK не собирать. Установка и обновление на Huawei остаются непроверенными до теста на устройстве.
