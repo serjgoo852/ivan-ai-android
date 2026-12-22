@@ -28,7 +28,8 @@ import java.util.concurrent.Executors
 class PluginManagerDialog(
     private val activity: Activity,
     private val onPngReady: (ByteArray) -> Unit,
-    private val onInstallRadioPlugin: () -> Unit = {}
+    private val onInstallRadioPlugin: () -> Unit = {},
+    private val onImportRadioStations: ((() -> Unit) -> Unit) = {}
 ) {
     private val preferences = PluginPreferences(activity)
     private val installedStore = InstalledPluginStore(activity)
@@ -119,7 +120,7 @@ class PluginManagerDialog(
                 maxLines = 2
                 isEnabled = enabled
                 setOnClickListener {
-                    if (radio != null) { RadioDialog(activity).show(); return@setOnClickListener }
+                    if (radio != null) { RadioDialog(activity, onImportRadioStations).show(); return@setOnClickListener }
                     val pack = downloaded?.pack
                     SchemaPngDialog(
                         activity,
