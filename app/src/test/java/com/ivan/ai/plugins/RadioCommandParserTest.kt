@@ -10,6 +10,8 @@ class RadioCommandParserTest {
         assertEquals(RadioCommand.Play(), RadioCommandParser.parse("включи радио"))
         assertEquals(RadioCommand.Play(), RadioCommandParser.parse("включай радио"))
         assertEquals(RadioCommand.Play(), RadioCommandParser.parse("ВКЛЮЧАЙ   РАДИО"))
+        assertEquals(RadioCommand.Play("авторадио"), RadioCommandParser.parse("подключи радио авторадио"))
+        assertEquals(RadioCommand.Play("авторадио"), RadioCommandParser.parse("подключай радио авторадио"))
         assertEquals(RadioCommand.Stop, RadioCommandParser.parse("выключи радио"))
         assertEquals(RadioCommand.Next, RadioCommandParser.parse("следующее радио"))
         assertEquals(RadioCommand.Previous, RadioCommandParser.parse("предыдущее радио"))
