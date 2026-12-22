@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; основная ветка `main`.
-- **Радио (feature/plugin-system-png):** все списки/пресеты вынесены из APK в импортируемый JSON v1 через SAF; чат возвращает результат команды радио вместо эха; отдельная RadioPlaybackService разрешает HTTPS-редиректы и M3U/PLS/ASX, HLS отдаёт MediaPlayer. После последних изменений требуется CI и проверка звука на Huawei.
+- **Радио (feature/plugin-system-png):** списки/пресеты импортируются JSON v1 через SAF; STATUS_QUERY теперь Binder/bindService (без startService); PLAY запускает отдельный plugin FGS с явным mediaPlayback. CI #145/#44 SUCCESS; Huawei playback test pending.
 - **Последний merge:** PR #23 merged в `main`, SHA `b76b6c98d71ab490300ec9b67be7e30bf8362bc855e2c1f33a01fd2f83af27bc`.
 - **Текущий UI:** инструкция — кнопкой под «Локальная модель» на главном экране; соглашение — диалог только перед новой загрузкой с кнопками «Соглашаюсь» / «Не соглашаюсь»; повторное согласие для готовой модели не требуется.
 - **Проверки:** PR Online Context JVM #746 / run `50753184880` SUCCESS; main Android Debug #824 / run `50753445181` SUCCESS; main Online Context JVM #749 / run `50753445305` SUCCESS.
@@ -2065,3 +2065,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Отдельная ссылка на GitHub удалена из интерфейса менеджера плагинов. Загрузка APK из GitHub выполняется заранее через браузер; сама кнопка предназначена для выбора уже загруженного APK и установки/обновления.
 - Изменён только PluginManagerDialog.kt в UI; callback и проверка APK/передача Android Package Installer в MainActivity сохранены. Новые разрешения не добавлялись.
 - Требуется проверить host Kotlin compile/JVM tests и собрать debug APK хоста в workflow ветки. Установка на Huawei ещё не подтверждена.
+
+
+## 2026-12-22 — Радио: Binder status query и надёжный mediaPlayback FGS
+
+- Baseline: ветка `feature/plugin-system-png`, исходный HEAD `347556b6c63df1bba6e9b11d91d630666b8f9b5549668fe25f6dc9a84716dcb7`; итоговый HEAD `e8d746644d17141b4aca3f97499cf7af6c447152056d117345eca76b7acd51dd`.
+- Причина ошибки `Not allowed to start service ... STATUS_QUERY ... app is in background`: запрос статуса был ошибочно отправлен через `startService()`. Теперь запрос статуса выполняется через `bindService()` + Binder/Messenger callback; ветка `STATUS_QUERY` удалена из `onStartCommand`. Опрос состояния больше не запускает сервис.
+- Радио намеренно остаётся отдельным устанавливаемым APK с applicationId `com.ivan.ai.radio.plugin`; поэтому его компонент `com.ivan.ai.radio.plugin.RadioPlaybackService` зарегистрирован в манифесте плагина. Это не случайный процесс/пакет, а граница standalone-плагина. Host Ivan AI обращается к нему по explicit component и signature permission.
+- Для PLAY/RESUME/NEXT/PREVIOUS сохранён `startForegroundService()`. При старте служба явно передаёт `FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK` в `startForeground()` на Android 10+, а манифест плагина содержит `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` и `android:foregroundServiceType="mediaPlayback"`.
+- Таймаут MediaPlayer запускается после успешного возврата `prepareAsync()`; сообщения об ошибках содержат идентификаторы `PLAYBACK_TIMEOUT`, `STREAM_RESOLVE_FAILED`, `MEDIA_PLAYER_SETUP_FAILED`, `FOREGROUND_SERVICE_START_FAILED` либо коды `MediaPlayer what/extra`. Resolver сохраняет ограниченный HTTP deadline и проверку аудио Content-Type.
+- Изменены только `RadioPluginBridge.kt`, `RadioDialog.kt`, `RadioPlaybackService.kt`. Не менялись AndroidManifest/permissions, камера, GemmaModelStore.kt, ivan_memory.enc, CI/workflows, PR #18, fix/avatar-motion и main.
+- Plugin Branch Validation #145 / run `50959968800` — SUCCESS: persistent signing secrets validated, plugin JVM tests passed, host debug APK built and uploaded. Artifact ID `17505846912`, APK SHA-256 `92f469a62673edac8c66341deb969d18bb360df72c39e7a6888022c01c9e47b2`, size 156,296,196 bytes.
+- Build Ivan Radio Plugin #44 / run `50959968833` — SUCCESS: host Kotlin integration compile + JVM tests passed, standalone radio plugin APK built and uploaded. Artifact ID `17505973411`, APK SHA-256 `259801bcee58b800b45baeeb3bbab08a6c1c21c1c8b2269d5f0e91869414c2ff`, size 1,641,899 bytes.
+- SHA-256 сертификата подписи обоих APK совпадает: `31581134bad12ef9c9772187f9824fb2588d38394fed63efca656a91b7fbccc5`; persistent signing secrets прошли CI validation. Huawei install/play/audio test ещё не выполнен.
