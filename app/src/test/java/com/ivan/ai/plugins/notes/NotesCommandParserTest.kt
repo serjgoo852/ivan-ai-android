@@ -46,4 +46,51 @@ class NotesCommandParserTest {
         assertNull(NotesCommandParser.parse("запиши"))
         assertEquals(emptyList<NotesCommand>(), NotesCommandParser.parseSequence("найди в интернете погоду"))
     }
+    @Test fun preservesConjunctionInsideSavedNoteText() {
+        assertEquals(
+            listOf(NotesCommand.Save("Купить молоко и хлеб")),
+            NotesCommandParser.parseSequence("запиши Купить молоко и хлеб")
+        )
+    }
+
+    @Test fun usesRulesLoadedFromPluginPackage() {
+        val pack = NotesPackage.parse(
+            """{
+              "plugin": {
+                "id":"ivan.plugin.notes",
+                "version":"1.1.0",
+                "commandRules":[
+                  {"action":"save","prefix":"сохрани","stripLeading":["заметку"]},
+                  {"action":"search","prefix":"отыщи"},
+                  {"action":"list","exact":"список заметок"},
+                  {"action":"delete","prefix":"убери заметку"}
+                ],
+                "commandSequence":{"separator":"и","bareSearchPrefix":"отыщи"},
+                "exactLookup":{"enabled":false}
+              },
+              "notes":[]
+            }"""
+        )
+        assertEquals(
+            listOf(NotesCommand.Search("батарейки"), NotesCommand.ListAll),
+            NotesCommandParser.parseSequence("отыщи батарейки и список заметок", pack.plugin.commandConfig)
+        )
+        assertEquals(
+            NotesCommand.Save("купить лампу"),
+            NotesCommandParser.parse("сохрани заметку купить лампу", pack.plugin.commandConfig)
+        )
+        assertEquals(
+            NotesCommand.Delete("старая"),
+            NotesCommandParser.parse("убери заметку старая", pack.plugin.commandConfig)
+        )
+        assertEquals(false, pack.plugin.commandConfig.exactLookupEnabled)
+    }
+
+    @Test fun rejectsUnknownDeclarativeActions() {
+        val invalid = """{"plugin":{"id":"ivan.plugin.notes","commandRules":[{"action":"execute","prefix":"run"}]},"notes":[]}"""
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            NotesPackage.parse(invalid)
+        }
+    }
+
 }
