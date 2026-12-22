@@ -1,0 +1,66 @@
+name: Build Ivan Radio Plugin APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/plugin-system-png
+    paths:
+      - "radio-plugin/**"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle/**"
+      - ".github/workflows/radio-plugin.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-radio-plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git for SHA-256 repositories
+        run: git config --global init.defaultObjectFormat sha256
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Validate persistent signing secrets
+        shell: bash
+        env:
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          ANDROID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PASSWORD }}
+          ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" || -z "$ANDROID_DEBUG_KEYSTORE_PASSWORD" || -z "$ANDROID_DEBUG_KEY_ALIAS" ]]; then
+            echo "::error::Configure the same persistent Android signing secrets used by the Ivan AI app."
+            exit 1
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/ivan-debug.keystore"
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_DEBUG_KEYSTORE_PASSWORD" -alias "$ANDROID_DEBUG_KEY_ALIAS" >/dev/null
+          echo "ANDROID_DEBUG_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Build only the radio plugin APK
+        env:
+          ANDROID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PASSWORD }}
+          ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
+        run: gradle --no-daemon :radio-plugin:assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ivan-Radio-Plugin
+          path: radio-plugin/build/outputs/apk/release/radio-plugin-release.apk
+          if-no-files-found: error
+          retention-days: 14
