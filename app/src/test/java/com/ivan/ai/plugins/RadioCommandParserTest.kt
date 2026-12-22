@@ -9,6 +9,7 @@ class RadioCommandParserTest {
     @Test fun parsesBasicPlaybackCommands() {
         assertEquals(RadioCommand.Play(), RadioCommandParser.parse("включи радио"))
         assertEquals(RadioCommand.Play(), RadioCommandParser.parse("включай радио"))
+        assertEquals(RadioCommand.Play(), RadioCommandParser.parse("ВКЛЮЧАЙ   РАДИО"))
         assertEquals(RadioCommand.Stop, RadioCommandParser.parse("выключи радио"))
         assertEquals(RadioCommand.Next, RadioCommandParser.parse("следующее радио"))
         assertEquals(RadioCommand.Previous, RadioCommandParser.parse("предыдущее радио"))
