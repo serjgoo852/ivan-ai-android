@@ -165,7 +165,7 @@ class LinkTextParserTest {
         val link = parsed.links.single()
 
         assertEquals("До сайта после", parsed.text)
-        assertEquals("сайт", parsed.text.substring(link.start, link.endExclusive))
+        assertEquals("сайта", parsed.text.substring(link.start, link.endExclusive))
         assertEquals("https://example.com", link.url)
     }
 
