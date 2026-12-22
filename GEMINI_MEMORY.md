@@ -2671,3 +2671,16 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 ## 2026-12-21 — Иван AI: система плагинов
 Пользователь утвердил реализацию плагинов от main 9c1e69babb9cf96310881cee66c2e4a0f4df9d60a36837f2a586f6ca787febfb. Ветка feature/plugin-system-png, кодовый HEAD на момент записи 1f70881b3c2fa5b8ac595ed45e16de71e8eb166aa2e3c968e36ae3bd5d5186f4. Встроенный PNG-плагин создаёт блок-схему локально; интерфейс управления позволяет включать/выключать плагин. Реестр и dispatcher не загружают внешний исполняемый код. Экспорт PNG идёт через системный Android document picker. Добавлены тесты реестра, dispatcher, permission policy, PNG-плагина и проверки входных данных renderer. Важно: JVM-тесты ещё не запускались, APK не собран, физическая проверка на Huawei не выполнена. Не трогать камеру, CameraVoiceCommand, OverlayController, GemmaModelStore, ivan_memory.enc/ivan_memory_key_v1, CI workflows, PR #18 и fix/avatar-motion.
+
+
+## 2026-12-22 — Радио: диагностика, устойчивый запуск и каталог станций (feature/plugin-system-png)
+
+- Пользовательский симптом: окно радио открывается и команда «Включи радио» распознаётся, но звука нет; не было понятного статуса/причины ошибки и поиска станций.
+- Изменения только в ветке `feature/plugin-system-png`: `RadioPlaybackService.kt`, `RadioDialog.kt`, `RadioStationCatalog.kt`, `RadioPlugin.kt`. В `main` не переносилось.
+- Service: явные состояния Connecting / Buffering / Playing / Error, запись состояния и краткой причины в SharedPreferences и broadcast для диалога; ошибки MediaPlayer декодируются по кодам; таймаут подготовки 25 секунд; до 3 повторных попыток с возрастающей задержкой; логирование старта foreground service типа mediaPlayback; AudioFocus request/loss/transient/duck/gain, корректное освобождение и повторный запрос при Resume.
+- UI: текущий статус с цветовой индикацией, поиск по Enter или кнопке, список найденных станций с жанрами, проверка потока до добавления, ручной HTTPS URL с конкретной причиной отказа; повтор старта сервиса при мгновенном исключении.
+- Каталог: Radio Browser API опрашивается по имени и тегу/жанру; проверяется HTTP-ответ, Content-Type и наличие первого байта потока. Неподдерживаемые ссылки и пустые ответы не добавляются.
+- RadioPlugin: устранён риск обращения к пустому списку станций; ошибка старта сервиса возвращается как PluginResult.Failure.
+- Коммиты: `f6d5d468` (каталог и пустой список), `be5ef511` (service), `02aa74a0` (RadioDialog), `453b6788` (AudioFocus pause/resume), `7da2570e` (проверка пустого ответа). Финальный HEAD на момент записи: `7da2570e`.
+- Ограничения проверки: CI/build и JVM tests ещё не подтверждены; физическое воспроизведение на Huawei Nova 12s не выполнено. Статус Playing означает, что MediaPlayer.start() принят, а не акустическое измерение звука на динамике.
+- Logcat: `adb logcat -v time -s IvanRadio:I MediaPlayer:E AudioManager:I AndroidRuntime:E *:S`. Проверять `onStartCommand`, `Foreground service started type=mediaPlayback`, `AudioFocus request result=1`, `prepareAsync started`, `STATE=...`, `MediaPlayer error`, `startForeground failed`.
