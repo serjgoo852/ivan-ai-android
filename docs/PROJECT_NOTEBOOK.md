@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; основная ветка `main`.
-- **Плагины (feature/plugin-system-png):** data-only JSON-пакеты, отдельные APK/внешний код запрещены; карточки чата — общий StateFlow. Шаг №1 «Заметки» реализован: импорт/экспорт JSON, `filesDir/ivan_notes.json`, команды чата и одна карточка. CI `51001589036` SUCCESS; APK SHA-256 `24b1e01e5f7e280d74024fe98c6b6f36a9cc36cec8420c4c694983d32c2ddc9d`. Радио и PNG-конструктор заморожены.
+- **Плагины (feature/plugin-system-png):** data-only JSON/ZIP, без внешнего кода. Радио (`builtin.radio`) и заметки (`ivan.plugin.notes`) устанавливаются/обновляются отдельными пакетами, включаются/выключаются и удаляются; legacy-манифесты мигрируют один раз. После удаления команды и карточки отключаются; пользовательские станции и заметки сохраняются. PNG-конструктор защищён.
 - **Радио (feature/plugin-system-png):** встроено в процесс com.ivan.ai.next; состояние через RadioPlaybackState без STATUS_QUERY/Broadcast/Messenger. WAKE_LOCK подтверждён в merged APK; авто-повторы отключены, повтор вручную. HTTP connect/read 12 s, resolver 45 s, MediaPlayer prepare 45 s.
 - **Последний merge:** PR #23 merged в `main`, SHA `b76b6c98d71ab490300ec9b67be7e30bf8362bc855e2c1f33a01fd2f83af27bc`.
 - **Текущий UI:** инструкция — кнопкой под «Локальная модель» на главном экране; соглашение — диалог только перед новой загрузкой с кнопками «Соглашаюсь» / «Не соглашаюсь»; повторное согласие для готовой модели не требуется.
@@ -2152,3 +2152,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - APK artifact `17523061546`, ZIP size 100,506,049 bytes, expires 2026-12-29 07:37 UTC. Extracted `app-debug.apk`: 156,354,099 bytes; SHA-256 `24b1e01e5f7e280d74024fe98c6b6f36a9cc36cec8420c4c694983d32c2ddc9d`. ApplicationId remains `com.ivan.ai.next`.
 - Сравнение commit с исходным HEAD подтвердило: изменены только MainActivity, ChatMessage, ChatPluginRouter, новые файлы notes, PluginManagerDialog, ChatAdapter, OverlayController, layout карточки и RU/EN strings/tests. `main`, radio implementation, PNG renderer, camera, GemmaModelStore.kt, GemmaProvider.kt, LocalMemoryStore.kt, ivan_memory.enc, workflows, PR #18 и fix/avatar-motion не изменялись. На физическом Huawei импорт/экспорт и голосовой тест ещё не подтверждены.
 - Шаг №1 «Заметки / быстрый блокнот» реализован; следующий плагин не начинать без отдельной задачи пользователя. Радио и PNG-конструктор остаются заморожены.
+
+
+## 2026-12-22 — Жизненный цикл плагинов
+
+- Единая кнопка принимает JSON и ZIP; Notes JSON распознаётся по корню `plugin`, остальные пакеты — по manifest `PluginPackage`. Для радио добавлен data-only engine `radio`; PNG engine не менялся.
+- `InstalledPluginStore` атомарно хранит манифесты в `filesDir/ivan_plugins`, сравнивает версии и обновляет пакеты по тому же ID. Понижение версии блокируется.
+- Однократная миграция создаёт removable-манифесты прежних встроенных радио и заметок. Удаление снимает регистрацию, блокирует команды, останавливает радио и скрывает карточки чата. Данные заметок и станции остаются на устройстве.
+- Отдельные JSON: `plugins/packages/ivan-radio.json`, `plugins/packages/ivan-notes.json`; инструкция `plugins/packages/README_RU.md`. Внешний исполняемый код запрещён.
+- Кодовый commit: `39b696dcadefd85f2ee7d41d919a9daa445c437f3cb77823a7d1d212df7c6875`. CI run `51004581622` pending; не выдавать APK до SUCCESS. Huawei runtime не проверен.
+- Изменения ограничены plugin manager/store/router/import, состояниями карточек, строками, тестами и отдельными JSON. Не изменялись manifest, permissions, workflow, камера, Gemma, память, PNG renderer, radio playback service, PR #18, `main`, `fix/avatar-motion`.
