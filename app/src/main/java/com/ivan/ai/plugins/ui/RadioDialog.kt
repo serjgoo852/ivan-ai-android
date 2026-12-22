@@ -27,6 +27,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 class RadioDialog(private val activity: Activity, private val onImportStationPack: (() -> Unit) -> Unit = {}) {
     private val store = RadioStationStore(activity)
@@ -40,7 +47,8 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
     private lateinit var toolsPanel: LinearLayout
     private lateinit var searchInput: EditText
     private lateinit var dialog: AlertDialog
-    private var stateSubscription: AutoCloseable? = null
+    private val stateScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var stateSubscription: Job? = null
     private var currentState = RadioPluginBridge.STATUS_STOPPED
     private var lastDiagnostic = "Радио ещё не запускалось."
 
@@ -132,21 +140,22 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
         }
         toolsPanel.addView(searchInput)
         val toolActions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-        toolActions.addView(Button(activity).apply {
-            text = "Найти"
+        fun toolAction(label: String, action: () -> Unit) = Button(activity).apply {
+            text = label
             isAllCaps = false
-            setOnClickListener { searchCatalog(searchInput.text.toString()) }
-        }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        toolActions.addView(Button(activity).apply {
-            text = "Импорт JSON"
-            isAllCaps = false
-            setOnClickListener { onImportStationPack { selectedIndex = store.currentIndex(); renderStations() } }
-        }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        toolActions.addView(Button(activity).apply {
-            text = "＋ Станция"
-            isAllCaps = false
-            setOnClickListener { addStation() }
-        }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            textSize = 11f
+            minHeight = dp(50)
+            minimumHeight = dp(50)
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+            setOnClickListener { action() }
+        }
+        toolActions.addView(toolAction("Найти") { searchCatalog(searchInput.text.toString()) },
+            LinearLayout.LayoutParams(0, dp(52), 1f))
+        toolActions.addView(toolAction("Импорт JSON") {
+            onImportStationPack { selectedIndex = store.currentIndex(); renderStations() }
+        }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        toolActions.addView(toolAction("＋ Станция") { addStation() },
+            LinearLayout.LayoutParams(0, dp(52), 1f))
         toolsPanel.addView(toolActions)
         root.addView(toolsPanel)
         toolsToggle.setOnClickListener {
@@ -171,16 +180,20 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
         dialog = AlertDialog.Builder(activity).setTitle("Интернет-радио").setView(scroll)
             .setPositiveButton("Закрыть", null).create()
         dialog.setOnDismissListener {
-            stateSubscription?.close()
+            stateSubscription?.cancel()
             stateSubscription = null
+            stateScope.cancel()
             mainHandler.removeCallbacksAndMessages(null)
             io.shutdownNow()
         }
         dialog.show()
-        stateSubscription?.close()
-        stateSubscription = RadioPlaybackState.subscribe { snapshot ->
-            if (!activity.isFinishing && !activity.isDestroyed && ::status.isInitialized) {
-                showStatus(snapshot.state, snapshot.detail)
+        stateSubscription?.cancel()
+        stateSubscription = stateScope.launch {
+            RadioPlaybackState.state.collect { snapshot ->
+                if (!activity.isFinishing && !activity.isDestroyed && ::status.isInitialized) {
+                    if (snapshot.stationName.isNotBlank()) currentStation.text = snapshot.stationName
+                    showStatus(snapshot.state, snapshot.detail)
+                }
             }
         }
         renderStations()
