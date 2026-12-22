@@ -110,9 +110,9 @@ class RadioDialog(private val activity: Activity) {
             ContextCompat.RECEIVER_EXPORTED)
         receiverRegistered = true
 
-        val savedState = RadioPluginBridge.STATUS_STOPPED
-        val savedDetail = "Радио не запущено"
-        showStatus(savedState, savedDetail)
+        showStatus(RadioPluginBridge.STATUS_STOPPED, "Радио не запущено")
+        runCatching { RadioPluginBridge.send(activity, RadioPluginBridge.ACTION_STATUS_QUERY) }
+            .onFailure { showStatus(RadioPluginBridge.STATUS_ERROR, it.localizedMessage ?: "Плагин радио не установлен") }
         renderStations()
     }
 
