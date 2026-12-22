@@ -170,7 +170,7 @@ class RadioDialog(private val activity: Activity) {
                     if (found.isEmpty()) {
                         showStatus(RadioPlaybackService.STATUS_ERROR, "По запросу «$query» не найдено доступных аудиопотоков")
                     } else {
-                        found.forEach { station -> runCatching { store.add(station.name, station.streamUrl) } }
+                        found.forEach { station -> runCatching { store.add(station.name, station.streamUrl, station.genre) } }
                         selectedIndex = store.all().lastIndex
                         renderStations()
                         showStatus("Found", "Добавлено проверенных станций: ${found.size}")
