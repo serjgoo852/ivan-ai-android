@@ -74,7 +74,7 @@ class ChatAdapter(
             RadioPlaybackState.state.collect { snapshot ->
                 val position = messages.indexOfLast { it.type == ChatMessageType.RADIO }
                 if (!snapshot.installed) {
-                    val stalePositions = messages.indices.filter { messages[it].type == ChatMessageType.NOTES }
+                    val stalePositions = messages.indices.filter { messages[it].type == ChatMessageType.RADIO }
                     stalePositions.asReversed().forEach { index ->
                         messages.removeAt(index)
                         notifyItemRemoved(index)
@@ -97,9 +97,10 @@ class ChatAdapter(
             NotesStateFlow.state.collect { snapshot ->
                 val position = messages.indexOfLast { it.type == ChatMessageType.NOTES }
                 if (!snapshot.installed) {
-                    if (position >= 0) {
-                        messages.removeAt(position)
-                        notifyItemRemoved(position)
+                    val stalePositions = messages.indices.filter { messages[it].type == ChatMessageType.NOTES }
+                    stalePositions.asReversed().forEach { index ->
+                        messages.removeAt(index)
+                        notifyItemRemoved(index)
                     }
                 } else if (position >= 0) {
                     notifyItemChanged(position)
