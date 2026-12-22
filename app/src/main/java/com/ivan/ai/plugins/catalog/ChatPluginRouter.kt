@@ -12,6 +12,7 @@ import com.ivan.ai.plugins.radio.RadioCommandParser
 import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.notes.NotesCommand
 import com.ivan.ai.plugins.notes.NotesCommandParser
+import com.ivan.ai.plugins.notes.NotesCommandConfig
 import com.ivan.ai.plugins.notes.NotesPlugin
 import com.ivan.ai.plugins.notes.NotesStore
 import java.io.File
@@ -39,7 +40,8 @@ class ChatPluginRouter(context: Context) {
         val notesEnabled = notesInstalled && preferences.isEnabled(NotesPlugin().descriptor)
         if (notesEnabled) {
             val notesStore = NotesStore(appContext)
-            val exactMatches = notesStore.findExactTitleOrTag(normalized)
+            val notesConfig = store.notesPackage()?.plugin?.commandConfig ?: NotesCommandConfig()
+            val exactMatches = if (notesConfig.exactLookupEnabled) notesStore.findExactTitleOrTag(normalized) else emptyList()
             if (exactMatches.isNotEmpty()) {
                 val message = if (exactMatches.size == 1) {
                     val note = exactMatches.single()
@@ -51,7 +53,7 @@ class ChatPluginRouter(context: Context) {
                 return ChatResult("Заметки", message, isNotesCommand = true)
             }
 
-            val commands = NotesCommandParser.parseSequence(normalized)
+            val commands = NotesCommandParser.parseSequence(normalized, notesConfig)
             if (commands.isNotEmpty()) {
                 val registry = PluginRegistry().apply { register(NotesPlugin()) }
                 val dispatcher = PluginToolDispatcher(registry, preferences)
