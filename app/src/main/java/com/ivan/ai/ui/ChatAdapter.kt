@@ -326,7 +326,7 @@ class ChatAdapter(
         val active = snapshot != null
         holder.timerStatus?.text = snapshot?.let {
             val seconds = (it.remainingMillis + 999L) / 1000L
-            "\${it.label} · %02d:%02d".format(seconds / 60, seconds % 60) + if (it.isPaused) " · пауза" else ""
+            "${it.label} · %02d:%02d".format(seconds / 60, seconds % 60) + if (it.isPaused) " · пауза" else ""
         } ?: "Нет активного таймера"
         holder.timerPause?.visibility = if (active) View.VISIBLE else View.GONE
         holder.timerStop?.visibility = if (active) View.VISIBLE else View.GONE
@@ -350,7 +350,7 @@ class ChatAdapter(
             })
             pack.timerPresets.forEach { preset ->
                 presetContainer?.addView(Button(context).apply {
-                    text = "Запустить: \${preset.title}"
+                    text = "Запустить: ${preset.title}"
                     isAllCaps = false
                     setOnClickListener {
                         TimerEngine.initialize(context)
