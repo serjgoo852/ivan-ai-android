@@ -3,6 +3,7 @@ package com.ivan.ai.radio.plugin
 import android.util.Log
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
@@ -23,10 +24,13 @@ internal object RadioStreamResolver {
         var current = validateHttps(input)
         var redirects = 0
         var playlists = 0
+        val deadlineNanos = System.nanoTime() + MAX_RESOLVE_TIME_MS * 1_000_000L
         while (true) {
+            val remainingMs = ((deadlineNanos - System.nanoTime()) / 1_000_000L).toInt()
+            if (remainingMs <= 0) throw SocketTimeoutException("Превышено время разрешения редиректов/плейлиста.")
             val connection = (URL(current).openConnection() as HttpURLConnection).apply {
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
+                connectTimeout = minOf(CONNECT_TIMEOUT_MS, remainingMs)
+                readTimeout = minOf(READ_TIMEOUT_MS, remainingMs)
                 instanceFollowRedirects = false
                 requestMethod = "GET"
                 setRequestProperty("User-Agent", "IvanAI-Radio/1.3")
@@ -35,6 +39,7 @@ internal object RadioStreamResolver {
             }
             try {
                 val code = connection.responseCode
+                Log.i(TAG, "HTTP_RESPONSE code=$code contentType=${connection.contentType.orEmpty()} host=${URL(current).host}")
                 if (code in REDIRECT_CODES) {
                     if (++redirects > MAX_REDIRECTS) throw IOException("Слишком много HTTP-редиректов (>$MAX_REDIRECTS).")
                     val location = connection.getHeaderField("Location")
@@ -58,7 +63,7 @@ internal object RadioStreamResolver {
                     return Resolved(current, redirects, playlists, type.ifBlank { "unknown" })
                 }
 
-                val body = connection.inputStream.use { readLimited(it, MAX_PLAYLIST_BYTES) }
+                val body = connection.inputStream.use { readLimited(it, MAX_PLAYLIST_BYTES, deadlineNanos) }
                     .toString(Charsets.UTF_8)
                 val lines = body.lineSequence().map { it.trim().removePrefix("﻿") }
                     .filter { it.isNotBlank() }.toList()
@@ -111,10 +116,11 @@ internal object RadioStreamResolver {
         return uri.toASCIIString()
     }
 
-    private fun readLimited(input: java.io.InputStream, maxBytes: Int): ByteArray {
+    private fun readLimited(input: java.io.InputStream, maxBytes: Int, deadlineNanos: Long): ByteArray {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(4096)
         while (output.size() < maxBytes) {
+            if (System.nanoTime() >= deadlineNanos) throw SocketTimeoutException("Таймаут чтения плейлиста.")
             val count = input.read(buffer, 0, minOf(buffer.size, maxBytes - output.size()))
             if (count < 0) break
             output.write(buffer, 0, count)
@@ -123,6 +129,7 @@ internal object RadioStreamResolver {
     }
 
     private const val TAG = "IvanRadioPlugin"
+    private const val MAX_RESOLVE_TIME_MS = 18_000L
     private const val CONNECT_TIMEOUT_MS = 6_000
     private const val READ_TIMEOUT_MS = 6_000
     private const val MAX_REDIRECTS = 8
