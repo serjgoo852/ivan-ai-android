@@ -68,6 +68,8 @@ data class PluginPackage(
             require(id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "Invalid plugin id." }
             require(title.isNotBlank() && title.length <= 80) { "Invalid plugin title." }
             require(description.isNotBlank() && description.length <= 240) { "Invalid plugin description." }
+            require(titleEn.isBlank() || titleEn.length <= 80) { "Invalid English plugin title." }
+            require(descriptionEn.isBlank() || descriptionEn.length <= 240) { "Invalid English plugin description." }
             require(version.matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+"))) { "Invalid plugin version." }
             when (engine) {
                 ENGINE_SCHEMA_PNG -> {
@@ -99,7 +101,7 @@ data class PluginPackage(
                         val presetTitleEn = item.optString("title_en", item.optString("name_en", "")).trim()
                         val seconds = item.getInt("durationSeconds")
                         require(presetId.matches(Regex("[a-z0-9][a-z0-9_-]{0,31}"))) { "Invalid timer preset id." }
-                        require(presetTitle.isNotBlank() && presetTitle.length <= 48) { "Invalid timer preset title." }
+                        require(presetTitle.isNotBlank() && presetTitle.length <= 48 && presetTitleEn.length <= 48) { "Invalid timer preset title." }
                         require(seconds in 1..86400) { "Timer preset duration is out of range." }
                         TimerPreset(presetId, presetTitle, seconds, presetTitleEn)
                     }

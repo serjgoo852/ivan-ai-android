@@ -270,4 +270,5 @@
     <string name="plugin_error_unsupported_type">Неподдерживаемый тип плагина.</string>
     <string name="plugin_error_notes_id">Неверный ID плагина заметок.</string>
     <string name="plugin_error_older_notes_version">Нельзя установить более старую версию заметок.</string>
+    <string name="plugin_error_notes_package_id">Неверный ID JSON-пакета заметок.</string>
 </resources>

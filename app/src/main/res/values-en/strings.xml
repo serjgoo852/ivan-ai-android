@@ -268,4 +268,5 @@
     <string name="plugin_error_unsupported_type">Unsupported plugin type.</string>
     <string name="plugin_error_notes_id">Invalid Notes plugin ID.</string>
     <string name="plugin_error_older_notes_version">A lower Notes plugin version cannot be installed.</string>
+    <string name="plugin_error_notes_package_id">Invalid Notes JSON package ID.</string>
 </resources>

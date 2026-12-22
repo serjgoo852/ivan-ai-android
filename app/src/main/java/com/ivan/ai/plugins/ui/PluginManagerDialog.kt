@@ -74,7 +74,8 @@ class PluginManagerDialog(
             if (isEnglish()) metadata.nameEn.ifBlank { activity.getString(R.string.plugin_notes_name) }
             else metadata.name
         } ?: activity.getString(R.string.plugin_notes_name)
-        RadioPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_radio_name)
+        RadioPlugin.PLUGIN_ID -> installedStore.radioPackage()?.let(::localizedPackTitle)
+            ?: activity.getString(R.string.plugin_radio_name)
         "ivan.plugin.timers" -> activity.getString(R.string.plugin_timers_name)
         PluginPackage.CONVERTER_PLUGIN_ID -> activity.getString(R.string.plugin_converters_name)
         SchemaPngPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_png_name)
@@ -226,7 +227,7 @@ class PluginManagerDialog(
                         onImportNotesPackage { pack ->
                             runCatching {
                                 require(pack.plugin.id == NotesPackage.PLUGIN_ID) {
-                                    "Неверный id JSON-пакета заметок."
+                                    activity.getString(R.string.plugin_error_notes_package_id)
                                 }
                                 val imported = notesStore.importPackage(pack)
                                 preferences.setEnabled(NotesPlugin.PLUGIN_ID, true)
