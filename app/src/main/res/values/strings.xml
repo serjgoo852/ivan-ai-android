@@ -240,4 +240,34 @@
     <string name="plugin_properties_timers">Таймеры\n\nНазначение: запускают обратный отсчёт, пока вы пользуетесь другими приложениями. По завершении Иван отправляет уведомление. Можно одновременно использовать несколько независимых таймеров.\n\nКак пользоваться: напишите «Поставь таймер на 5 минут», «Покажи таймеры», «Пауза» или «Останови таймер». Также можно запускать готовые пресеты, приостанавливать и возобновлять отсчёт, а также останавливать таймеры в окне управления.\n\nРабота в фоне: для продолжения отсчёта, когда чат не открыт на экране, используется фоновая служба Android и канал уведомлений приложения.</string>
     <string name="plugin_properties_converters">Конвертеры\n\nНазначение: переводят значения из одних единиц измерения в другие без подключения к интернету. Поддерживаются восемь категорий: длина, масса, температура, объём, площадь, скорость, время и объём цифровых данных.\n\nПримеры запросов: «10 км в мили», «5 кг в фунты», «180 °F в °C», «2 литра в миллилитры» или «1 ГБ в МБ». Иван определяет исходную и целевую единицы и показывает результат.\n\nДля температуры учитываются не только коэффициент, но и смещение шкалы, поэтому корректно выполняется перевод между Цельсием, Фаренгейтом и Кельвином. Для цифровых данных доступны десятичные единицы (основание 1000) и двоичные (основание 1024).</string>
     <string name="plugin_properties_process_flow">Шаблон рабочего процесса\n\nНазначение: содержит готовый пример типового рабочего процесса, который можно использовать как основу для блок-схемы.\n\nКак пользоваться: откройте PNG-конструктор с этим шаблоном, просмотрите предложенные этапы, измените заголовок и текст блоков под свою задачу, затем создайте PNG-схему.\n\nШаблон содержит только данные. Он не выполняет задачи и не автоматизирует сам рабочий процесс.</string>
+
+    <string name="plugin_timers_name">Таймеры</string>
+    <string name="plugin_converters_name">Конвертеры</string>
+    <string name="plugin_radio_embedded_notice">Воспроизведение встроено в Иван AI. Отдельный APK радио не требуется.</string>
+    <string name="plugin_png_default_template_nodes">Пользователь\nРеестр плагинов\nДиспетчер инструментов\nPNG-конструктор</string>
+    <string name="plugin_converter_card_status">%1$s · %2$d категорий · версия %3$s</string>
+    <string name="plugin_timer_active_status">Включён · Активен: %1$s · %2$02d:%3$02d</string>
+    <string name="plugin_timer_idle_status">Включён · Нет активного таймера</string>
+    <string name="plugin_version_suffix">версия %1$s</string>
+    <string name="plugin_timer_open">Открыть</string>
+    <string name="plugin_timer_chat_hint">В чате можно написать: «Поставь таймер на 5 минут» или «Покажи таймеры».</string>
+    <string name="plugin_timer_start_preset">Запустить: %1$s</string>
+    <string name="plugin_timer_pause_resume">Пауза / продолжить</string>
+    <string name="plugin_timer_stop">Стоп</string>
+    <string name="plugin_notes_uninstall_confirm">Удалить плагин «Заметки»? Сами записи останутся на устройстве и будут доступны после повторной установки.</string>
+    <string name="plugin_converters_uninstall_confirm">Удалить плагин «Конвертеры»?</string>
+    <string name="plugin_timers_uninstall_confirm">Удалить плагин «Таймеры»?</string>
+    <string name="plugin_notes_card_title">ЗАМЕТКИ</string>
+    <string name="plugin_notes_card_count">%1$d записей</string>
+    <string name="plugin_notes_card_count_zero">0 записей</string>
+    <string name="plugin_notes_card_empty">Список заметок пуст.</string>
+    <string name="plugin_error_older_version">Нельзя установить более старую версию плагина.</string>
+    <string name="plugin_error_reserved_id">Этот ID зарезервирован для системного плагина.</string>
+    <string name="plugin_error_duplicate_id">Этот идентификатор уже занят системным плагином.</string>
+    <string name="plugin_error_converters_id">Неверный ID плагина конвертеров.</string>
+    <string name="plugin_error_timers_id">Неверный ID плагина таймеров.</string>
+    <string name="plugin_error_radio_id">Неверный ID плагина радио.</string>
+    <string name="plugin_error_unsupported_type">Неподдерживаемый тип плагина.</string>
+    <string name="plugin_error_notes_id">Неверный ID плагина заметок.</string>
+    <string name="plugin_error_older_notes_version">Нельзя установить более старую версию заметок.</string>
 </resources>

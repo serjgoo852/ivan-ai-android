@@ -12,7 +12,8 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="ЗАМЕТКИ"
+        android:id="@+id/notesCardTitle"
+        android:text="@string/plugin_notes_card_title"
         android:textColor="@color/blue_700"
         android:textSize="10sp"
         android:textStyle="bold" />
@@ -22,7 +23,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="3dp"
-        android:text="0 записей"
+        android:text="@string/plugin_notes_card_count_zero"
         android:textColor="@color/text_primary"
         android:textSize="16sp"
         android:textStyle="bold" />
@@ -32,7 +33,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="Список заметок пуст."
+        android:text="@string/plugin_notes_card_empty"
         android:textColor="@color/text_secondary"
         android:textSize="12sp"
         android:maxLines="3"

@@ -46,6 +46,8 @@ import com.ivan.ai.llm.AssistantActivityEvent
 import com.ivan.ai.llm.AssistantResourceActivity
 import com.ivan.ai.llm.AssistantResourceStage
 import com.ivan.ai.plugins.catalog.ChatPluginRouter
+import com.ivan.ai.plugins.catalog.InstalledPluginStore
+import com.ivan.ai.plugins.notes.NotesPlugin
 import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.radio.RadioPluginBridge
 import com.ivan.ai.MainActivity
@@ -320,13 +322,14 @@ class OverlayController(private val context: Context) {
             { text -> replaceInputDraft(input, text) },
             ::replayAssistantSpeech,
             onRadioAction = { action -> runCatching { RadioPluginBridge.send(context, action) } },
-            onOpenRadioWindow = ::openRadioWindow
+            onOpenRadioWindow = ::openRadioWindow,
+            onNotesCardRemoved = ::persistChatMessages
         )
         adapter.setOnImageClickListener { imageUri -> ImageViewerDialog(context).show(imageUri) }
 
         recyclerView.layoutManager = LinearLayoutManager(context)
         recyclerView.adapter = adapter
-        if (notesStore.all().isNotEmpty()) {
+        if (InstalledPluginStore(context).isInstalled(NotesPlugin.PLUGIN_ID) && notesStore.all().isNotEmpty()) {
             adapter.upsertNotesCard()
             persistChatMessages()
         }
@@ -1078,6 +1081,11 @@ class OverlayController(private val context: Context) {
         persistChatMessages()
     }
     private fun upsertNotesCard() {
+        if (!InstalledPluginStore(context).isInstalled(NotesPlugin.PLUGIN_ID)) {
+            chatMessages.removeAll { it.type == ChatMessageType.NOTES }
+            persistChatMessages()
+            return
+        }
         val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val adapter = recycler?.adapter as? ChatAdapter
         if (adapter != null) {
@@ -1207,6 +1215,7 @@ class OverlayController(private val context: Context) {
 
     private fun loadChatMessages(): MutableList<ChatMessage> {
         val savedJson = preferences.getString(KEY_CHAT_MESSAGES, null)
+        val notesInstalled = InstalledPluginStore(context).isInstalled(NotesPlugin.PLUGIN_ID)
         if (savedJson.isNullOrBlank()) {
             return mutableListOf(ChatMessage(localizedContext().getString(R.string.welcome_message)))
         }
@@ -1219,6 +1228,7 @@ class OverlayController(private val context: Context) {
                 val type = runCatching {
                     ChatMessageType.valueOf(item.optString(JSON_TYPE, ChatMessageType.TEXT.name))
                 }.getOrDefault(ChatMessageType.TEXT)
+                if (type == ChatMessageType.NOTES && !notesInstalled) continue
                 restoredMessages.add(
                     ChatMessage(
                         content = item.optString(JSON_CONTENT),
@@ -1227,11 +1237,19 @@ class OverlayController(private val context: Context) {
                     )
                 )
             }
+            if (!notesInstalled && restoredMessages.size != jsonArray.length()) {
+                val cleaned = JSONArray()
+                restoredMessages.forEach { message ->
+                    cleaned.put(JSONObject()
+                        .put(JSON_CONTENT, message.content)
+                        .put(JSON_TYPE, message.type.name)
+                        .put(JSON_IS_FROM_USER, message.isFromUser))
+                }
+                preferences.edit().putString(KEY_CHAT_MESSAGES, cleaned.toString()).apply()
+            }
             if (restoredMessages.isEmpty()) {
                 mutableListOf(ChatMessage(localizedContext().getString(R.string.welcome_message)))
-            } else {
-                restoredMessages
-            }
+            } else restoredMessages
         } catch (_: Exception) {
             mutableListOf(ChatMessage(localizedContext().getString(R.string.welcome_message)))
         }

@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.ivan.ai.AppLanguage
 import com.ivan.ai.R
 import com.ivan.ai.plugins.builtin.SchemaPngPlugin
 import com.ivan.ai.plugins.catalog.DownloadedSchemaPngPlugin
@@ -59,6 +60,23 @@ class PluginManagerDialog(
     private val main = Handler(Looper.getMainLooper())
     private var dialog: AlertDialog? = null
     private lateinit var list: LinearLayout
+
+    private fun isEnglish(): Boolean = AppLanguage.current(activity) == "en"
+
+    private fun localizedPackTitle(pack: PluginPackage): String =
+        if (isEnglish()) pack.titleEn.ifBlank { pack.title } else pack.title
+
+    private fun localizedPackDescription(pack: PluginPackage): String =
+        if (isEnglish()) pack.descriptionEn.ifBlank { pack.description } else pack.description
+
+    private fun localizedPluginTitle(id: String, fallback: String): String = when (id) {
+        NotesPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_notes_name)
+        RadioPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_radio_name)
+        "ivan.plugin.timers" -> activity.getString(R.string.plugin_timers_name)
+        PluginPackage.CONVERTER_PLUGIN_ID -> activity.getString(R.string.plugin_converters_name)
+        SchemaPngPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_png_name)
+        else -> installedStore.all().firstOrNull { it.id == id }?.let(::localizedPackTitle) ?: fallback
+    }
 
     fun show() {
         val root = LinearLayout(activity).apply {
@@ -111,7 +129,7 @@ class PluginManagerDialog(
                 "ivan.plugin.timers" -> activity.getString(R.string.plugin_properties_timers)
                 PluginPackage.CONVERTER_PLUGIN_ID -> activity.getString(R.string.plugin_properties_converters)
                 "diagram.process-flow" -> activity.getString(R.string.plugin_properties_process_flow)
-                else -> if (downloaded != null) downloaded.pack.description else descriptor.description
+                else -> if (downloaded != null) localizedPackDescription(downloaded.pack) else descriptor.description
             }
             val card = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -119,7 +137,7 @@ class PluginManagerDialog(
                 setBackgroundColor(0xFFF0F4F8.toInt())
             }
             card.addView(TextView(activity).apply {
-                text = when { radio != null -> activity.getString(R.string.plugin_radio_name); notesPlugin != null -> activity.getString(R.string.plugin_notes_name); downloaded == null -> activity.getString(R.string.plugin_png_name); else -> descriptor.title }
+                text = localizedPluginTitle(descriptor.id, downloaded?.let(::localizedPackTitle) ?: descriptor.title)
                 textSize = 17f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(0xFF17243A.toInt())
@@ -182,7 +200,7 @@ class PluginManagerDialog(
                         onPngReady,
                         initialTitle = pack?.templateTitle.orEmpty(),
                         initialNodes = pack?.templateNodes?.joinToString("\n")
-                            ?: "Пользователь\nРеестр плагинов\nДиспетчер инструментов\nPNG-конструктор",
+                            ?: activity.getString(R.string.plugin_png_default_template_nodes),
                         pluginId = descriptor.id,
                         toolId = if (downloaded == null) SchemaPngPlugin.TOOL_RENDER else DownloadedSchemaPngPlugin.TOOL_RENDER
                     ).show()
@@ -193,7 +211,7 @@ class PluginManagerDialog(
                 isAllCaps = false
                 textSize = 13f
                 minHeight = dp(60)
-                setOnClickListener { showPluginProperties(descriptor.title, manifestDescription) }
+                setOnClickListener { showPluginProperties(localizedPluginTitle(descriptor.id, descriptor.title), manifestDescription) }
             }, LinearLayout.LayoutParams(0, dp(64), 0.9f).apply { marginStart = dp(8) })
             card.addView(actions)
             if (notesPlugin != null) {
@@ -230,7 +248,7 @@ class PluginManagerDialog(
             }
             if (radio != null) {
                 card.addView(TextView(activity).apply {
-                    text = "Воспроизведение встроено в Ivan AI. Отдельный APK радио не требуется."
+                    text = activity.getString(R.string.plugin_radio_embedded_notice)
                     textSize = 12f
                     setTextColor(0xFF526174.toInt())
                     setPadding(0, dp(8), 0, dp(4))
@@ -245,8 +263,8 @@ class PluginManagerDialog(
                         AlertDialog.Builder(activity)
                             .setTitle(R.string.plugins_uninstall_title)
                             .setMessage(
-                                if (notesPlugin != null) "Удалить плагин «Заметки»? Сами записи останутся на устройстве и будут доступны после повторной установки."
-                                else activity.getString(R.string.plugins_uninstall_confirm, descriptor.title)
+                                if (notesPlugin != null) activity.getString(R.string.plugin_notes_uninstall_confirm)
+                                else activity.getString(R.string.plugins_uninstall_confirm, localizedPluginTitle(descriptor.id, descriptor.title))
                             )
                             .setNegativeButton(R.string.plugins_cancel, null)
                             .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
@@ -257,7 +275,7 @@ class PluginManagerDialog(
                                 }
                                 if (installedStore.uninstall(descriptor.id)) {
                                     if (descriptor.id == RadioPlugin.PLUGIN_ID) RadioPlaybackState.setInstalled(false)
-                                    if (descriptor.id == NotesPlugin.PLUGIN_ID) notesStore.all()
+                                    if (descriptor.id == NotesPlugin.PLUGIN_ID) notesStore.markPluginUninstalled()
                                     registry.remove(descriptor.id)
                                     preferences.setEnabled(descriptor.id, false)
                                     renderCards()
@@ -301,13 +319,18 @@ class PluginManagerDialog(
             setBackgroundColor(0xFFF0F4F8.toInt())
         }
         card.addView(TextView(activity).apply {
-            text = pack.title
+            text = localizedPackTitle(pack)
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFF17243A.toInt())
         })
         card.addView(TextView(activity).apply {
-            text = (if (enabled) "Включён" else "Выключен") + " · " + pack.converterCategories.size + " категорий · версия " + pack.version
+            text = activity.getString(
+                R.string.plugin_converter_card_status,
+                activity.getString(if (enabled) R.string.plugins_status_ready else R.string.plugins_status_disabled),
+                pack.converterCategories.size,
+                pack.version
+            )
             textSize = 12f
             setTextColor(if (enabled) 0xFF167A56.toInt() else 0xFF64748B.toInt())
         })
@@ -329,7 +352,7 @@ class PluginManagerDialog(
             isAllCaps = false
             setOnClickListener {
                 AlertDialog.Builder(activity).setTitle(R.string.plugins_uninstall_title)
-                    .setMessage("Удалить плагин «Конвертеры»?")
+                    .setMessage(R.string.plugin_converters_uninstall_confirm)
                     .setNegativeButton(R.string.plugins_cancel, null)
                     .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
                         installedStore.uninstall(pack.id)
@@ -343,7 +366,7 @@ class PluginManagerDialog(
 
     private fun showConverterInfo(pack: PluginPackage) {
         if (!preferences.isEnabled(pack.id, true)) return
-        showPluginProperties(pack.title, activity.getString(R.string.plugin_properties_converters))
+        showPluginProperties(localizedPackTitle(pack), activity.getString(R.string.plugin_properties_converters))
     }
     private fun renderTimerCard() {
         val pack = installedStore.timerPackage() ?: return
@@ -356,19 +379,19 @@ class PluginManagerDialog(
             setBackgroundColor(0xFFF0F4F8.toInt())
         }
         card.addView(TextView(activity).apply {
-            text = pack.title
+            text = localizedPackTitle(pack)
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFF17243A.toInt())
         })
         card.addView(TextView(activity).apply {
-            val state = if (!enabled) "Выключен" else if (timerSnapshot != null) {
+            val state = if (!enabled) activity.getString(R.string.plugins_status_disabled) else if (timerSnapshot != null) {
                 val left = if (timerSnapshot.isPaused) timerSnapshot.remainingMillis
                     else (timerSnapshot.endAtEpochMillis - System.currentTimeMillis()).coerceAtLeast(0L)
                 val seconds = (left + 999L) / 1000L
-                "Включён · Активен: ${timerSnapshot.label} · %02d:%02d".format(seconds / 60L, seconds % 60L)
-            } else "Включён · Нет активного таймера"
-            text = "$state · версия ${pack.version}"
+                activity.getString(R.string.plugin_timer_active_status, timerSnapshot.label, seconds / 60L, seconds % 60L)
+            } else activity.getString(R.string.plugin_timer_idle_status)
+            text = "$state · " + activity.getString(R.string.plugin_version_suffix, pack.version)
             textSize = 12f
             setTextColor(if (enabled) 0xFF167A56.toInt() else 0xFF64748B.toInt())
         })
@@ -385,7 +408,7 @@ class PluginManagerDialog(
             }
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
         actions.addView(Button(activity).apply {
-            text = "Открыть"
+            text = activity.getString(R.string.plugin_timer_open)
             isAllCaps = false
             isEnabled = enabled
             setOnClickListener { showTimerControls(pack) }
@@ -393,7 +416,7 @@ class PluginManagerDialog(
         actions.addView(Button(activity).apply {
             text = activity.getString(R.string.plugin_properties)
             isAllCaps = false
-            setOnClickListener { showPluginProperties(pack.title, activity.getString(R.string.plugin_properties_timers)) }
+            setOnClickListener { showPluginProperties(localizedPackTitle(pack), activity.getString(R.string.plugin_properties_timers)) }
         }, LinearLayout.LayoutParams(0, dp(52), 0.9f).apply { marginStart = dp(8) })
         card.addView(actions)
         card.addView(Button(activity).apply {
@@ -401,7 +424,7 @@ class PluginManagerDialog(
             isAllCaps = false
             setOnClickListener {
                 AlertDialog.Builder(activity).setTitle(R.string.plugins_uninstall_title)
-                    .setMessage("Удалить плагин «Таймеры»?")
+                    .setMessage(R.string.plugin_timers_uninstall_confirm)
                     .setNegativeButton(R.string.plugins_cancel, null)
                     .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
                         TimerEngine.stopAll()
@@ -433,14 +456,14 @@ class PluginManagerDialog(
         content.addView(status)
         if (pack.timerPresets.isEmpty()) {
             content.addView(TextView(activity).apply {
-                text = "В чате можно написать: «Поставь таймер на 5 минут» или «Покажи таймеры»."
+                text = activity.getString(R.string.plugin_timer_chat_hint)
                 textSize = 13f
                 setTextColor(0xFF526174.toInt())
             })
         } else {
             pack.timerPresets.forEach { preset ->
                 content.addView(Button(activity).apply {
-                    text = "Запустить: ${preset.title}"
+                    text = activity.getString(R.string.plugin_timer_start_preset, if (isEnglish()) preset.titleEn.ifBlank { preset.title } else preset.title)
                     isAllCaps = false
                     setOnClickListener {
                         val result = TimerEngine.execute(
@@ -454,7 +477,7 @@ class PluginManagerDialog(
         }
         val controls = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
         controls.addView(Button(activity).apply {
-            text = "Пауза / продолжить"
+            text = activity.getString(R.string.plugin_timer_pause_resume)
             isAllCaps = false
             setOnClickListener {
                 val command = if (TimerStateFlow.state.value?.isPaused == true) {
@@ -465,7 +488,7 @@ class PluginManagerDialog(
             }
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
         controls.addView(Button(activity).apply {
-            text = "Стоп"
+            text = activity.getString(R.string.plugin_timer_stop)
             isAllCaps = false
             setOnClickListener {
                 TimerEngine.stopAll()
@@ -474,7 +497,7 @@ class PluginManagerDialog(
         }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(8) })
         content.addView(controls)
         AlertDialog.Builder(activity)
-            .setTitle(pack.title)
+            .setTitle(localizedPackTitle(pack))
             .setView(content)
             .setPositiveButton(R.string.plugins_close, null)
             .show()
@@ -485,48 +508,48 @@ class PluginManagerDialog(
                 val pack = payload.pack
                 val previous = installedStore.installedVersion(pack.id)
                 require(previous == null || compareVersions(pack.version, previous) >= 0) {
-                    "Нельзя установить более старую версию плагина."
+                    activity.getString(R.string.plugin_error_older_version)
                 }
                 when (pack.engine) {
                     PluginPackage.ENGINE_SCHEMA_PNG -> {
                         require(pack.id != RadioPlugin.PLUGIN_ID && pack.id != NotesPlugin.PLUGIN_ID) {
-                            "Этот ID зарезервирован для системного плагина."
+                            activity.getString(R.string.plugin_error_reserved_id)
                         }
                         val existing = registry.find(pack.id)
                         require(existing == null || existing is DownloadedSchemaPngPlugin) {
-                            "Этот идентификатор уже занят системным плагином."
+                            activity.getString(R.string.plugin_error_duplicate_id)
                         }
                         installedStore.install(pack)
                         registry.replace(DownloadedSchemaPngPlugin(pack))
                         preferences.setEnabled(pack.id, true)
                     }
                     PluginPackage.ENGINE_CONVERTERS -> {
-                        require(pack.id == PluginPackage.CONVERTER_PLUGIN_ID) { "Неверный ID плагина конвертеров." }
+                        require(pack.id == PluginPackage.CONVERTER_PLUGIN_ID) { activity.getString(R.string.plugin_error_converters_id) }
                         installedStore.install(pack)
                         preferences.setEnabled(pack.id, true)
                     }
                     PluginPackage.ENGINE_TIMERS -> {
-                        require(pack.id == "ivan.plugin.timers") { "Неверный ID плагина таймеров." }
+                        require(pack.id == "ivan.plugin.timers") { activity.getString(R.string.plugin_error_timers_id) }
                         installedStore.install(pack)
                         preferences.setEnabled(pack.id, true)
                     }
                     PluginPackage.ENGINE_RADIO -> {
-                        require(pack.id == RadioPlugin.PLUGIN_ID) { "Неверный ID плагина радио." }
+                        require(pack.id == RadioPlugin.PLUGIN_ID) { activity.getString(R.string.plugin_error_radio_id) }
                         installedStore.install(pack)
                         registry.replace(RadioPlugin())
                         RadioPlaybackState.setInstalled(true)
                         preferences.setEnabled(pack.id, true)
                     }
-                    else -> error("Неподдерживаемый тип плагина.")
+                    else -> error(activity.getString(R.string.plugin_error_unsupported_type))
                 }
                 return pack.title
             }
             is PluginInstallPayload.Notes -> {
                 val pack = payload.pack
-                require(pack.plugin.id == NotesPackage.PLUGIN_ID) { "Неверный ID плагина заметок." }
+                require(pack.plugin.id == NotesPackage.PLUGIN_ID) { activity.getString(R.string.plugin_error_notes_id) }
                 val previous = installedStore.installedVersion(pack.plugin.id)
                 require(previous == null || compareVersions(pack.plugin.version, previous) >= 0) {
-                    "Нельзя установить более старую версию заметок."
+                    activity.getString(R.string.plugin_error_older_notes_version)
                 }
                 notesStore.importPackage(pack)
                 installedStore.installNotes(pack)
@@ -563,13 +586,13 @@ class PluginManagerDialog(
                 setBackgroundColor(0xFFF0F4F8.toInt())
             }
             card.addView(TextView(activity).apply {
-                text = entry.title
+                text = if (isEnglish()) entry.titleEn.ifBlank { entry.title } else entry.title
                 textSize = 16f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(0xFF17243A.toInt())
             })
             card.addView(TextView(activity).apply {
-                text = entry.description
+                text = if (isEnglish()) entry.descriptionEn.ifBlank { entry.description } else entry.description
                 textSize = 13f
                 setTextColor(0xFF526174.toInt())
                 setPadding(0, dp(4), 0, dp(8))

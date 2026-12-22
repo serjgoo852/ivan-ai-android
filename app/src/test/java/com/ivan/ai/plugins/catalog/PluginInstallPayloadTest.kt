@@ -37,6 +37,21 @@ class PluginInstallPayloadTest {
         assertEquals(1, payload.pack.converterCategories.size)
         assertEquals("km", payload.pack.converterCategories.single().units.last().id)
     }
+    @Test fun parsesOptionalEnglishPluginMetadataAndKeepsRussianFallback() {
+        val payload = PluginInstallPayload.parseJson("""{"id":"ivan.plugin.timers","title":"Таймеры","title_en":"Timers","description":"Таймеры","description_en":"Countdown tools","version":"1.0.0","engine":"timers","presets":[{"id":"tea","title":"Чай","title_en":"Tea","durationSeconds":300}]}""") as PluginInstallPayload.Data
+        assertEquals("Таймеры", payload.pack.title)
+        assertEquals("Timers", payload.pack.titleEn)
+        assertEquals("Countdown tools", payload.pack.descriptionEn)
+        assertEquals("Tea", payload.pack.timerPresets.single().titleEn)
+    }
+
+    @Test fun parsesOptionalEnglishNotesMetadata() {
+        val payload = PluginInstallPayload.parseJson("""{"plugin":{"id":"ivan.plugin.notes","name":"Заметки","name_en":"Notes","description":"Блокнот","description_en":"Notebook","version":"1.0.0","cardSchema":"notes.compact.v1","initialData":{"notes":[]}},"notes":[]}""") as PluginInstallPayload.Notes
+        assertEquals("Заметки", payload.pack.plugin.name)
+        assertEquals("Notes", payload.pack.plugin.nameEn)
+        assertEquals("Notebook", payload.pack.plugin.descriptionEn)
+    }
+
     @Test fun rejectsUnknownPluginIdWithClearMessage() {
         val error = assertThrows(IllegalStateException::class.java) {
             PluginInstallPayload.parseJson("""{"id":"ivan.plugin.unknown","title":"Неизвестный","description":"Тест","version":"1.0.0","engine":"unknown"}""")

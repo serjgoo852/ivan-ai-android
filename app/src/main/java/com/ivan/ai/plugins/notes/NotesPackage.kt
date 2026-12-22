@@ -47,7 +47,9 @@ data class NotesPluginMetadata(
     val description: String = "Локальный быстрый блокнот. Заметки хранятся на устройстве.",
     val triggers: List<String> = NotesPackage.DEFAULT_TRIGGERS,
     val cardSchema: String = NotesPackage.CARD_SCHEMA,
-    val commandConfig: NotesCommandConfig = NotesCommandConfig()
+    val commandConfig: NotesCommandConfig = NotesCommandConfig(),
+    val nameEn: String = "",
+    val descriptionEn: String = ""
 )
 
 data class NotesPackage(
@@ -69,6 +71,10 @@ data class NotesPackage(
             .put("name", plugin.name)
             .put("version", plugin.version)
             .put("description", plugin.description)
+            .apply {
+                if (plugin.nameEn.isNotBlank()) put("name_en", plugin.nameEn)
+                if (plugin.descriptionEn.isNotBlank()) put("description_en", plugin.descriptionEn)
+            }
             .put("triggers", JSONArray(plugin.triggers))
             .put("cardSchema", plugin.cardSchema)
             .put("initialData", JSONObject().put("notes", JSONArray()))
@@ -117,6 +123,8 @@ data class NotesPackage(
             val version = metadata.optString("version", "1.0.0").trim()
             require(version.matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+"))) { "Неверная версия пакета." }
             val description = metadata.optString("description", "Локальный быстрый блокнот. Заметки хранятся на устройстве.").trim()
+            val nameEn = metadata.optString("name_en", "").trim()
+            val descriptionEn = metadata.optString("description_en", "").trim()
             require(description.isNotBlank() && description.length <= 240) { "Неверное описание плагина." }
             val schema = metadata.optString("cardSchema", CARD_SCHEMA).trim()
             require(schema == CARD_SCHEMA) { "Неподдерживаемая схема карточки заметок." }
@@ -185,7 +193,9 @@ data class NotesPackage(
                 parsed[noteId] = NoteRecord(noteId, title, text, createdAt, updatedAt, tag)
             }
             return NotesPackage(
-                NotesPluginMetadata(id = id, name = name, version = version, description = description, triggers = triggers, cardSchema = schema, commandConfig = commandConfig),
+                NotesPluginMetadata(id = id, name = name, version = version, description = description,
+                    triggers = triggers, cardSchema = schema, commandConfig = commandConfig,
+                    nameEn = nameEn, descriptionEn = descriptionEn),
                 parsed.values.sortedByDescending { it.updatedAt }
             )
         }

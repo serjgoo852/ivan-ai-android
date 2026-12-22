@@ -39,6 +39,10 @@ class NotesStore(context: Context) {
         publishSnapshot(readNotes())
     }
 
+    fun markPluginUninstalled() {
+        NotesStateFlow.publish(emptyList(), installed = false)
+    }
+
     @Synchronized
     fun all(): List<NoteRecord> {
         val notes = readNotes()

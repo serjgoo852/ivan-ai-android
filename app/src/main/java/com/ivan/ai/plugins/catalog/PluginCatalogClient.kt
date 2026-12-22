@@ -10,7 +10,9 @@ data class PluginCatalogEntry(
     val title: String,
     val description: String,
     val packageFile: String,
-    val sha256: String
+    val sha256: String,
+    val titleEn: String = "",
+    val descriptionEn: String = ""
 )
 
 class PluginCatalogClient {
@@ -43,7 +45,9 @@ class PluginCatalogClient {
                 title = title,
                 description = description,
                 packageFile = file,
-                sha256 = hash
+                sha256 = hash,
+                titleEn = item.optString("title_en", item.optString("name_en", "")).trim(),
+                descriptionEn = item.optString("description_en", "").trim()
             )
         }
     }

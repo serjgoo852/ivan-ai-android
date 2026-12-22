@@ -46,7 +46,8 @@ class ChatAdapter(
     private val onRepeatMessage: ((String) -> Unit)? = null,
     private val onReplaySpeech: ((String) -> Unit)? = null,
     private val onRadioAction: ((String) -> Unit)? = null,
-    private val onOpenRadioWindow: (() -> Unit)? = null
+    private val onOpenRadioWindow: (() -> Unit)? = null,
+    private val onNotesCardRemoved: (() -> Unit)? = null
 ) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
 
     private var avatarState: AvatarState = AvatarState.IDLE
@@ -58,16 +59,14 @@ class ChatAdapter(
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
+        NotesStore(recyclerView.context)
+        if (!InstalledPluginStore(recyclerView.context).isInstalled(NotesPlugin.PLUGIN_ID)) {
+            removeNotesCards(notify = false)
+        }
         radioScope?.cancel()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         radioScope = scope
-        // Initialize the persisted install marker before collecting the default StateFlow value.
-        NotesStore(recyclerView.context)
-        // Prune stale Notes cards from restored chat history before the first layout.
-        if (!InstalledPluginStore(recyclerView.context).isInstalled(NotesPlugin.PLUGIN_ID)) {
-            messages.removeAll { it.type == ChatMessageType.NOTES }
-        }
-        RadioPlaybackState.setInstalled(
+         RadioPlaybackState.setInstalled(
             java.io.File(recyclerView.context.filesDir, "ivan_plugins/builtin.radio.json").isFile
         )
         radioStateJob = scope.launch {
@@ -97,11 +96,7 @@ class ChatAdapter(
             NotesStateFlow.state.collect { snapshot ->
                 val position = messages.indexOfLast { it.type == ChatMessageType.NOTES }
                 if (!snapshot.installed) {
-                    val stalePositions = messages.indices.filter { messages[it].type == ChatMessageType.NOTES }
-                    stalePositions.asReversed().forEach { index ->
-                        messages.removeAt(index)
-                        notifyItemRemoved(index)
-                    }
+                    removeNotesCards()
                 } else if (position >= 0) {
                     notifyItemChanged(position)
                 } else if (snapshot.notes.isNotEmpty()) {
@@ -400,8 +395,18 @@ class ChatAdapter(
         messages.add(card)
         notifyDataSetChanged()
     }
+    private fun removeNotesCards(notify: Boolean = true) {
+        val positions = messages.indices.filter { messages[it].type == ChatMessageType.NOTES }
+        if (positions.isEmpty()) return
+        positions.asReversed().forEach { index ->
+            messages.removeAt(index)
+            if (notify) notifyItemRemoved(index)
+        }
+        onNotesCardRemoved?.invoke()
+    }
+
     override fun onViewRecycled(holder: MessageViewHolder) {
-        // Do not let a recycled Notes holder retain text from an uninstalled plugin card.
+        holder.notesTitle?.text = ""
         holder.notesCount?.text = ""
         holder.notesPreview?.text = ""
         super.onViewRecycled(holder)
@@ -409,11 +414,25 @@ class ChatAdapter(
 
     private fun bindNotesCard(holder: MessageViewHolder) {
         val snapshot = NotesStateFlow.state.value
-        holder.notesCount?.text = "Записей: ${snapshot.count}"
-        holder.notesPreview?.text = snapshot.preview.ifBlank { "Список заметок пуст." }
+        if (!snapshot.installed) {
+            holder.itemView.visibility = View.GONE
+            holder.notesTitle?.text = ""
+            holder.notesCount?.text = ""
+            holder.notesPreview?.text = ""
+            return
+        }
+        holder.itemView.visibility = View.VISIBLE
+        val localized = AppLanguage.wrap(holder.itemView.context)
+        holder.notesTitle?.text = localized.getString(R.string.plugin_notes_card_title)
+        holder.notesCount?.text = localized.getString(R.string.plugin_notes_card_count, snapshot.count)
+        holder.notesPreview?.text = snapshot.preview.ifBlank { localized.getString(R.string.plugin_notes_card_empty) }
     }
 
     fun upsertNotesCard() {
+        if (!NotesStateFlow.state.value.installed) {
+            removeNotesCards()
+            return
+        }
         val existing = messages.indexOfFirst { it.type == ChatMessageType.NOTES }
         if (existing >= 0) {
             notifyItemChanged(existing)
@@ -434,11 +453,13 @@ class ChatAdapter(
     override fun getItemCount(): Int = messages.size
 
     fun addMessage(message: ChatMessage) {
+        if (message.type == ChatMessageType.NOTES && !NotesStateFlow.state.value.installed) return
         messages.add(message)
         notifyItemInserted(messages.lastIndex)
     }
 
     fun refreshLanguage() {
+        if (!NotesStateFlow.state.value.installed) removeNotesCards()
         notifyDataSetChanged()
     }
 
@@ -464,6 +485,7 @@ class ChatAdapter(
         val radioStop: Button? = itemView.findViewById(R.id.radioStop)
         val radioNext: Button? = itemView.findViewById(R.id.radioNext)
         val radioOpen: Button? = itemView.findViewById(R.id.radioOpen)
+        val notesTitle: TextView? = itemView.findViewById(R.id.notesCardTitle)
         val notesCount: TextView? = itemView.findViewById(R.id.notesCardCount)
         val notesPreview: TextView? = itemView.findViewById(R.id.notesCardPreview)
         val timerStatus: TextView? = itemView.findViewById(R.id.timerCardStatus)

@@ -5,7 +5,7 @@ import org.json.JSONArray
 import com.ivan.ai.plugins.converters.ConverterCategory
 import com.ivan.ai.plugins.converters.ConverterUnit
 
-data class TimerPreset(val id: String, val title: String, val durationSeconds: Int)
+data class TimerPreset(val id: String, val title: String, val durationSeconds: Int, val titleEn: String = "")
 
 /**
  * Data-only plugin package. It can select an engine already compiled into Ivan AI;
@@ -20,7 +20,9 @@ data class PluginPackage(
     val templateTitle: String = "",
     val templateNodes: List<String> = emptyList(),
     val timerPresets: List<TimerPreset> = emptyList(),
-    val converterCategories: List<ConverterCategory> = emptyList()
+    val converterCategories: List<ConverterCategory> = emptyList(),
+    val titleEn: String = "",
+    val descriptionEn: String = ""
 ) {
     companion object {
         const val FORMAT = "ivan-plugin-pack"
@@ -55,6 +57,10 @@ data class PluginPackage(
                 .ifBlank { pluginObj.optString("name", "").trim() }
             val description = obj.optString("description", "").trim()
                 .ifBlank { pluginObj.optString("description", "Встроенный плагин Ivan AI.").trim() }
+            val titleEn = obj.optString("title_en", obj.optString("name_en", "")).trim()
+                .ifBlank { pluginObj.optString("title_en", pluginObj.optString("name_en", "")).trim() }
+            val descriptionEn = obj.optString("description_en", "").trim()
+                .ifBlank { pluginObj.optString("description_en", "").trim() }
             val version = obj.optString("version", "").trim()
                 .ifBlank { pluginObj.optString("version", "").trim() }
             val engine = obj.optString("engine", "").trim()
@@ -74,11 +80,13 @@ data class PluginPackage(
                             require(it.isNotBlank() && it.length <= 100) { "Invalid template block." }
                         }
                     }
-                    return PluginPackage(id, title, description, version, engine, templateTitle, nodes)
+                    return PluginPackage(id, title, description, version, engine, templateTitle, nodes,
+                        titleEn = titleEn, descriptionEn = descriptionEn)
                 }
                 ENGINE_RADIO -> {
                     require(id == RADIO_PLUGIN_ID) { "Radio package has an unexpected plugin id." }
-                    return PluginPackage(id, title, description, version, engine)
+                    return PluginPackage(id, title, description, version, engine,
+                        titleEn = titleEn, descriptionEn = descriptionEn)
                 }
                 ENGINE_TIMERS -> {
                     require(id == TIMER_PLUGIN_ID) { "Timer package has an unexpected plugin id." }
@@ -88,13 +96,15 @@ data class PluginPackage(
                         val item = items.getJSONObject(i)
                         val presetId = item.getString("id").trim()
                         val presetTitle = item.optString("title", item.optString("name", "")).trim()
+                        val presetTitleEn = item.optString("title_en", item.optString("name_en", "")).trim()
                         val seconds = item.getInt("durationSeconds")
                         require(presetId.matches(Regex("[a-z0-9][a-z0-9_-]{0,31}"))) { "Invalid timer preset id." }
                         require(presetTitle.isNotBlank() && presetTitle.length <= 48) { "Invalid timer preset title." }
                         require(seconds in 1..86400) { "Timer preset duration is out of range." }
-                        TimerPreset(presetId, presetTitle, seconds)
+                        TimerPreset(presetId, presetTitle, seconds, presetTitleEn)
                     }
-                    return PluginPackage(id, title, description, version, engine, timerPresets = presets)
+                    return PluginPackage(id, title, description, version, engine, timerPresets = presets,
+                        titleEn = titleEn, descriptionEn = descriptionEn)
                 }
                 ENGINE_CONVERTERS -> {
                     require(id == CONVERTER_PLUGIN_ID) { "У движка converters неверный ID плагина." }
@@ -135,7 +145,8 @@ data class PluginPackage(
                         }
                         ConverterCategory(categoryId, categoryTitle, units)
                     }
-                    return PluginPackage(id, title, description, version, engine, converterCategories = categories)
+                    return PluginPackage(id, title, description, version, engine, converterCategories = categories,
+                        titleEn = titleEn, descriptionEn = descriptionEn)
                 }
                 else -> error("Неподдерживаемый движок плагина «$engine».")
             }
@@ -146,6 +157,8 @@ data class PluginPackage(
         put("id", id)
         put("title", title)
         put("description", description)
+        if (titleEn.isNotBlank()) put("title_en", titleEn)
+        if (descriptionEn.isNotBlank()) put("description_en", descriptionEn)
         put("version", version)
         put("engine", engine)
         if (engine == ENGINE_SCHEMA_PNG) {
@@ -168,7 +181,9 @@ data class PluginPackage(
             put("presets", JSONArray().apply {
                 timerPresets.forEach { preset ->
                     put(JSONObject().put("id", preset.id).put("title", preset.title)
-                        .put("durationSeconds", preset.durationSeconds))
+                        .put("durationSeconds", preset.durationSeconds).apply {
+                            if (preset.titleEn.isNotBlank()) put("title_en", preset.titleEn)
+                        })
                 }
             })
         }
