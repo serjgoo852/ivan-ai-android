@@ -2458,3 +2458,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Для диалогов, являющихся частью системной overlay-панели, явно задавать `WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY` до `show()`, и обрабатывать ошибки добавления окна с логированием.
 - Регрессионный тест: нажать «+», убедиться, что меню выбора отображается без падения, затем проверить Фото, Файл, отмену и возврат в чат.
 - Статус: правка внесена в `OverlayController.kt`; compile/JVM tests/debug APK и Huawei runtime test pending.
+
+
+## A-157 — Do not start a service to poll radio status
+
+- Never send a `STATUS_QUERY` action through `startService()` or `startForegroundService()`; status polling is not playback and can hit Android background-service restrictions.
+- Query the separately installed radio service with `bindService()` and a Binder/Messenger callback. Keep PLAY/RESUME/NEXT/PREVIOUS on the explicit foreground-service path.
+- Keep the plugin package boundary explicit: `com.ivan.ai.radio.plugin` is a standalone APK, and its manifest must declare `mediaPlayback` plus the matching foreground-service permissions. Call `startForeground(..., FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)` on Android 10+.
+- CI compilation and APK assembly do not prove audible playback on Huawei; require a real on-device Play/Stop/Resume test and inspect the copied radio log if it fails.
