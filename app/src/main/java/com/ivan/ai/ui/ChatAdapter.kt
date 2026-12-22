@@ -14,12 +14,16 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
+import com.ivan.ai.plugins.catalog.InstalledPluginStore
+import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.radio.RadioPlaybackState
 import com.ivan.ai.plugins.radio.RadioPluginBridge
 import com.ivan.ai.plugins.notes.NotesStateFlow
 import com.ivan.ai.plugins.timers.TimerStateFlow
 import com.ivan.ai.plugins.timers.TimerEngine
+import com.ivan.ai.plugins.timers.TimerCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -317,17 +321,55 @@ class ChatAdapter(
     }
 
     private fun bindTimersCard(holder: MessageViewHolder) {
+        val context = holder.itemView.context
         val snapshot = TimerStateFlow.state.value
+        val active = snapshot != null
         holder.timerStatus?.text = snapshot?.let {
             val seconds = (it.remainingMillis + 999L) / 1000L
-            "${it.label} · %02d:%02d".format(seconds / 60, seconds % 60) + if (it.isPaused) " · пауза" else ""
+            "\${it.label} · %02d:%02d".format(seconds / 60, seconds % 60) + if (it.isPaused) " · пауза" else ""
         } ?: "Нет активного таймера"
+        holder.timerPause?.visibility = if (active) View.VISIBLE else View.GONE
+        holder.timerStop?.visibility = if (active) View.VISIBLE else View.GONE
         holder.timerPause?.text = if (snapshot?.isPaused == true) "Продолжить" else "Пауза"
         holder.timerPause?.setOnClickListener {
             if (TimerStateFlow.state.value?.isPaused == true) TimerEngine.resume() else TimerEngine.pause()
         }
         holder.timerStop?.setOnClickListener { TimerEngine.stop() }
+
+        val presetContainer = holder.timerPresets
+        presetContainer?.removeAllViews()
+        val pack = InstalledPluginStore(context).timerPackage()
+        val enabled = pack != null && PluginPreferences(context).isEnabled(pack.id, true)
+        if (!active && enabled && pack != null && pack.timerPresets.isNotEmpty()) {
+            presetContainer?.visibility = View.VISIBLE
+            presetContainer?.addView(TextView(context).apply {
+                text = "Быстрый запуск"
+                textSize = 13f
+                setTextColor(0xFF526174.toInt())
+                setPadding(0, 0, 0, dp(context, 4))
+            })
+            pack.timerPresets.forEach { preset ->
+                presetContainer?.addView(Button(context).apply {
+                    text = "Запустить: \${preset.title}"
+                    isAllCaps = false
+                    setOnClickListener {
+                        TimerEngine.initialize(context)
+                        val result = TimerEngine.execute(
+                            TimerCommand.Start(preset.durationSeconds * 1000L, preset.title)
+                        )
+                        Toast.makeText(context, result, Toast.LENGTH_SHORT).show()
+                    }
+                }, LinearLayout.LayoutParams(-1, dp(context, 44)).apply {
+                    topMargin = dp(context, 4)
+                })
+            }
+        } else {
+            presetContainer?.visibility = View.GONE
+        }
     }
+
+    private fun dp(context: android.content.Context, value: Int): Int =
+        (value * context.resources.displayMetrics.density).toInt()
 
     fun upsertTimersCard() {
         val card = messages.firstOrNull { it.type == ChatMessageType.TIMERS } ?: ChatMessage("", ChatMessageType.TIMERS, false)
@@ -395,6 +437,7 @@ class ChatAdapter(
         val timerStatus: TextView? = itemView.findViewById(R.id.timerCardStatus)
         val timerPause: Button? = itemView.findViewById(R.id.timerPause)
         val timerStop: Button? = itemView.findViewById(R.id.timerStop)
+        val timerPresets: LinearLayout? = itemView.findViewById(R.id.timerPresetContainer)
 
         companion object {
             private fun replaceAvatarPlaceholder(itemView: View): CharacterAvatarView? {
