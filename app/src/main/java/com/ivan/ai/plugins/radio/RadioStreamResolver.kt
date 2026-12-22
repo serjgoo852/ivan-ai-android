@@ -143,9 +143,9 @@ internal object RadioStreamResolver {
         "Icy-MetaData" to "0"
     )
     private const val TAG = "IvanRadioPlugin"
-    private const val MAX_RESOLVE_TIME_MS = 9_000L
-    private const val CONNECT_TIMEOUT_MS = 4_000
-    private const val READ_TIMEOUT_MS = 4_000
+    private const val MAX_RESOLVE_TIME_MS = 45_000L
+    private const val CONNECT_TIMEOUT_MS = 12_000
+    private const val READ_TIMEOUT_MS = 12_000
     private const val MAX_REDIRECTS = 8
     private const val MAX_PLAYLIST_DEPTH = 4
     private const val MAX_PLAYLIST_BYTES = 64 * 1024

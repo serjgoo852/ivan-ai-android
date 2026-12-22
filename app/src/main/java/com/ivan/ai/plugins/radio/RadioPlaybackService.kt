@@ -5,7 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -19,6 +21,7 @@ import android.os.PowerManager
 import java.util.concurrent.Executors
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 
 class RadioPlaybackService : Service() {
     private var player: MediaPlayer? = null
@@ -256,6 +259,17 @@ class RadioPlaybackService : Service() {
             val next = MediaPlayer()
             player = next
             next.setAudioAttributes(attributes)
+            // WAKE_LOCK is a normal manifest permission. Check it before asking MediaPlayer
+            // to acquire its internal partial wake lock; never retry a permission failure.
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WAKE_LOCK) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                failTerminal(
+                    "WAKE_LOCK_PERMISSION_MISSING: в APK отсутствует android.permission.WAKE_LOCK. " +
+                        "Переустанови сборку с обновлённым манифестом."
+                )
+                return
+            }
             next.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
             next.setOnInfoListener { mp, what, extra ->
                 Log.i(TAG, "MediaPlayer info what=$what extra=$extra")
@@ -305,6 +319,19 @@ class RadioPlaybackService : Service() {
             // Arm the watchdog only after prepareAsync() has returned successfully.
             handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
             Log.i(TAG, "prepareAsync started station=$stationName timeoutMs=$PREPARE_TIMEOUT_MS attempt=${retryCount + 1}/$MAX_RETRIES")
+        } catch (e: SecurityException) {
+            Log.e(TAG, "MediaPlayer security failure", e)
+            val message = e.localizedMessage ?: e.message.orEmpty()
+            if (message.contains("WAKE_LOCK", ignoreCase = true) ||
+                message.contains("wake lock", ignoreCase = true)
+            ) {
+                failTerminal(
+                    "WAKE_LOCK_SECURITY_EXCEPTION: Android запретил захват WakeLock. " +
+                        "Воспроизведение остановлено без повторов. Детали: $message"
+                )
+            } else {
+                failTerminal("MEDIA_PLAYER_SECURITY_EXCEPTION: ${message.ifBlank { e.javaClass.simpleName }}")
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Stream setup exception", e)
             failOrRetry("MEDIA_PLAYER_SETUP_FAILED [${e.javaClass.simpleName}]: ${e.localizedMessage ?: "нет подробностей"}")
@@ -345,23 +372,21 @@ class RadioPlaybackService : Service() {
     }
 
     private fun failOrRetry(reason: String) {
+        // Network/player failures are reported verbatim. Retrying is user-driven from
+        // the Play button so a dead station cannot hammer the host every few seconds.
+        failTerminal(reason)
+    }
+
+    private fun failTerminal(reason: String) {
         playbackAttemptId++
         handler.removeCallbacks(timeout)
         handler.removeCallbacks(retry)
         releasePlayerOnly()
         if (userPaused) return
-        if (retryCount < MAX_RETRIES) {
-            retryCount++
-            val delay = RETRY_DELAY_MS * retryCount
-            Log.w(TAG, "Stream failure: $reason; retry=$retryCount/$MAX_RETRIES in ${delay}ms")
-            // Surface the actual failure immediately; do not disguise it as endless Connecting.
-            publish(STATUS_ERROR, "$reason. Повтор через ${delay / 1000} сек.")
-            handler.postDelayed(retry, delay)
-        } else {
-            abandonAudioFocus()
-            Log.e(TAG, "Stream failed permanently: $reason")
-            publish(STATUS_ERROR, reason)
-        }
+        abandonAudioFocus()
+        retryCount = MAX_RETRIES
+        Log.e(TAG, "Stream stopped without automatic retry: $reason")
+        publish(STATUS_ERROR, reason)
     }
 
     private fun publish(state: String, detail: String) {
@@ -432,9 +457,9 @@ class RadioPlaybackService : Service() {
         private const val TAG = "IvanRadioPlugin"
         private const val CHANNEL_ID = "ivan_radio_playback"
         private const val NOTIFICATION_ID = 8214
-        private const val MAX_RETRIES = 3
-        private const val RETRY_DELAY_MS = 1_500L
-        private const val PREPARE_TIMEOUT_MS = 12_000L
+        private const val MAX_RETRIES = 0
+        private const val RETRY_DELAY_MS = 10_000L
+        private const val PREPARE_TIMEOUT_MS = 45_000L
         const val STATUS_CONNECTING = "Connecting"
         const val STATUS_BUFFERING = "Buffering"
         const val STATUS_PLAYING = "Playing"
