@@ -2442,3 +2442,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - При добавлении нового picker/CreateDocument/permission launcher размещать его после всех существовавших launcher-полей. Сначала зафиксировать исходный порядок; после правки выполнить read-back и сравнить последовательность.
 - Регрессионная проверка: документ picker из чата, activation picker, импорт JSON radio stations, camera result, PNG export и microphone permission должны сохранять прежние регистрации; ZIP picker и extracted APK saver — идти в конце.
 - Статус: исправлено в `MainActivity.kt`, commit `3fc87b34421f55b28c980b9221c212d7fa294475297c324cc4a4de0196ba5d19`; read-back порядка пройден. CI и Huawei runtime test pending.
+
+
+## A-163 — Согласованный lifecycle overlay при запуске системных пикеров
+
+- При запуске ACTION_PICK_DOCUMENT/ACTION_PICK_ACTIVATION полноэкранную overlay-панель нужно скрывать, иначе она может перекрывать системный picker и после возврата вложение не будет видно в чате.
+- Каждая ветка завершения должна восстанавливать панель: успешный импорт (в том числе асинхронный документ), отмена picker, отмена камеры, пустой результат и ошибка запуска Activity. Не полагаться только на callback с непустым URI.
+- Общий канал восстановления — `OverlayImportContract.ACTION_RESTORE_PANEL`, обрабатываемый foreground service. При изменении проверять, что повторное восстановление идемпотентно (`showPanel()` не создаёт дубликат при уже открытой панели).
+- Статус: код внесён и read-back пройден; GitHub Actions и Huawei runtime test pending.
