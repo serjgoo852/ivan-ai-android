@@ -17,7 +17,8 @@ internal object RadioStreamResolver {
         val url: String,
         val redirectCount: Int,
         val playlistDepth: Int,
-        val contentType: String
+        val contentType: String,
+        val requestHeaders: Map<String, String>
     )
 
     fun resolve(input: String): Resolved {
@@ -33,9 +34,7 @@ internal object RadioStreamResolver {
                 readTimeout = minOf(READ_TIMEOUT_MS, remainingMs)
                 instanceFollowRedirects = false
                 requestMethod = "GET"
-                setRequestProperty("User-Agent", "IvanAI-Radio/1.3")
-                setRequestProperty("Accept", "audio/*, application/vnd.apple.mpegurl, application/x-mpegURL, */*")
-                setRequestProperty("Icy-MetaData", "0")
+                REQUEST_HEADERS.forEach { (name, value) -> setRequestProperty(name, value) }
             }
             try {
                 val code = connection.responseCode
@@ -60,7 +59,7 @@ internal object RadioStreamResolver {
                     path.endsWith(".pls") || path.endsWith(".asx")
                 val inspectBody = playlistMime || playlistPath || type.startsWith("text/") || type.contains("xml")
                 if (!inspectBody) {
-                    return Resolved(current, redirects, playlists, type.ifBlank { "unknown" })
+                    return Resolved(current, redirects, playlists, type.ifBlank { "unknown" }, REQUEST_HEADERS)
                 }
 
                 val body = connection.inputStream.use { readLimited(it, MAX_PLAYLIST_BYTES, deadlineNanos) }
@@ -70,7 +69,7 @@ internal object RadioStreamResolver {
 
                 // HLS is a segment/variant manifest, not a simple station URL list.
                 if (lines.any { it.startsWith("#EXT-X-", true) }) {
-                    return Resolved(current, redirects, playlists, type.ifBlank { "application/vnd.apple.mpegurl" })
+                    return Resolved(current, redirects, playlists, type.ifBlank { "application/vnd.apple.mpegurl" }, REQUEST_HEADERS)
                 }
                 val candidate = firstPlaylistEntry(body)
                 if (candidate != null) {
@@ -128,6 +127,11 @@ internal object RadioStreamResolver {
         return output.toByteArray()
     }
 
+    private val REQUEST_HEADERS = linkedMapOf(
+        "User-Agent" to "IvanAI-Radio/1.3",
+        "Accept" to "audio/*, application/vnd.apple.mpegurl, application/x-mpegURL, */*",
+        "Icy-MetaData" to "0"
+    )
     private const val TAG = "IvanRadioPlugin"
     private const val MAX_RESOLVE_TIME_MS = 18_000L
     private const val CONNECT_TIMEOUT_MS = 6_000

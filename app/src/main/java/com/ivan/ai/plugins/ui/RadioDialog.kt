@@ -32,6 +32,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
     private var selectedIndex = store.currentIndex()
     private lateinit var stationsList: LinearLayout
     private lateinit var status: TextView
+    private lateinit var currentStation: TextView
     private lateinit var dialog: AlertDialog
     private var receiverRegistered = false
 
@@ -56,6 +57,12 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             setPadding(0, 0, 0, dp(10))
         }
         root.addView(status)
+        currentStation = TextView(activity).apply {
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, 0, 0, dp(8))
+        }
+        root.addView(currentStation)
 
         val search = EditText(activity)
         search.hint = "Название или жанр: jazz, rock, chill"
@@ -93,7 +100,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             isAllCaps = false
             setOnClickListener { send(action) }
         }
-        controls.addView(control("Prev", RadioPluginBridge.ACTION_PREVIOUS), LinearLayout.LayoutParams(0, dp(48), 1f))
+        controls.addView(control("Play", RadioPluginBridge.ACTION_PLAY), LinearLayout.LayoutParams(0, dp(48), 1f))
         controls.addView(control("Pause", RadioPluginBridge.ACTION_PAUSE), LinearLayout.LayoutParams(0, dp(48), 1f))
         controls.addView(control("Stop", RadioPluginBridge.ACTION_STOP), LinearLayout.LayoutParams(0, dp(48), 1f))
         controls.addView(control("Next", RadioPluginBridge.ACTION_NEXT), LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -134,7 +141,11 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
 
     private fun renderStations() {
         stationsList.removeAllViews()
-        store.all().forEachIndexed { index, station ->
+        val allStations = store.all()
+        selectedIndex = if (allStations.isEmpty()) 0 else selectedIndex.coerceIn(0, allStations.lastIndex)
+        currentStation.text = allStations.getOrNull(selectedIndex)?.let { "Текущая станция: ${it.name}" }
+            ?: "Текущая станция: не выбрана"
+        allStations.forEachIndexed { index, station ->
             val card = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(10), dp(8), dp(10), dp(8))

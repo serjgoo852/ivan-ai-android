@@ -35,9 +35,12 @@ class RadioPlaybackService : Service() {
     }
     private val handler = Handler(Looper.getMainLooper())
     private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
+    private var timeoutAttemptId = 0L
     private val timeout = Runnable {
-        Log.e(TAG, "PLAYBACK_TIMEOUT station=$stationName timeoutMs=$PREPARE_TIMEOUT_MS")
-        failOrRetry("Таймаут: сервер не подготовил аудиопоток за ${PREPARE_TIMEOUT_MS / 1000} сек.")
+        if (timeoutAttemptId == playbackAttemptId && !userPaused) {
+            Log.e(TAG, "PLAYBACK_TIMEOUT station=$stationName attempt=$timeoutAttemptId timeoutMs=$PREPARE_TIMEOUT_MS")
+            failOrRetry("Таймаут: сервер не подготовил аудиопоток за ${PREPARE_TIMEOUT_MS / 1000} сек. Плеер сброшен; выполняется повтор.")
+        }
     }
     private val retry = Runnable {
         Log.w(TAG, "Retrying stream attempt=${retryCount + 1}/${MAX_RETRIES}")
@@ -221,6 +224,7 @@ class RadioPlaybackService : Service() {
             return
         }
         // Bound URL resolution and MediaPlayer preparation together.
+        timeoutAttemptId = attempt
         handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
         val requestedUrl = stationUrl
         resolverExecutor.execute {
@@ -234,7 +238,7 @@ class RadioPlaybackService : Service() {
                             "playlists=${source.playlistDepth} contentType=${source.contentType} " +
                             "host=${runCatching { java.net.URL(source.url).host }.getOrDefault("?")}"
                     )
-                    prepareResolvedStream(source.url, attempt)
+                    prepareResolvedStream(source, attempt)
                 }.onFailure { error ->
                     Log.e(TAG, "STREAM_RESOLVE_FAILED station=$stationName", error)
                     failOrRetry("Не удалось открыть аудиопоток: ${error.localizedMessage ?: error.javaClass.simpleName}")
@@ -243,8 +247,9 @@ class RadioPlaybackService : Service() {
         }
     }
 
-    private fun prepareResolvedStream(resolvedUrl: String, attempt: Long) {
+    private fun prepareResolvedStream(source: RadioStreamResolver.Resolved, attempt: Long) {
         if (attempt != playbackAttemptId || userPaused) return
+        val resolvedUrl = source.url
         val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
         try {
@@ -290,7 +295,9 @@ class RadioPlaybackService : Service() {
                 true
             }
             Log.i(TAG, "setDataSource resolvedHost=${runCatching { java.net.URL(resolvedUrl).host }.getOrDefault("?")}")
-            next.setDataSource(resolvedUrl)
+            // Pass the same request headers used by the resolver to MediaPlayer.
+            // Several radio hosts reject the platform's default user agent or require ICY negotiation.
+            next.setDataSource(resolvedUrl, source.requestHeaders)
             publish(STATUS_BUFFERING, "Адрес разрешён; ожидание аудиоданных: $stationName")
             next.prepareAsync()
             Log.i(TAG, "prepareAsync started station=$stationName attempt=${retryCount + 1}/$MAX_RETRIES")
