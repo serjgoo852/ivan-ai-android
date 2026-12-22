@@ -2788,3 +2788,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 - В менеджере плагинов добавлена кнопка перехода к отдельному workflow скачивания/обновления. Подпись настроена на те же постоянные GitHub secrets, что и host APK.
 - Полный APK Ивана не собирается. Workflow собирает plugin APK; добавлена Kotlin compile + JVM test проверка host integration без assemble host APK.
 - Сборка плагина и Huawei runtime test ещё не подтверждены на момент записи.
+
+
+## 2026-12-22 — Отдельный APK радио собран
+- Финальный GitHub Actions workflow #7 / run `50936561060` — SUCCESS. Kotlin-компиляция хоста и JVM unit tests прошли; полный APK Ивана не собирался.
+- Отдельный `radio-plugin-release.apk` собран и загружен как artifact `Ivan-Radio-Plugin` ID `17496198289` (1,571,140 bytes), срок хранения до 2027-01-05 00:38:06 UTC.
+- Ссылка: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50936561060/artifacts/17496198289
+- На Huawei ещё не проверены установка/обновление, signature permission и реальный звук.
