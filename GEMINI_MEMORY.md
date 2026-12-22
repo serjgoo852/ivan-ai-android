@@ -2792,3 +2792,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 - APK внутри артефакта: app-debug.apk, 156,296,220 bytes, SHA-256 275c8457057a8e9f6e1b1dc5765c97e816b8544fff73b82b61aa4b673016a750. APK v2 signing certificate SHA-256 31581134bad12ef9c9772187f9824fb2588d38394fed63efca656a91b7fbccc5 — совпадает с ранее использовавшейся постоянной подписью. APK Application ID: com.ivan.ai.next.
 - Не менялись камера, GemmaModelStore.kt, ivan_memory.enc, CI workflow-файлы, PR #18, fix/avatar-motion и main. Legacy workflow Build Ivan Radio Plugin APK run 50965052109 завершился failure только на шаге отдельного :radio-plugin APK; host integration/JVM tests прошли. Это ожидаемо после переноса RadioPlaybackService внутрь :app, но workflow оставлен без изменений по прямому ограничению пользователя.
 - Реальное воспроизведение на Huawei после установки этого APK ещё не подтверждено. CI доказывает компиляцию, тесты, подпись и наличие разрешения в упакованном manifest, но не гарантирует доступность конкретных радиосерверов или слышимый звук. Для проверки установить только новый Ivan AI APK и вручную запустить Авторадио Минск и РАДИО ВАНЯ.
+
+## Radio follow-up — removable stations and window layering (2026-12-22)
+- Added persistent `RadioStationStore.remove(station)` removing by stream URL from both imported JSON presets and custom stations; current index is clamped after deletion.
+- `RadioDialog` station rows now expose a confirmed «Удалить» action. If the removed station is the active stream, playback is stopped before the item is removed. Search results remain in the station list but can now be individually removed.
+- `OverlayController.openRadioWindow()` now calls `hidePanel()` before launching `MainActivity` with `EXTRA_OPEN_RADIO_WINDOW`; if launch fails, it restores the overlay. This fixes the full-screen chat overlay covering the Activity.
+- Scope: `feature/plugin-system-png` only. No camera, GemmaModelStore.kt, ivan_memory.enc, CI, PR #18, fix/avatar-motion, or main changes.
+- Validation pending: run JVM tests and debug APK build with permanent signing; device behavior requires Huawei confirmation.
