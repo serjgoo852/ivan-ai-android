@@ -268,6 +268,8 @@ class PluginManagerDialog(
     private fun renderTimerCard() {
         val pack = installedStore.timerPackage() ?: return
         val enabled = preferences.isEnabled(pack.id, true)
+        if (enabled) TimerEngine.initialize(activity)
+        val timerSnapshot = TimerStateFlow.state.value
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -286,7 +288,11 @@ class PluginManagerDialog(
             setPadding(0, dp(5), 0, dp(8))
         })
         card.addView(TextView(activity).apply {
-            text = (if (enabled) "Включён" else "Выключен") + " · версия ${pack.version}"
+            val state = if (!enabled) "Выключен" else if (timerSnapshot != null) {
+                val seconds = (timerSnapshot.remainingMillis + 999L) / 1000L
+                "Включён · Активен: ${timerSnapshot.label} · %02d:%02d".format(seconds / 60L, seconds % 60L)
+            } else "Включён · Нет активного таймера"
+            text = "$state · версия ${pack.version}"
             textSize = 12f
             setTextColor(if (enabled) 0xFF167A56.toInt() else 0xFF64748B.toInt())
         })
