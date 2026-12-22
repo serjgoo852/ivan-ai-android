@@ -9,11 +9,39 @@ sealed class PluginInstallPayload {
     data class Notes(val pack: NotesPackage) : PluginInstallPayload()
 
     companion object {
+        /**
+         * Shared JSON dispatcher for both direct JSON imports and ZIP manifests.
+         * Notes are parsed as Notes only when their exact plugin id is present.
+         */
         fun parseJson(json: String): PluginInstallPayload {
             val root = JSONObject(json)
-            val pluginId = root.optJSONObject("plugin")?.optString("id").orEmpty()
-            return if (pluginId == NotesPackage.PLUGIN_ID) Notes(NotesPackage.parse(json))
-            else Data(PluginPackage.parse(json))
+            val format = root.optString("format", "").trim()
+            require(format.isEmpty() || format == PluginPackage.FORMAT) {
+                "Неподдерживаемый формат пакета плагина: $format"
+            }
+
+            val metadata = root.optJSONObject("plugin") ?: root
+            val pluginId = metadata.optString("id", "").trim()
+            val engine = metadata.optString("engine", "").trim()
+
+            return when {
+                pluginId == NotesPackage.PLUGIN_ID ->
+                    Notes(NotesPackage.parse(json))
+
+                pluginId == PluginPackage.TIMER_PLUGIN_ID ->
+                    Data(PluginPackage.parse(json))
+
+                pluginId == PluginPackage.RADIO_PLUGIN_ID ->
+                    Data(PluginPackage.parse(json))
+
+                // Schema-PNG packages are data-only templates with package-specific ids.
+                engine == PluginPackage.ENGINE_SCHEMA_PNG ->
+                    Data(PluginPackage.parse(json))
+
+                else -> error(
+                    "Плагин ${pluginId.ifBlank { "(без id)" }} пока не поддерживается этой сборкой"
+                )
+            }
         }
     }
 }

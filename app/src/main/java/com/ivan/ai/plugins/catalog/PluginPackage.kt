@@ -20,6 +20,9 @@ data class PluginPackage(
     val timerPresets: List<TimerPreset> = emptyList()
 ) {
     companion object {
+        const val FORMAT = "ivan-plugin-pack"
+        const val TIMER_PLUGIN_ID = "ivan.plugin.timers"
+        const val RADIO_PLUGIN_ID = "builtin.radio"
         const val ENGINE_SCHEMA_PNG = "schema_png"
         const val ENGINE_RADIO = "radio"
         const val ENGINE_TIMERS = "timers"
@@ -31,8 +34,12 @@ data class PluginPackage(
                 "Plugin package is empty or too large."
             }
             val obj = JSONObject(json)
+            val format = obj.optString("format", "").trim()
+            require(format.isEmpty() || format == FORMAT) {
+                "Неподдерживаемый формат пакета плагина: $format"
+            }
             val metadata = obj.optJSONObject("plugin") ?: obj
-            val id = metadata.getString("id")
+            val id = metadata.getString("id").trim()
             val title = metadata.optString("title", metadata.optString("name", "")).trim()
             val description = metadata.optString("description", "Встроенный плагин Ivan AI.").trim()
             val version = metadata.getString("version").trim()
@@ -55,11 +62,11 @@ data class PluginPackage(
                     return PluginPackage(id, title, description, version, engine, templateTitle, nodes)
                 }
                 ENGINE_RADIO -> {
-                    require(id == "builtin.radio") { "Radio package has an unexpected plugin id." }
+                    require(id == RADIO_PLUGIN_ID) { "Radio package has an unexpected plugin id." }
                     return PluginPackage(id, title, description, version, engine)
                 }
                 ENGINE_TIMERS -> {
-                    require(id == "ivan.plugin.timers") { "Timer package has an unexpected plugin id." }
+                    require(id == TIMER_PLUGIN_ID) { "Timer package has an unexpected plugin id." }
                     val items = obj.optJSONArray("presets") ?: metadata.optJSONArray("presets") ?: JSONArray()
                     require(items.length() <= 16) { "Too many timer presets." }
                     val presets = (0 until items.length()).map { i ->
@@ -74,7 +81,7 @@ data class PluginPackage(
                     }
                     return PluginPackage(id, title, description, version, engine, timerPresets = presets)
                 }
-                else -> error("Unsupported plugin engine.")
+                else -> error("Неподдерживаемый движок плагина «$engine».")
             }
         }
     }
