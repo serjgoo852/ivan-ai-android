@@ -1,3 +1,15 @@
+## 2026-12-22 — Notes command parsing, tag search and direct title lookup
+
+- Branch: `feature/plugin-system-png`; code commit `c5a1cf712257b805a4003a9e5cc63f38bbd7c6b16a791b77021ab6fbff8a4262`. ApplicationId remains `com.ivan.ai.next`.
+- Save parser strips leading `заметку` / `заметка` after `запиши` (including colon/dash separators), preserving the actual note text.
+- Added compound command parsing for sequences such as `найди батарейки и покажи заметки`; a bare `найди X` is interpreted as a Notes search only inside a recognized compound Notes command, so generic internet search remains on the normal route.
+- Search is case-insensitive across `title`, `text`, and `tag`. Added optional `tag` to NoteRecord, local JSON persistence, NotesPackage import/export; older records without tag load with an empty tag.
+- When Notes is installed AND enabled, exact title/tag matches are intercepted in ChatPluginRouter before the general Gemma path. Exact title takes precedence over tag matches; multiple matching notes are returned together. Disabled/uninstalled Notes does not intercept.
+- Tests cover save-prefix cleanup, case-insensitive parser, compound search/list sequence, title/text/tag matching, exact title/tag lookup and legacy JSON compatibility.
+- CI Plugin Branch Validation run `51011275286` SUCCESS for this code SHA: JVM tests, signing validation, `:app:assembleDebug` and artifact upload all passed. Run: https://github.com/serjgoo852/ivan-ai-android/actions/runs/51011275286.
+- Artifact `17527651702`; extracted APK `/mnt/data/ivan-ai-notes-fix-debug.apk`, 156,371,523 bytes, SHA-256 `c78173670d170e45dc56b1348871fde9432e36a495b178f527ec034114cec83e`; expires 2026-12-29 08:33 UTC.
+- Compare from previous plugin lifecycle docs HEAD `84611c2...`: only `ChatPluginRouter.kt`, Notes parser/package/store, Notes parser tests and new Notes search tests changed. Radio implementation, PNG constructor/renderer, camera, Gemma, memory, workflow files, `main`, PR #18 and `fix/avatar-motion` were not changed. Huawei on-device behavior remains to be tested.
+
 ## 2026-12-22 — Единая установка, обновление и удаление JSON-плагинов
 
 - Ветка `feature/plugin-system-png`; актуальный кодовый commit `39b696dcadefd85f2ee7d41d919a9daa445c437f3cb77823a7d1d212df7c6875`. `main` не менялся.
