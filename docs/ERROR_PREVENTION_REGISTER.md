@@ -1,5 +1,14 @@
 # ERROR PREVENTION REGISTER — Ivan AI Android
 
+## A-166 — Plugin registration must follow install state
+
+- Never register removable plugins unconditionally when opening the manager or routing chat commands. Radio and Notes must be registered only when their installed manifest exists in `filesDir/ivan_plugins`.
+- Import/update must accept a standalone JSON file as well as a supported ZIP. Dispatch Notes packages by their `plugin` root; generic manifests use the declared built-in engine. Never execute package contents.
+- Updates must preserve stable plugin IDs, validate engine/metadata and reject version downgrade. Persist manifests atomically with rollback.
+- Uninstall must remove the manifest and registry entry, disable the plugin, stop radio playback, and remove plugin-owned chat cards. Preserve user content unless the user explicitly requests data deletion; explain preservation in the confirmation.
+- Migrate legacy built-ins to removable manifests exactly once. Persist the migration flag so a user uninstall is not silently reversed on the next app launch.
+- Test both package formats, registry removal, app build and restart persistence. CI does not replace SAF/Huawei on-device verification. Do not claim APK readiness until the final branch-head workflow is SUCCESS.
+
 ## A-157 — ZIP plugin import must stay data-only and in-process
 
 - Restore the phone file-picker entry in `PluginManagerDialog`; do not silently replace the ZIP workflow with a remote-only catalog.
