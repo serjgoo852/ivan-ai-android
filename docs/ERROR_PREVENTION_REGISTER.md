@@ -2390,3 +2390,9 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Keep station catalogue/UI in the host and pass validated station name/HTTPS URL to the plugin service. For next/previous, select from the host catalogue; do not rely on the plugin's private preferences being shared with the host.
 - Build the plugin module only for user-requested plugin artifacts. Host Kotlin compilation and JVM tests may run without assembling the full host APK. Never claim audible playback or successful update until tested on the target device.
 - Signing secrets must be present in GitHub Actions; never ask the user to paste keystore/password into chat.
+
+
+## A-161 verification update — 2026-12-22
+- Receiver registration must use the AndroidX overload `registerReceiver(context, receiver, filter, broadcastPermission, scheduler, flags)`; the four-argument overload treats the fourth argument as integer flags and does not accept a permission string.
+- Corrected to pass the plugin signature permission, a null Handler, and `RECEIVER_EXPORTED`. Final workflow #7 compiled host Kotlin and passed JVM unit tests.
+- Standalone plugin release APK built successfully under the shared persistent signing key; artifact `17496198289`. Huawei install/update/audio remains pending.
