@@ -2714,3 +2714,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - В Plugin Manager добавлена кнопка перехода к workflow для скачивания/обновления APK. После завершения workflow нужно скачать artifact ZIP, извлечь APK и установить его поверх предыдущего плагина. Изменения хоста не требуют сборки host APK для самого плагина, но уже установленный Иван должен содержать IPC bridge для работы с внешней службой.
 - Статус на момент записи: run 50936080564 ещё выполняется; artifact и успешная компиляция пока не подтверждены. Последующий workflow обновлён, чтобы проверять `:app:compileDebugKotlin` и `:app:testDebugUnitTest` без сборки полного host APK, а затем собирать только plugin APK; результат нового запуска ожидается.
 - Не проверено на Huawei: установка поверх текущей версии, выдача signature permission, запуск/статусы/звук. Не утверждать, что радио реально воспроизводит звук до device test.
+
+
+## 2026-12-22 — Radio plugin APK build verified
+- Final workflow run #7: `50936561060`, commit `b1a14cd674a952fde2f02d50b260389dd422a033f8f155c8314cc81815a59732`, SUCCESS.
+- Host integration Kotlin compilation and `:app:testDebugUnitTest` passed. The full host APK was not assembled.
+- `:radio-plugin:assembleRelease` passed and artifact upload succeeded. Artifact `17496198289`, name `Ivan-Radio-Plugin`, size 1,571,140 bytes, expires 2027-01-05 00:38:06 UTC. Download page: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50936561060/artifacts/17496198289
+- First host compile attempt found wrong ContextCompat.registerReceiver overload; fixed by passing permission, null Handler and RECEIVER_EXPORTED. Final run #7 compiled host successfully.
+- CI verifies compilation and packaging, not installation/update on Huawei or audible playback. Device acceptance remains pending.
