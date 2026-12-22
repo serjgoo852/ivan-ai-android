@@ -9,7 +9,7 @@
 - Отдельные data-only файлы: `plugins/packages/ivan-radio.json` и `plugins/packages/ivan-notes.json`; инструкция — `plugins/packages/README_RU.md`. Внешний исполняемый код, APK/DEX/JAR и скрипты не загружаются.
 - Добавлены тесты парсинга двух форматов пакетов и удаления из PluginRegistry; для JVM-тестов добавлен test-only `org.json:json:20240303`.
 - Сравнение от предыдущего HEAD `816d4ae...` показывает изменения только в plugin import/registry/store/UI, состояния карточек, RU/EN strings, тестах и двух отдельных JSON-пакетах. Manifest, permissions, workflow-файлы, камера, Gemma, память, PNG renderer, radio playback service, PR #18, `main` и `fix/avatar-motion` не менялись.
-- Plugin Branch Validation run `51004581622` для указанного commit выполняется; тесты и APK пока не объявлять успешными до завершения CI. On-device проверка Huawei также ещё не выполнена.
+- Plugin Branch Validation run `51004581622` — SUCCESS для code SHA `39b696dcadefd85f2ee7d41d919a9daa445c437f3cb77823a7d1d212df7c6875`: signing validation, 38 JVM tests, `:app:assembleDebug` и upload прошли. Artifact `17524650448`, APK 156,371,523 bytes, SHA-256 `1987cfbfc4171c5d88a2e09585eb63c7dcf8f08001e41824f723c22efa689411`, expiry 2026-12-29 07:55 UTC. Huawei runtime/SAF ещё не проверены.
 
 ## 2026-12-22 — Восстановлен импорт ZIP-плагинов внутри Ivan AI
 
