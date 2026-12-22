@@ -52,10 +52,11 @@
 - [x] Leave OverlayController and existing timer/radio/notes UI paths unchanged.
 
 ### Task 5: Data-only package
-**Files:** `plugins/ready-to-install/ivan-converters.json`, `ivan-converters-1.0.0.zip`, `README_RU.md`.
+**Files:** `plugins/ready-to-install/ivan-converters.json`, `ivan-converters-1.0.0.zip`, `plugins/packages/ivan-converters.json`, `plugins/catalog.json`, both READMEs.
 - [x] Include eight categories, Russian aliases and coefficients/offsets; exclude currency.
 - [x] ZIP contains only `plugin.json`; validate archive and JSON.
 - [x] Add separate package and compatibility note to ready-to-install catalog.
+- [x] Publish the JSON package in `plugins/packages/` and register its SHA-256 in `plugins/catalog.json`.
 
 ### Task 6: Documentation and verification
 - [x] Append final CI/build and changed-file scope to project journals and Gemini memory.
