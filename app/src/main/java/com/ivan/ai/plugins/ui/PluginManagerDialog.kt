@@ -141,7 +141,7 @@ class PluginManagerDialog(
                 setBackgroundColor(0xFFF0F4F8.toInt())
             }
             card.addView(TextView(activity).apply {
-                text = localizedPluginTitle(descriptor.id, downloaded?.let(::localizedPackTitle) ?: descriptor.title)
+                text = localizedPluginTitle(descriptor.id, downloaded?.let { localizedPackTitle(it.pack) } ?: descriptor.title)
                 textSize = 17f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(0xFF17243A.toInt())
