@@ -43,7 +43,7 @@ class RadioPlaybackService : Service() {
     private val timeout = Runnable {
         if (timeoutAttemptId == playbackAttemptId && !userPaused) {
             Log.e(TAG, "PLAYBACK_TIMEOUT station=$stationName attempt=$timeoutAttemptId timeoutMs=$PREPARE_TIMEOUT_MS")
-            failOrRetry("PLAYBACK_TIMEOUT: сервер не подготовил аудиопоток за ${PREPARE_TIMEOUT_MS / 1000} сек. Плеер сброшен; выполняется повтор.")
+            failOrRetry("PLAYBACK_TIMEOUT: сервер не подготовил аудиопоток за ${PREPARE_TIMEOUT_MS / 1000} сек. Плеер сброшен; автоматический повтор отключён. Нажмите «Воспроизвести» для новой попытки.")
         }
     }
     private val retry = Runnable {
@@ -318,7 +318,7 @@ class RadioPlaybackService : Service() {
             next.prepareAsync()
             // Arm the watchdog only after prepareAsync() has returned successfully.
             handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
-            Log.i(TAG, "prepareAsync started station=$stationName timeoutMs=$PREPARE_TIMEOUT_MS attempt=${retryCount + 1}/$MAX_RETRIES")
+            Log.i(TAG, "prepareAsync started station=$stationName timeoutMs=$PREPARE_TIMEOUT_MS attemptId=$attempt")
         } catch (e: SecurityException) {
             Log.e(TAG, "MediaPlayer security failure", e)
             val message = e.localizedMessage ?: e.message.orEmpty()
