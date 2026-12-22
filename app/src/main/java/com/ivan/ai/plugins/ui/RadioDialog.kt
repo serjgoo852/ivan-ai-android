@@ -197,8 +197,11 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
         receiverRegistered = true
 
         showStatus(RadioPluginBridge.STATUS_STOPPED, "Радио готово к запуску")
-        runCatching { RadioPluginBridge.send(activity, RadioPluginBridge.ACTION_STATUS_QUERY) }
-            .onFailure { showStatus(RadioPluginBridge.STATUS_ERROR, it.localizedMessage ?: "Плагин радио не установлен") }
+        RadioPluginBridge.queryStatus(activity) { state, detail ->
+            if (!activity.isFinishing && !activity.isDestroyed && ::status.isInitialized) {
+                showStatus(state, detail)
+            }
+        }
         renderStations()
     }
 
