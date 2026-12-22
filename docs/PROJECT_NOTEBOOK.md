@@ -2213,3 +2213,8 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Добавлены тесты парсера (множественное число, пресет, длительность) и тест импорта вложенного timer manifest с пресетами. Plugin Branch Validation #235 / run `51038075598` — SUCCESS для итогового SHA: persistent signing validation, plugin JVM tests, `:app:assembleDebug` и artifact upload — PASS.
 - Сравнение от базового SHA показало ровно 6 изменённых файлов: `ChatPluginRouter.kt`, `PluginPreferences.kt`, `TimerCommandParser.kt`, `PluginManagerDialog.kt`, `PluginInstallPayloadTest.kt`, новый `TimerCommandParserTest.kt`. `main`, CI/workflows, Radio, PNG renderer, Notes, camera, Gemma, memory/encryption, PR #18 и `fix/avatar-motion` не менялись.
 - На физическом Huawei импорт ZIP и отображение команд ещё не подтверждены; требуется проверить установленной сборкой. Новые плагины остаются data-only JSON/ZIP, без отдельных APK.
+
+
+## 2026-12-22 — Таймеры: русские длительности и быстрые пресеты
+
+В `feature/plugin-system-png` исправлены команды запуска таймеров: числовые значения, русские числительные («две минуты», «одну минуту», «тридцать пять секунд»), названия пресетов из установленного пакета и запуск первого пресета по команде «запусти таймер». Если пресетов нет, движок выдаёт понятную подсказку. В пустой карточке чата появились кнопки быстрого запуска пресетов; управление паузой/стопом скрыто до старта. JVM-тесты добавлены. Ожидается CI финального коммита и проверка на Huawei.

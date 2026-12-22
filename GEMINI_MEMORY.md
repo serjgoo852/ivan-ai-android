@@ -2903,3 +2903,8 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Добавлены тесты парсера (множественное число, пресет, длительность) и тест импорта вложенного timer manifest с пресетами. Plugin Branch Validation #235 / run `51038075598` — SUCCESS для итогового SHA: persistent signing validation, plugin JVM tests, `:app:assembleDebug` и artifact upload — PASS.
 - Сравнение от базового SHA показало ровно 6 изменённых файлов: `ChatPluginRouter.kt`, `PluginPreferences.kt`, `TimerCommandParser.kt`, `PluginManagerDialog.kt`, `PluginInstallPayloadTest.kt`, новый `TimerCommandParserTest.kt`. `main`, CI/workflows, Radio, PNG renderer, Notes, camera, Gemma, memory/encryption, PR #18 и `fix/avatar-motion` не менялись.
 - На физическом Huawei импорт ZIP и отображение команд ещё не подтверждены; требуется проверить установленной сборкой. Новые плагины остаются data-only JSON/ZIP, без отдельных APK.
+
+
+## 2026-12-22 — Ivan AI timers follow-up
+
+Current branch: `feature/plugin-system-png`; app id `com.ivan.ai.next`. Timer parser now supports numeric durations and Russian number words (e.g. две минуты, одну минуту, тридцать пять секунд), preset-name launch from the installed timer package (tea/coffee/eggs), and bare start with first preset fallback. If no presets exist, TimerEngine returns an explicit instruction. Empty timer chat card shows quick-start buttons for installed presets; pause/stop controls are hidden until a timer is active. JVM tests cover these cases. CI and Huawei device validation are pending. Protected areas remain untouched.
