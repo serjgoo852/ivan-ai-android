@@ -2347,3 +2347,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Новые плагины не получают прямого доступа к зашифрованной памяти, ключам, Gemma internals, камере или OverlayController.
 - Для экспорта файлов использовать системный SAF picker; не запрашивать широкие файловые permissions без отдельной необходимости.
 - Не считать добавленные JVM-тесты пройденными до фактического запуска Gradle test task.
+
+
+## A-160 — Diagnose and recover internet radio playback without hiding stream failures
+
+- Keep radio playback status explicit: Connecting, Buffering, Playing, Error. Persist the latest state/detail and broadcast it to the dialog; include a short human-readable reason for MediaPlayer I/O, malformed format, unsupported codec, timeout and server termination.
+- Start the declared `mediaPlayback` foreground service before preparing a stream. Log foreground-start exceptions and the exact action/startId; do not report Playing until `MediaPlayer.start()` succeeds.
+- Bound asynchronous preparation with a timeout and retry a failed stream a small finite number of times with backoff. Remove timeout/retry callbacks when pausing, stopping or destroying the service.
+- Request AudioFocus before playback; pause on transient/permanent loss, duck on CAN_DUCK, resume after transient gain, and abandon/re-request focus on explicit pause/resume.
+- Radio Browser search must cover station name and genre/tag. Do not add a station until HTTPS URL, HTTP response, content type and non-empty stream response have been checked. Manual URLs must surface the concrete probe failure.
+- Handle an empty station list before indexing or modulo operations. Never claim that CI proves audible output: `Playing` means the player accepted start; Huawei speaker/headphone/audio-route testing remains necessary.
+- Logcat tags: `IvanRadio`, `MediaPlayer`, `AudioManager`, `AndroidRuntime`. Look for foreground-service start, AudioFocus result, prepareAsync, state transitions, MediaPlayer error codes and retry exhaustion.
+- Status: code changes in `feature/plugin-system-png`; commits `f6d5d468`, `a11b5141`, `be5ef511`, `02aa74a0`, `453b6788`, `7da2570e`. CI and Huawei acceptance test pending.
