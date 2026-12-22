@@ -10,7 +10,7 @@ sealed class NotesCommand {
 /** Parses explicit Notes commands and compound sequences without stealing ordinary chat. */
 object NotesCommandParser {
     private val commandStart = Regex(
-        "(?i)\\s+и\\s+(?=(?:запиши|найди\\s+заметку|покажи\\s+(?:мои\\s+)?заметки|удали\\s+заметку)\\b)"
+        "(?i)\\s+и\\s+(?=(?:запиши|найди\\s+заметку|покажи\\s+(?:мои\\s+)?заметки|удали\\s+заметку)(?=\\s|$))"
     )
 
     fun parse(input: String): NotesCommand? {
@@ -21,7 +21,7 @@ object NotesCommandParser {
         ) return NotesCommand.ListAll
 
         matchPayload(command, "запиши")?.let { raw ->
-            val text = raw.replace(Regex("^(?:заметку|заметка)\\b\\s*[:,—-]?\\s*", RegexOption.IGNORE_CASE), "").trim()
+            val text = raw.replace(Regex("^(?:заметку|заметка)(?=\\s|[:,—-])\\s*[:,—-]?\\s*", RegexOption.IGNORE_CASE), "").trim()
             return text.takeIf { it.isNotBlank() }?.let(NotesCommand::Save)
         }
         matchPayload(command, "найди заметку")?.let { return NotesCommand.Search(it) }
