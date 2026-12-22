@@ -2,6 +2,8 @@ package com.ivan.ai.plugins.catalog
 
 import org.json.JSONObject
 import org.json.JSONArray
+import com.ivan.ai.plugins.converters.ConverterCategory
+import com.ivan.ai.plugins.converters.ConverterUnit
 
 data class TimerPreset(val id: String, val title: String, val durationSeconds: Int)
 
@@ -17,7 +19,8 @@ data class PluginPackage(
     val engine: String,
     val templateTitle: String = "",
     val templateNodes: List<String> = emptyList(),
-    val timerPresets: List<TimerPreset> = emptyList()
+    val timerPresets: List<TimerPreset> = emptyList(),
+    val converterCategories: List<ConverterCategory> = emptyList()
 ) {
     companion object {
         const val FORMAT = "ivan-plugin-pack"
@@ -26,6 +29,8 @@ data class PluginPackage(
         const val ENGINE_SCHEMA_PNG = "schema_png"
         const val ENGINE_RADIO = "radio"
         const val ENGINE_TIMERS = "timers"
+        const val CONVERTER_PLUGIN_ID = "ivan.plugin.converters"
+        const val ENGINE_CONVERTERS = "converters"
         const val MAX_PACKAGE_BYTES = 32 * 1024
         const val MAX_PACKAGES = 30
 
@@ -91,6 +96,47 @@ data class PluginPackage(
                     }
                     return PluginPackage(id, title, description, version, engine, timerPresets = presets)
                 }
+                ENGINE_CONVERTERS -> {
+                    require(id == CONVERTER_PLUGIN_ID) { "У движка converters неверный ID плагина." }
+                    val items = obj.optJSONArray("categories") ?: pluginObj.optJSONArray("categories") ?: JSONArray()
+                    require(items.length() in 1..8) { "Пакет конвертеров должен содержать от 1 до 8 категорий." }
+                    val categoryIds = mutableSetOf<String>()
+                    val categories = (0 until items.length()).map { index ->
+                        val item = items.getJSONObject(index)
+                        val categoryId = item.getString("id").trim()
+                        val categoryTitle = item.getString("title").trim()
+                        require(categoryId.matches(Regex("[a-z][a-z0-9_-]{1,31}")) && categoryIds.add(categoryId)) { "Некорректный или повторяющийся ID категории конвертации." }
+                        require(categoryTitle.isNotBlank() && categoryTitle.length <= 48) { "Некорректное название категории." }
+                        val unitsJson = item.getJSONArray("units")
+                        require(unitsJson.length() in 2..32) { "В категории должно быть от 2 до 32 единиц." }
+                        val unitIds = mutableSetOf<String>()
+                        val aliasOwners = mutableMapOf<String, String>()
+                        val units = (0 until unitsJson.length()).map { unitIndex ->
+                            val unit = unitsJson.getJSONObject(unitIndex)
+                            val unitId = unit.getString("id").trim()
+                            val unitTitle = unit.getString("title").trim()
+                            val symbol = unit.getString("symbol").trim()
+                            val factor = unit.getDouble("factor")
+                            val offset = unit.optDouble("offset", 0.0)
+                            require(unitId.matches(Regex("[a-z][a-z0-9_-]{0,31}")) && unitIds.add(unitId)) { "Некорректный или повторяющийся ID единицы." }
+                            require(unitTitle.isNotBlank() && unitTitle.length <= 48 && symbol.isNotBlank() && symbol.length <= 16) { "Некорректное название или обозначение единицы." }
+                            require(factor.isFinite() && factor > 0.0 && offset.isFinite()) { "Коэффициент должен быть положительным, коэффициент и смещение — конечными числами." }
+                            val aliasesJson = unit.optJSONArray("aliases") ?: JSONArray()
+                            require(aliasesJson.length() <= 24) { "Слишком много псевдонимов единицы." }
+                            val aliases = (0 until aliasesJson.length()).map { aliasIndex ->
+                                aliasesJson.getString(aliasIndex).trim().also { require(it.isNotBlank() && it.length <= 48) { "Некорректный псевдоним единицы." } }
+                            }.distinct()
+                            (aliases + symbol + unitTitle).forEach { alias ->
+                                val key = alias.lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"), " ")
+                                val owner = aliasOwners.putIfAbsent(key, unitId)
+                                require(owner == null || owner == unitId) { "Псевдоним «" + alias + "» неоднозначен в категории «" + categoryTitle + "»." }
+                            }
+                            ConverterUnit(unitId, unitTitle, symbol, aliases, factor, offset)
+                        }
+                        ConverterCategory(categoryId, categoryTitle, units)
+                    }
+                    return PluginPackage(id, title, description, version, engine, converterCategories = categories)
+                }
                 else -> error("Неподдерживаемый движок плагина «$engine».")
             }
         }
@@ -105,6 +151,18 @@ data class PluginPackage(
         if (engine == ENGINE_SCHEMA_PNG) {
             put("templateTitle", templateTitle)
             put("templateNodes", org.json.JSONArray(templateNodes))
+        }
+        if (engine == ENGINE_CONVERTERS) {
+            put("categories", JSONArray().apply {
+                converterCategories.forEach { category ->
+                    put(JSONObject().put("id", category.id).put("title", category.title).put("units", JSONArray().apply {
+                        category.units.forEach { unit ->
+                            put(JSONObject().put("id", unit.id).put("title", unit.title).put("symbol", unit.symbol)
+                                .put("aliases", JSONArray(unit.aliases)).put("factor", unit.factor).put("offset", unit.offset))
+                        }
+                    }))
+                }
+            })
         }
         if (engine == ENGINE_TIMERS) {
             put("presets", JSONArray().apply {

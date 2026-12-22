@@ -34,11 +34,17 @@ sealed class PluginInstallPayload {
                 pluginId == PluginPackage.TIMER_PLUGIN_ID ->
                     Data(PluginPackage.parse(json))
 
+                pluginId == PluginPackage.CONVERTER_PLUGIN_ID ->
+                    Data(PluginPackage.parse(json))
+
                 pluginId == PluginPackage.RADIO_PLUGIN_ID ->
                     Data(PluginPackage.parse(json))
 
                 // Schema-PNG packages are data-only templates with package-specific ids.
                 engine == PluginPackage.ENGINE_SCHEMA_PNG ->
+                    Data(PluginPackage.parse(json))
+
+                engine == PluginPackage.ENGINE_CONVERTERS ->
                     Data(PluginPackage.parse(json))
 
                 else -> error(
