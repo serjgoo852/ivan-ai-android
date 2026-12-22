@@ -124,3 +124,21 @@ internal fun mergeNotesById(
     incoming.forEach { byId[it.id] = it }
     return byId.values.sortedByDescending { it.updatedAt }
 }
+
+
+internal fun searchNotes(notes: List<NoteRecord>, query: String): List<NoteRecord> {
+    val term = query.trim()
+    if (term.isBlank()) return emptyList()
+    return notes.filter {
+        it.title.contains(term, ignoreCase = true) ||
+            it.text.contains(term, ignoreCase = true) ||
+            it.tag.contains(term, ignoreCase = true)
+    }
+}
+
+internal fun exactNotesByTitleOrTag(notes: List<NoteRecord>, value: String): List<NoteRecord> {
+    val term = value.trim()
+    if (term.isBlank()) return emptyList()
+    val exactTitles = notes.filter { it.title.equals(term, ignoreCase = true) }
+    return exactTitles.ifEmpty { notes.filter { it.tag.equals(term, ignoreCase = true) } }
+}
