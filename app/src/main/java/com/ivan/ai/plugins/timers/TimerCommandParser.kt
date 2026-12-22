@@ -35,7 +35,7 @@ object TimerCommandParser {
             return TimerCommand.Resume(target())
         if (value.startsWith("останови") || value.startsWith("отмени") || value.startsWith("сбрось") || value.startsWith("удали таймер"))
             return TimerCommand.Stop(target())
-        if (listOf("сколько осталось","статус таймера","покажи таймер","покажи таймеры","список таймеров","открой таймеры","мои таймеры","таймеры").any { value.startsWith(it) })
+        if (listOf("сколько осталось","статус таймера","покажи таймер","покажи таймеры","покажи все таймеры","покажи список таймеров","список таймеров","открой таймеры","мои таймеры","таймеры").any { value.startsWith(it) })
             return TimerCommand.Status
         val start = listOf("запусти таймер","запустить таймер","поставь таймер","поставить таймер","включи таймер","включить таймер","старт таймер","начни таймер").any { value.startsWith(it) }
         val startVerb = listOf("запусти","запустить","поставь","поставить","включи","включить").any { value == it || value.startsWith(it + " ") }

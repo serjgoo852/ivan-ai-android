@@ -76,9 +76,9 @@ class ChatAdapter(
             }
         }
         timerStateJob = scope.launch {
-            TimerStateFlow.state.collect {
+            TimerStateFlow.timers.collect { snapshots ->
                 val position = messages.indexOfLast { it.type == ChatMessageType.TIMERS }
-                if (TimerStateFlow.state.value == null) {
+                if (snapshots.isEmpty()) {
                     if (position >= 0) { messages.removeAt(position); notifyItemRemoved(position) }
                 } else if (position >= 0) notifyItemChanged(position)
                 else upsertTimersCard()
