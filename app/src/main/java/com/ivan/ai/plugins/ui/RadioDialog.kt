@@ -25,7 +25,7 @@ import com.ivan.ai.plugins.radio.RadioStationCatalog
 import com.ivan.ai.plugins.radio.RadioStationStore
 import java.util.concurrent.Executors
 
-class RadioDialog(private val activity: Activity) {
+class RadioDialog(private val activity: Activity, private val onImportStationPack: (() -> Unit) -> Unit = {}) {
     private val store = RadioStationStore(activity)
     private val io = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -69,6 +69,11 @@ class RadioDialog(private val activity: Activity) {
             } else false
         }
         root.addView(search)
+        root.addView(Button(activity).apply {
+            text = "Импортировать список станций (JSON)"
+            isAllCaps = false
+            setOnClickListener { onImportStationPack { renderStations() } }
+        })
         root.addView(Button(activity).apply {
             text = "Найти станции в каталоге"
             isAllCaps = false

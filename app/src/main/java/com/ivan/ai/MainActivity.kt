@@ -21,6 +21,7 @@ import com.ivan.ai.databinding.ActivityMainBinding
 import com.ivan.ai.service.OverlayForegroundService
 import com.ivan.ai.service.OverlayImportContract
 import com.ivan.ai.plugins.ui.PluginManagerDialog
+import com.ivan.ai.plugins.radio.RadioStationStore
 
 
 class MainActivity : AppCompatActivity() {
@@ -36,6 +37,13 @@ class MainActivity : AppCompatActivity() {
 
     private val radioPluginPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) installRadioPlugin(uri)
+    }
+
+    private var onRadioStationsImported: (() -> Unit)? = null
+    private val radioStationPackPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val callback = onRadioStationsImported
+        onRadioStationsImported = null
+        if (uri != null && callback != null) importRadioStationPack(uri, callback)
     }
 
     private val cameraScreen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -131,6 +139,10 @@ class MainActivity : AppCompatActivity() {
                 },
                 onInstallRadioPlugin = {
                     radioPluginPicker.launch(arrayOf("*/*"))
+                },
+                onImportRadioStations = { onImported ->
+                    onRadioStationsImported = onImported
+                    radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
                 }
             ).show()
         }
@@ -159,6 +171,26 @@ class MainActivity : AppCompatActivity() {
     private fun launchCameraCapture() {
         Log.i("IvanAI.Camera", "CAMERA_ACTIVITY_START: launching CameraCaptureActivity")
         cameraScreen.launch(Intent(this, CameraCaptureActivity::class.java))
+    }
+
+    private fun importRadioStationPack(uri: Uri, onImported: () -> Unit) {
+        val result = runCatching {
+            val json = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                ?: error("Не удалось прочитать выбранный JSON-файл")
+            RadioStationStore(this).importJson(json)
+        }
+        result.onSuccess { count ->
+            Toast.makeText(this, "Импортировано станций: $count", Toast.LENGTH_LONG).show()
+            Log.i("IvanAI.Radio", "STATION_PACK_IMPORTED: count=$count; uri=$uri")
+            onImported()
+        }.onFailure { error ->
+            Log.e("IvanAI.Radio", "STATION_PACK_IMPORT_FAILED: uri=$uri", error)
+            Toast.makeText(
+                this,
+                "Ошибка JSON-пакета: ${error.localizedMessage ?: error.javaClass.simpleName}",
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     private fun installRadioPlugin(uri: Uri) {
