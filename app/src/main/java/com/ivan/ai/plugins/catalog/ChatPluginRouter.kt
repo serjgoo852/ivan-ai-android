@@ -18,6 +18,10 @@ import com.ivan.ai.plugins.notes.NotesStore
 import java.io.File
 import com.ivan.ai.plugins.timers.TimerCommandParser
 import com.ivan.ai.plugins.timers.TimerEngine
+import com.ivan.ai.plugins.converters.ConverterCommandParser
+import com.ivan.ai.plugins.converters.ConverterEngine
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 /**
  * Narrow chat intent router for installed plugins.
@@ -30,7 +34,8 @@ class ChatPluginRouter(context: Context) {
         val file: File? = null,
         val isRadioCommand: Boolean = false,
         val isNotesCommand: Boolean = false,
-        val isTimerCommand: Boolean = false
+        val isTimerCommand: Boolean = false,
+        val isConverterCommand: Boolean = false
     )
 
     private val appContext = context.applicationContext
@@ -54,6 +59,22 @@ class ChatPluginRouter(context: Context) {
             )
             TimerEngine.initialize(appContext)
             return ChatResult("Таймеры", TimerEngine.execute(timerCommand), isTimerCommand = true)
+        }
+        val converterPack = store.convertersPackage()
+        val converterCommand = converterPack?.let { ConverterCommandParser.parse(normalized, it.converterCategories) }
+        if (converterCommand != null) {
+            if (!preferences.isEnabled(converterPack!!.id, true)) return ChatResult(
+                "Конвертеры", "Плагин «Конвертеры» выключен. Включи его в разделе «Плагины».",
+                isConverterCommand = true
+            )
+            val converted = ConverterEngine.convert(converterCommand.value, converterCommand.fromUnit, converterCommand.toUnit)
+            val formatted = BigDecimal.valueOf(converted).setScale(6, RoundingMode.HALF_UP)
+                .stripTrailingZeros().toPlainString().replace('.', ',')
+            val original = BigDecimal.valueOf(converterCommand.value).stripTrailingZeros().toPlainString().replace('.', ',')
+            return ChatResult("Конвертеры", "$original ${converterCommand.fromUnit.symbol} = $formatted ${converterCommand.toUnit.symbol}", isConverterCommand = true)
+        }
+        if (converterPack == null && ConverterCommandParser.looksLikeConversionRequest(normalized)) {
+            return ChatResult("Конвертеры", "Плагин «Конвертеры» не установлен. Импортируй ivan-converters-1.0.0.zip в разделе «Плагины».", isConverterCommand = true)
         }
         val notesInstalled = store.isInstalled(NotesPlugin.PLUGIN_ID)
         val notesEnabled = notesInstalled && preferences.isEnabled(NotesPlugin().descriptor)

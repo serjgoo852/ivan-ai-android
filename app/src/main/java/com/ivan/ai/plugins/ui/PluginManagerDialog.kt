@@ -263,8 +263,73 @@ class PluginManagerDialog(
             list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         }
         renderTimerCard()
+        renderConverterCard()
     }
 
+    private fun renderConverterCard() {
+        val pack = installedStore.convertersPackage() ?: return
+        val enabled = preferences.isEnabled(pack.id, true)
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setBackgroundColor(0xFFF0F4F8.toInt())
+        }
+        card.addView(TextView(activity).apply {
+            text = pack.title
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF17243A.toInt())
+        })
+        card.addView(TextView(activity).apply {
+            text = pack.description
+            textSize = 13f
+            setTextColor(0xFF526174.toInt())
+            setPadding(0, dp(5), 0, dp(8))
+        })
+        card.addView(TextView(activity).apply {
+            text = (if (enabled) "Включён" else "Выключен") + " · " + pack.converterCategories.size + " категорий · версия " + pack.version
+            textSize = 12f
+            setTextColor(if (enabled) 0xFF167A56.toInt() else 0xFF64748B.toInt())
+        })
+        val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(Button(activity).apply {
+            text = if (enabled) activity.getString(R.string.plugins_toggle_off) else activity.getString(R.string.plugins_toggle_on)
+            isAllCaps = false
+            setOnClickListener { preferences.setEnabled(pack.id, !preferences.isEnabled(pack.id, true)); renderCards() }
+        }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        actions.addView(Button(activity).apply {
+            text = "Открыть"
+            isAllCaps = false
+            isEnabled = enabled
+            setOnClickListener { showConverterInfo(pack) }
+        }, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(8) })
+        card.addView(actions)
+        card.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugins_uninstall)
+            isAllCaps = false
+            setOnClickListener {
+                AlertDialog.Builder(activity).setTitle(R.string.plugins_uninstall_title)
+                    .setMessage("Удалить плагин «Конвертеры»?")
+                    .setNegativeButton(R.string.plugins_cancel, null)
+                    .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
+                        installedStore.uninstall(pack.id)
+                        preferences.setEnabled(pack.id, false)
+                        renderCards()
+                    }.show()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
+        list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+    }
+
+    private fun showConverterInfo(pack: PluginPackage) {
+        if (!preferences.isEnabled(pack.id, true)) return
+        val details = pack.converterCategories.joinToString("\n") { category ->
+            "• " + category.title + ": " + category.units.take(5).joinToString(", ") { it.symbol }
+        }
+        AlertDialog.Builder(activity).setTitle(pack.title)
+            .setMessage(details + "\n\nВ чате: «10 км в мили», «Переведи 5 кг в фунты», «32 фаренгейта в цельсий».")
+            .setPositiveButton(R.string.plugins_close, null).show()
+    }
     private fun renderTimerCard() {
         val pack = installedStore.timerPackage() ?: return
         val enabled = preferences.isEnabled(pack.id, true)
@@ -419,6 +484,11 @@ class PluginManagerDialog(
                         }
                         installedStore.install(pack)
                         registry.replace(DownloadedSchemaPngPlugin(pack))
+                        preferences.setEnabled(pack.id, true)
+                    }
+                    PluginPackage.ENGINE_CONVERTERS -> {
+                        require(pack.id == PluginPackage.CONVERTER_PLUGIN_ID) { "Неверный ID плагина конвертеров." }
+                        installedStore.install(pack)
                         preferences.setEnabled(pack.id, true)
                     }
                     PluginPackage.ENGINE_TIMERS -> {
