@@ -67,23 +67,13 @@ class NotesStore(context: Context) {
 
     @Synchronized
     fun search(query: String): List<NoteRecord> {
-        val term = query.trim()
-        if (term.isBlank()) return emptyList()
-        return all().filter {
-            it.title.contains(term, ignoreCase = true) ||
-                it.text.contains(term, ignoreCase = true) ||
-                it.tag.contains(term, ignoreCase = true)
-        }
+        return searchNotes(all(), query)
     }
 
     /** Exact title/tag lookup used before the general LLM route. */
     @Synchronized
     fun findExactTitleOrTag(value: String): List<NoteRecord> {
-        val term = value.trim()
-        if (term.isBlank()) return emptyList()
-        val notes = all()
-        val exactTitles = notes.filter { it.title.equals(term, ignoreCase = true) }
-        return exactTitles.ifEmpty { notes.filter { it.tag.equals(term, ignoreCase = true) } }
+        return exactNotesByTitleOrTag(all(), value)
     }
 
     @Synchronized
