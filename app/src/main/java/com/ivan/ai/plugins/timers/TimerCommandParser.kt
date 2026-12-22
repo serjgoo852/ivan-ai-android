@@ -73,7 +73,9 @@ object TimerCommandParser {
             }
             val millis = amount.toLong() * multiplier
             if (amount !in 1..1440 || millis !in 1_000L..86_400_000L) return null
-            return TimerCommand.Start(millis, "Таймер")
+            val requestedLabel = match.groupValues[1].trim() + " " + unit
+            val label = requestedLabel.replaceFirstChar { it.uppercase() }
+            return TimerCommand.Start(millis, label)
         }
 
         val preset = presets.firstOrNull { candidate ->
