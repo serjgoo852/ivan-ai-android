@@ -15,7 +15,11 @@ object TimerCommandParser {
     private val pause = listOf("пауза таймера", "приостанови таймер", "поставь таймер на паузу", "пауза")
     private val resume = listOf("продолжи таймер", "возобнови таймер", "запусти таймер снова")
     private val stop = listOf("останови таймер", "отмени таймер", "сбрось таймер", "удали таймер")
-    private val status = listOf("сколько осталось", "статус таймера", "покажи таймер", "таймер сколько")
+    private val status = listOf(
+        "сколько осталось", "статус таймера", "покажи таймер", "покажи таймеры",
+        "покажи все таймеры", "покажи список таймеров", "список таймеров",
+        "открой таймеры", "открыть таймеры", "мои таймеры", "таймеры", "таймер сколько"
+    )
 
     fun parse(text: String, presets: List<TimerPreset> = emptyList()): TimerCommand? {
         val value = text.trim().lowercase()
