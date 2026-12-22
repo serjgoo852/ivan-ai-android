@@ -16,4 +16,10 @@ class PluginRegistryTest {
   val registry=PluginRegistry(); registry.register(plugin("test.plugin"))
   assertThrows(IllegalArgumentException::class.java) { registry.register(plugin("test.plugin")) }
  }
+ @Test fun removesPluginFromRegistry() {
+  val registry=PluginRegistry(); registry.register(plugin("test.plugin"))
+  assertNotNull(registry.remove("test.plugin"))
+  assertNull(registry.find("test.plugin"))
+  assertTrue(registry.all().isEmpty())
+ }
 }
