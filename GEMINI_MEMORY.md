@@ -2809,3 +2809,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - `OverlayController.openRadioWindow()` now calls `hidePanel()` before launching `MainActivity` with `EXTRA_OPEN_RADIO_WINDOW`; if launch fails, it restores the overlay. This fixes the full-screen chat overlay covering the Activity.
 - Scope: `feature/plugin-system-png` only. No camera, GemmaModelStore.kt, ivan_memory.enc, CI, PR #18, fix/avatar-motion, or main changes.
 - Validation pending: run JVM tests and debug APK build with permanent signing; device behavior requires Huawei confirmation.
+
+
+## 2026-12-22 — Зафиксирована архитектура плагинов и очередь разработки (актуальное решение)
+
+- Ветка: `feature/plugin-system-png`; applicationId: `com.ivan.ai.next`.
+- Отдельные APK для каждого плагина НЕ собираются и не устанавливаются. Плагин поставляется как отдельный импортируемый пакет данных/конфигурации (JSON + метаданные): `id`, название, версия, триггеры/команды, схема карточки и начальные данные. Пользователь импортирует пакет и активирует его в окне «Плагины».
+- Исполняемый код извне не загружается и не запускается: никаких APK/DEX/JAR/SO/скриптов/динамических модулей. Поведение обеспечивает только код движков, уже встроенных в Ivan AI.
+- Карточки плагинов в ленте чата используют общий `StateFlow`; состояние должно иметь одного владельца и не создавать дубли при переключении экранов/окон.
+- Радио и PNG-конструктор схем заморожены. Не изменять их, не проводить рефакторинг и не исправлять отложенные мелочи, пока пользователь явно не возобновит работу над ними.
+- Очередь строго последовательная, по одной задаче: **№1 — «Заметки / быстрый блокнот»**. Не начинать следующий плагин параллельно и не расширять задачу без отдельного согласования.
+- Сохраняются ограничения: не менять `main`, CI/workflows и защищённые файлы.
