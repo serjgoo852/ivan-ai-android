@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import java.util.concurrent.Executors
 import android.util.Log
 import androidx.core.app.NotificationCompat
 
@@ -28,6 +29,10 @@ class RadioPlaybackService : Service() {
     private var userPaused = false
     private var focusPaused = false
     private var foregroundStarted = false
+    private var playbackAttemptId = 0L
+    private val resolverExecutor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "Ivan-Radio-StreamResolver").apply { isDaemon = true }
+    }
     private val handler = Handler(Looper.getMainLooper())
     private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private val timeout = Runnable {
@@ -112,6 +117,7 @@ class RadioPlaybackService : Service() {
                 startPlaybackAttempt()
             }
             ACTION_PAUSE -> {
+                playbackAttemptId++
                 if (stationUrl.isBlank() && player == null) {
                     publish(STATUS_STOPPED, "Радио не запущено")
                     stopSelf(startId)
@@ -203,14 +209,41 @@ class RadioPlaybackService : Service() {
         handler.removeCallbacks(timeout)
         handler.removeCallbacks(retry)
         releasePlayerOnly()
+        val attempt = ++playbackAttemptId
         publish(
             if (retryCount == 0) STATUS_CONNECTING else STATUS_BUFFERING,
-            if (retryCount == 0) "Подключение к $stationName" else "Повтор ${retryCount}/$MAX_RETRIES: $stationName"
+            if (retryCount == 0) "Проверка адреса и подключение к $stationName"
+            else "Повтор $retryCount/$MAX_RETRIES: $stationName"
         )
         if (!requestFocus()) {
             failOrRetry("Android не выдал AudioFocus: звук занят другим приложением или система отклонила запрос")
             return
         }
+        // Bound URL resolution and MediaPlayer preparation together.
+        handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
+        val requestedUrl = stationUrl
+        resolverExecutor.execute {
+            val resolved = runCatching { RadioStreamResolver.resolve(requestedUrl) }
+            handler.post {
+                if (attempt != playbackAttemptId || userPaused) return@post
+                resolved.onSuccess { source ->
+                    Log.i(
+                        TAG,
+                        "STREAM_RESOLVED station=$stationName redirects=${source.redirectCount} " +
+                            "playlists=${source.playlistDepth} contentType=${source.contentType} " +
+                            "host=${runCatching { java.net.URL(source.url).host }.getOrDefault("?")}"
+                    )
+                    prepareResolvedStream(source.url, attempt)
+                }.onFailure { error ->
+                    Log.e(TAG, "STREAM_RESOLVE_FAILED station=$stationName", error)
+                    failOrRetry("Не удалось открыть аудиопоток: ${error.localizedMessage ?: error.javaClass.simpleName}")
+                }
+            }
+        }
+    }
+
+    private fun prepareResolvedStream(resolvedUrl: String, attempt: Long) {
+        if (attempt != playbackAttemptId || userPaused) return
         val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
         try {
@@ -230,33 +263,34 @@ class RadioPlaybackService : Service() {
                 true
             }
             next.setOnPreparedListener { mp ->
-                if (mp !== player || userPaused) return@setOnPreparedListener
+                if (mp !== player || attempt != playbackAttemptId || userPaused) return@setOnPreparedListener
                 prepared = true
                 handler.removeCallbacks(timeout)
                 try {
                     mp.start()
                     retryCount = 0
-                    Log.i(TAG, "PLAYING station=$stationName host=${runCatching { java.net.URL(stationUrl).host }.getOrDefault("?")}")
+                    Log.i(TAG, "PLAYING station=$stationName resolvedHost=${runCatching { java.net.URL(resolvedUrl).host }.getOrDefault("?")}")
                     publish(STATUS_PLAYING, "В эфире: $stationName")
                 } catch (e: Exception) {
                     failOrRetry("Сервер подготовил поток, но аудио не запустилось: ${e.localizedMessage ?: e.javaClass.simpleName}")
                 }
             }
             next.setOnCompletionListener { mp ->
-                if (mp === player && !userPaused) failOrRetry("Поток завершился со стороны сервера")
+                if (mp === player && attempt == playbackAttemptId && !userPaused) {
+                    failOrRetry("Поток завершился со стороны сервера")
+                }
             }
             next.setOnErrorListener { mp, what, extra ->
-                if (mp === player) {
+                if (mp === player && attempt == playbackAttemptId) {
                     val reason = mediaErrorReason(what, extra)
                     Log.e(TAG, "MediaPlayer error what=$what extra=$extra reason=$reason station=$stationName")
                     failOrRetry(reason)
                 }
                 true
             }
-            Log.i(TAG, "setDataSource host=${runCatching { java.net.URL(stationUrl).host }.getOrDefault("?")}")
-            next.setDataSource(stationUrl)
-            publish(STATUS_BUFFERING, "Ожидание данных аудиопотока: $stationName")
-            handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
+            Log.i(TAG, "setDataSource resolvedHost=${runCatching { java.net.URL(resolvedUrl).host }.getOrDefault("?")}")
+            next.setDataSource(resolvedUrl)
+            publish(STATUS_BUFFERING, "Адрес разрешён; ожидание аудиоданных: $stationName")
             next.prepareAsync()
             Log.i(TAG, "prepareAsync started station=$stationName attempt=${retryCount + 1}/$MAX_RETRIES")
         } catch (e: Exception) {
@@ -299,6 +333,7 @@ class RadioPlaybackService : Service() {
     }
 
     private fun failOrRetry(reason: String) {
+        playbackAttemptId++
         handler.removeCallbacks(timeout)
         handler.removeCallbacks(retry)
         releasePlayerOnly()
@@ -369,6 +404,7 @@ class RadioPlaybackService : Service() {
     }
 
     private fun stopPlayback() {
+        playbackAttemptId++
         handler.removeCallbacks(timeout)
         handler.removeCallbacks(retry)
         releasePlayerOnly()
@@ -377,6 +413,7 @@ class RadioPlaybackService : Service() {
 
     override fun onDestroy() {
         stopPlayback()
+        resolverExecutor.shutdownNow()
         Log.i(TAG, "Radio service destroyed")
         super.onDestroy()
     }
