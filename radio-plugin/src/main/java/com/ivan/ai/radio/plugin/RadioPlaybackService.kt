@@ -10,6 +10,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -297,7 +298,7 @@ class RadioPlaybackService : Service() {
             Log.i(TAG, "setDataSource resolvedHost=${runCatching { java.net.URL(resolvedUrl).host }.getOrDefault("?")}")
             // Pass the same request headers used by the resolver to MediaPlayer.
             // Several radio hosts reject the platform's default user agent or require ICY negotiation.
-            next.setDataSource(resolvedUrl, source.requestHeaders)
+            next.setDataSource(this, Uri.parse(resolvedUrl), source.requestHeaders)
             publish(STATUS_BUFFERING, "Адрес разрешён; ожидание аудиоданных: $stationName")
             next.prepareAsync()
             Log.i(TAG, "prepareAsync started station=$stationName attempt=${retryCount + 1}/$MAX_RETRIES")
