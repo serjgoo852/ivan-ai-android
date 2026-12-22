@@ -49,11 +49,6 @@
         </activity>
 
         <service
-            android:name=".plugins.radio.RadioPlaybackService"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
-
-        <service
             android:name=".service.OverlayForegroundService"
             android:exported="false"
             android:foregroundServiceType="specialUse|microphone">
