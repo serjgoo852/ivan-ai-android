@@ -13,7 +13,8 @@ sealed class TimerCommand {
 
 object TimerCommandParser {
     private val numberWords = mapOf("один" to 1,"одна" to 1,"одну" to 1,"одно" to 1,"два" to 2,"две" to 2,"три" to 3,"четыре" to 4,"пять" to 5,"шесть" to 6,"семь" to 7,"восемь" to 8,"девять" to 9,"десять" to 10,"одиннадцать" to 11,"двенадцать" to 12,"пятнадцать" to 15,"двадцать" to 20,"тридцать" to 30,"сорок" to 40,"пятьдесят" to 50,"шестьдесят" to 60)
-    private val duration = Regex("(?:на\\s*)?(\\d{1,5}|[\\p{L}]+(?:\\s+[\\p{L}]+)?)\\s*(секунд(?:у|ы|а)?|сек|с|минут(?:у|ы|а)?|мин|м|час(?:а|ов)?|ч)(?=$|\\s|[,.;!?])")
+    private val numberWordPattern = numberWords.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
+    private val duration = Regex("(?:^|\\s)(?:на\\s*)?(\\d{1,5}|(?:" + numberWordPattern + ")(?:\\s+(?:" + numberWordPattern + "))?)\\s*(секунд(?:у|ы|а)?|сек|с|минут(?:у|ы|а)?|мин|м|час(?:а|ов)?|ч)(?=$|\\s|[,.;!?])")
     private val idPattern = Regex("(?:номер|№|#)?\\s*(\\d{1,6})\\s*$")
     private fun parseAmount(raw: String): Int? {
         raw.toIntOrNull()?.let { return it }
