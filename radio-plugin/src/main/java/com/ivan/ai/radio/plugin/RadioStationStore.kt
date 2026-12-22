@@ -14,7 +14,7 @@ class RadioStationStore(context: Context) {
                 runCatching { RadioStation(item.getString("id"), item.getString("name"), item.getString("url"), item.optString("genre", "Моя станция"), true) }.getOrNull()
             }
         }.getOrDefault(emptyList())
-        return RadioStation.DEFAULTS + custom
+        return custom
     }
     fun currentIndex(): Int = prefs.getInt(KEY_CURRENT_INDEX, 0).coerceIn(0, all().lastIndex)
     fun setCurrentIndex(index: Int) { prefs.edit().putInt(KEY_CURRENT_INDEX, index.coerceIn(0, all().lastIndex)).apply() }

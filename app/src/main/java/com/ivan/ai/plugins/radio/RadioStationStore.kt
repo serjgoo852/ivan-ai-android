@@ -4,11 +4,11 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Imported presets are separate from built-in defaults and manually added stations. */
+/** Station lists come from imported JSON packs and user-added entries, not hardcoded APK presets. */
 class RadioStationStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
-    fun all(): List<RadioStation> = RadioStation.DEFAULTS + readStations(KEY_IMPORTED) + readStations(KEY_CUSTOM)
+    fun all(): List<RadioStation> = readStations(KEY_IMPORTED) + readStations(KEY_CUSTOM)
 
     fun currentIndex(): Int = prefs.getInt(KEY_CURRENT_INDEX, 0).coerceIn(0, (all().size - 1).coerceAtLeast(0))
 
