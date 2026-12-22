@@ -23,7 +23,7 @@ class NotesSearchTest {
     }
 
     @Test fun exactTagMatchReturnsEveryNoteWithThatTag() {
-        assertEquals(listOf("2"), exactNotesByTitleOrTag(notes, "ПОКУПКИ").filter { it.tag == "Покупки" }.map { it.id })
+        assertEquals(listOf("1"), exactNotesByTitleOrTag(notes, "ДОМ").map { it.id })
         assertTrue(exactNotesByTitleOrTag(notes, "unknown").isEmpty())
     }
 
