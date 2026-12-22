@@ -2526,3 +2526,28 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Радио и PNG-конструктор схем заморожены. Не изменять их, не проводить рефакторинг и не исправлять отложенные мелочи, пока пользователь явно не возобновит работу над ними.
 - Очередь строго последовательная, по одной задаче: **№1 — «Заметки / быстрый блокнот»**. Не начинать следующий плагин параллельно и не расширять задачу без отдельного согласования.
 - Сохраняются ограничения: не менять `main`, CI/workflows и защищённые файлы.
+
+
+## A-165 — Notes packages are data-only and deduplicated by stable id
+
+- Accept only the fixed plugin id `ivan.plugin.notes` and the compiled card schema `notes.compact.v1`; metadata triggers are descriptive only and never interpreted as executable instructions.
+- JSON package root is `plugin` + `notes`. Validate bounded size (512 KiB), record count (2,000), text length (10,000 chars), semantic version, and note ids before import. Never load APK/DEX/JAR/SO/scripts or dynamic engines from a notes package.
+- Store notes only in app-private `filesDir/ivan_notes.json`. Merge imported records by id; incoming record replaces the same id, while distinct ids remain. Do not deduplicate by title or body.
+- Keep chat card state in a shared StateFlow and make card upsert idempotent. Persist note data separately from chat history; keep only one NOTES card in the message list.
+- Explicit commands only: save, search, list and delete. If title-based deletion matches multiple notes, ask for the exact id instead of deleting an arbitrary record.
+- Regression checks: command parser cases, id deduplication, plugin JVM tests and debug APK build; still require device verification for SAF import/export and chat interaction.
+
+
+## 2026-12-22 — Плагин «Заметки»: JSON-пакет, локальное хранилище и карточка чата
+
+- Ветка: `feature/plugin-system-png`; applicationId: `com.ivan.ai.next`. Кодовый commit: `f8519589d22e613294583b795bb9980ad6a7b60591be0f42179bd7f9c32524ef` (предыдущий implementation commit `434cd1e41bb3f300011c979db01764ad0c5481daa9040f35f7adc3dfa198d3b2`).
+- Добавлен встроенный `NotesPlugin` с фиксированным id `ivan.plugin.notes`. Пакет данных: корневые поля `plugin` и `notes`; metadata включает id, name, version, triggers, cardSchema=`notes.compact.v1`, initialData. Импорт и экспорт выполняются через Android SAF как JSON-файл; экспортирует весь текущий список.
+- Валидация JSON ограничивает размер пакета 512 KiB, количество записей — 2 000, длину текста заметки — 10 000 символов; проверяются id, версия и фиксированная схема карточки. Внешний код/движки не принимаются и не исполняются; отдельный APK заметок не создаётся.
+- Локальное app-private хранилище: `filesDir/ivan_notes.json`. Записи содержат id, title, text, createdAt, updatedAt. Импорт объединяет локальные и входные записи по id; одинаковый id обновляет существующую запись, различные id сохраняются.
+- Команды чата: `запиши <текст>`, `найди заметку <запрос>`, `покажи заметки`, `удали заметку <id/название>`. Удаление по названию не удаляет неоднозначные совпадения: в этом случае показываются id для точного выбора.
+- Состояние заметок публикуется через общий singleton `NotesStateFlow`; `ChatAdapter` подписывается на него и отображает/обновляет одну компактную карточку NOTES. Upsert удаляет дубликаты карточки; состояние заметок хранится отдельно от истории чата.
+- В окне «Плагины» есть статус включения/выключения, локальное количество записей, «Импорт JSON» и «Экспорт JSON». Импорт автоматически включает плагин. Новые Activity Result launchers добавлены после всех существовавших, порядок предыдущих регистраций сохранён.
+- Добавлены JVM-тесты командного парсера и дедупликации по id. Plugin Branch Validation run `51001589036` — SUCCESS для commit `f851958...`: persistent signing validation, plugin JVM tests, `:app:assembleDebug` и artifact upload прошли. Run: https://github.com/serjgoo852/ivan-ai-android/actions/runs/51001589036.
+- APK artifact `17523061546`, ZIP size 100,506,049 bytes, expires 2026-12-29 07:37 UTC. Extracted `app-debug.apk`: 156,354,099 bytes; SHA-256 `24b1e01e5f7e280d74024fe98c6b6f36a9cc36cec8420c4c694983d32c2ddc9d`. ApplicationId remains `com.ivan.ai.next`.
+- Сравнение commit с исходным HEAD подтвердило: изменены только MainActivity, ChatMessage, ChatPluginRouter, новые файлы notes, PluginManagerDialog, ChatAdapter, OverlayController, layout карточки и RU/EN strings/tests. `main`, radio implementation, PNG renderer, camera, GemmaModelStore.kt, GemmaProvider.kt, LocalMemoryStore.kt, ivan_memory.enc, workflows, PR #18 и fix/avatar-motion не изменялись. На физическом Huawei импорт/экспорт и голосовой тест ещё не подтверждены.
+- Шаг №1 «Заметки / быстрый блокнот» реализован; следующий плагин не начинать без отдельной задачи пользователя. Радио и PNG-конструктор остаются заморожены.
