@@ -2,7 +2,6 @@ package com.ivan.ai.plugins.radio
 
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.ContextCompat
 import com.ivan.ai.plugins.api.*
 
 class RadioPlugin : PluginContract {
@@ -38,18 +37,12 @@ class RadioPlugin : PluginContract {
         }
         if (selected != null) store.setCurrentIndex(stations.indexOf(selected))
         val action = when (toolId) {
-            TOOL_PAUSE -> RadioPlaybackService.ACTION_PAUSE
-            TOOL_STOP -> RadioPlaybackService.ACTION_STOP
-            else -> RadioPlaybackService.ACTION_PLAY
+            TOOL_PAUSE -> RadioPluginBridge.ACTION_PAUSE
+            TOOL_STOP -> RadioPluginBridge.ACTION_STOP
+            else -> RadioPluginBridge.ACTION_PLAY
         }
-        val intent = Intent(ctx, RadioPlaybackService::class.java).setAction(action)
-        selected?.let { intent.putExtra(RadioPlaybackService.EXTRA_NAME, it.name).putExtra(RadioPlaybackService.EXTRA_URL, it.streamUrl) }
         return runCatching {
-            if (action == RadioPlaybackService.ACTION_STOP || action == RadioPlaybackService.ACTION_PAUSE) {
-                ctx.startService(intent)
-            } else {
-                ContextCompat.startForegroundService(ctx, intent)
-            }
+            RadioPluginBridge.send(ctx, action, selected?.name, selected?.streamUrl)
             PluginResult.Success(when (toolId) {
                 TOOL_PAUSE -> "Радио на паузе."
                 TOOL_STOP -> "Радио остановлено."
