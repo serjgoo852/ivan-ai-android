@@ -185,7 +185,7 @@ data class NotesPackage(
                 parsed[noteId] = NoteRecord(noteId, title, text, createdAt, updatedAt, tag)
             }
             return NotesPackage(
-                NotesPluginMetadata(id, name, version, triggers, schema, commandConfig),
+                NotesPluginMetadata(id = id, name = name, version = version, description = description, triggers = triggers, cardSchema = schema, commandConfig = commandConfig),
                 parsed.values.sortedByDescending { it.updatedAt }
             )
         }
