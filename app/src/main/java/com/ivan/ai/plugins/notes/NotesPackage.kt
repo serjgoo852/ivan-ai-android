@@ -119,12 +119,12 @@ data class NotesPackage(
             val id = metadata.getString("id").trim()
             require(id == PLUGIN_ID) { "Это не пакет плагина «Заметки»." }
             val name = metadata.optString("name", "Заметки").trim().ifBlank { "Заметки" }
+            val nameEn = metadata.optString("name_en", metadata.optString("title_en", "")).trim()
             require(name.length <= 80) { "Слишком длинное название плагина." }
             require(nameEn.length <= 80) { "English plugin name is too long." }
             val version = metadata.optString("version", "1.0.0").trim()
             require(version.matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+"))) { "Неверная версия пакета." }
             val description = metadata.optString("description", "Локальный быстрый блокнот. Заметки хранятся на устройстве.").trim()
-            val nameEn = metadata.optString("name_en", "").trim()
             val descriptionEn = metadata.optString("description_en", "").trim()
             require(description.isNotBlank() && description.length <= 240) { "Неверное описание плагина." }
             require(descriptionEn.length <= 240) { "English plugin description is too long." }
