@@ -289,7 +289,9 @@ class PluginManagerDialog(
         })
         card.addView(TextView(activity).apply {
             val state = if (!enabled) "Выключен" else if (timerSnapshot != null) {
-                val seconds = (timerSnapshot.remainingMillis + 999L) / 1000L
+                val left = if (timerSnapshot.isPaused) timerSnapshot.remainingMillis
+                    else (timerSnapshot.endAtEpochMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+                val seconds = (left + 999L) / 1000L
                 "Включён · Активен: ${timerSnapshot.label} · %02d:%02d".format(seconds / 60L, seconds % 60L)
             } else "Включён · Нет активного таймера"
             text = "$state · версия ${pack.version}"
