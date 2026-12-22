@@ -2912,3 +2912,7 @@ Current branch: `feature/plugin-system-png`; app id `com.ivan.ai.next`. Timer pa
 ## 2026-12-22 — Timer fix CI result
 
 Final timer code commit: `cd5a41172a385f40b499af6165cb82ef394988ff0d26077fcbe4df85512c9dc1`. Plugin Branch Validation run `51042291483` passed persistent signing validation, all plugin JVM tests, debug APK assembly and artifact upload. APK artifact `17540132978`; extracted APK SHA-256 `7763d7cf91ab309c654cbf38771d89171b7e7dcd9cb50fe1793ee37cb04b7705`. Device test on Huawei remains pending. Root-cause regression: one-letter unit `м` matched inside `таймер`; parser now uses known number-word alternatives and unit token boundaries.
+
+## 2026-12-22 — Timer UX synchronization follow-up
+
+In `feature/plugin-system-png`, timer duration labels are retained from spoken requests (including «включи таймера одна минута»). TimerEngine status/TTS, chat card and plugin-manager status use the same authoritative end timestamp/paused remaining state. Replacement responses name previous and new timer; engine supports one active timer at a time. Plugin manager shows enabled state, active timer/time, toggle and Open controls. CI for code HEAD `db10cb64e6144d0c5b967bc30d6fb7d3b77940b58e9fffc0b9271f31ae448747`: signing validation and plugin JVM tests passed; APK build pending at note time. No temporary workflow was created; existing validation workflow reused.

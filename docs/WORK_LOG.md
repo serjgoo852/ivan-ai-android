@@ -3295,3 +3295,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Финальный кодовый commit `cd5a41172a385f40b499af6165cb82ef394988ff0d26077fcbe4df85512c9dc1`; Plugin Branch Validation run `51042291483` — SUCCESS: persistent signing validation, plugin JVM tests, `:app:assembleDebug`, artifact upload — PASS.
 - Artifact ID `17540132978`; APK `app-debug.apk`, 156,405,611 bytes; SHA-256 `7763d7cf91ab309c654cbf38771d89171b7e7dcd9cb50fe1793ee37cb04b7705`; applicationId `com.ivan.ai.next`.
 - Физическая проверка на Huawei ещё не выполнена. Для проверки установить APK поверх текущего Ivan AI; отдельный APK таймер-плагина не создавался — изменён встроенный таймерный механизм приложения.
+
+## 2026-12-22 — Timer UX and state synchronization follow-up
+
+- Branch `feature/plugin-system-png`, package `com.ivan.ai.next`.
+- `TimerCommandParser` now preserves the requested duration as the timer label (e.g. «Две минуты», «Одна минута»), including inflected input «включи таймера одна минута»; parser tests cover those phrases and labels.
+- `TimerEngine` status/TTS response derives remaining time from its authoritative `endAt` / paused `remaining` state, not a possibly stale `TimerStateFlow` snapshot. Restored running timers publish immediately on initialization. Start responses name the timer and duration; replacing a running or paused timer explicitly identifies the previous and new timer.
+- Chat timer card and plugin-manager status calculate live remaining time from the same end timestamp. Timer plugin card exposes enabled/disabled state, active timer label/time, and the existing Open control; disabling stops the timer.
+- CI run for code HEAD `db10cb64e6144d0c5b967bc30d6fb7d3b77940b58e9fffc0b9271f31ae448747`: persistent signing-secret validation and plugin JVM tests passed; debug APK build was still running when this note was prepared. Huawei device test pending.
+- No temporary workflow was created. Existing `.github/workflows/plugin-branch-validation.yml` was reused; no workflow files were modified or deleted. Existing `Build Ivan Radio Plugin APK` workflow was left untouched.

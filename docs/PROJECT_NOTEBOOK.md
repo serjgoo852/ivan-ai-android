@@ -2222,3 +2222,7 @@ CI подтверждает компиляцию и упаковку. Отобр
 ### Таймеры — проверка CI завершена
 
 Финальный кодовый commit `cd5a41172a385f40b499af6165cb82ef394988ff0d26077fcbe4df85512c9dc1`; Plugin Branch Validation #51042291483 SUCCESS (JVM tests + assembleDebug + artifact upload). APK artifact `17540132978`, SHA-256 `7763d7cf91ab309c654cbf38771d89171b7e7dcd9cb50fe1793ee37cb04b7705`. Установка/проверка на Huawei остаётся обязательной перед закрытием задачи.
+
+## 2026-12-22 — Timer status and spoken-response synchronization
+
+Timer duration labels are preserved from the user request. Status/TTS and chat/plugin-manager cards now calculate remaining time from the engine's authoritative end timestamp (or paused remaining value), with timer identity in status text. Replacing an active/paused timer explicitly names both timers. Plugin manager shows enabled state and live timer status with Open control. CI code HEAD `db10cb64e6144d0c5b967bc30d6fb7d3b77940b58e9fffc0b9271f31ae448747`: signing validation and JVM tests passed; APK build pending at documentation time. No temporary workflow created; existing validation workflow reused.

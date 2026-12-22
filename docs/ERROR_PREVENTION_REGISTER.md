@@ -2620,3 +2620,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 ### Дополнение — ложное совпадение единицы измерения в слове «таймер»
 
 Регулярное выражение длительности не должно искать односимвольную единицу «м» без границы слова: иначе оно может разобрать часть слова «таймер» как «м» и вернуть ошибку раньше поиска числительного или пресета. Ограничивать числовую часть известным словарём числительных, а единицу измерения — границей токена. Добавить регрессионные тесты на фразы, содержащие слово «таймер» перед длительностью.
+
+## 2026-12-22 — Timer label and status consistency
+
+- Do not replace duration labels with generic «Таймер»: retain the matched duration phrase in `TimerCommand.Start.label` and cover inflected Russian forms in tests.
+- Do not build spoken status from a stale flow snapshot. Calculate from engine-owned `endAt` or paused `remaining`; render the same timer label and rounded-up remaining seconds in UI.
+- The current timer engine is single-timer. Replacing a running or paused timer must explicitly say which previous timer was replaced and which new timer started; status must identify the current timer by label.
+- Plugin manager status should show both enablement and current timer state, while the Open action remains available only when enabled.
