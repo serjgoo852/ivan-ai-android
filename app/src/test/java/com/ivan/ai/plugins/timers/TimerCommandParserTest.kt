@@ -59,13 +59,14 @@ class TimerCommandParserTest {
     private fun assertStart(text: String, expectedMillis: Long) {
         val command = TimerCommandParser.parse(text, presets)
         assertTrue("Expected Start for: $text, got $command", command is TimerCommand.Start)
-        assertEquals(expectedMillis, (command as TimerCommand.Start).durationMillis)
+        val start = command as TimerCommand.Start
+        assertEquals(expectedMillis, start.durationMillis)
         val expectedLabel = when (text.lowercase()) {
             "включи таймер две минуты" -> "Две минуты"
             "включи таймера одна минута" -> "Одна минута"
             else -> null
         }
-        if (expectedLabel != null) assertEquals(expectedLabel, command.label)
+        if (expectedLabel != null) assertEquals(expectedLabel, start.label)
     }
 
     private fun assertPreset(text: String, title: String, expectedMillis: Long) {
