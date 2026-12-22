@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; основная ветка `main`.
-- **Плагины (feature/plugin-system-png):** data-only JSON/ZIP; radio and PNG constructor frozen. Notes: remove «заметку/заметка» after «запиши», split compound commands, case-insensitive search title/text/tag, exact title/tag interception only when enabled. Code `c5a1cf7`; CI #222 / run `51011275286` SUCCESS; APK SHA-256 `c78173670d170e45dc56b1348871fde9432e36a495b178f527ec034114cec83e`.
+- **Плагины:** JSON/ZIP data-only; радио и PNG заморожены. Для «Заметок» реализуется конфигурация команд из JSON 1.1 (`commandRules`, `commandSequence`, `exactLookup`) с безопасным встроенным allow-list интерпретатором. Ветка проверки: `feature/notes-data-driven-rules`; CI ещё ожидается. Для первого интерпретатора нужен один APK update; последующие изменения правил — отдельным JSON.
 - **Радио (feature/plugin-system-png):** встроено в процесс com.ivan.ai.next; состояние через RadioPlaybackState без STATUS_QUERY/Broadcast/Messenger. WAKE_LOCK подтверждён в merged APK; авто-повторы отключены, повтор вручную. HTTP connect/read 12 s, resolver 45 s, MediaPlayer prepare 45 s.
 - **Последний merge:** PR #23 merged в `main`, SHA `b76b6c98d71ab490300ec9b67be7e30bf8362bc855e2c1f33a01fd2f83af27bc`.
 - **Текущий UI:** инструкция — кнопкой под «Локальная модель» на главном экране; соглашение — диалог только перед новой загрузкой с кнопками «Соглашаюсь» / «Не соглашаюсь»; повторное согласие для готовой модели не требуется.
