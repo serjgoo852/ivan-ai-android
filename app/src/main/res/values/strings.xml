@@ -171,7 +171,7 @@
 
     <string name="plugins_manage_button">Плагины и инструменты</string>
     <string name="plugins_screen_title">Плагины Ивана</string>
-    <string name="plugins_screen_intro">Встроенные инструменты. Исполняемый код из интернета не загружается.</string>
+    <string name="plugins_screen_intro">Управление установленными плагинами: установка и обновление отдельным JSON / ZIP-пакетом, включение, выключение и удаление. Пакеты содержат только данные, внешний исполняемый код не загружается.</string>
     <string name="plugins_status_ready">Готов</string>
     <string name="plugins_status_disabled">Отключён</string>
     <string name="plugins_toggle_on">Включить</string>
