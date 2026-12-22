@@ -81,9 +81,9 @@ class NotesStore(context: Context) {
     fun findExactTitleOrTag(value: String): List<NoteRecord> {
         val term = value.trim()
         if (term.isBlank()) return emptyList()
-        return all().filter {
-            it.title.equals(term, ignoreCase = true) || it.tag.equals(term, ignoreCase = true)
-        }
+        val notes = all()
+        val exactTitles = notes.filter { it.title.equals(term, ignoreCase = true) }
+        return exactTitles.ifEmpty { notes.filter { it.tag.equals(term, ignoreCase = true) } }
     }
 
     @Synchronized
