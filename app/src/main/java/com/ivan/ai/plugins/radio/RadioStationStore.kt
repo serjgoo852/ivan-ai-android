@@ -4,29 +4,96 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Imported presets are separate from built-in defaults and manually added stations. */
 class RadioStationStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("ivan_radio_stations_v1", Context.MODE_PRIVATE)
-    fun all(): List<RadioStation> {
-        val custom = runCatching {
-            val array = JSONArray(prefs.getString(KEY_CUSTOM, "[]"))
-            (0 until array.length()).mapNotNull { index ->
-                val item = array.optJSONObject(index) ?: return@mapNotNull null
-                runCatching { RadioStation(item.getString("id"), item.getString("name"), item.getString("url"), item.optString("genre", "Моя станция"), true) }.getOrNull()
-            }
-        }.getOrDefault(emptyList())
-        return RadioStation.DEFAULTS + custom
+    private val prefs = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+
+    fun all(): List<RadioStation> = RadioStation.DEFAULTS + readStations(KEY_IMPORTED) + readStations(KEY_CUSTOM)
+
+    fun currentIndex(): Int = prefs.getInt(KEY_CURRENT_INDEX, 0).coerceIn(0, (all().size - 1).coerceAtLeast(0))
+
+    fun setCurrentIndex(index: Int) {
+        prefs.edit().putInt(KEY_CURRENT_INDEX, index.coerceIn(0, (all().size - 1).coerceAtLeast(0))).apply()
     }
-    fun currentIndex(): Int = prefs.getInt(KEY_CURRENT_INDEX, 0).coerceIn(0, all().lastIndex)
-    fun setCurrentIndex(index: Int) { prefs.edit().putInt(KEY_CURRENT_INDEX, index.coerceIn(0, all().lastIndex)).apply() }
+
     fun add(name: String, url: String, genre: String = "Моя станция"): RadioStation {
         require(name.isNotBlank()) { "Укажи название станции." }
         require(RadioStation.isValidStreamUrl(url)) { "Нужна корректная HTTPS-ссылка на аудиопоток." }
-        val station = RadioStation("user_" + url.trim().hashCode().toUInt().toString(16), name.trim(), url.trim(), genre.trim().ifBlank { "Моя станция" }, true)
-        val current = all().filter { it.userAdded }.filterNot { it.streamUrl == station.streamUrl }
-        val array = JSONArray()
-        (current + station).forEach { array.put(JSONObject().put("id", it.id).put("name", it.name).put("url", it.streamUrl).put("genre", it.genre)) }
-        prefs.edit().putString(KEY_CUSTOM, array.toString()).apply()
+        val station = RadioStation(
+            "user_" + url.trim().hashCode().toUInt().toString(16),
+            name.trim(), url.trim(), genre.trim().ifBlank { "Моя станция" }, true
+        )
+        val current = readStations(KEY_CUSTOM).filterNot { it.streamUrl.equals(station.streamUrl, true) }
+        writeStations(KEY_CUSTOM, current + station)
         return station
     }
-    companion object { private const val KEY_CUSTOM = "custom_stations"; private const val KEY_CURRENT_INDEX = "current_station_index" }
+
+    /** Import format=ivan-radio-stations, version=1. Replaces only the imported preset set. */
+    fun importJson(jsonText: String): Int {
+        require(jsonText.toByteArray(Charsets.UTF_8).size <= MAX_JSON_BYTES) {
+            "JSON-пакет слишком большой (максимум 512 КБ)."
+        }
+        val root = JSONObject(jsonText)
+        require(root.optString("format") == FORMAT) { "Неизвестный формат JSON-пакета радиостанций." }
+        require(root.optInt("version", -1) == FORMAT_VERSION) { "Неподдерживаемая версия JSON-пакета." }
+        val array = root.optJSONArray("stations")
+            ?: throw IllegalArgumentException("В JSON-пакете отсутствует массив stations.")
+        require(array.length() in 1..MAX_IMPORTED_STATIONS) {
+            "В пакете должно быть от 1 до $MAX_IMPORTED_STATIONS станций."
+        }
+        val parsed = LinkedHashMap<String, RadioStation>()
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index)
+                ?: throw IllegalArgumentException("Запись станции №${index + 1} должна быть объектом JSON.")
+            val name = item.optString("name").trim()
+            val url = item.optString("url", item.optString("streamUrl")).trim()
+            val genre = item.optString("genre", "Импортированный пресет").trim()
+                .ifBlank { "Импортированный пресет" }
+            require(name.isNotBlank()) { "У станции №${index + 1} не указано название." }
+            require(RadioStation.isValidStreamUrl(url)) {
+                "У станции «$name» неверная ссылка. Разрешены только HTTPS URL без логина и пароля."
+            }
+            val id = item.optString("id").trim().ifBlank {
+                "import_" + url.hashCode().toUInt().toString(16)
+            }
+            parsed.putIfAbsent(url.lowercase(), RadioStation(id, name, url, genre, true))
+        }
+        require(parsed.isNotEmpty()) { "В JSON-пакете нет корректных станций." }
+        writeStations(KEY_IMPORTED, parsed.values.toList())
+        prefs.edit().putInt(KEY_CURRENT_INDEX, 0).apply()
+        return parsed.size
+    }
+
+    private fun readStations(key: String): List<RadioStation> = runCatching {
+        val array = JSONArray(prefs.getString(key, "[]"))
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            runCatching {
+                RadioStation(
+                    item.getString("id"), item.getString("name"), item.getString("url"),
+                    item.optString("genre", "Моя станция"), true
+                )
+            }.getOrNull()
+        }
+    }.getOrDefault(emptyList())
+
+    private fun writeStations(key: String, stations: List<RadioStation>) {
+        val array = JSONArray()
+        stations.forEach { station ->
+            array.put(JSONObject().put("id", station.id).put("name", station.name)
+                .put("url", station.streamUrl).put("genre", station.genre))
+        }
+        prefs.edit().putString(key, array.toString()).apply()
+    }
+
+    companion object {
+        const val FORMAT = "ivan-radio-stations"
+        const val FORMAT_VERSION = 1
+        private const val PREFERENCES = "ivan_radio_stations_v1"
+        private const val KEY_IMPORTED = "imported_station_pack"
+        private const val KEY_CUSTOM = "custom_stations"
+        private const val KEY_CURRENT_INDEX = "current_station_index"
+        private const val MAX_IMPORTED_STATIONS = 250
+        private const val MAX_JSON_BYTES = 512 * 1024
+    }
 }
