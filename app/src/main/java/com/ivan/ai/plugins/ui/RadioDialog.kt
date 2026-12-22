@@ -56,7 +56,9 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
     fun show() {
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(8))
+            clipChildren = false
+            clipToPadding = false
+            setPadding(dp(14), dp(12), dp(14), dp(18))
         }
 
         root.addView(TextView(activity).apply {
@@ -145,20 +147,20 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             text = label
             isAllCaps = false
             textSize = 11f
-            minHeight = dp(50)
-            minimumHeight = dp(50)
-            setPadding(dp(5), dp(5), dp(5), dp(5))
+            minHeight = dp(54)
+            minimumHeight = dp(54)
+            setPadding(dp(6), dp(8), dp(6), dp(8))
             setOnClickListener { action() }
         }
         val searchActions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
         searchActions.addView(toolAction("Найти") { searchCatalog(searchInput.text.toString()) },
-            LinearLayout.LayoutParams(0, dp(48), 1f))
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         searchActions.addView(toolAction("Импорт JSON") {
             onImportStationPack { selectedIndex = store.currentIndex(); renderStations() }
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
         toolActions.addView(searchActions)
         toolActions.addView(toolAction("＋ Станция") { addStation() },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         toolsPanel.addView(toolActions)
         root.addView(toolsPanel)
         toolsToggle.setOnClickListener {
@@ -178,6 +180,9 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = false
+            clipChildren = false
+            clipToPadding = false
+            setPadding(0, dp(2), 0, dp(8))
             addView(root, ViewGroup.LayoutParams(-1, -2))
         }
         dialog = AlertDialog.Builder(activity).setTitle("Интернет-радио").setView(scroll)
@@ -239,9 +244,11 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
         allStations.forEachIndexed { index, station ->
             val row = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
+                clipChildren = false
+                clipToPadding = false
                 isClickable = true
                 isFocusable = true
-                setPadding(dp(10), dp(8), dp(10), dp(8))
+                setPadding(dp(10), dp(10), dp(10), dp(10))
                 setBackgroundColor(if (index == selectedIndex) 0xFFE2ECF8.toInt() else 0xFFF3F6F9.toInt())
                 setOnClickListener {
                     selectedIndex = index
@@ -265,12 +272,12 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                 text = "Удалить"
                 isAllCaps = false
                 textSize = 11f
-                minHeight = dp(36)
-                minimumHeight = dp(36)
-                setPadding(dp(8), dp(2), dp(8), dp(2))
+                minHeight = dp(44)
+                minimumHeight = dp(44)
+                setPadding(dp(10), dp(7), dp(10), dp(7))
                 setOnClickListener { confirmRemoveStation(station) }
-            }, LinearLayout.LayoutParams(-2, dp(38)).apply {
-                topMargin = dp(4)
+            }, LinearLayout.LayoutParams(-2, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(6)
                 gravity = Gravity.END
             })
             stationsList.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
