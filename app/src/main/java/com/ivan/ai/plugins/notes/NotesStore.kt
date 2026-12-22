@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-data class NotesSnapshot(val notes: List<NoteRecord> = emptyList()) {
+data class NotesSnapshot(val notes: List<NoteRecord> = emptyList(), val installed: Boolean = false) {
     val count: Int get() = notes.size
     val preview: String get() = notes.take(3).joinToString("\n") { "• ${it.title}" }
 }
@@ -18,8 +18,8 @@ object NotesStateFlow {
     private val mutableState = MutableStateFlow(NotesSnapshot())
     val state: StateFlow<NotesSnapshot> = mutableState.asStateFlow()
 
-    internal fun publish(notes: List<NoteRecord>) {
-        mutableState.value = NotesSnapshot(notes.toList())
+    internal fun publish(notes: List<NoteRecord>, installed: Boolean) {
+        mutableState.value = NotesSnapshot(notes.toList(), installed)
     }
 }
 
@@ -31,16 +31,18 @@ sealed class NoteDeleteResult {
 
 /** App-private persistent note storage. Imported packages are merged by stable note id. */
 class NotesStore(context: Context) {
-    private val file = File(context.applicationContext.filesDir, "ivan_notes.json")
+    private val appContext = context.applicationContext
+    private val file = File(appContext.filesDir, "ivan_notes.json")
+    private val installedMarker = File(appContext.filesDir, "ivan_plugins/" + NotesPackage.PLUGIN_ID + ".json")
 
     init {
-        NotesStateFlow.publish(readNotes())
+        publishSnapshot(readNotes())
     }
 
     @Synchronized
     fun all(): List<NoteRecord> {
         val notes = readNotes()
-        NotesStateFlow.publish(notes)
+        publishSnapshot(notes)
         return notes
     }
 
@@ -101,6 +103,10 @@ class NotesStore(context: Context) {
 
     @Synchronized
     fun exportPackage(): String = NotesPackage.fromNotes(readNotes()).toJson()
+
+    private fun publishSnapshot(notes: List<NoteRecord>) {
+        NotesStateFlow.publish(notes, installedMarker.isFile)
+    }
 
     private fun readNotes(): List<NoteRecord> {
         if (!file.isFile) return emptyList()
