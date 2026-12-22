@@ -264,7 +264,7 @@ class MainActivity : AppCompatActivity() {
                         val entry = zip.nextEntry ?: break
                         entryCount++
                         require(entryCount <= 256) { "В архиве слишком много файлов." }
-                        val safeName = entry.name.replace('\\\\', '/')
+                        val safeName = entry.name.replace('\\', '/')
                         require(!safeName.startsWith("/") && !safeName.split('/').any { it == ".." }) {
                             "В архиве обнаружен небезопасный путь."
                         }
