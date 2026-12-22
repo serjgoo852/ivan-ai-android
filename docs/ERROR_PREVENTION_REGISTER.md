@@ -7,6 +7,7 @@
 - Enforce entry-count and uncompressed-size limits; reject absolute paths, `..` traversal, duplicate manifests and unsupported engines.
 - Current package engine is `schema_png`, executed only by code already compiled into Ivan AI. Never load APK, DEX, JAR, native libraries, scripts or downloaded executable code from a plugin archive.
 - Verify import, registration, persistence across app restart and uninstall/update behavior with JVM tests plus an on-device test. A successful build alone does not prove Huawei file-picker behavior.
+- First JVM attempt exposed two test-design issues: Android `org.json` stubs are unavailable in plain local JVM tests, and `error()` throws `IllegalStateException`; keep ZIP extraction independently testable via `readManifest()` and use `requireNotNull` for missing-manifest validation. Corrected Plugin Branch Validation run `50994926276` passed JVM tests and APK build.
 
 ## A-156 — Capture camera photos through the existing multimodal image path
 

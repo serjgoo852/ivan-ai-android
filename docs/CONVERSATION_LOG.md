@@ -6,7 +6,7 @@
 - ZIP содержит data-only описание `PluginPackage`; допустимый engine пока только `schema_png`. Никакие APK/DEX/JAR/скрипты или исполняемый код из ZIP не загружаются. Это безопасная установка конфигурации для уже встроенного движка, не произвольное расширение кода.
 - Добавлены JVM-тесты ZIP: импорт корневого и вложенного manifest, отсутствие manifest, traversal и дублирование manifest.
 - Изменены только `MainActivity.kt` (регистрация SAF picker + callback), `PluginManagerDialog.kt`, строки интерфейса и два новых файла архивного парсера/тестов. Manifest, permissions, workflow, камера, Gemma, память, чат/голос и `main` не менялись.
-- На момент записи: GitHub Actions run `50994569570` (Plugin Branch Validation) запущен для этого SHA; результат unit tests / APK build ожидается. APK ещё не выдавался.
+- CI: Plugin Branch Validation run `50994926276` — SUCCESS на code SHA `3747ecbec30bfd377a834f341ed0f3fa7ffe93b6c397c7a82cc94bba3d102183`; plugin JVM tests и `:app:assembleDebug` прошли. Artifact `17520955718` (`ivan-ai-plugin-system-png-debug`), ZIP 100,481,627 bytes, APK 156,331,524 bytes, SHA-256 `b82fc699455992e4c2efb4b5dbf2ba98fb04230285bd60d6e0595f7a35215e89`; срок хранения до 2026-12-29 06:57 UTC. Установка и выбор ZIP на Huawei ещё требуют физической проверки.
 
 ## 2026-12-21 — Камера: снимок и анализ через существующий vision pipeline
 
