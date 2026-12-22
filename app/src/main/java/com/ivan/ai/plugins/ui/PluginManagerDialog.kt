@@ -105,13 +105,13 @@ class PluginManagerDialog(
             val downloaded = registered as? DownloadedSchemaPngPlugin
             val radio = registered as? RadioPlugin
             val notesPlugin = registered as? NotesPlugin
-            val manifestDescription = when {
-                notesPlugin != null -> installedStore.notesPackage()?.plugin?.description
-                    ?.takeIf { it.isNotBlank() } ?: descriptor.description
-                radio != null -> installedStore.radioPackage()?.description
-                    ?.takeIf { it.isNotBlank() } ?: descriptor.description
-                downloaded != null -> downloaded.pack.description
-                else -> descriptor.description
+            val manifestDescription = when (descriptor.id) {
+                NotesPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_properties_notes)
+                RadioPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_properties_radio)
+                "ivan.plugin.timers" -> activity.getString(R.string.plugin_properties_timers)
+                PluginPackage.CONVERTER_PLUGIN_ID -> activity.getString(R.string.plugin_properties_converters)
+                "diagram.process-flow" -> activity.getString(R.string.plugin_properties_process_flow)
+                else -> if (downloaded != null) downloaded.pack.description else descriptor.description
             }
             val card = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -343,12 +343,7 @@ class PluginManagerDialog(
 
     private fun showConverterInfo(pack: PluginPackage) {
         if (!preferences.isEnabled(pack.id, true)) return
-        val details = pack.converterCategories.joinToString("\n") { category ->
-            "• " + category.title + ": " + category.units.take(5).joinToString(", ") { it.symbol }
-        }
-        AlertDialog.Builder(activity).setTitle(pack.title)
-            .setMessage(pack.description + "\n\n" + details + "\n\nВ чате: «10 км в мили», «Переведи 5 кг в фунты», «32 фаренгейта в цельсий».")
-            .setPositiveButton(R.string.plugins_close, null).show()
+        showPluginProperties(pack.title, activity.getString(R.string.plugin_properties_converters))
     }
     private fun renderTimerCard() {
         val pack = installedStore.timerPackage() ?: return
@@ -398,7 +393,7 @@ class PluginManagerDialog(
         actions.addView(Button(activity).apply {
             text = activity.getString(R.string.plugin_properties)
             isAllCaps = false
-            setOnClickListener { showPluginProperties(pack.title, pack.description) }
+            setOnClickListener { showPluginProperties(pack.title, activity.getString(R.string.plugin_properties_timers)) }
         }, LinearLayout.LayoutParams(0, dp(52), 0.9f).apply { marginStart = dp(8) })
         card.addView(actions)
         card.addView(Button(activity).apply {
