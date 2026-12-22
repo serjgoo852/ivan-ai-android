@@ -2920,3 +2920,7 @@ In `feature/plugin-system-png`, timer duration labels are retained from spoken r
 ## 2026-12-22 — Timer sync APK validation
 
 Plugin Branch Validation run `51046560818` succeeded for code commit `db10cb64e6144d0c5b967bc30d6fb7d3b77940b58e9fffc0b9271f31ae448747`: persistent signing validation, plugin JVM tests, `:app:assembleDebug`, artifact upload all passed. Artifact ID `17540713729`, one APK, 156,405,611 bytes; SHA-256 `de05826cf6c0eab385c7df302493da7894549e45a77f3ac25a82212b947b859b`. `applicationId=com.ivan.ai.next`. CI used configured persistent keystore/alias. Huawei install test pending. No temporary workflow was created; existing workflow reused unchanged.
+
+## 2026-12-22 — Five independent timers and alarm audio (in progress)
+
+User authorized a narrow AndroidManifest.xml addition only to register the timer alarm service. Work is on feature/plugin-system-png, not main: up to five independent timers with stable IDs, ID-targeted pause/resume/stop, shared list/status/TTS, a separate notification channel without notification tone, and USAGE_ALARM ringtone service. CI and Huawei validation are not yet confirmed. Do not claim completion or provide an APK until tests and build pass.

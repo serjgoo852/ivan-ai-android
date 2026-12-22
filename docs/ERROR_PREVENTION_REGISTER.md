@@ -2631,3 +2631,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 ### Финальная сборка и подпись APK
 
 Для APK на обновление использовать persistent keystore secrets, не случайный debug keystore. Перед сборкой проверить keystore и alias, после сборки зафиксировать artifact id, размер и SHA-256. CI `51046560818` прошёл signing validation, JVM tests, assembleDebug и upload. Сравнение сертификата с установленным APK остаётся отдельной проверкой на устройстве; не заявлять байтовое совпадение сертификатов без fingerprint.
+
+### Мультитаймеры и alarm audio — обязательные проверки
+
+- Новый таймер добавляется до лимита 5; pause/resume/stop адресуют ID.
+- Команда без ID при нескольких таймерах должна перечислить ID и запросить уточнение.
+- Карточка и TTS читают общий список; остаток рассчитывается из endAt/paused remaining.
+- Сигнал использует отдельный alarm service и USAGE_ALARM; notification channel не воспроизводит обычный notification sound.
+- Проверить Android background FGS restrictions, Huawei battery behavior, ringtone looping и восстановление после process restart до заявления о надёжности.

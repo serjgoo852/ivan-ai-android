@@ -46,6 +46,13 @@ class TimerCommandParserTest {
     }
 
     @Test
+    fun parsesTimerIdsForIndependentControls() {
+        assertEquals(TimerCommand.Pause(2L), TimerCommandParser.parse("Пауза таймера 2"))
+        assertEquals(TimerCommand.Resume(3L), TimerCommandParser.parse("Продолжи таймер №3"))
+        assertEquals(TimerCommand.Stop(5L), TimerCommandParser.parse("Останови таймер #5"))
+    }
+
+    @Test
     fun bareStartUsesFirstPresetWhenAvailable() {
         assertPreset("Запусти таймер", "Чай", 300_000L)
         assertPreset("Запустить таймер", "Чай", 300_000L)

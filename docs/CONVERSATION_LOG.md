@@ -3014,3 +3014,7 @@ User reported that stations found by search need to be removable and the radio w
 ### 2026-12-22 — Финальная сборка APK таймеров
 
 Plugin Branch Validation #51046560818 завершился SUCCESS: проверка persistent signing secrets, plugin JVM tests, сборка debug APK и upload артефакта прошли. Artifact ID `17540713729`; в архиве один `app-debug.apk`, 156,405,611 bytes. Скачанный файл `/mnt/data/Ivan-AI-timer-sync.apk`, SHA-256 `de05826cf6c0eab385c7df302493da7894549e45a77f3ac25a82212b947b859b`. ApplicationId сохранён `com.ivan.ai.next`; CI проверил persistent keystore и alias. Проверка сертификата с установленной версией и тест на Huawei ещё не выполнены. Временный workflow не создавался; существующий Plugin Branch Validation workflow оставлен без изменений.
+
+## 2026-12-22 — Запрос на пять независимых таймеров и громкий сигнал
+
+Пользователь подтвердил точечное изменение AndroidManifest.xml только для регистрации службы сигнала таймера. Начата реализация в feature/plugin-system-png: пять таймеров с ID, независимое управление, список в карточке/TTS, отдельный канал и служба alarm audio на USAGE_ALARM. CI и сборка ещё не подтверждены.

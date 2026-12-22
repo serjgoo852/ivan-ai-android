@@ -306,7 +306,7 @@ class PluginManagerDialog(
             setOnClickListener {
                 val nextEnabled = !preferences.isEnabled(pack.id, true)
                 preferences.setEnabled(pack.id, nextEnabled)
-                if (!nextEnabled) TimerEngine.stop()
+                if (!nextEnabled) TimerEngine.stopAll()
                 renderCards()
             }
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
@@ -325,7 +325,7 @@ class PluginManagerDialog(
                     .setMessage("Удалить плагин «Таймеры»?")
                     .setNegativeButton(R.string.plugins_cancel, null)
                     .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
-                        TimerEngine.stop()
+                        TimerEngine.stopAll()
                         installedStore.uninstall(pack.id)
                         preferences.setEnabled(pack.id, false)
                         renderCards()
@@ -379,8 +379,8 @@ class PluginManagerDialog(
             isAllCaps = false
             setOnClickListener {
                 val command = if (TimerStateFlow.state.value?.isPaused == true) {
-                    TimerCommand.Resume
-                } else TimerCommand.Pause
+                    TimerCommand.Resume()
+                } else TimerCommand.Pause()
                 Toast.makeText(activity, TimerEngine.execute(command), Toast.LENGTH_SHORT).show()
                 refreshStatus()
             }
@@ -389,7 +389,7 @@ class PluginManagerDialog(
             text = "Стоп"
             isAllCaps = false
             setOnClickListener {
-                TimerEngine.stop()
+                TimerEngine.stopAll()
                 refreshStatus()
             }
         }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(8) })

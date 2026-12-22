@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 data class TimerSnapshot(
+    val id: Long,
     val label: String,
     val remainingMillis: Long,
     val isPaused: Boolean,
@@ -12,7 +13,12 @@ data class TimerSnapshot(
 )
 
 object TimerStateFlow {
-    private val mutable = MutableStateFlow<TimerSnapshot?>(null)
-    val state: StateFlow<TimerSnapshot?> = mutable.asStateFlow()
-    internal fun publish(snapshot: TimerSnapshot?) { mutable.value = snapshot }
+    private val mutable = MutableStateFlow<List<TimerSnapshot>>(emptyList())
+    private val legacy = MutableStateFlow<TimerSnapshot?>(null)
+    val timers: StateFlow<List<TimerSnapshot>> = mutable.asStateFlow()
+    val state: StateFlow<TimerSnapshot?> = legacy.asStateFlow()
+    internal fun publish(snapshots: List<TimerSnapshot>) {
+        mutable.value = snapshots
+        legacy.value = snapshots.firstOrNull()
+    }
 }

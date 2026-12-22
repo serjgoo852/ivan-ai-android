@@ -2230,3 +2230,7 @@ Timer duration labels are preserved from the user request. Status/TTS and chat/p
 ### Таймеры — сборка для устройства готова
 
 CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug APK assembly and artifact upload. Artifact `17540713729`; APK size 156,405,611 bytes; SHA-256 `de05826cf6c0eab385c7df302493da7894549e45a77f3ac25a82212b947b859b`. `applicationId=com.ivan.ai.next`; persistent debug keystore/alias validated by CI. Device validation pending. Temporary workflow was not created; existing Plugin Branch Validation workflow reused unchanged.
+
+## 2026-12-22 — Мультитаймеры и alarm service
+
+В ветке подготовлены изменения TimerEngine/TimerStateFlow/TimerCommandParser, карточки чата, PluginManager и Manifest. Архитектура рассчитана на пять независимых таймеров с ID, сохранение списка в SharedPreferences JSON, однозначное управление по ID и общий текст статуса/TTS. Отдельная TimerAlarmService использует USAGE_ALARM, собственный high-importance channel без notification tone и действие остановки сигнала. Сборка/тесты пока не подтверждены.

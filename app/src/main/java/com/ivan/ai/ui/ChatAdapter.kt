@@ -322,21 +322,32 @@ class ChatAdapter(
 
     private fun bindTimersCard(holder: MessageViewHolder) {
         val context = holder.itemView.context
-        val snapshot = TimerStateFlow.state.value
-        val active = snapshot != null
-        holder.timerStatus?.text = snapshot?.let {
-            val left = if (it.isPaused) it.remainingMillis else (it.endAtEpochMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+        val snapshots = TimerStateFlow.timers.value
+        val active = snapshots.isNotEmpty()
+        holder.timerStatus?.text = if (!active) "Нет активных таймеров" else "Активных таймеров: ${snapshots.size}/5"
+        holder.timerControlsRow?.visibility = View.GONE
+        holder.timerPause?.visibility = View.GONE
+        holder.timerStop?.visibility = View.GONE
+        holder.timerList?.removeAllViews()
+        snapshots.forEach { timer ->
+            val left = if (timer.isPaused) timer.remainingMillis else (timer.endAtEpochMillis - System.currentTimeMillis()).coerceAtLeast(0L)
             val seconds = (left + 999L) / 1000L
-            "${it.label} · %02d:%02d".format(seconds / 60, seconds % 60) + if (it.isPaused) " · пауза" else ""
-        } ?: "Нет активного таймера"
-        holder.timerControlsRow?.visibility = if (active) View.VISIBLE else View.GONE
-        holder.timerPause?.visibility = if (active) View.VISIBLE else View.GONE
-        holder.timerStop?.visibility = if (active) View.VISIBLE else View.GONE
-        holder.timerPause?.text = if (snapshot?.isPaused == true) "Продолжить" else "Пауза"
-        holder.timerPause?.setOnClickListener {
-            if (TimerStateFlow.state.value?.isPaused == true) TimerEngine.resume() else TimerEngine.pause()
+            val row = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(context, 5), 0, dp(context, 5)) }
+            row.addView(TextView(context).apply {
+                text = "#${timer.id} · ${timer.label} · %02d:%02d".format(seconds / 60, seconds % 60) + if (timer.isPaused) " · пауза" else ""
+                textSize = 15f; setTextColor(0xFF17243A.toInt())
+            })
+            val actions = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            actions.addView(Button(context).apply {
+                text = if (timer.isPaused) "Продолжить" else "Пауза"; isAllCaps = false
+                setOnClickListener { TimerEngine.execute(if (timer.isPaused) TimerCommand.Resume(timer.id) else TimerCommand.Pause(timer.id)); bindTimersCard(holder) }
+            }, LinearLayout.LayoutParams(0, dp(context, 42), 1f))
+            actions.addView(Button(context).apply {
+                text = "Стоп"; isAllCaps = false
+                setOnClickListener { TimerEngine.execute(TimerCommand.Stop(timer.id)); bindTimersCard(holder) }
+            }, LinearLayout.LayoutParams(0, dp(context, 42), 1f).apply { marginStart = dp(context, 6) })
+            row.addView(actions); holder.timerList?.addView(row)
         }
-        holder.timerStop?.setOnClickListener { TimerEngine.stop() }
 
         val presetContainer = holder.timerPresets
         presetContainer?.removeAllViews()
@@ -441,6 +452,7 @@ class ChatAdapter(
         val timerStop: Button? = itemView.findViewById(R.id.timerStop)
         val timerPresets: LinearLayout? = itemView.findViewById(R.id.timerPresetContainer)
         val timerControlsRow: LinearLayout? = itemView.findViewById(R.id.timerControlsRow)
+        val timerList: LinearLayout? = itemView.findViewById(R.id.timerListContainer)
 
         companion object {
             private fun replaceAvatarPlaceholder(itemView: View): CharacterAvatarView? {
