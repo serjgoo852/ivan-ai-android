@@ -3028,7 +3028,7 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 
 ## 2026-12-22 — «Конвертеры»: реализация и CI проверены
 
-- Ветка `feature/plugin-system-png`; код движка находится в commit `9ac1d49d045fda269e55281a1ff241060eb22cbab88d2ec375a71fcc58d9856e`. Пакет JSON/ZIP и README зафиксированы отдельным commit `05cf508b29742b4889bf3f6c5e65dee16949543cf0a94f20487292340f4faaef`; журналы обновлены отдельным docs-коммитом.
+- Ветка `feature/plugin-system-png`; код движка находится в commit `9ac1d49d045fda269e55281a1ff241060eb22cbab88d2ec375a71fcc58d9856e`. ZIP-пакет зафиксирован commit `05cf508b29742b4889bf3f6c5e65dee16949543cf0a94f20487292340f4faaef`; отдельный JSON-манифест синхронизирован с ZIP в commit `e06da2caea9e37515a166a4b28a54ec9f09c442581c1742a26206a6a56674819`; README и журналы обновлены отдельно.
 - Добавлен встроенный универсальный движок `converters`: преобразование через базовую единицу по формуле `base = value * factor + offset`, затем обратное преобразование целевой единицы. Интерпретатора формул нет.
 - Поддержаны 8 категорий: длина, масса, температура, объём, площадь, скорость, время и объём цифровых данных. Различаются десятичные kB/MB/GB и двоичные KiB/MiB/GiB; валюты и интернет не используются.
 - Пакет `ivan.plugin.converters` версии `1.0.0` добавлен в `plugins/ready-to-install/` как `ivan-converters.json` и ZIP `ivan-converters-1.0.0.zip` (внутри только `plugin.json`). README обновлён.
