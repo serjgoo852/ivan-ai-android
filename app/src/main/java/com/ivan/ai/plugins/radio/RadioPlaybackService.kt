@@ -392,7 +392,7 @@ class RadioPlaybackService : Service() {
 
     private fun publish(state: String, detail: String) {
         Log.i(TAG, "STATE=$state detail=$detail")
-        RadioPlaybackState.publish(state, detail)
+        RadioPlaybackState.publish(state, detail, stationName)
         if (foregroundStarted) updateNotification("$state · $detail", state == STATUS_PLAYING)
     }
 
