@@ -188,6 +188,7 @@
     <string name="plugin_png_create">Создать PNG</string>
     <string name="plugin_dispatch_disabled">Плагин выключен. Включите его в управлении плагинами.</string>
     <string name="plugin_render_failed">Не удалось создать схему: %1$s</string>
+    <string name="plugins_install_from_phone">Установить плагин с телефона (APK / ZIP)</string>
     <string name="plugins_catalog_button">Каталог готовых плагинов</string>
     <string name="plugins_catalog_title">Готовые плагины</string>
     <string name="plugins_catalog_loading">Загружаю каталог плагинов…</string>
