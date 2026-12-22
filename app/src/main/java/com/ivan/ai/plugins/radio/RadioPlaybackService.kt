@@ -28,83 +28,158 @@ class RadioPlaybackService : Service() {
     private var retryCount = 0
     private var prepared = false
     private var userPaused = false
+    private var focusPaused = false
+    private var foregroundStarted = false
     private val handler = Handler(Looper.getMainLooper())
     private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
-    private val timeout = Runnable { failOrRetry("Таймаут: поток не начал воспроизведение за 20 секунд") }
-    private val retry = Runnable { Log.w(TAG, "Retrying stream attempt=${retryCount + 1}"); startPlaybackAttempt() }
+    private val timeout = Runnable {
+        failOrRetry("Таймаут: сервер не подготовил аудиопоток за ${PREPARE_TIMEOUT_MS / 1000} сек.")
+    }
+    private val retry = Runnable {
+        Log.w(TAG, "Retrying stream attempt=${retryCount + 1}/${MAX_RETRIES}")
+        startPlaybackAttempt()
+    }
+
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        Log.i(TAG, "AudioFocus change=$change")
+        when (change) {
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                player?.setVolume(1f, 1f)
+                if (focusPaused && !userPaused && prepared) {
+                    focusPaused = false
+                    runCatching { player?.start() }
+                        .onSuccess { publish(STATUS_PLAYING, "Воспроизведение возобновлено: $stationName") }
+                        .onFailure { failOrRetry("Не удалось возобновить звук после AudioFocus: ${it.localizedMessage}") }
+                }
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                focusPaused = true
+                runCatching { player?.pause() }
+                publish(STATUS_PAUSED, "Пауза: Android временно передал аудиофокус другому приложению")
+            }
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                focusPaused = false
+                runCatching { player?.pause() }
+                publish(STATUS_PAUSED, "Пауза: другое приложение получило аудиофокус")
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                player?.setVolume(0.20f, 0.20f)
+                Log.i(TAG, "AudioFocus duck: volume=0.20")
+            }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Интернет-радио", NotificationManager.IMPORTANCE_LOW)
         )
-        Log.i(TAG, "Radio service created")
+        Log.i(TAG, "Radio service created; sdk=${Build.VERSION.SDK_INT}")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Log.i(TAG, "onStartCommand action=${intent?.action ?: "null"} startId=$startId")
         when (intent?.action) {
             ACTION_PLAY -> {
                 stationName = intent.getStringExtra(EXTRA_NAME).orEmpty()
                 stationUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
                 if (stationName.isBlank() || !RadioStation.isValidStreamUrl(stationUrl)) {
-                    publish(STATUS_ERROR, "Некорректная HTTPS-ссылка станции")
+                    publish(STATUS_ERROR, "Некорректная станция: требуется название и HTTPS URL аудиопотока")
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
+                if (!ensureForeground("Connecting · $stationName")) {
                     stopSelf(startId)
                     return START_NOT_STICKY
                 }
                 retryCount = 0
                 userPaused = false
+                focusPaused = false
                 val index = RadioStationStore(this).all().indexOfFirst { it.streamUrl == stationUrl }
                 if (index >= 0) RadioStationStore(this).setCurrentIndex(index)
-                startForeground(NOTIFICATION_ID, notification("Connecting · $stationName", false))
                 publish(STATUS_CONNECTING, "Подключение к $stationName")
                 startPlaybackAttempt()
             }
             ACTION_PAUSE -> {
                 userPaused = true
-                handler.removeCallbacks(timeout); handler.removeCallbacks(retry)
+                focusPaused = false
+                handler.removeCallbacks(timeout)
+                handler.removeCallbacks(retry)
                 runCatching { player?.pause() }
                 publish(STATUS_PAUSED, "Пауза")
             }
             ACTION_RESUME -> {
                 userPaused = false
+                focusPaused = false
                 if (prepared && player != null) {
-                    runCatching { player?.start() }.onSuccess { publish(STATUS_PLAYING, "В эфире: $stationName") }
-                        .onFailure { failOrRetry("Не удалось возобновить: ${it.message}") }
-                } else startPlaybackAttempt()
+                    runCatching { player?.start() }
+                        .onSuccess { publish(STATUS_PLAYING, "Воспроизведение: $stationName") }
+                        .onFailure { failOrRetry("Не удалось возобновить поток: ${it.localizedMessage}") }
+                } else {
+                    retryCount = 0
+                    startPlaybackAttempt()
+                }
             }
             ACTION_STOP -> {
                 publish(STATUS_STOPPED, "Радио остановлено")
                 stopPlayback()
                 stopForeground(STOP_FOREGROUND_REMOVE)
+                foregroundStarted = false
                 stopSelf(startId)
             }
             ACTION_NEXT, ACTION_PREVIOUS -> {
                 val stations = RadioStationStore(this).all()
-                if (stations.isEmpty()) { publish(STATUS_ERROR, "Список станций пуст"); return START_NOT_STICKY }
+                if (stations.isEmpty()) {
+                    publish(STATUS_ERROR, "Список станций пуст. Открой каталог радио.")
+                    return START_NOT_STICKY
+                }
+                if (!ensureForeground("Connecting · переключение станции")) {
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
                 val current = intent.getIntExtra(EXTRA_INDEX, RadioStationStore(this).currentIndex())
                     .coerceIn(0, stations.lastIndex)
                 val index = if (intent.action == ACTION_NEXT) (current + 1) % stations.size
                     else (current - 1 + stations.size) % stations.size
                 val station = stations[index]
                 RadioStationStore(this).setCurrentIndex(index)
-                stationName = station.name; stationUrl = station.streamUrl
-                retryCount = 0; userPaused = false
+                stationName = station.name
+                stationUrl = station.streamUrl
+                retryCount = 0
+                userPaused = false
+                focusPaused = false
                 publish(STATUS_CONNECTING, "Подключение к $stationName")
-                startForeground(NOTIFICATION_ID, notification("Connecting · $stationName", false))
                 startPlaybackAttempt()
             }
+            else -> Log.w(TAG, "Unknown or empty service action")
         }
         return START_NOT_STICKY
+    }
+
+    private fun ensureForeground(label: String): Boolean {
+        return try {
+            startForeground(NOTIFICATION_ID, notification(label, false))
+            foregroundStarted = true
+            Log.i(TAG, "Foreground service started type=mediaPlayback")
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "startForeground failed", e)
+            publish(STATUS_ERROR, "Android не разрешил фоновое воспроизведение: ${e.localizedMessage ?: e.javaClass.simpleName}")
+            false
+        }
     }
 
     private fun startPlaybackAttempt() {
         if (userPaused || stationUrl.isBlank()) return
         handler.removeCallbacks(timeout)
+        handler.removeCallbacks(retry)
         releasePlayerOnly()
-        publish(if (retryCount == 0) STATUS_CONNECTING else STATUS_BUFFERING,
-            if (retryCount == 0) "Подключение к $stationName" else "Повтор ${retryCount}/3: $stationName")
+        publish(
+            if (retryCount == 0) STATUS_CONNECTING else STATUS_BUFFERING,
+            if (retryCount == 0) "Подключение к $stationName" else "Повтор ${retryCount}/$MAX_RETRIES: $stationName"
+        )
         if (!requestFocus()) {
-            failOrRetry("Android не выдал AudioFocus (другое приложение удерживает звук)")
+            failOrRetry("Android не выдал AudioFocus: звук занят другим приложением или система отклонила запрос")
             return
         }
         val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
@@ -114,10 +189,15 @@ class RadioPlaybackService : Service() {
             player = next
             next.setAudioAttributes(attributes)
             next.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
-            next.setOnInfoListener { _, what, extra ->
+            next.setOnInfoListener { mp, what, extra ->
                 Log.i(TAG, "MediaPlayer info what=$what extra=$extra")
-                if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) publish(STATUS_BUFFERING, "Буферизация потока")
-                if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) publish(STATUS_CONNECTING, "Буферизация завершена")
+                when (what) {
+                    MediaPlayer.MEDIA_INFO_BUFFERING_START -> publish(STATUS_BUFFERING, "Буферизация аудиопотока: $stationName")
+                    MediaPlayer.MEDIA_INFO_BUFFERING_END -> {
+                        if (mp.isPlaying) publish(STATUS_PLAYING, "В эфире: $stationName")
+                        else publish(STATUS_CONNECTING, "Буфер готов, ожидание запуска: $stationName")
+                    }
+                }
                 true
             }
             next.setOnPreparedListener { mp ->
@@ -127,51 +207,61 @@ class RadioPlaybackService : Service() {
                 try {
                     mp.start()
                     retryCount = 0
-                    Log.i(TAG, "PLAYING station=$stationName urlHost=${runCatching { java.net.URL(stationUrl).host }.getOrDefault("?")}")
+                    Log.i(TAG, "PLAYING station=$stationName host=${runCatching { java.net.URL(stationUrl).host }.getOrDefault("?")}")
                     publish(STATUS_PLAYING, "В эфире: $stationName")
-                } catch (e: Exception) { failOrRetry("Ошибка запуска аудио: ${e.message}") }
+                } catch (e: Exception) {
+                    failOrRetry("Сервер подготовил поток, но аудио не запустилось: ${e.localizedMessage ?: e.javaClass.simpleName}")
+                }
             }
-            next.setOnErrorListener { _, what, extra ->
-                Log.e(TAG, "MediaPlayer error what=$what extra=$extra station=$stationName")
-                failOrRetry("Ошибка потока MediaPlayer ($what/$extra)")
+            next.setOnCompletionListener { mp ->
+                if (mp === player && !userPaused) failOrRetry("Поток завершился со стороны сервера")
+            }
+            next.setOnErrorListener { mp, what, extra ->
+                if (mp === player) {
+                    val reason = mediaErrorReason(what, extra)
+                    Log.e(TAG, "MediaPlayer error what=$what extra=$extra reason=$reason station=$stationName")
+                    failOrRetry(reason)
+                }
                 true
             }
+            Log.i(TAG, "setDataSource host=${runCatching { java.net.URL(stationUrl).host }.getOrDefault("?")}")
             next.setDataSource(stationUrl)
-            publish(STATUS_BUFFERING, "Ожидание данных потока: $stationName")
+            publish(STATUS_BUFFERING, "Ожидание данных аудиопотока: $stationName")
             handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
             next.prepareAsync()
-            Log.i(TAG, "prepareAsync started station=$stationName attempt=${retryCount + 1}")
+            Log.i(TAG, "prepareAsync started station=$stationName attempt=${retryCount + 1}/$MAX_RETRIES")
         } catch (e: Exception) {
             Log.e(TAG, "Stream setup exception", e)
             failOrRetry("Не удалось открыть поток: ${e.localizedMessage ?: e.javaClass.simpleName}")
         }
     }
 
+    private fun mediaErrorReason(what: Int, extra: Int): String {
+        val cause = when (what) {
+            MediaPlayer.MEDIA_ERROR_SERVER_DIED -> "аудиосервер Android перезапустился"
+            MediaPlayer.MEDIA_ERROR_IO -> "ошибка сети или чтения потока"
+            MediaPlayer.MEDIA_ERROR_MALFORMED -> "неподдерживаемый или повреждённый аудиоформат"
+            MediaPlayer.MEDIA_ERROR_UNSUPPORTED -> "кодек или формат потока не поддерживается устройством"
+            MediaPlayer.MEDIA_ERROR_TIMED_OUT -> "сервер не ответил вовремя"
+            else -> "ошибка MediaPlayer"
+        }
+        return "Поток не воспроизводится: $cause (код $what/$extra)"
+    }
+
     private fun requestFocus(): Boolean {
         val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
-        val listener = AudioManager.OnAudioFocusChangeListener { change ->
-            Log.i(TAG, "AudioFocus change=$change")
-            when (change) {
-                AudioManager.AUDIOFOCUS_GAIN -> {
-                    player?.setVolume(1f, 1f)
-                    if (!userPaused && prepared && player?.isPlaying == false) runCatching { player?.start() }
-                }
-                AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                    runCatching { player?.pause() }
-                    publish(STATUS_PAUSED, "Пауза: Android передал аудиофокус другому приложению")
-                }
-                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> player?.setVolume(0.25f, 0.25f)
-            }
-        }
         val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(attributes).setOnAudioFocusChangeListener(listener).setWillPauseWhenDucked(false).build()
+                .setAudioAttributes(attributes)
+                .setOnAudioFocusChangeListener(focusListener, handler)
+                .setWillPauseWhenDucked(false)
+                .build()
             focusRequest = request
             audioManager.requestAudioFocus(request)
         } else {
             @Suppress("DEPRECATION")
-            audioManager.requestAudioFocus(listener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+            audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
         }
         Log.i(TAG, "AudioFocus request result=$result")
         return result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
@@ -179,26 +269,26 @@ class RadioPlaybackService : Service() {
 
     private fun failOrRetry(reason: String) {
         handler.removeCallbacks(timeout)
+        handler.removeCallbacks(retry)
         releasePlayerOnly()
         if (userPaused) return
         if (retryCount < MAX_RETRIES) {
             retryCount++
             val delay = RETRY_DELAY_MS * retryCount
-            Log.w(TAG, "Stream failure: $reason; retry=$retryCount in ${delay}ms")
+            Log.w(TAG, "Stream failure: $reason; retry=$retryCount/$MAX_RETRIES in ${delay}ms")
             publish(STATUS_BUFFERING, "$reason. Повтор через ${delay / 1000} сек.")
-            handler.removeCallbacks(retry)
             handler.postDelayed(retry, delay)
         } else {
             Log.e(TAG, "Stream failed permanently: $reason")
             publish(STATUS_ERROR, reason)
-            updateNotification("Error · $reason", false)
         }
     }
 
     private fun publish(state: String, detail: String) {
-        Log.i(TAG, "state=$state detail=$detail")
-        getSharedPreferences(STATUS_PREFS, MODE_PRIVATE).edit().putString(KEY_STATE, state).putString(KEY_DETAIL, detail).apply()
-        updateNotification("$state · $detail", state == STATUS_PLAYING)
+        Log.i(TAG, "STATE=$state detail=$detail")
+        getSharedPreferences(STATUS_PREFS, MODE_PRIVATE).edit()
+            .putString(KEY_STATE, state).putString(KEY_DETAIL, detail).apply()
+        if (foregroundStarted) updateNotification("$state · $detail", state == STATUS_PLAYING)
         sendBroadcast(Intent(ACTION_STATUS).setPackage(packageName)
             .putExtra(EXTRA_STATUS, state).putExtra(EXTRA_DETAIL, detail))
     }
@@ -212,7 +302,8 @@ class RadioPlaybackService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL_ID).setSmallIcon(R.drawable.ic_notification_ivan)
             .setContentTitle("Ivan AI · Радио").setContentText(status).setContentIntent(open)
-            .setOnlyAlertOnce(true).setOngoing(playing || status.startsWith("Connecting"))
+            .setOnlyAlertOnce(true)
+            .setOngoing(playing || status.startsWith("Connecting") || status.startsWith("Buffering"))
             .addAction(0, if (playing) "Пауза" else "Продолжить",
                 serviceAction(if (playing) ACTION_PAUSE else ACTION_RESUME, 1))
             .addAction(0, "Остановить", serviceAction(ACTION_STOP, 2)).build()
@@ -225,19 +316,29 @@ class RadioPlaybackService : Service() {
     private fun releasePlayerOnly() {
         handler.removeCallbacks(timeout)
         prepared = false
-        runCatching { player?.setOnPreparedListener(null); player?.setOnErrorListener(null); player?.reset() }
+        runCatching {
+            player?.setOnPreparedListener(null)
+            player?.setOnCompletionListener(null)
+            player?.setOnInfoListener(null)
+            player?.setOnErrorListener(null)
+            player?.reset()
+        }
         runCatching { player?.release() }
         player = null
     }
 
     private fun stopPlayback() {
-        handler.removeCallbacks(timeout); handler.removeCallbacks(retry)
+        handler.removeCallbacks(timeout)
+        handler.removeCallbacks(retry)
         releasePlayerOnly()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
-        else {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+            focusRequest = null
+        } else {
             @Suppress("DEPRECATION")
-            audioManager.abandonAudioFocus(null)
+            audioManager.abandonAudioFocus(focusListener)
         }
+        focusPaused = false
     }
 
     override fun onDestroy() {
@@ -245,6 +346,7 @@ class RadioPlaybackService : Service() {
         Log.i(TAG, "Radio service destroyed")
         super.onDestroy()
     }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
@@ -253,7 +355,7 @@ class RadioPlaybackService : Service() {
         private const val NOTIFICATION_ID = 8214
         private const val MAX_RETRIES = 3
         private const val RETRY_DELAY_MS = 1_500L
-        private const val PREPARE_TIMEOUT_MS = 20_000L
+        private const val PREPARE_TIMEOUT_MS = 25_000L
         const val STATUS_PREFS = "ivan_radio_runtime_status"
         const val KEY_STATE = "state"
         const val KEY_DETAIL = "detail"
