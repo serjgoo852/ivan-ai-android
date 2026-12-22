@@ -202,6 +202,12 @@ object GemmaProvider {
         onSiteActivityChanged: (AssistantSiteActivity) -> Unit = {},
         onComplete: (String?, String?) -> Unit
     ) {
+        // Sheet-metal mass is calculated deterministically before model generation,
+        // so the model cannot replace density, units, or decimal places.
+        SheetMetalMassRules.answerFor(prompt)?.let { directAnswer ->
+            deliver(onComplete, directAnswer, null)
+            return
+        }
         // The actual image payload is authoritative: a new photo replaces a retained
         // PDF even if an attachment caption/marker is absent from the prompt. A scanned
         // PDF page remains paired with its document because its prompt has a document marker.

@@ -62,6 +62,9 @@ class PluginManagerDialog(
     private lateinit var list: LinearLayout
 
     private fun isEnglish(): Boolean = AppLanguage.current(activity) == "en"
+    private fun localizedString(resId: Int): String =
+        AppLanguage.wrap(activity).getString(resId)
+
 
     private fun localizedPackTitle(pack: PluginPackage): String =
         if (isEnglish()) pack.titleEn.ifBlank { pack.title } else pack.title
@@ -113,7 +116,7 @@ class PluginManagerDialog(
         root.addView(list)
         val scroll = ScrollView(activity).apply { addView(root, ViewGroup.LayoutParams(-1, -2)) }
         dialog = AlertDialog.Builder(activity).setTitle(R.string.plugins_screen_title).setView(scroll)
-            .setPositiveButton(R.string.plugins_close, null).create()
+            .setPositiveButton(localizedString(R.string.plugins_close), null).create()
         renderCards()
         dialog?.show()
     }
@@ -127,12 +130,12 @@ class PluginManagerDialog(
             val radio = registered as? RadioPlugin
             val notesPlugin = registered as? NotesPlugin
             val manifestDescription = when (descriptor.id) {
-                SchemaPngPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_properties_png)
-                NotesPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_properties_notes)
-                RadioPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_properties_radio)
-                "ivan.plugin.timers" -> activity.getString(R.string.plugin_properties_timers)
-                PluginPackage.CONVERTER_PLUGIN_ID -> activity.getString(R.string.plugin_properties_converters)
-                "diagram.process-flow" -> activity.getString(R.string.plugin_properties_process_flow)
+                SchemaPngPlugin.PLUGIN_ID -> localizedString(R.string.plugin_properties_png)
+                NotesPlugin.PLUGIN_ID -> localizedString(R.string.plugin_properties_notes)
+                RadioPlugin.PLUGIN_ID -> localizedString(R.string.plugin_properties_radio)
+                "ivan.plugin.timers" -> localizedString(R.string.plugin_properties_timers)
+                PluginPackage.CONVERTER_PLUGIN_ID -> localizedString(R.string.plugin_properties_converters)
+                "diagram.process-flow" -> localizedString(R.string.plugin_properties_process_flow)
                 else -> if (downloaded != null) localizedPackDescription(downloaded.pack) else descriptor.description
             }
             val card = LinearLayout(activity).apply {
@@ -211,7 +214,7 @@ class PluginManagerDialog(
                 }
             }, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginStart = dp(8) })
             actions.addView(Button(activity).apply {
-                text = activity.getString(R.string.plugin_properties)
+                text = localizedString(R.string.plugin_properties)
                 isAllCaps = false
                 textSize = 13f
                 minHeight = dp(60)
@@ -299,7 +302,7 @@ class PluginManagerDialog(
 
     private fun showPluginProperties(title: String, description: String) {
         val body = TextView(activity).apply {
-            text = description.ifBlank { activity.getString(R.string.plugin_properties_fallback) }
+            text = description.ifBlank { localizedString(R.string.plugin_properties_fallback) }
             textSize = 15f
             setTextColor(0xFF17243A.toInt())
             setPadding(dp(18), dp(12), dp(18), dp(12))
@@ -345,7 +348,7 @@ class PluginManagerDialog(
             setOnClickListener { preferences.setEnabled(pack.id, !preferences.isEnabled(pack.id, true)); renderCards() }
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
         actions.addView(Button(activity).apply {
-            text = activity.getString(R.string.plugin_properties)
+            text = localizedString(R.string.plugin_properties)
             isAllCaps = false
             isEnabled = enabled
             setOnClickListener { showConverterInfo(pack) }
@@ -370,7 +373,7 @@ class PluginManagerDialog(
 
     private fun showConverterInfo(pack: PluginPackage) {
         if (!preferences.isEnabled(pack.id, true)) return
-        showPluginProperties(localizedPackTitle(pack), activity.getString(R.string.plugin_properties_converters))
+        showPluginProperties(localizedPackTitle(pack), localizedString(R.string.plugin_properties_converters))
     }
     private fun renderTimerCard() {
         val pack = installedStore.timerPackage() ?: return
@@ -418,9 +421,9 @@ class PluginManagerDialog(
             setOnClickListener { showTimerControls(pack) }
         }, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(8) })
         actions.addView(Button(activity).apply {
-            text = activity.getString(R.string.plugin_properties)
+            text = localizedString(R.string.plugin_properties)
             isAllCaps = false
-            setOnClickListener { showPluginProperties(localizedPackTitle(pack), activity.getString(R.string.plugin_properties_timers)) }
+            setOnClickListener { showPluginProperties(localizedPackTitle(pack), localizedString(R.string.plugin_properties_timers)) }
         }, LinearLayout.LayoutParams(0, dp(52), 0.9f).apply { marginStart = dp(8) })
         card.addView(actions)
         card.addView(Button(activity).apply {

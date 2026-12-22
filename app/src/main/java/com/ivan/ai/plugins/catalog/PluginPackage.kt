@@ -33,6 +33,9 @@ data class PluginPackage(
         const val ENGINE_TIMERS = "timers"
         const val CONVERTER_PLUGIN_ID = "ivan.plugin.converters"
         const val ENGINE_CONVERTERS = "converters"
+        private val REQUIRED_CONVERTER_CATEGORY_IDS = setOf(
+            "length", "mass", "temperature", "volume", "area", "speed", "time", "digital"
+        )
         const val MAX_PACKAGE_BYTES = 32 * 1024
         const val MAX_PACKAGES = 30
 
@@ -146,6 +149,9 @@ data class PluginPackage(
                             ConverterUnit(unitId, unitTitle, symbol, aliases, factor, offset)
                         }
                         ConverterCategory(categoryId, categoryTitle, units)
+                    }
+                    require(categoryIds == REQUIRED_CONVERTER_CATEGORY_IDS) {
+                        "Пакет конвертеров должен содержать ровно восемь поддерживаемых категорий: длина, масса, температура, объём, площадь, скорость, время и цифровые данные."
                     }
                     return PluginPackage(id, title, description, version, engine, converterCategories = categories,
                         titleEn = titleEn, descriptionEn = descriptionEn)

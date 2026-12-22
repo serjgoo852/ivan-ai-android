@@ -65,6 +65,8 @@ class ChatAdapter(
         NotesStore(recyclerView.context)
         installedPlugins = InstalledPluginStore(recyclerView.context)
         pruneUninstalledPluginCards(notify = false)
+        // Notes remain available through chat commands, but their summary card is hidden.
+        removePluginCards(ChatMessageType.NOTES, notify = false)
         radioScope?.cancel()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         radioScope = scope
@@ -91,15 +93,8 @@ class ChatAdapter(
             }
         }
         notesStateJob = scope.launch {
-            NotesStateFlow.state.collect { snapshot ->
-                val position = messages.indexOfLast { it.type == ChatMessageType.NOTES }
-                if (!snapshot.installed) {
-                    removePluginCards(ChatMessageType.NOTES)
-                } else if (position >= 0) {
-                    notifyItemChanged(position)
-                } else if (snapshot.notes.isNotEmpty()) {
-                    upsertNotesCard()
-                }
+            NotesStateFlow.state.collect {
+                removePluginCards(ChatMessageType.NOTES)
             }
         }
     }
@@ -456,17 +451,8 @@ class ChatAdapter(
     }
 
     fun upsertNotesCard() {
-        if (!isPluginCardInstalled(ChatMessageType.NOTES) || !NotesStateFlow.state.value.installed) {
-            removePluginCards(ChatMessageType.NOTES)
-            return
-        }
-        val existing = messages.indexOfFirst { it.type == ChatMessageType.NOTES }
-        if (existing >= 0) {
-            notifyItemChanged(existing)
-        } else {
-            messages.add(ChatMessage("", ChatMessageType.NOTES, false))
-            notifyItemInserted(messages.lastIndex)
-        }
+        // Notes are managed by chat commands and the plugin manager, not a chat bubble.
+        removePluginCards(ChatMessageType.NOTES)
     }
 
     fun upsertRadioCard() {
@@ -484,6 +470,7 @@ class ChatAdapter(
     override fun getItemCount(): Int = messages.size
 
     fun addMessage(message: ChatMessage) {
+        if (message.type == ChatMessageType.NOTES) return
         if (message.type in PLUGIN_CARD_TYPES && !isPluginCardInstalled(message.type)) return
         messages.add(message)
         notifyItemInserted(messages.lastIndex)
