@@ -28,6 +28,23 @@ class RadioStationStore(context: Context) {
         return station
     }
 
+    /** Permanently removes a station from both imported and user-added lists. */
+    fun remove(station: RadioStation): Boolean {
+        val imported = readStations(KEY_IMPORTED)
+        val custom = readStations(KEY_CUSTOM)
+        val nextImported = imported.filterNot { it.streamUrl.equals(station.streamUrl, true) }
+        val nextCustom = custom.filterNot { it.streamUrl.equals(station.streamUrl, true) }
+        val removed = nextImported.size != imported.size || nextCustom.size != custom.size
+        if (removed) {
+            writeStations(KEY_IMPORTED, nextImported)
+            writeStations(KEY_CUSTOM, nextCustom)
+            val remaining = nextImported.size + nextCustom.size
+            prefs.edit().putInt(KEY_CURRENT_INDEX, prefs.getInt(KEY_CURRENT_INDEX, 0)
+                .coerceIn(0, (remaining - 1).coerceAtLeast(0))).apply()
+        }
+        return removed
+    }
+
     /** Import format=ivan-radio-stations, version=1. Replaces only the imported preset set. */
     fun importJson(jsonText: String): Int {
         require(jsonText.toByteArray(Charsets.UTF_8).size <= MAX_JSON_BYTES) {
