@@ -66,7 +66,7 @@ object TimerEngine {
                     return "Не удалось запустить таймер: длительность должна быть от 1 секунды до 24 часов."
                 }
                 val previousLabel = label
-                val hadActiveTimer = endAt > 0L && !paused && endAt > System.currentTimeMillis()
+                val hadActiveTimer = (paused && remaining > 0L) || (endAt > 0L && endAt > System.currentTimeMillis())
                 handler.removeCallbacks(tick)
                 label = command.label.ifBlank { "Таймер" }
                 remaining = command.durationMillis
