@@ -2781,3 +2781,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 - При дополнительной проверке RadioPlaybackService найден риск: на каждом retry создавался новый `AudioFocusRequest`, а ссылка на предыдущий запрос терялась до `abandonAudioFocusRequest()`.
 - Исправлено: один запрос переиспользуется на всех попытках; при окончательной ошибке AudioFocus освобождается. Commit `9e2b94892ff9aa7e1bc0bf5d78fb781e38fa5fb436325d7dbddb3b42ae1a790b`.
 - Read-back подтверждён; компиляция и проверка звука на Huawei пока не подтверждены.
+
+
+## 2026-12-22 — Пользователь уточнил: нужен отдельный APK радио, не полный APK Ивана
+- Выполнен вынос playback service в отдельный Gradle module `:radio-plugin`; host использует explicit IPC bridge и signature permission. Встроенная служба удалена из host manifest/source.
+- В менеджере плагинов добавлена кнопка перехода к отдельному workflow скачивания/обновления. Подпись настроена на те же постоянные GitHub secrets, что и host APK.
+- Полный APK Ивана не собирается. Workflow собирает plugin APK; добавлена Kotlin compile + JVM test проверка host integration без assemble host APK.
+- Сборка плагина и Huawei runtime test ещё не подтверждены на момент записи.
