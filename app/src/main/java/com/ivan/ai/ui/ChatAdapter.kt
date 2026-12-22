@@ -17,8 +17,10 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
+import com.ivan.ai.plugins.catalog.PluginPackage
 import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.radio.RadioPlaybackState
+import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.radio.RadioPluginBridge
 import com.ivan.ai.plugins.notes.NotesStateFlow
 import com.ivan.ai.plugins.notes.NotesPlugin
@@ -56,13 +58,13 @@ class ChatAdapter(
     private var radioStateJob: Job? = null
     private var notesStateJob: Job? = null
     private var timerStateJob: Job? = null
+    private var installedPlugins: InstalledPluginStore? = null
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
         NotesStore(recyclerView.context)
-        if (!InstalledPluginStore(recyclerView.context).isInstalled(NotesPlugin.PLUGIN_ID)) {
-            removeNotesCards(notify = false)
-        }
+        installedPlugins = InstalledPluginStore(recyclerView.context)
+        pruneUninstalledPluginCards(notify = false)
         radioScope?.cancel()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         radioScope = scope
@@ -73,11 +75,7 @@ class ChatAdapter(
             RadioPlaybackState.state.collect { snapshot ->
                 val position = messages.indexOfLast { it.type == ChatMessageType.RADIO }
                 if (!snapshot.installed) {
-                    val stalePositions = messages.indices.filter { messages[it].type == ChatMessageType.RADIO }
-                    stalePositions.asReversed().forEach { index ->
-                        messages.removeAt(index)
-                        notifyItemRemoved(index)
-                    }
+                    removePluginCards(ChatMessageType.RADIO)
                 } else if (position >= 0) {
                     notifyItemChanged(position)
                 }
@@ -87,7 +85,7 @@ class ChatAdapter(
             TimerStateFlow.timers.collect { snapshots ->
                 val position = messages.indexOfLast { it.type == ChatMessageType.TIMERS }
                 if (snapshots.isEmpty()) {
-                    if (position >= 0) { messages.removeAt(position); notifyItemRemoved(position) }
+                    removePluginCards(ChatMessageType.TIMERS)
                 } else if (position >= 0) notifyItemChanged(position)
                 else upsertTimersCard()
             }
@@ -96,7 +94,7 @@ class ChatAdapter(
             NotesStateFlow.state.collect { snapshot ->
                 val position = messages.indexOfLast { it.type == ChatMessageType.NOTES }
                 if (!snapshot.installed) {
-                    removeNotesCards()
+                    removePluginCards(ChatMessageType.NOTES)
                 } else if (position >= 0) {
                     notifyItemChanged(position)
                 } else if (snapshot.notes.isNotEmpty()) {
@@ -146,6 +144,11 @@ class ChatAdapter(
 
     override fun onBindViewHolder(holder: MessageViewHolder, position: Int) {
         val message = messages[position]
+        if (message.type in PLUGIN_CARD_TYPES && !isPluginCardInstalled(message.type)) {
+            holder.itemView.visibility = View.GONE
+            return
+        }
+        holder.itemView.visibility = View.VISIBLE
         if (message.type == ChatMessageType.RADIO) {
             bindRadioCard(holder)
             return
@@ -390,13 +393,37 @@ class ChatAdapter(
         (value * context.resources.displayMetrics.density).toInt()
 
     fun upsertTimersCard() {
+        if (!isPluginCardInstalled(ChatMessageType.TIMERS)) {
+            removePluginCards(ChatMessageType.TIMERS)
+            return
+        }
         val card = messages.firstOrNull { it.type == ChatMessageType.TIMERS } ?: ChatMessage("", ChatMessageType.TIMERS, false)
         messages.removeAll { it.type == ChatMessageType.TIMERS }
         messages.add(card)
         notifyDataSetChanged()
     }
-    private fun removeNotesCards(notify: Boolean = true) {
-        val positions = messages.indices.filter { messages[it].type == ChatMessageType.NOTES }
+    private fun isPluginCardInstalled(type: ChatMessageType): Boolean = when (type) {
+        ChatMessageType.NOTES -> installedPlugins?.isInstalled(NotesPlugin.PLUGIN_ID) == true
+        ChatMessageType.RADIO -> installedPlugins?.isInstalled(RadioPlugin.PLUGIN_ID) == true
+        ChatMessageType.TIMERS -> installedPlugins?.isInstalled(PluginPackage.TIMER_PLUGIN_ID) == true
+        else -> true
+    }
+
+    private fun removePluginCards(type: ChatMessageType, notify: Boolean = true) {
+        val positions = messages.indices.filter { messages[it].type == type }
+        if (positions.isEmpty()) return
+        positions.asReversed().forEach { index ->
+            messages.removeAt(index)
+            if (notify) notifyItemRemoved(index)
+        }
+        onNotesCardRemoved?.invoke()
+    }
+
+    private fun pruneUninstalledPluginCards(notify: Boolean = true) {
+        val positions = messages.indices.filter { type ->
+            val messageType = messages[type].type
+            messageType in PLUGIN_CARD_TYPES && !isPluginCardInstalled(messageType)
+        }
         if (positions.isEmpty()) return
         positions.asReversed().forEach { index ->
             messages.removeAt(index)
@@ -429,8 +456,8 @@ class ChatAdapter(
     }
 
     fun upsertNotesCard() {
-        if (!NotesStateFlow.state.value.installed) {
-            removeNotesCards()
+        if (!isPluginCardInstalled(ChatMessageType.NOTES) || !NotesStateFlow.state.value.installed) {
+            removePluginCards(ChatMessageType.NOTES)
             return
         }
         val existing = messages.indexOfFirst { it.type == ChatMessageType.NOTES }
@@ -443,6 +470,10 @@ class ChatAdapter(
     }
 
     fun upsertRadioCard() {
+        if (!isPluginCardInstalled(ChatMessageType.RADIO)) {
+            removePluginCards(ChatMessageType.RADIO)
+            return
+        }
         val card = messages.firstOrNull { it.type == ChatMessageType.RADIO }
             ?: ChatMessage("", ChatMessageType.RADIO, false)
         messages.removeAll { it.type == ChatMessageType.RADIO }
@@ -453,13 +484,13 @@ class ChatAdapter(
     override fun getItemCount(): Int = messages.size
 
     fun addMessage(message: ChatMessage) {
-        if (message.type == ChatMessageType.NOTES && !NotesStateFlow.state.value.installed) return
+        if (message.type in PLUGIN_CARD_TYPES && !isPluginCardInstalled(message.type)) return
         messages.add(message)
         notifyItemInserted(messages.lastIndex)
     }
 
     fun refreshLanguage() {
-        if (!NotesStateFlow.state.value.installed) removeNotesCards()
+        pruneUninstalledPluginCards()
         notifyDataSetChanged()
     }
 
@@ -517,6 +548,7 @@ class ChatAdapter(
     }
 
     companion object {
+        private val PLUGIN_CARD_TYPES = setOf(ChatMessageType.NOTES, ChatMessageType.RADIO, ChatMessageType.TIMERS)
         private const val VIEW_TYPE_TEXT = 0
         private const val VIEW_TYPE_IMAGE = 1
         private const val VIEW_TYPE_WEB = 2

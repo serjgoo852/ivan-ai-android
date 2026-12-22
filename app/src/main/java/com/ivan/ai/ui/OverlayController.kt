@@ -47,7 +47,9 @@ import com.ivan.ai.llm.AssistantResourceActivity
 import com.ivan.ai.llm.AssistantResourceStage
 import com.ivan.ai.plugins.catalog.ChatPluginRouter
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
+import com.ivan.ai.plugins.catalog.PluginPackage
 import com.ivan.ai.plugins.notes.NotesPlugin
+import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.radio.RadioPluginBridge
 import com.ivan.ai.MainActivity
@@ -1068,6 +1070,11 @@ class OverlayController(private val context: Context) {
     }
 
     private fun upsertTimersCard() {
+        if (!InstalledPluginStore(context).isInstalled(PluginPackage.TIMER_PLUGIN_ID)) {
+            chatMessages.removeAll { it.type == ChatMessageType.TIMERS }
+            persistChatMessages()
+            return
+        }
         val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val adapter = recycler?.adapter as? ChatAdapter
         if (adapter != null) {
@@ -1101,6 +1108,11 @@ class OverlayController(private val context: Context) {
     }
 
     private fun upsertRadioCard() {
+        if (!InstalledPluginStore(context).isInstalled(RadioPlugin.PLUGIN_ID)) {
+            chatMessages.removeAll { it.type == ChatMessageType.RADIO }
+            persistChatMessages()
+            return
+        }
         val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val adapter = recycler?.adapter as? ChatAdapter
         if (adapter != null) {
@@ -1215,7 +1227,10 @@ class OverlayController(private val context: Context) {
 
     private fun loadChatMessages(): MutableList<ChatMessage> {
         val savedJson = preferences.getString(KEY_CHAT_MESSAGES, null)
-        val notesInstalled = InstalledPluginStore(context).isInstalled(NotesPlugin.PLUGIN_ID)
+        val pluginStore = InstalledPluginStore(context)
+        val notesInstalled = pluginStore.isInstalled(NotesPlugin.PLUGIN_ID)
+        val radioInstalled = pluginStore.isInstalled(RadioPlugin.PLUGIN_ID)
+        val timersInstalled = pluginStore.isInstalled(PluginPackage.TIMER_PLUGIN_ID)
         if (savedJson.isNullOrBlank()) {
             return mutableListOf(ChatMessage(localizedContext().getString(R.string.welcome_message)))
         }
@@ -1228,7 +1243,9 @@ class OverlayController(private val context: Context) {
                 val type = runCatching {
                     ChatMessageType.valueOf(item.optString(JSON_TYPE, ChatMessageType.TEXT.name))
                 }.getOrDefault(ChatMessageType.TEXT)
-                if (type == ChatMessageType.NOTES && !notesInstalled) continue
+                if ((type == ChatMessageType.NOTES && !notesInstalled) ||
+                    (type == ChatMessageType.RADIO && !radioInstalled) ||
+                    (type == ChatMessageType.TIMERS && !timersInstalled)) continue
                 restoredMessages.add(
                     ChatMessage(
                         content = item.optString(JSON_CONTENT),
@@ -1237,7 +1254,7 @@ class OverlayController(private val context: Context) {
                     )
                 )
             }
-            if (!notesInstalled && restoredMessages.size != jsonArray.length()) {
+            if (restoredMessages.size != jsonArray.length()) {
                 val cleaned = JSONArray()
                 restoredMessages.forEach { message ->
                     cleaned.put(JSONObject()
