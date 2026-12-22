@@ -2,6 +2,7 @@ package com.ivan.ai.plugins.catalog
 
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.util.Locale
 import java.util.zip.ZipInputStream
 
 /**
@@ -12,8 +13,11 @@ object PluginPackageArchive {
     private const val MAX_ENTRIES = 64
     private const val MAX_TOTAL_UNCOMPRESSED_BYTES = 128 * 1024
     private const val MAX_MANIFEST_BYTES = PluginPackage.MAX_PACKAGE_BYTES
+    private val EXECUTABLE_EXTENSIONS = setOf("apk", "dex", "jar", "so", "class", "js", "py", "sh", "wasm")
 
-    fun parse(input: InputStream): PluginPackage {
+    fun parse(input: InputStream): PluginPackage = PluginPackage.parse(readManifest(input))
+
+    internal fun readManifest(input: InputStream): String {
         var manifest: String? = null
         var entryCount = 0
         var totalBytes = 0
@@ -31,7 +35,15 @@ object PluginPackageArchive {
                 }
 
                 if (!entry.isDirectory) {
-                    val output = ByteArrayOutputStream()
+                    val baseName = safeName.substringAfterLast('/')
+                    val extension = baseName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+                    require(extension !in EXECUTABLE_EXTENSIONS) {
+                        "ZIP содержит исполняемый файл. Разрешены только пакеты данных."
+                    }
+
+                    val isManifest = baseName.equals("plugin.json", true) ||
+                        baseName.equals("manifest.json", true)
+                    val output = if (isManifest) ByteArrayOutputStream() else null
                     val buffer = ByteArray(4096)
                     var entryBytes = 0
                     while (true) {
@@ -42,24 +54,26 @@ object PluginPackageArchive {
                         require(totalBytes <= MAX_TOTAL_UNCOMPRESSED_BYTES) {
                             "Содержимое ZIP превышает допустимый размер."
                         }
-                        val baseName = safeName.substringAfterLast('/')
-                        if (baseName.equals("plugin.json", true) || baseName.equals("manifest.json", true)) {
-                            require(entryBytes <= MAX_MANIFEST_BYTES) { "Файл описания плагина слишком большой." }
-                            output.write(buffer, 0, count)
+                        if (isManifest) {
+                            require(entryBytes <= MAX_MANIFEST_BYTES) {
+                                "Файл описания плагина слишком большой."
+                            }
+                            output?.write(buffer, 0, count)
                         }
                     }
 
-                    val baseName = safeName.substringAfterLast('/')
-                    if (baseName.equals("plugin.json", true) || baseName.equals("manifest.json", true)) {
+                    if (isManifest) {
                         require(manifest == null) { "В ZIP найдено несколько файлов описания плагина." }
-                        require(entryBytes in 1..MAX_MANIFEST_BYTES) { "Файл описания плагина пустой или слишком большой." }
-                        manifest = output.toString(Charsets.UTF_8.name())
+                        require(entryBytes in 1..MAX_MANIFEST_BYTES) {
+                            "Файл описания плагина пустой или слишком большой."
+                        }
+                        manifest = output?.toString(Charsets.UTF_8.name())
                     }
                 }
                 zip.closeEntry()
             }
         }
 
-        return PluginPackage.parse(manifest ?: error("В ZIP не найден plugin.json или manifest.json."))
+        return requireNotNull(manifest) { "В ZIP не найден plugin.json или manifest.json." }
     }
 }

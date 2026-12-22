@@ -12,37 +12,40 @@ class PluginPackageArchiveTest {
     private val manifest = """{"id":"test.schema","title":"Тестовый инструмент","description":"Тестовый ZIP-плагин","version":"1.0.0","engine":"schema_png","templateTitle":"Тест","templateNodes":["Старт","Финиш"]}"""
 
     @Test
-    fun importsPluginManifestFromZip() {
-        val pack = PluginPackageArchive.parse(zipOf("plugin.json" to manifest))
-        assertEquals("test.schema", pack.id)
-        assertEquals("Тестовый инструмент", pack.title)
-        assertEquals(listOf("Старт", "Финиш"), pack.templateNodes)
+    fun readsPluginManifestFromZip() {
+        assertEquals(manifest, PluginPackageArchive.readManifest(zipOf("plugin.json" to manifest)))
     }
 
     @Test
     fun acceptsManifestInSubdirectory() {
-        val pack = PluginPackageArchive.parse(zipOf("package/plugin.json" to manifest))
-        assertEquals("test.schema", pack.id)
+        assertEquals(manifest, PluginPackageArchive.readManifest(zipOf("package/plugin.json" to manifest)))
     }
 
     @Test
     fun rejectsArchiveWithoutManifest() {
         assertThrows(IllegalArgumentException::class.java) {
-            PluginPackageArchive.parse(zipOf("README.txt" to "no plugin"))
+            PluginPackageArchive.readManifest(zipOf("README.txt" to "no plugin"))
         }
     }
 
     @Test
     fun rejectsPathTraversal() {
         assertThrows(IllegalArgumentException::class.java) {
-            PluginPackageArchive.parse(zipOf("../plugin.json" to manifest))
+            PluginPackageArchive.readManifest(zipOf("../plugin.json" to manifest))
         }
     }
 
     @Test
     fun rejectsMultipleManifests() {
         assertThrows(IllegalArgumentException::class.java) {
-            PluginPackageArchive.parse(zipOf("plugin.json" to manifest, "nested/manifest.json" to manifest))
+            PluginPackageArchive.readManifest(zipOf("plugin.json" to manifest, "nested/manifest.json" to manifest))
+        }
+    }
+
+    @Test
+    fun rejectsExecutablePayload() {
+        assertThrows(IllegalArgumentException::class.java) {
+            PluginPackageArchive.readManifest(zipOf("plugin.json" to manifest, "plugin.apk" to "not executable"))
         }
     }
 
