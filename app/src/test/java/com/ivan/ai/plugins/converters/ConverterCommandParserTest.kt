@@ -26,7 +26,7 @@ class ConverterCommandParserTest {
         )),
         ConverterCategory("time", "Время", listOf(
             ConverterUnit("week", "Неделя", "нед", listOf("неделя", "недели", "недель", "week", "weeks"), 604800.0),
-            ConverterUnit("day", "Сутки", "сут", listOf("сутки", "суток", "день", "дня", "дней"), 86400.0)
+            ConverterUnit("day", "Сутки", "сут", listOf("сутки", "суток", "день", "дня", "дней", "дни"), 86400.0)
         ))
     )
 

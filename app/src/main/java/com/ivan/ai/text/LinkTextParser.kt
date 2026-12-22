@@ -41,7 +41,59 @@ object LinkTextParser {
             index++
         }
 
-        return ParsedLinkText(display.toString(), links)
+        return stripBoldMarkers(display.toString(), links)
+    }
+
+
+    /**
+     * Removes paired Markdown bold delimiters for plain TextView rendering.
+     * Link offsets are remapped so clickable links remain aligned after cleanup.
+     */
+    private fun stripBoldMarkers(text: String, links: List<ParsedTextLink>): ParsedLinkText {
+        if (!text.contains("**")) return ParsedLinkText(text, links)
+
+        val removed = BooleanArray(text.length)
+        var index = 0
+        while (index + 1 < text.length) {
+            if (text.startsWith("**", index) &&
+                (index == 0 || text[index - 1] != '\\\\') &&
+                index + 2 < text.length && !text[index + 2].isWhitespace()
+            ) {
+                var closing = index + 2
+                var found = false
+                while (closing + 1 < text.length && text[closing] != '\\n') {
+                    if (text.startsWith("**", closing) &&
+                        text[closing - 1] != '\\\\' &&
+                        !text[closing - 1].isWhitespace()
+                    ) {
+                        removed[index] = true
+                        removed[index + 1] = true
+                        removed[closing] = true
+                        removed[closing + 1] = true
+                        index = closing + 2
+                        found = true
+                        break
+                    }
+                    closing++
+                }
+                if (!found) index += 2
+            } else {
+                index++
+            }
+        }
+
+        if (removed.none { it }) return ParsedLinkText(text, links)
+        val clean = StringBuilder(text.length)
+        val offsets = IntArray(text.length + 1)
+        for (i in text.indices) {
+            offsets[i] = clean.length
+            if (!removed[i]) clean.append(text[i])
+        }
+        offsets[text.length] = clean.length
+        val remappedLinks = links.map { link ->
+            ParsedTextLink(offsets[link.start], offsets[link.endExclusive], link.url)
+        }
+        return ParsedLinkText(clean.toString(), remappedLinks)
     }
 
     private data class MarkdownMatch(

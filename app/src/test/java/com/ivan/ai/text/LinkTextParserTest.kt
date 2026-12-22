@@ -145,6 +145,30 @@ class LinkTextParserTest {
         assertEquals(9, link.endExclusive)
     }
 
+
+    @Test
+    fun removesBoldMarkdownMarkersAndPreservesDensityClarificationText() {
+        val parsed = LinkTextParser.parse(
+            "Для расчёта листа уточните **единицы измерения** и **плотность материала (кг/м³)**."
+        )
+
+        assertEquals(
+            "Для расчёта листа уточните единицы измерения и плотность материала (кг/м³).",
+            parsed.text
+        )
+        assertTrue(!parsed.text.contains("**"))
+    }
+
+    @Test
+    fun remapsClickableLinkRangesAfterRemovingBoldMarkers() {
+        val parsed = LinkTextParser.parse("До **[сайта](https://example.com)** после")
+        val link = parsed.links.single()
+
+        assertEquals("До сайта после", parsed.text)
+        assertEquals("сайт", parsed.text.substring(link.start, link.endExclusive))
+        assertEquals("https://example.com", link.url)
+    }
+
     private fun assertLink(
         parsed: ParsedLinkText,
         index: Int,
