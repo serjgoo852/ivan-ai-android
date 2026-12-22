@@ -6,7 +6,32 @@ import org.json.JSONObject
 import com.ivan.ai.plugins.notes.NotesPackage
 
 class InstalledPluginStore(context: Context) {
-    private val directory = File(context.filesDir, "ivan_plugins").apply { mkdirs() }
+    private val appContext = context.applicationContext
+    private val directory = File(appContext.filesDir, "ivan_plugins").apply { mkdirs() }
+
+    init {
+        // One-time migration: the previous app version shipped Radio and Notes as
+        // always-registered built-ins. Persist removable manifests so users can
+        // uninstall them; the migration flag prevents reinstalling after removal.
+        val migration = appContext.getSharedPreferences("ivan_plugin_install_migration_v1", Context.MODE_PRIVATE)
+        if (!migration.getBoolean("legacy_plugins_migrated", false)) {
+            if (!isInstalled("builtin.radio")) {
+                install(
+                    PluginPackage(
+                        id = "builtin.radio",
+                        title = "Интернет-радио",
+                        description = "Интернет-радиостанции и пользовательские HTTPS-потоки.",
+                        version = "1.1.0",
+                        engine = PluginPackage.ENGINE_RADIO
+                    )
+                )
+            }
+            if (!isInstalled(NotesPackage.PLUGIN_ID)) {
+                installNotes(NotesPackage.fromNotes(emptyList()))
+            }
+            migration.edit().putBoolean("legacy_plugins_migrated", true).apply()
+        }
+    }
 
     @Synchronized
     fun all(): List<PluginPackage> = directory.listFiles()
