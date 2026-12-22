@@ -313,7 +313,7 @@ class PluginManagerDialog(
         AlertDialog.Builder(activity)
             .setTitle(title)
             .setView(scroll)
-            .setPositiveButton(R.string.plugins_close, null)
+            .setPositiveButton(localizedString(R.string.plugins_close), null)
             .show()
     }
 

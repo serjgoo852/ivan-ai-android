@@ -202,12 +202,6 @@ object GemmaProvider {
         onSiteActivityChanged: (AssistantSiteActivity) -> Unit = {},
         onComplete: (String?, String?) -> Unit
     ) {
-        // Sheet-metal mass is calculated deterministically before model generation,
-        // so the model cannot replace density, units, or decimal places.
-        SheetMetalMassRules.answerFor(prompt)?.let { directAnswer ->
-            deliver(onComplete, directAnswer, null)
-            return
-        }
         // The actual image payload is authoritative: a new photo replaces a retained
         // PDF even if an attachment caption/marker is absent from the prompt. A scanned
         // PDF page remains paired with its document because its prompt has a document marker.
@@ -231,6 +225,13 @@ object GemmaProvider {
             if (busy) {
                 deliver(onComplete, null, context.getString(com.ivan.ai.R.string.assistant_busy_wait))
                 return@execute
+            }
+            if (imageBytes.isEmpty() && !hasDocumentAttachmentPrompt(promptWithSessionDocument)) {
+                SheetMetalMassRules.answerFor(promptWithSessionDocument)?.let { directAnswer ->
+                    rememberCompletedTurn(promptWithSessionDocument, directAnswer)
+                    deliver(onComplete, directAnswer, null)
+                    return@execute
+                }
             }
             try {
                 val nextMemoryContext = isolatePersonalPhoneMemory(
