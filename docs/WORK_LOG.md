@@ -3171,3 +3171,9 @@ CI подтверждает компиляцию и упаковку. Отобр
 - APK внутри артефакта: app-debug.apk, 156,296,220 bytes, SHA-256 275c8457057a8e9f6e1b1dc5765c97e816b8544fff73b82b61aa4b673016a750. APK v2 signing certificate SHA-256 31581134bad12ef9c9772187f9824fb2588d38394fed63efca656a91b7fbccc5 — совпадает с ранее использовавшейся постоянной подписью. APK Application ID: com.ivan.ai.next.
 - Не менялись камера, GemmaModelStore.kt, ivan_memory.enc, CI workflow-файлы, PR #18, fix/avatar-motion и main. Legacy workflow Build Ivan Radio Plugin APK run 50965052109 завершился failure только на шаге отдельного :radio-plugin APK; host integration/JVM tests прошли. Это ожидаемо после переноса RadioPlaybackService внутрь :app, но workflow оставлен без изменений по прямому ограничению пользователя.
 - Реальное воспроизведение на Huawei после установки этого APK ещё не подтверждено. CI доказывает компиляцию, тесты, подпись и наличие разрешения в упакованном manifest, но не гарантирует доступность конкретных радиосерверов или слышимый звук. Для проверки установить только новый Ivan AI APK и вручную запустить Авторадио Минск и РАДИО ВАНЯ.
+
+## 2026-12-22 — Radio station removal and opening radio above chat
+- Implemented persistent deletion in `RadioStationStore.remove`: removes matching stream URL from imported and custom station stores and clamps the selected index.
+- Added per-station «Удалить» action with confirmation in `RadioDialog`; stops current playback if the deleted station is active.
+- Fixed layering: `OverlayController.openRadioWindow` collapses/removes the full-screen chat overlay before launching `MainActivity`; restores overlay only if launch fails.
+- Kept changes on `feature/plugin-system-png`; protected project areas untouched. JVM/build validation pending.
