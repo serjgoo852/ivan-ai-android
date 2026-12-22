@@ -1,0 +1,132 @@
+package com.ivan.ai.radio.plugin
+
+import android.util.Log
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URL
+
+/**
+ * Resolves HTTPS redirects and common radio directory playlists before MediaPlayer receives
+ * the final audio URL. HLS manifests are intentionally passed through to MediaPlayer.
+ */
+internal object RadioStreamResolver {
+    data class Resolved(
+        val url: String,
+        val redirectCount: Int,
+        val playlistDepth: Int,
+        val contentType: String
+    )
+
+    fun resolve(input: String): Resolved {
+        var current = validateHttps(input)
+        var redirects = 0
+        var playlists = 0
+        while (true) {
+            val connection = (URL(current).openConnection() as HttpURLConnection).apply {
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                instanceFollowRedirects = false
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", "IvanAI-Radio/1.3")
+                setRequestProperty("Accept", "audio/*, application/vnd.apple.mpegurl, application/x-mpegURL, */*")
+                setRequestProperty("Icy-MetaData", "0")
+                setRequestProperty("Range", "bytes=0-16383")
+            }
+            try {
+                val code = connection.responseCode
+                if (code in REDIRECT_CODES) {
+                    if (++redirects > MAX_REDIRECTS) throw IOException("Слишком много HTTP-редиректов (>$MAX_REDIRECTS).")
+                    val location = connection.getHeaderField("Location")
+                        ?: throw IOException("HTTP $code без заголовка Location.")
+                    current = validateHttps(URL(current, location).toExternalForm())
+                    Log.i(TAG, "HTTP_REDIRECT code=$code count=$redirects host=${URL(current).host}")
+                    continue
+                }
+                if (code !in 200..299) {
+                    throw IOException("Сервер вернул HTTP $code ${connection.responseMessage.orEmpty()}".trim())
+                }
+
+                val type = connection.contentType.orEmpty().substringBefore(';').trim().lowercase()
+                val path = URL(current).path.lowercase()
+                val playlistMime = type.contains("mpegurl") || type.contains("scpls") ||
+                    type.contains("xspf") || type.contains("asx")
+                val playlistPath = path.endsWith(".m3u") || path.endsWith(".m3u8") ||
+                    path.endsWith(".pls") || path.endsWith(".asx")
+                val inspectBody = playlistMime || playlistPath || type.startsWith("text/") || type.contains("xml")
+                if (!inspectBody) {
+                    return Resolved(current, redirects, playlists, type.ifBlank { "unknown" })
+                }
+
+                val body = connection.inputStream.use { readLimited(it, MAX_PLAYLIST_BYTES) }
+                    .toString(Charsets.UTF_8)
+                val lines = body.lineSequence().map { it.trim().removePrefix("﻿") }
+                    .filter { it.isNotBlank() }.toList()
+
+                // HLS is a segment/variant manifest, not a simple station URL list.
+                if (lines.any { it.startsWith("#EXT-X-", true) }) {
+                    return Resolved(current, redirects, playlists, type.ifBlank { "application/vnd.apple.mpegurl" })
+                }
+                val candidate = firstPlaylistEntry(body)
+                if (candidate != null) {
+                    if (++playlists > MAX_PLAYLIST_DEPTH) throw IOException("Слишком много вложенных плейлистов.")
+                    current = validateHttps(URL(current, candidate).toExternalForm())
+                    Log.i(TAG, "PLAYLIST_RESOLVED depth=$playlists host=${URL(current).host}")
+                    continue
+                }
+                if (type.contains("html") || body.trimStart().startsWith("<!doctype html", true) ||
+                    body.trimStart().startsWith("<html", true)) {
+                    throw IOException("Вместо аудио/плейлиста сервер вернул HTML-страницу.")
+                }
+                if (playlistMime || playlistPath) {
+                    throw IOException("Плейлист не содержит пригодной HTTPS-ссылки на поток.")
+                }
+                return Resolved(current, redirects, playlists, type.ifBlank { "unknown" })
+            } finally {
+                connection.disconnect()
+            }
+        }
+    }
+
+    private fun firstPlaylistEntry(body: String): String? {
+        val trimmed = body.trimStart().removePrefix("﻿")
+        if (trimmed.startsWith("[playlist]", true)) {
+            return Regex("""(?im)^File\d+\s*=\s*([^\s]+)""").find(body)?.groupValues?.get(1)
+        }
+        if (trimmed.startsWith("<")) {
+            return Regex("""(?i)href\s*=\s*["']([^"']+)["']""").find(body)?.groupValues?.get(1)
+        }
+        return body.lineSequence()
+            .map { it.trim().removePrefix("﻿") }
+            .firstOrNull { it.isNotBlank() && !it.startsWith("#") && it.startsWith("http", true) }
+    }
+
+    private fun validateHttps(value: String): String {
+        val uri = runCatching { URI(value.trim()) }.getOrNull()
+            ?: throw IOException("Некорректный URL аудиопотока.")
+        if (!uri.scheme.equals("https", true) || uri.host.isNullOrBlank() || uri.userInfo != null) {
+            throw IOException("Редирект/плейлист ведёт не на безопасный HTTPS URL.")
+        }
+        return uri.toASCIIString()
+    }
+
+    private fun readLimited(input: java.io.InputStream, maxBytes: Int): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(4096)
+        while (output.size() < maxBytes) {
+            val count = input.read(buffer, 0, minOf(buffer.size, maxBytes - output.size()))
+            if (count < 0) break
+            output.write(buffer, 0, count)
+        }
+        return output.toByteArray()
+    }
+
+    private const val TAG = "IvanRadioPlugin"
+    private const val CONNECT_TIMEOUT_MS = 6_000
+    private const val READ_TIMEOUT_MS = 6_000
+    private const val MAX_REDIRECTS = 8
+    private const val MAX_PLAYLIST_DEPTH = 4
+    private const val MAX_PLAYLIST_BYTES = 64 * 1024
+    private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
+}
