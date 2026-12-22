@@ -3,8 +3,6 @@ package com.ivan.ai.plugins.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Typeface
-import android.content.Intent
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -148,23 +146,11 @@ class PluginManagerDialog(
                     setPadding(0, dp(8), 0, dp(4))
                 })
                 card.addView(Button(activity).apply {
-                    text = "Открыть GitHub — скачать / обновить"
+                    text = "Загрузить плагин"
                     isAllCaps = false
-                    setOnClickListener {
-                        runCatching {
-                            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
-                                "https://github.com/serjgoo852/ivan-ai-android/actions/workflows/radio-plugin.yml"
-                            )))
-                        }.onFailure {
-                            Toast.makeText(activity, "Не удалось открыть страницу загрузки плагина", Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(6) })
-                card.addView(Button(activity).apply {
-                    text = "Выбрать APK на телефоне"
-                    isAllCaps = false
+                    minHeight = dp(52)
                     setOnClickListener { onInstallRadioPlugin() }
-                }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(6) })
+                }, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(6) })
             }
             if (downloaded != null) {
                 card.addView(Button(activity).apply {
