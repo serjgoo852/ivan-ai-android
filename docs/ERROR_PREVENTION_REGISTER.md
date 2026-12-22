@@ -2359,3 +2359,7 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Handle an empty station list before indexing or modulo operations. Never claim that CI proves audible output: `Playing` means the player accepted start; Huawei speaker/headphone/audio-route testing remains necessary.
 - Logcat tags: `IvanRadio`, `MediaPlayer`, `AudioManager`, `AndroidRuntime`. Look for foreground-service start, AudioFocus result, prepareAsync, state transitions, MediaPlayer error codes and retry exhaustion.
 - Status: code changes in `feature/plugin-system-png`; commits `f6d5d468`, `a11b5141`, `be5ef511`, `02aa74a0`, `453b6788`, `7da2570e`. CI and Huawei acceptance test pending.
+
+- Дополнительная проверка кода после read-back: исправлен обработчик Enter в поле поиска (передаёт текст именно из EditText); пауза у неработающей службы теперь завершает пустой service instance; Resume повторно запрашивает AudioFocus и восстанавливает текущую станцию при её отсутствии в памяти процесса.
+- Дополнительные коммиты: `19417811` (поиск Enter), `ef1b709f` (idle pause/service lifecycle). Текущий кодовый HEAD: `ef1b709f`.
+- Read-back через GitHub подтвердил наличие всех изменений в четырёх исходных файлах. CI status для этого SHA пока не содержит запусков; Gradle compilation/unit tests не подтверждены.
