@@ -3030,3 +3030,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Повторная проверка выявила потерю жанров при сохранении найденных станций: `RadioStationStore.add` сохранял все каталожные станции как «Моя станция». Исправлено: добавлен необязательный параметр genre с обратной совместимостью; RadioDialog передаёт исходный жанр каталога. Коммиты `09194563` и `6e6039f4`.
 - Проверено чтением: RadioStationStore использует конструктор RadioStation с genre; RadioDialog передаёт station.genre. Существующие вызовы add(name,url) сохраняют прежнюю совместимость.
 - Текущий кодовый HEAD после исправления жанров: `6e6039f4`. Сборка/CI пока не запущены доступным GitHub Actions инструментом; физический звук на Huawei не подтверждён.
+
+
+## 2026-12-22 — Radio catalogue resilience
+- Branch: `feature/plugin-system-png`; commit `b411b61dd45484cf4ff69eb4d72872b67291d47bd480d41392dd84b7d395cb6c`.
+- Updated `RadioStationCatalog.search()`: isolate failures of name and genre endpoints, keep successful partial results, and surface a catalogue connection error only when both endpoints fail without candidates.
+- Added `MAX_STREAM_CHECKS = 30` to bound sequential stream probes; existing 4-second per-probe connect/read timeouts remain.
+- Read-back SHA: `7d0a9564a8f1e2f6d8d15939f6b148e3dbf74aad2003e458e9639e850959ba93`.
+- Verification: source read-back passed. GitHub returned no workflow runs and no commit statuses for this SHA. No Gradle compile, JVM tests, APK build, or Huawei audio test was run.
