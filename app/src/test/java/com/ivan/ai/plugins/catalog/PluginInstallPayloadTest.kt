@@ -24,4 +24,16 @@ class PluginInstallPayloadTest {
         assertEquals("ivan.plugin.notes", pack.plugin.id)
         assertTrue(pack.notes.isEmpty())
     }
+
+    @Test fun parsesNestedTimerPluginManifestAndPresets() {
+        val payload = PluginInstallPayload.parseJson(
+            """{"format":"ivan-plugin-pack","plugin":{"id":"ivan.plugin.timers","name":"Таймеры","description":"Таймеры и пресеты","version":"1.0.0","engine":"timers","presets":[{"id":"tea","title":"Чай","durationSeconds":300}]}}"""
+        )
+        assertTrue(payload is PluginInstallPayload.Data)
+        val pack = (payload as PluginInstallPayload.Data).pack
+        assertEquals("ivan.plugin.timers", pack.id)
+        assertEquals(PluginPackage.ENGINE_TIMERS, pack.engine)
+        assertEquals(1, pack.timerPresets.size)
+        assertEquals(300, pack.timerPresets.single().durationSeconds)
+    }
 }
