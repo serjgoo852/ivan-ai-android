@@ -10,5 +10,6 @@ enum class ChatMessageType {
     TEXT,
     IMAGE,
     WEB,
-    RADIO
+    RADIO,
+    NOTES
 }

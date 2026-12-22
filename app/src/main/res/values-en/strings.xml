@@ -210,6 +210,18 @@
     <string name="image_viewer_saved">Image saved to gallery.</string>
     <string name="image_viewer_save_failed">Could not save image.</string>
     <string name="image_viewer_zoom_hint">Pinch with two fingers to zoom</string>
+
+    <string name="plugin_notes_name">Notes</string>
+    <string name="plugin_notes_description">A quick local notebook. Notes stay on this device.</string>
+    <string name="plugin_notes_status_enabled">Enabled · notes: %1$d</string>
+    <string name="plugin_notes_status_disabled">Disabled · notes: %1$d</string>
+    <string name="plugin_notes_import_json">Import JSON</string>
+    <string name="plugin_notes_export_json">Export JSON</string>
+    <string name="plugin_notes_imported">Import processed. Notes in package: %1$d.</string>
+    <string name="plugin_notes_import_failed">Could not import notes: %1$s</string>
+    <string name="plugin_notes_export_saved">Notes package saved as JSON.</string>
+    <string name="plugin_notes_export_failed">Could not export notes package.</string>
+
     <string name="plugin_radio_name">Internet radio</string>
     <string name="plugin_radio_description">Listen to stations or add your own HTTPS streams.</string>
     <string name="plugin_radio_open">Open radio</string>

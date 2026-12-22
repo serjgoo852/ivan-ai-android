@@ -17,6 +17,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.ivan.ai.plugins.radio.RadioPlaybackState
 import com.ivan.ai.plugins.radio.RadioPluginBridge
+import com.ivan.ai.plugins.notes.NotesStateFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,6 +45,7 @@ class ChatAdapter(
     private var onImageClick: ((String) -> Unit)? = null
     private var radioScope: CoroutineScope? = null
     private var radioStateJob: Job? = null
+    private var notesStateJob: Job? = null
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
@@ -56,12 +58,20 @@ class ChatAdapter(
                 if (position >= 0) notifyItemChanged(position)
             }
         }
+        notesStateJob = scope.launch {
+            NotesStateFlow.state.collect {
+                val position = messages.indexOfLast { it.type == ChatMessageType.NOTES }
+                if (position >= 0) notifyItemChanged(position)
+            }
+        }
     }
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         radioStateJob?.cancel()
+        notesStateJob?.cancel()
         radioScope?.cancel()
         radioStateJob = null
+        notesStateJob = null
         radioScope = null
         super.onDetachedFromRecyclerView(recyclerView)
     }
@@ -74,6 +84,7 @@ class ChatAdapter(
             ChatMessageType.IMAGE -> VIEW_TYPE_IMAGE
             ChatMessageType.WEB -> VIEW_TYPE_WEB
             ChatMessageType.RADIO -> VIEW_TYPE_RADIO
+            ChatMessageType.NOTES -> VIEW_TYPE_NOTES
         }
     }
 
@@ -82,6 +93,7 @@ class ChatAdapter(
             VIEW_TYPE_IMAGE -> R.layout.item_chat_image
             VIEW_TYPE_WEB -> R.layout.item_chat_web
             VIEW_TYPE_RADIO -> R.layout.item_chat_radio
+            VIEW_TYPE_NOTES -> R.layout.item_chat_notes
             else -> R.layout.item_chat_text
         }
         val view = LayoutInflater.from(AppLanguage.wrap(parent.context)).inflate(layoutId, parent, false)
@@ -92,6 +104,10 @@ class ChatAdapter(
         val message = messages[position]
         if (message.type == ChatMessageType.RADIO) {
             bindRadioCard(holder)
+            return
+        }
+        if (message.type == ChatMessageType.NOTES) {
+            bindNotesCard(holder)
             return
         }
         val localized = AppLanguage.wrap(holder.itemView.context)
@@ -118,6 +134,7 @@ class ChatAdapter(
             ChatMessageType.IMAGE -> localized.getString(R.string.image_message_label)
             ChatMessageType.WEB -> localized.getString(R.string.web_message_label)
             ChatMessageType.RADIO -> "Радио"
+            ChatMessageType.NOTES -> "Заметки"
         }
         holder.imagePreview?.apply {
             if (message.type == ChatMessageType.IMAGE) {
@@ -259,6 +276,20 @@ class ChatAdapter(
         holder.radioOpen?.setOnClickListener { onOpenRadioWindow?.invoke() }
     }
 
+    private fun bindNotesCard(holder: MessageViewHolder) {
+        val snapshot = NotesStateFlow.state.value
+        holder.notesCount?.text = "Записей: ${snapshot.count}"
+        holder.notesPreview?.text = snapshot.preview.ifBlank { "Список заметок пуст." }
+    }
+
+    fun upsertNotesCard() {
+        val card = messages.firstOrNull { it.type == ChatMessageType.NOTES }
+            ?: ChatMessage("", ChatMessageType.NOTES, false)
+        messages.removeAll { it.type == ChatMessageType.NOTES }
+        messages.add(card)
+        notifyDataSetChanged()
+    }
+
     fun upsertRadioCard() {
         val card = messages.firstOrNull { it.type == ChatMessageType.RADIO }
             ?: ChatMessage("", ChatMessageType.RADIO, false)
@@ -300,6 +331,8 @@ class ChatAdapter(
         val radioStop: Button? = itemView.findViewById(R.id.radioStop)
         val radioNext: Button? = itemView.findViewById(R.id.radioNext)
         val radioOpen: Button? = itemView.findViewById(R.id.radioOpen)
+        val notesCount: TextView? = itemView.findViewById(R.id.notesCardCount)
+        val notesPreview: TextView? = itemView.findViewById(R.id.notesCardPreview)
 
         companion object {
             private fun replaceAvatarPlaceholder(itemView: View): CharacterAvatarView? {
@@ -327,5 +360,6 @@ class ChatAdapter(
         private const val VIEW_TYPE_IMAGE = 1
         private const val VIEW_TYPE_WEB = 2
         private const val VIEW_TYPE_RADIO = 3
+        private const val VIEW_TYPE_NOTES = 4
     }
 }

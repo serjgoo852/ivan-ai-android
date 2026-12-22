@@ -46,6 +46,7 @@ import com.ivan.ai.llm.AssistantActivityEvent
 import com.ivan.ai.llm.AssistantResourceActivity
 import com.ivan.ai.llm.AssistantResourceStage
 import com.ivan.ai.plugins.catalog.ChatPluginRouter
+import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.radio.RadioPluginBridge
 import com.ivan.ai.MainActivity
 import org.json.JSONArray
@@ -119,6 +120,7 @@ class OverlayController(private val context: Context) {
     private var handleIsOnLeft = preferences.getBoolean(KEY_HANDLE_LEFT, false)
     private var handleY = preferences.getInt(KEY_HANDLE_Y, 0)
     private val chatMessages = loadChatMessages()
+    private val notesStore = NotesStore(context.applicationContext)
     private var avatarState = loadAvatarState()
     private var soundEnabled = true
     private var internetMode = preferences.getBoolean(KEY_ONLINE_SEARCH_ENABLED, false)
@@ -324,6 +326,10 @@ class OverlayController(private val context: Context) {
 
         recyclerView.layoutManager = LinearLayoutManager(context)
         recyclerView.adapter = adapter
+        if (notesStore.all().isNotEmpty()) {
+            adapter.upsertNotesCard()
+            persistChatMessages()
+        }
         input.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -856,6 +862,7 @@ class OverlayController(private val context: Context) {
                             updateAvatarState(AvatarState.IDLE)
                             updateStopButtonVisibility()
                         } else {
+                            if (pluginResult.isNotesCommand) upsertNotesCard()
                             finishAssistantReply(pluginResult.message)
                         }
                         pluginResult.file?.let { file ->
@@ -1052,6 +1059,21 @@ class OverlayController(private val context: Context) {
                 }
             }
         }
+    }
+
+    private fun upsertNotesCard() {
+        val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        val adapter = recycler?.adapter as? ChatAdapter
+        if (adapter != null) {
+            adapter.upsertNotesCard()
+            recycler.scrollToPosition(adapter.itemCount - 1)
+        } else {
+            val card = chatMessages.firstOrNull { it.type == ChatMessageType.NOTES }
+                ?: ChatMessage("", ChatMessageType.NOTES, false)
+            chatMessages.removeAll { it.type == ChatMessageType.NOTES }
+            chatMessages.add(card)
+        }
+        persistChatMessages()
     }
 
     private fun upsertRadioCard() {

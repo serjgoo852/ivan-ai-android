@@ -23,6 +23,9 @@ import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.core.PluginRegistry
 import com.ivan.ai.plugins.core.PluginToolDispatcher
 import com.ivan.ai.plugins.radio.RadioPlugin
+import com.ivan.ai.plugins.notes.NotesPlugin
+import com.ivan.ai.plugins.notes.NotesPackage
+import com.ivan.ai.plugins.notes.NotesStore
 import java.util.concurrent.Executors
 
 class PluginManagerDialog(
@@ -30,13 +33,17 @@ class PluginManagerDialog(
     private val onPngReady: (ByteArray) -> Unit,
     private val onInstallRadioPlugin: () -> Unit = {},
     private val onImportPluginPackage: (((PluginPackage) -> Unit) -> Unit) = {},
-    private val onImportRadioStations: ((() -> Unit) -> Unit) = {}
+    private val onImportRadioStations: ((() -> Unit) -> Unit) = {},
+    private val onImportNotesPackage: (((NotesPackage) -> Unit) -> Unit) = {},
+    private val onExportNotesPackage: (String) -> Unit = {}
 ) {
     private val preferences = PluginPreferences(activity)
     private val installedStore = InstalledPluginStore(activity)
+    private val notesStore = NotesStore(activity)
     private val registry = PluginRegistry().apply {
         register(SchemaPngPlugin())
         register(RadioPlugin())
+        register(NotesPlugin())
         installedStore.all().forEach { register(DownloadedSchemaPngPlugin(it)) }
     }
     private val dispatcher = PluginToolDispatcher(registry, preferences)
@@ -96,25 +103,31 @@ class PluginManagerDialog(
             val enabled = preferences.isEnabled(descriptor)
             val downloaded = registered as? DownloadedSchemaPngPlugin
             val radio = registered as? RadioPlugin
+            val notesPlugin = registered as? NotesPlugin
             val card = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), dp(12), dp(14), dp(12))
                 setBackgroundColor(0xFFF0F4F8.toInt())
             }
             card.addView(TextView(activity).apply {
-                text = when { radio != null -> activity.getString(R.string.plugin_radio_name); downloaded == null -> activity.getString(R.string.plugin_png_name); else -> descriptor.title }
+                text = when { radio != null -> activity.getString(R.string.plugin_radio_name); notesPlugin != null -> activity.getString(R.string.plugin_notes_name); downloaded == null -> activity.getString(R.string.plugin_png_name); else -> descriptor.title }
                 textSize = 17f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(0xFF17243A.toInt())
             })
             card.addView(TextView(activity).apply {
-                text = when { radio != null -> activity.getString(R.string.plugin_radio_description); downloaded == null -> activity.getString(R.string.plugin_png_description); else -> descriptor.description }
+                text = when { radio != null -> activity.getString(R.string.plugin_radio_description); notesPlugin != null -> activity.getString(R.string.plugin_notes_description); downloaded == null -> activity.getString(R.string.plugin_png_description); else -> descriptor.description }
                 textSize = 13f
                 setTextColor(0xFF526174.toInt())
                 setPadding(0, dp(5), 0, dp(8))
             })
             card.addView(TextView(activity).apply {
-                text = activity.getString(if (enabled) R.string.plugins_status_ready else R.string.plugins_status_disabled)
+                text = if (notesPlugin != null) {
+                    activity.getString(
+                        if (enabled) R.string.plugin_notes_status_enabled else R.string.plugin_notes_status_disabled,
+                        notesStore.all().size
+                    )
+                } else activity.getString(if (enabled) R.string.plugins_status_ready else R.string.plugins_status_disabled)
                 textSize = 12f
                 setTextColor(if (enabled) 0xFF167A56.toInt() else 0xFF64748B.toInt())
             })
@@ -130,15 +143,16 @@ class PluginManagerDialog(
                 setOnClickListener { preferences.setEnabled(descriptor.id, !enabled); renderCards() }
             }, LinearLayout.LayoutParams(0, dp(64), 1f))
             actions.addView(Button(activity).apply {
-                text = activity.getString(if (radio != null) R.string.plugin_radio_open else R.string.plugins_run)
+                text = activity.getString(when { notesPlugin != null -> R.string.plugin_notes_export_json; radio != null -> R.string.plugin_radio_open; else -> R.string.plugins_run })
                 isAllCaps = false
                 textSize = 13f
                 gravity = Gravity.CENTER
                 setPadding(dp(4), dp(4), dp(4), dp(4))
                 minHeight = dp(60)
                 maxLines = 2
-                isEnabled = enabled
+                isEnabled = notesPlugin != null || enabled
                 setOnClickListener {
+                    if (notesPlugin != null) { onExportNotesPackage(notesStore.exportPackage()); return@setOnClickListener }
                     if (radio != null) { RadioDialog(activity, onImportRadioStations).show(); return@setOnClickListener }
                     val pack = downloaded?.pack
                     SchemaPngDialog(
@@ -154,6 +168,38 @@ class PluginManagerDialog(
                 }
             }, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginStart = dp(8) })
             card.addView(actions)
+            if (notesPlugin != null) {
+                card.addView(Button(activity).apply {
+                    text = activity.getString(R.string.plugin_notes_import_json)
+                    isAllCaps = false
+                    minHeight = dp(48)
+                    setOnClickListener {
+                        onImportNotesPackage { pack ->
+                            runCatching {
+                                require(pack.plugin.id == NotesPackage.PLUGIN_ID) {
+                                    "Неверный id JSON-пакета заметок."
+                                }
+                                val imported = notesStore.importPackage(pack)
+                                preferences.setEnabled(NotesPlugin.PLUGIN_ID, true)
+                                imported
+                            }.onSuccess { imported ->
+                                renderCards()
+                                Toast.makeText(
+                                    activity,
+                                    activity.getString(R.string.plugin_notes_imported, imported),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }.onFailure { error ->
+                                Toast.makeText(
+                                    activity,
+                                    activity.getString(R.string.plugin_notes_import_failed, error.message ?: error.javaClass.simpleName),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    }
+                }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
+            }
             if (radio != null) {
                 card.addView(TextView(activity).apply {
                     text = "Воспроизведение встроено в Ivan AI. Отдельный APK радио не требуется."

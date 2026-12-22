@@ -10,6 +10,9 @@ import com.ivan.ai.plugins.core.PluginToolDispatcher
 import com.ivan.ai.plugins.radio.RadioCommand
 import com.ivan.ai.plugins.radio.RadioCommandParser
 import com.ivan.ai.plugins.radio.RadioPlugin
+import com.ivan.ai.plugins.notes.NotesCommand
+import com.ivan.ai.plugins.notes.NotesCommandParser
+import com.ivan.ai.plugins.notes.NotesPlugin
 import java.io.File
 
 /**
@@ -21,7 +24,8 @@ class ChatPluginRouter(context: Context) {
         val pluginTitle: String,
         val message: String,
         val file: File? = null,
-        val isRadioCommand: Boolean = false
+        val isRadioCommand: Boolean = false,
+        val isNotesCommand: Boolean = false
     )
 
     private val appContext = context.applicationContext
@@ -30,6 +34,24 @@ class ChatPluginRouter(context: Context) {
 
     fun tryHandle(prompt: String): ChatResult? {
         val normalized = prompt.trim()
+        val notesCommand = NotesCommandParser.parse(normalized)
+        if (notesCommand != null) {
+            val (tool, input) = when (notesCommand) {
+                is NotesCommand.Save -> NotesPlugin.TOOL_SAVE to mapOf("text" to notesCommand.text)
+                is NotesCommand.Search -> NotesPlugin.TOOL_SEARCH to mapOf("query" to notesCommand.query)
+                NotesCommand.ListAll -> NotesPlugin.TOOL_LIST to emptyMap()
+                is NotesCommand.Delete -> NotesPlugin.TOOL_DELETE to mapOf("target" to notesCommand.target)
+            }
+            val registry = PluginRegistry().apply { register(NotesPlugin()) }
+            val result = PluginToolDispatcher(registry, preferences)
+                .dispatch(appContext, NotesPlugin.PLUGIN_ID, tool, input)
+            val message = when (result) {
+                is PluginResult.Success -> result.message
+                is PluginResult.Failure -> "Плагин «Заметки» не выполнил команду: ${result.message}"
+            }
+            return ChatResult("Заметки", message, isNotesCommand = true)
+        }
+
         val radioCommand = RadioCommandParser.parse(normalized)
         if (radioCommand != null) {
             val registry = PluginRegistry().apply { register(RadioPlugin()) }

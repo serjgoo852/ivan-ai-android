@@ -138,6 +138,61 @@ class MainActivity : AppCompatActivity() {
         }
 
 
+    // Notes import/export launchers are appended after existing launchers to preserve ActivityResultRegistry order.
+    private var onNotesPackageImported: ((com.ivan.ai.plugins.notes.NotesPackage) -> Unit)? = null
+    private val notesPackagePicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val callback = onNotesPackageImported
+            onNotesPackageImported = null
+            if (uri != null && callback != null) {
+                val result = runCatching {
+                    val bytes = java.io.ByteArrayOutputStream()
+                    val input = contentResolver.openInputStream(uri)
+                        ?: error("Не удалось открыть JSON-файл заметок.")
+                    input.use { stream ->
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = stream.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            require(total <= com.ivan.ai.plugins.notes.NotesPackage.MAX_PACKAGE_BYTES) {
+                                "JSON-пакет заметок превышает 512 КиБ."
+                            }
+                            bytes.write(buffer, 0, count)
+                        }
+                    }
+                    com.ivan.ai.plugins.notes.NotesPackage.parse(bytes.toString(Charsets.UTF_8.name()))
+                }
+                result.onSuccess(callback).onFailure { error ->
+                    Log.e("IvanAI.Notes", "NOTES_PACKAGE_IMPORT_FAILED", error)
+                    Toast.makeText(
+                        this,
+                        getString(R.string.plugin_notes_import_failed, error.message ?: error.javaClass.simpleName),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+
+    private var pendingNotesPackageJson: String? = null
+    private val notesPackageSaver =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            val json = pendingNotesPackageJson
+            pendingNotesPackageJson = null
+            if (uri == null || json == null) return@registerForActivityResult
+            val saved = runCatching {
+                val output = contentResolver.openOutputStream(uri)
+                    ?: error("Не удалось создать JSON-файл заметок.")
+                output.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+            }
+            Toast.makeText(
+                this,
+                if (saved.isSuccess) R.string.plugin_notes_export_saved else R.string.plugin_notes_export_failed,
+                Toast.LENGTH_LONG
+            ).show()
+            saved.exceptionOrNull()?.let { Log.e("IvanAI.Notes", "NOTES_PACKAGE_EXPORT_FAILED", it) }
+        }
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
@@ -211,6 +266,14 @@ class MainActivity : AppCompatActivity() {
             onImportRadioStations = { onImported ->
                 onRadioStationsImported = onImported
                 radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+            },
+            onImportNotesPackage = { onImported ->
+                onNotesPackageImported = onImported
+                notesPackagePicker.launch(arrayOf("application/json", "text/*", "application/octet-stream", "*/*"))
+            },
+            onExportNotesPackage = { json ->
+                pendingNotesPackageJson = json
+                notesPackageSaver.launch("ivan-notes.json")
             }
         ).show()
     }
