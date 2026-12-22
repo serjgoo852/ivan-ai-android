@@ -3,6 +3,7 @@ package com.ivan.ai
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.os.Bundle
 import android.graphics.Color
 import android.widget.ScrollView
@@ -31,6 +32,10 @@ class MainActivity : AppCompatActivity() {
     }
     private val activationPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         forwardImportedUri(uri, isActivation = true)
+    }
+
+    private val radioPluginPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) installRadioPlugin(uri)
     }
 
     private val cameraScreen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -118,10 +123,16 @@ class MainActivity : AppCompatActivity() {
         binding.btnUserGuide.setOnClickListener { showUserGuide() }
 
         binding.btnPlugins.setOnClickListener {
-            PluginManagerDialog(this) { png ->
-                pendingPluginPng = png
-                pluginPngSaver.launch("ivan-schema.png")
-            }.show()
+            PluginManagerDialog(
+                this,
+                onPngReady = { png ->
+                    pendingPluginPng = png
+                    pluginPngSaver.launch("ivan-schema.png")
+                },
+                onInstallRadioPlugin = {
+                    radioPluginPicker.launch(arrayOf("*/*"))
+                }
+            ).show()
         }
 
         binding.btnLanguageRussian.setOnClickListener { changeLanguage("ru") }
@@ -148,6 +159,36 @@ class MainActivity : AppCompatActivity() {
     private fun launchCameraCapture() {
         Log.i("IvanAI.Camera", "CAMERA_ACTIVITY_START: launching CameraCaptureActivity")
         cameraScreen.launch(Intent(this, CameraCaptureActivity::class.java))
+    }
+
+    private fun installRadioPlugin(uri: Uri) {
+        val displayName = runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0).orEmpty() else ""
+            }.orEmpty()
+        }.getOrDefault("")
+        val mimeType = runCatching { contentResolver.getType(uri) }.getOrNull()
+        if (!displayName.endsWith(".apk", ignoreCase = true) &&
+            mimeType != "application/vnd.android.package-archive"
+        ) {
+            Toast.makeText(this, "Выбери файл APK плагина радио", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        runCatching {
+            val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+                data = uri
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(installIntent)
+        }.onFailure { error ->
+            Log.e("IvanAI.Plugins", "Radio plugin APK installer could not be opened", error)
+            Toast.makeText(
+                this,
+                "Не удалось открыть установщик APK: ${error.localizedMessage ?: error.javaClass.simpleName}",
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     private fun forwardImportedUri(
