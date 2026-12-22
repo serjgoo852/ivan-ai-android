@@ -18,11 +18,14 @@ internal object RadioStreamResolver {
         val redirectCount: Int,
         val playlistDepth: Int,
         val contentType: String,
+        val responseCode: Int,
+        val originalUrl: String,
         val requestHeaders: Map<String, String>
     )
 
     fun resolve(input: String): Resolved {
-        var current = validateHttps(input)
+        val originalUrl = validateHttps(input)
+        var current = originalUrl
         var redirects = 0
         var playlists = 0
         val deadlineNanos = System.nanoTime() + MAX_RESOLVE_TIME_MS * 1_000_000L
@@ -62,7 +65,7 @@ internal object RadioStreamResolver {
                     if (!type.startsWith("audio/")) {
                         throw IOException(contentTypeFailure(type))
                     }
-                    return Resolved(current, redirects, playlists, type, REQUEST_HEADERS)
+                    return Resolved(current, redirects, playlists, type, code, originalUrl, REQUEST_HEADERS)
                 }
 
                 val body = connection.inputStream.use { readLimited(it, MAX_PLAYLIST_BYTES, deadlineNanos) }
@@ -72,8 +75,7 @@ internal object RadioStreamResolver {
 
                 // HLS is a segment/variant manifest, not a simple station URL list.
                 if (lines.any { it.startsWith("#EXT-X-", true) }) {
-                    throw IOException(contentTypeFailure(type.ifBlank { "application/vnd.apple.mpegurl" }) +
-                        " Обнаружен HLS-плейлист, а не прямой аудиопоток.")
+                    return Resolved(current, redirects, playlists, type.ifBlank { "application/vnd.apple.mpegurl" }, code, originalUrl, REQUEST_HEADERS)
                 }
                 val candidate = firstPlaylistEntry(body)
                 if (candidate != null) {
@@ -143,9 +145,9 @@ internal object RadioStreamResolver {
         "Icy-MetaData" to "0"
     )
     private const val TAG = "IvanRadioPlugin"
-    private const val MAX_RESOLVE_TIME_MS = 45_000L
-    private const val CONNECT_TIMEOUT_MS = 12_000
-    private const val READ_TIMEOUT_MS = 12_000
+    private const val MAX_RESOLVE_TIME_MS = 9_000L
+    private const val CONNECT_TIMEOUT_MS = 8_000
+    private const val READ_TIMEOUT_MS = 8_000
     private const val MAX_REDIRECTS = 8
     private const val MAX_PLAYLIST_DEPTH = 4
     private const val MAX_PLAYLIST_BYTES = 64 * 1024

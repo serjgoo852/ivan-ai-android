@@ -140,7 +140,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             }
         }
         toolsPanel.addView(searchInput)
-        val toolActions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        val toolActions = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         fun toolAction(label: String, action: () -> Unit) = Button(activity).apply {
             text = label
             isAllCaps = false
@@ -150,13 +150,15 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             setPadding(dp(5), dp(5), dp(5), dp(5))
             setOnClickListener { action() }
         }
-        toolActions.addView(toolAction("Найти") { searchCatalog(searchInput.text.toString()) },
-            LinearLayout.LayoutParams(0, dp(52), 1f))
-        toolActions.addView(toolAction("Импорт JSON") {
+        val searchActions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        searchActions.addView(toolAction("Найти") { searchCatalog(searchInput.text.toString()) },
+            LinearLayout.LayoutParams(0, dp(48), 1f))
+        searchActions.addView(toolAction("Импорт JSON") {
             onImportStationPack { selectedIndex = store.currentIndex(); renderStations() }
-        }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        toolActions.addView(searchActions)
         toolActions.addView(toolAction("＋ Станция") { addStation() },
-            LinearLayout.LayoutParams(0, dp(52), 1f))
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
         toolsPanel.addView(toolActions)
         root.addView(toolsPanel)
         toolsToggle.setOnClickListener {

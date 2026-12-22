@@ -245,13 +245,13 @@ class RadioPlaybackService : Service() {
                     Log.i(
                         TAG,
                         "STREAM_RESOLVED station=$stationName redirects=${source.redirectCount} " +
-                            "playlists=${source.playlistDepth} contentType=${source.contentType} " +
+                            "playlists=${source.playlistDepth} http=${source.responseCode} contentType=${source.contentType} " +
                             "host=${runCatching { java.net.URL(source.url).host }.getOrDefault("?")}"
                     )
                     prepareResolvedStream(source, attempt)
                 }.onFailure { error ->
                     Log.e(TAG, "STREAM_RESOLVE_FAILED station=$stationName", error)
-                    failOrRetry("STREAM_RESOLVE_FAILED [${error.javaClass.simpleName}]: ${error.localizedMessage ?: "нет подробностей"}")
+                    failOrRetry("STREAM_RESOLVE_FAILED [${error.javaClass.simpleName}]: ${error.localizedMessage ?: "нет подробностей"}\nИсходный URL: $requestedUrl\nФинальный URL: не получен\nHTTP: не получен\nContent-Type: не получен")
                 }
             }
         }
@@ -260,6 +260,7 @@ class RadioPlaybackService : Service() {
     private fun prepareResolvedStream(source: RadioStreamResolver.Resolved, attempt: Long) {
         if (attempt != playbackAttemptId || userPaused) return
         val resolvedUrl = source.url
+        val streamDiagnostic = "Исходный URL: ${source.originalUrl}\\nФинальный URL: $resolvedUrl\\nHTTP: ${source.responseCode}\\nContent-Type: ${source.contentType}"
         val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
         try {
@@ -299,7 +300,7 @@ class RadioPlaybackService : Service() {
                     Log.i(TAG, "PLAYING station=$stationName resolvedHost=${runCatching { java.net.URL(resolvedUrl).host }.getOrDefault("?")}")
                     publish(STATUS_PLAYING, "В эфире: $stationName")
                 } catch (e: Exception) {
-                    failOrRetry("Сервер подготовил поток, но аудио не запустилось: ${e.localizedMessage ?: e.javaClass.simpleName}")
+                    failOrRetry("Сервер подготовил поток, но аудио не запустилось: ${e.localizedMessage ?: e.javaClass.simpleName}\\n$streamDiagnostic")
                 }
             }
             next.setOnCompletionListener { mp ->
@@ -309,7 +310,7 @@ class RadioPlaybackService : Service() {
             }
             next.setOnErrorListener { mp, what, extra ->
                 if (mp === player && attempt == playbackAttemptId) {
-                    val reason = mediaErrorReason(what, extra)
+                    val reason = mediaErrorReason(what, extra) + "\\n$streamDiagnostic"
                     Log.e(TAG, "MediaPlayer error what=$what extra=$extra reason=$reason station=$stationName")
                     failOrRetry(reason)
                 }
@@ -341,7 +342,7 @@ class RadioPlaybackService : Service() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Stream setup exception", e)
-            failOrRetry("MEDIA_PLAYER_SETUP_FAILED [${e.javaClass.simpleName}]: ${e.localizedMessage ?: "нет подробностей"}")
+            failOrRetry("MEDIA_PLAYER_SETUP_FAILED [${e.javaClass.simpleName}]: ${e.localizedMessage ?: "нет подробностей"}\\nИсходный URL: ${source.originalUrl}\\nФинальный URL: $resolvedUrl\\nHTTP: ${source.responseCode}\\nContent-Type: ${source.contentType}")
         }
     }
 

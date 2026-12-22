@@ -238,7 +238,7 @@ class ChatAdapter(
             RadioPluginBridge.STATUS_ERROR -> 0xFFB42318.toInt()
             else -> 0xFF526174.toInt()
         })
-        holder.radioPlayPause?.text = if (snapshot.state == RadioPluginBridge.STATUS_PLAYING) "Пауза" else "Старт"
+        holder.radioPrevious?.setOnClickListener {\n            onRadioAction?.invoke(RadioPluginBridge.ACTION_PREVIOUS)\n                ?: runCatching { RadioPluginBridge.send(context, RadioPluginBridge.ACTION_PREVIOUS) }\n        }\n        holder.radioPlayPause?.text = if (snapshot.state == RadioPluginBridge.STATUS_PLAYING) "Пауза" else "Старт"
         holder.radioPlayPause?.setOnClickListener {
             val action = if (RadioPlaybackState.state.value.state == RadioPluginBridge.STATUS_PLAYING)
                 RadioPluginBridge.ACTION_PAUSE else RadioPluginBridge.ACTION_RESUME
@@ -291,7 +291,7 @@ class ChatAdapter(
         val radioStation: TextView? = itemView.findViewById(R.id.radioStationName)
         val radioStatus: TextView? = itemView.findViewById(R.id.radioStatus)
         val radioDetail: TextView? = itemView.findViewById(R.id.radioDetail)
-        val radioPlayPause: Button? = itemView.findViewById(R.id.radioPlayPause)
+        val radioPrevious: Button? = itemView.findViewById(R.id.radioPrevious)\n        val radioPlayPause: Button? = itemView.findViewById(R.id.radioPlayPause)
         val radioStop: Button? = itemView.findViewById(R.id.radioStop)
         val radioNext: Button? = itemView.findViewById(R.id.radioNext)
         val radioOpen: Button? = itemView.findViewById(R.id.radioOpen)

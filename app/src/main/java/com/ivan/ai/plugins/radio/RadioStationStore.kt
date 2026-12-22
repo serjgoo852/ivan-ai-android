@@ -50,11 +50,21 @@ class RadioStationStore(context: Context) {
         require(jsonText.toByteArray(Charsets.UTF_8).size <= MAX_JSON_BYTES) {
             "JSON-пакет слишком большой (максимум 512 КБ)."
         }
-        val root = JSONObject(jsonText)
-        require(root.optString("format") == FORMAT) { "Неизвестный формат JSON-пакета радиостанций." }
-        require(root.optInt("version", -1) == FORMAT_VERSION) { "Неподдерживаемая версия JSON-пакета." }
-        val array = root.optJSONArray("stations")
-            ?: throw IllegalArgumentException("В JSON-пакете отсутствует массив stations.")
+        val trimmed = jsonText.trim()
+        val array = when {
+            trimmed.startsWith("[") -> JSONArray(trimmed)
+            trimmed.startsWith("{") -> {
+                val root = JSONObject(trimmed)
+                val pack = root.optJSONObject("pack")
+                root.optJSONArray("stations")
+                    ?: root.optJSONArray("items")
+                    ?: pack?.optJSONArray("stations")
+                    ?: throw IllegalArgumentException(
+                        "Не найден массив станций: требуется поле «stations», «items» или «pack.stations»."
+                    )
+            }
+            else -> throw IllegalArgumentException("Ожидался JSON-объект или массив станций.")
+        }
         require(array.length() in 1..MAX_IMPORTED_STATIONS) {
             "В пакете должно быть от 1 до $MAX_IMPORTED_STATIONS станций."
         }

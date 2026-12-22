@@ -57,10 +57,22 @@
         android:orientation="horizontal">
 
         <Button
+            android:id="@+id/radioPrevious"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="0.85"
+            android:minHeight="38dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="1dp"
+            android:text="Пред"
+            android:textAllCaps="false"
+            android:textSize="9sp" />
+
+        <Button
             android:id="@+id/radioPlayPause"
             android:layout_width="0dp"
             android:layout_height="38dp"
-            android:layout_weight="1.15"
+            android:layout_weight="1.0"
             android:minHeight="38dp"
             android:minWidth="0dp"
             android:paddingHorizontal="3dp"
@@ -100,7 +112,7 @@
             android:minHeight="38dp"
             android:minWidth="0dp"
             android:paddingHorizontal="2dp"
-            android:text="Открыть окно"
+            android:text="Окно"
             android:textAllCaps="false"
             android:textSize="9sp" />
     </LinearLayout>

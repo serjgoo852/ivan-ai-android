@@ -17,9 +17,9 @@ object RadioCommandParser {
         if (value.isBlank()) return null
 
         if (Regex("^(выключи|останови|стоп)(\\s+радио)?$").matches(value) ||
-            value in setOf("радио стоп", "остановить радио")) return RadioCommand.Stop
+            value in setOf("радио стоп", "остановить радио", "стоп радио")) return RadioCommand.Stop
         if (Regex("^(пауза|приостанови)(\\s+радио)?$").matches(value)) return RadioCommand.Pause
-        if (Regex("^(следующее|дальше|next)(\\s+радио)?$").matches(value)) return RadioCommand.Next
+        if (Regex("^(следующее|дальше|next)(\\s+радио)?$").matches(value) || value == "следующее радио") return RadioCommand.Next
         if (Regex("^(предыдущее|назад|previous)(\\s+радио)?$").matches(value)) return RadioCommand.Previous
 
         // Explicit radio intent is parsed before generic "включи <что-либо>" wording.
