@@ -7,24 +7,24 @@ sealed class NotesCommand {
     data class Delete(val target: String) : NotesCommand()
 }
 
-/**
- * Interprets a bounded, declarative rule set supplied by the installed Notes JSON.
- * Only four built-in actions are supported; package data is never executed as code.
- */
+/** Interprets a bounded declarative rule set; imported package data is never executed as code. */
 object NotesCommandParser {
     fun parse(input: String): NotesCommand? = parse(input, NotesCommandConfig())
 
     fun parse(input: String, config: NotesCommandConfig): NotesCommand? =
         parseSingle(normalize(input), config)
 
-    fun parseSequence(input: String): List<NotesCommand> =
-        parseSequence(input, NotesCommandConfig())
+    fun parseSequence(input: String): List<NotesCommand> = parseSequence(input, NotesCommandConfig())
 
     fun parseSequence(input: String, config: NotesCommandConfig): List<NotesCommand> {
-        val normalized = normalize(input)
-        val parts = normalized.split(config.sequenceSeparator, ignoreCase = true)
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
+        val commandStarts = (config.rules.mapNotNull { rule ->
+            rule.prefix.takeIf { it.isNotBlank() } ?: rule.exact.takeIf { it.isNotBlank() }
+        } + config.bareSearchPrefix).distinct()
+        val startPattern = commandStarts.joinToString("|") { Regex.escape(it) }
+        val separator = Regex(
+            "(?i)\\s+${Regex.escape(config.sequenceSeparator)}\\s+(?=(?:$startPattern)(?=\\s|$))"
+        )
+        val parts = separator.split(normalize(input)).map { it.trim() }.filter { it.isNotBlank() }
         if (parts.isEmpty()) return emptyList()
         if (parts.size == 1) return listOfNotNull(parseSingle(parts.single(), config))
 
@@ -51,9 +51,7 @@ object NotesCommandParser {
                                 raw[word.length] in charArrayOf(':', ',', '—', '-'))
                     }
                     if (leading == null) raw else raw.substring(leading.length)
-                        .trimStart()
-                        .trimStart(':', ',', '—', '-')
-                        .trim()
+                        .trimStart().trimStart(':', ',', '—', '-').trim()
                 }
                 return commandFor(rule.action, payload)
             }
