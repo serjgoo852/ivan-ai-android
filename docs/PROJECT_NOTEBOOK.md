@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; основная ветка `main`.
-- **Плагины (feature/plugin-system-png):** data-only JSON/ZIP, без внешнего кода. Радио (`builtin.radio`) и заметки (`ivan.plugin.notes`) устанавливаются/обновляются отдельными пакетами, включаются/выключаются и удаляются; legacy-манифесты мигрируют один раз. После удаления команды и карточки отключаются; пользовательские станции и заметки сохраняются. PNG-конструктор защищён. CI #210 / run `51004581622` SUCCESS; APK SHA-256 `1987cfbfc4171c5d88a2e09585eb63c7dcf8f08001e41824f723c22efa689411`.
+- **Плагины (feature/plugin-system-png):** data-only JSON/ZIP; radio and PNG constructor frozen. Notes: remove «заметку/заметка» after «запиши», split compound commands, case-insensitive search title/text/tag, exact title/tag interception only when enabled. Code `c5a1cf7`; CI #222 / run `51011275286` SUCCESS; APK SHA-256 `c78173670d170e45dc56b1348871fde9432e36a495b178f527ec034114cec83e`.
 - **Радио (feature/plugin-system-png):** встроено в процесс com.ivan.ai.next; состояние через RadioPlaybackState без STATUS_QUERY/Broadcast/Messenger. WAKE_LOCK подтверждён в merged APK; авто-повторы отключены, повтор вручную. HTTP connect/read 12 s, resolver 45 s, MediaPlayer prepare 45 s.
 - **Последний merge:** PR #23 merged в `main`, SHA `b76b6c98d71ab490300ec9b67be7e30bf8362bc855e2c1f33a01fd2f83af27bc`.
 - **Текущий UI:** инструкция — кнопкой под «Локальная модель» на главном экране; соглашение — диалог только перед новой загрузкой с кнопками «Соглашаюсь» / «Не соглашаюсь»; повторное согласие для готовой модели не требуется.
@@ -2162,3 +2162,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Отдельные JSON: `plugins/packages/ivan-radio.json`, `plugins/packages/ivan-notes.json`; инструкция `plugins/packages/README_RU.md`. Внешний исполняемый код запрещён.
 - Кодовый commit: `39b696dcadefd85f2ee7d41d919a9daa445c437f3cb77823a7d1d212df7c6875`. Plugin Branch Validation run `51004581622` SUCCESS: 38 JVM tests, signing validation, assembleDebug, artifact upload. Artifact `17524650448`; APK 156,371,523 bytes; SHA-256 `1987cfbfc4171c5d88a2e09585eb63c7dcf8f08001e41824f723c22efa689411`; expires 2026-12-29 07:55 UTC. Huawei runtime не проверен.
 - Изменения ограничены plugin manager/store/router/import, состояниями карточек, строками, тестами и отдельными JSON. Не изменялись manifest, permissions, workflow, камера, Gemma, память, PNG renderer, radio playback service, PR #18, `main`, `fix/avatar-motion`.
+
+
+## 2026-12-22 — Уточнение логики «Заметок»
+
+- В `NotesCommandParser` добавлены удаление вводного слова после «запиши» и последовательная обработка «найди X и покажи заметки». Одиночный общий «найди X» не перехватывается, чтобы не блокировать поиск в интернете.
+- В `NoteRecord` добавлено необязательное поле `tag`; оно сохраняется в локальном JSON и пакете импорта/экспорта. Старые записи совместимы.
+- `NotesStore.search` ищет без учёта регистра по title/text/tag. `ChatPluginRouter` при включённых заметках возвращает точное совпадение title/tag до Gemma; title имеет приоритет.
+- Code SHA `c5a1cf712257b805a4003a9e5cc63f38bbd7c6b16a791b77021ab6fbff8a4262`; run `51011275286` SUCCESS. APK artifact `17527651702`; размер 156,371,523 bytes; SHA-256 `c78173670d170e45dc56b1348871fde9432e36a495b178f527ec034114cec83e`.
+- Изменены только Notes parser/package/store, Notes section in ChatPluginRouter и их тесты. Radio, PNG, camera, Gemma, memory, workflows, `main`, PR #18 и `fix/avatar-motion` не затронуты. Проверка на Huawei ещё не выполнена.
