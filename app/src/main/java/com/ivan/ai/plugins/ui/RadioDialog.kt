@@ -19,7 +19,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
-import com.ivan.ai.plugins.radio.RadioPlaybackService
+import com.ivan.ai.plugins.radio.RadioPluginBridge
 import com.ivan.ai.plugins.radio.RadioStation
 import com.ivan.ai.plugins.radio.RadioStationCatalog
 import com.ivan.ai.plugins.radio.RadioStationStore
@@ -37,10 +37,10 @@ class RadioDialog(private val activity: Activity) {
 
     private val statusReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != RadioPlaybackService.ACTION_STATUS || !::status.isInitialized) return
+            if (intent?.action != RadioPluginBridge.ACTION_STATUS || !::status.isInitialized) return
             showStatus(
-                intent.getStringExtra(RadioPlaybackService.EXTRA_STATUS).orEmpty(),
-                intent.getStringExtra(RadioPlaybackService.EXTRA_DETAIL).orEmpty()
+                intent.getStringExtra(RadioPluginBridge.EXTRA_STATUS).orEmpty(),
+                intent.getStringExtra(RadioPluginBridge.EXTRA_DETAIL).orEmpty()
             )
         }
     }
@@ -88,10 +88,10 @@ class RadioDialog(private val activity: Activity) {
             isAllCaps = false
             setOnClickListener { send(action) }
         }
-        controls.addView(control("Prev", RadioPlaybackService.ACTION_PREVIOUS), LinearLayout.LayoutParams(0, dp(48), 1f))
-        controls.addView(control("Pause", RadioPlaybackService.ACTION_PAUSE), LinearLayout.LayoutParams(0, dp(48), 1f))
-        controls.addView(control("Stop", RadioPlaybackService.ACTION_STOP), LinearLayout.LayoutParams(0, dp(48), 1f))
-        controls.addView(control("Next", RadioPlaybackService.ACTION_NEXT), LinearLayout.LayoutParams(0, dp(48), 1f))
+        controls.addView(control("Prev", RadioPluginBridge.ACTION_PREVIOUS), LinearLayout.LayoutParams(0, dp(48), 1f))
+        controls.addView(control("Pause", RadioPluginBridge.ACTION_PAUSE), LinearLayout.LayoutParams(0, dp(48), 1f))
+        controls.addView(control("Stop", RadioPluginBridge.ACTION_STOP), LinearLayout.LayoutParams(0, dp(48), 1f))
+        controls.addView(control("Next", RadioPluginBridge.ACTION_NEXT), LinearLayout.LayoutParams(0, dp(48), 1f))
         root.addView(controls)
 
         val scroll = ScrollView(activity).apply { addView(root, ViewGroup.LayoutParams(-1, -2)) }
@@ -106,13 +106,12 @@ class RadioDialog(private val activity: Activity) {
             io.shutdownNow()
         }
         dialog.show()
-        ContextCompat.registerReceiver(activity, statusReceiver, IntentFilter(RadioPlaybackService.ACTION_STATUS),
+        ContextCompat.registerReceiver(activity, statusReceiver, IntentFilter(RadioPluginBridge.ACTION_STATUS), RadioPluginBridge.CONTROL_PERMISSION,
             ContextCompat.RECEIVER_NOT_EXPORTED)
         receiverRegistered = true
 
-        val prefs = activity.getSharedPreferences(RadioPlaybackService.STATUS_PREFS, Activity.MODE_PRIVATE)
-        val savedState = prefs.getString(RadioPlaybackService.KEY_STATE, RadioPlaybackService.STATUS_STOPPED).orEmpty()
-        val savedDetail = prefs.getString(RadioPlaybackService.KEY_DETAIL, "Радио не запущено").orEmpty()
+        val savedState = RadioPluginBridge.STATUS_STOPPED
+        val savedDetail = "Радио не запущено"
         showStatus(savedState, savedDetail)
         renderStations()
     }
@@ -121,9 +120,9 @@ class RadioDialog(private val activity: Activity) {
         if (!::status.isInitialized) return
         status.text = if (detail.isBlank()) state else "$state — $detail"
         status.setTextColor(when (state) {
-            RadioPlaybackService.STATUS_PLAYING -> 0xFF167A56.toInt()
-            RadioPlaybackService.STATUS_ERROR -> 0xFFB42318.toInt()
-            RadioPlaybackService.STATUS_PAUSED, RadioPlaybackService.STATUS_STOPPED -> 0xFF666666.toInt()
+            RadioPluginBridge.STATUS_PLAYING -> 0xFF167A56.toInt()
+            RadioPluginBridge.STATUS_ERROR -> 0xFFB42318.toInt()
+            RadioPluginBridge.STATUS_PAUSED, RadioPluginBridge.STATUS_STOPPED -> 0xFF666666.toInt()
             else -> 0xFF315A85.toInt()
         })
     }
@@ -158,17 +157,17 @@ class RadioDialog(private val activity: Activity) {
 
     private fun searchCatalog(query: String) {
         if (query.isBlank()) {
-            showStatus(RadioPlaybackService.STATUS_ERROR, "Укажи название станции или жанр для поиска")
+            showStatus(RadioPluginBridge.STATUS_ERROR, "Укажи название станции или жанр для поиска")
             return
         }
-        showStatus(RadioPlaybackService.STATUS_CONNECTING, "Каталог ищет станции и проверяет доступность потоков…")
+        showStatus(RadioPluginBridge.STATUS_CONNECTING, "Каталог ищет станции и проверяет доступность потоков…")
         io.execute {
             val result = runCatching { RadioStationCatalog.search(query) }
             activity.runOnUiThread {
                 if (activity.isFinishing || activity.isDestroyed || !::status.isInitialized) return@runOnUiThread
                 result.onSuccess { found ->
                     if (found.isEmpty()) {
-                        showStatus(RadioPlaybackService.STATUS_ERROR, "По запросу «$query» не найдено доступных аудиопотоков")
+                        showStatus(RadioPluginBridge.STATUS_ERROR, "По запросу «$query» не найдено доступных аудиопотоков")
                     } else {
                         found.forEach { station -> runCatching { store.add(station.name, station.streamUrl, station.genre) } }
                         selectedIndex = store.all().lastIndex
@@ -177,7 +176,7 @@ class RadioDialog(private val activity: Activity) {
                         Toast.makeText(activity, "Найдено станций: ${found.size}", Toast.LENGTH_SHORT).show()
                     }
                 }.onFailure {
-                    showStatus(RadioPlaybackService.STATUS_ERROR, "Каталог: ${it.localizedMessage ?: "нет соединения"}")
+                    showStatus(RadioPluginBridge.STATUS_ERROR, "Каталог: ${it.localizedMessage ?: "нет соединения"}")
                 }
             }
         }
@@ -200,16 +199,16 @@ class RadioDialog(private val activity: Activity) {
                 val stationName = name.text.toString().trim()
                 val stream = url.text.toString().trim()
                 if (stationName.isBlank() || !RadioStation.isValidStreamUrl(stream)) {
-                    showStatus(RadioPlaybackService.STATUS_ERROR, "Требуется название и корректная HTTPS-ссылка")
+                    showStatus(RadioPluginBridge.STATUS_ERROR, "Требуется название и корректная HTTPS-ссылка")
                     return@setPositiveButton
                 }
-                showStatus(RadioPlaybackService.STATUS_CONNECTING, "Проверка доступности потока…")
+                showStatus(RadioPluginBridge.STATUS_CONNECTING, "Проверка доступности потока…")
                 io.execute {
                     val failure = RadioStationCatalog.checkStream(stream)
                     activity.runOnUiThread {
                         if (activity.isFinishing || activity.isDestroyed || !::status.isInitialized) return@runOnUiThread
                         if (failure != null) {
-                            showStatus(RadioPlaybackService.STATUS_ERROR, failure)
+                            showStatus(RadioPluginBridge.STATUS_ERROR, failure)
                             return@runOnUiThread
                         }
                         runCatching { store.add(stationName, stream) }
@@ -218,7 +217,7 @@ class RadioDialog(private val activity: Activity) {
                                 renderStations()
                                 showStatus("Found", "Станция проверена и добавлена")
                             }
-                            .onFailure { showStatus(RadioPlaybackService.STATUS_ERROR, it.localizedMessage ?: "Не удалось сохранить станцию") }
+                            .onFailure { showStatus(RadioPluginBridge.STATUS_ERROR, it.localizedMessage ?: "Не удалось сохранить станцию") }
                     }
                 }
             }.show()
@@ -226,38 +225,41 @@ class RadioDialog(private val activity: Activity) {
 
     private fun play(station: RadioStation) {
         store.setCurrentIndex(selectedIndex)
-        val intent = Intent(activity, RadioPlaybackService::class.java).setAction(RadioPlaybackService.ACTION_PLAY)
-            .putExtra(RadioPlaybackService.EXTRA_NAME, station.name)
-            .putExtra(RadioPlaybackService.EXTRA_URL, station.streamUrl)
-        startPlaybackService(intent, 0, station.name)
-    }
-
-    private fun startPlaybackService(intent: Intent, attempt: Int, station: String) {
         try {
-            ContextCompat.startForegroundService(activity, intent)
-            showStatus(RadioPlaybackService.STATUS_CONNECTING, "Запуск службы: $station")
+            RadioPluginBridge.send(activity, RadioPluginBridge.ACTION_PLAY, station.name, station.streamUrl)
+            showStatus(RadioPluginBridge.STATUS_CONNECTING, "Подключение к ${station.name}")
         } catch (e: Exception) {
-            val reason = e.localizedMessage ?: e.javaClass.simpleName
-            if (attempt < SERVICE_START_RETRIES && !activity.isFinishing && !activity.isDestroyed) {
-                showStatus(RadioPlaybackService.STATUS_BUFFERING, "Сбой запуска службы ($reason). Повтор ${attempt + 1}/$SERVICE_START_RETRIES…")
-                mainHandler.postDelayed({ startPlaybackService(intent, attempt + 1, station) }, SERVICE_RETRY_DELAY_MS * (attempt + 1))
-            } else {
-                showStatus(RadioPlaybackService.STATUS_ERROR, "Не удалось запустить RadioPlaybackService: $reason")
-            }
+            showStatus(RadioPluginBridge.STATUS_ERROR, e.localizedMessage ?: "Плагин радио не установлен")
         }
     }
 
     private fun send(action: String) {
-        val intent = Intent(activity, RadioPlaybackService::class.java).setAction(action)
-            .putExtra(RadioPlaybackService.EXTRA_INDEX, selectedIndex)
         try {
-            if (action == RadioPlaybackService.ACTION_STOP || action == RadioPlaybackService.ACTION_PAUSE) {
-                activity.startService(intent)
-            } else {
-                ContextCompat.startForegroundService(activity, intent)
+            val all = store.all()
+            val station = all.getOrNull(selectedIndex)
+            when (action) {
+                RadioPluginBridge.ACTION_NEXT -> {
+                    if (all.isNotEmpty()) {
+                        val nextIndex = (selectedIndex + 1) % all.size
+                        val next = all[nextIndex]
+                        selectedIndex = nextIndex
+                        store.setCurrentIndex(nextIndex)
+                        RadioPluginBridge.send(activity, RadioPluginBridge.ACTION_PLAY, next.name, next.streamUrl)
+                    }
+                }
+                RadioPluginBridge.ACTION_PREVIOUS -> {
+                    if (all.isNotEmpty()) {
+                        val previousIndex = (selectedIndex - 1 + all.size) % all.size
+                        val previous = all[previousIndex]
+                        selectedIndex = previousIndex
+                        store.setCurrentIndex(previousIndex)
+                        RadioPluginBridge.send(activity, RadioPluginBridge.ACTION_PLAY, previous.name, previous.streamUrl)
+                    }
+                }
+                else -> RadioPluginBridge.send(activity, action, station?.name, station?.streamUrl)
             }
         } catch (e: Exception) {
-            showStatus(RadioPlaybackService.STATUS_ERROR, "Команда службы: ${e.localizedMessage ?: e.javaClass.simpleName}")
+            showStatus(RadioPluginBridge.STATUS_ERROR, "Команда плагина: ${e.localizedMessage ?: e.javaClass.simpleName}")
         }
     }
 
