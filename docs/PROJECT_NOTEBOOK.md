@@ -1,18 +1,18 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; основная ветка `main`.
-- **Радио (feature/plugin-system-png):** списки/пресеты импортируются JSON v1 через SAF; STATUS_QUERY теперь Binder/bindService (без startService); PLAY запускает отдельный plugin FGS с явным mediaPlayback. CI #145/#44 SUCCESS; Huawei playback test pending.
+- **Радио (feature/plugin-system-png):** встроено в процесс com.ivan.ai.next; состояние через RadioPlaybackState без STATUS_QUERY/Broadcast/Messenger. WAKE_LOCK подтверждён в merged APK; авто-повторы отключены, повтор вручную. HTTP connect/read 12 s, resolver 45 s, MediaPlayer prepare 45 s.
 - **Последний merge:** PR #23 merged в `main`, SHA `b76b6c98d71ab490300ec9b67be7e30bf8362bc855e2c1f33a01fd2f83af27bc`.
 - **Текущий UI:** инструкция — кнопкой под «Локальная модель» на главном экране; соглашение — диалог только перед новой загрузкой с кнопками «Соглашаюсь» / «Не соглашаюсь»; повторное согласие для готовой модели не требуется.
 - **Проверки:** PR Online Context JVM #746 / run `50753184880` SUCCESS; main Android Debug #824 / run `50753445181` SUCCESS; main Online Context JVM #749 / run `50753445305` SUCCESS.
-- **APK текущего исправления:** artifact `17417217432`, ZIP 100,333,979 bytes, expires 2026-12-28 07:43:20 UTC.
+- **APK радио WAKE_LOCK fix:** artifact `17508990115`, APK 156,296,220 bytes, SHA-256 `275c8457057a8e9f6e1b1dc5765c97e816b8544fff73b82b61aa4b673016a750`; CI run `50965052042` SUCCESS; сертификат подписи совпадает с постоянным.
 - **Панель действий:** PR #21 merged; реальные favicon посещённых сайтов, имя/тип читаемого файла, миниатюра исходного изображения при доступном URI; статусы чтения/подготовки/ошибки без выдуманных событий.
 - **Последняя зелёная сборка:** Android Debug #814 / run `50747740075` — SUCCESS; artifact `17415476832`; APK SHA-256 `206a0e65270ed0cb55b91451c50d8cd29fbc02e33ca9d148ddad400d132f83d1`.
 - **Проверки:** Online Context JVM #724 / run `50747740025` — SUCCESS; Android Debug #814 / run `50747740075` — SUCCESS (unit tests + assembleDebug + artifact). Физический тест на Huawei ещё не выполнен.
 - **Gemma evaluation:** #92 / run `50747740291` — FAILURE из-за внешнего HTTP 500 после успешных 113 rubric tests; к панели действий не относится, Gemma-код не менялся.
 - **Камера:** в чате нажать `ФОТО` рядом с `ФАЙЛ`; CameraCaptureActivity делает снимок, возвращает URI, OverlayController добавляет фото в ChatDraft и открывает чат с вопросом «Опиши, что изображено на фото». Нажать «Отправить» для анализа Gemma. Старое приложение `com.ivan.ai` не удалять.
 - **Поток:** CameraX preview → снимок → MainActivity result URI → OverlayForegroundService → ChatDraft → ImageAttachmentLoader.loadPngBytes → GemmaProvider.generate(imageBytes). Vosk/STT остаётся диктовкой текста; запуск камеры голосом отключён. Live video не реализовано.
-- **Разрешение:** добавлено только `android.permission.CAMERA`; прочие permissions не менялись.
+- **Manifest:** для радио добавлено `android.permission.WAKE_LOCK` и подтверждено в merged APK; прежние camera/voice permissions не менялись.
 - **Память:** `noBackupFilesDir/ivan_memory.enc`, IVM1, AES/GCM/NoPadding, 12-byte IV, 128-bit tag, Keystore alias `ivan_memory_key_v1`; capacity 150 MiB.
 - **Не менять без отдельного разрешения:** memory/crypto/Keystore, chat/history/submission, mic/STT/Vosk/TTS, Gemma provider/model/prompt/parameters, keyboard/IME, avatar/animation, остальные permissions.
 - **APK с прозрачной панелью действий:** artifact `17415476832` из Android Debug #814; размер 156,139,139 bytes; SHA-256 `206a0e65270ed0cb55b91451c50d8cd29fbc02e33ca9d148ddad400d132f83d1`; файл `/mnt/data/Ivan-AI-Transparent-Activity.apk`. Устанавливать поверх `com.ivan.ai.next` («Иван AI Камера»), старое `com.ivan.ai` не удалять. Huawei acceptance ещё не выполнен.
