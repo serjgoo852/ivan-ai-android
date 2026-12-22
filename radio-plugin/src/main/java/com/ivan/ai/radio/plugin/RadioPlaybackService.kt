@@ -78,6 +78,14 @@ class RadioPlaybackService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Log.i(TAG, "onStartCommand action=${intent?.action ?: "null"} startId=$startId")
         when (intent?.action) {
+            ACTION_STATUS_QUERY -> {
+                val prefs = getSharedPreferences(STATUS_PREFS, MODE_PRIVATE)
+                publish(
+                    prefs.getString(KEY_STATE, STATUS_STOPPED) ?: STATUS_STOPPED,
+                    prefs.getString(KEY_DETAIL, "Радио не запущено") ?: "Радио не запущено"
+                )
+                if (!foregroundStarted) stopSelf(startId)
+            }
             ACTION_PLAY -> {
                 stationName = intent.getStringExtra(EXTRA_NAME).orEmpty()
                 stationUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
@@ -93,8 +101,13 @@ class RadioPlaybackService : Service() {
                 retryCount = 0
                 userPaused = false
                 focusPaused = false
-                val index = RadioStationStore(this).all().indexOfFirst { it.streamUrl == stationUrl }
-                if (index >= 0) RadioStationStore(this).setCurrentIndex(index)
+                val stationStore = RadioStationStore(this)
+                var index = stationStore.all().indexOfFirst { it.streamUrl == stationUrl }
+                if (index < 0) {
+                    runCatching { stationStore.add(stationName, stationUrl) }
+                    index = stationStore.all().indexOfFirst { it.streamUrl == stationUrl }
+                }
+                if (index >= 0) stationStore.setCurrentIndex(index)
                 publish(STATUS_CONNECTING, "Подключение к $stationName")
                 startPlaybackAttempt()
             }
@@ -395,6 +408,7 @@ class RadioPlaybackService : Service() {
         const val ACTION_NEXT = "com.ivan.ai.radio.NEXT"
         const val ACTION_PREVIOUS = "com.ivan.ai.radio.PREVIOUS"
         const val ACTION_STATUS = "com.ivan.ai.radio.STATUS"
+        const val ACTION_STATUS_QUERY = "com.ivan.ai.radio.STATUS_QUERY"
         const val EXTRA_NAME = "station_name"
         const val EXTRA_URL = "station_url"
         const val EXTRA_INDEX = "station_index"
