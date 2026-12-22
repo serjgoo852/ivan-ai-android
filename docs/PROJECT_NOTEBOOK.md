@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; основная ветка `main`.
-- **Радио (feature/plugin-system-png):** станции импортируются отдельным JSON v1 через SAF; чат возвращает результат команды радио вместо эха; отдельная RadioPlaybackService разрешает HTTPS-редиректы и M3U/PLS/ASX, HLS отдаёт MediaPlayer. После последних изменений требуется CI и проверка звука на Huawei.
+- **Радио (feature/plugin-system-png):** все списки/пресеты вынесены из APK в импортируемый JSON v1 через SAF; чат возвращает результат команды радио вместо эха; отдельная RadioPlaybackService разрешает HTTPS-редиректы и M3U/PLS/ASX, HLS отдаёт MediaPlayer. После последних изменений требуется CI и проверка звука на Huawei.
 - **Последний merge:** PR #23 merged в `main`, SHA `b76b6c98d71ab490300ec9b67be7e30bf8362bc855e2c1f33a01fd2f83af27bc`.
 - **Текущий UI:** инструкция — кнопкой под «Локальная модель» на главном экране; соглашение — диалог только перед новой загрузкой с кнопками «Соглашаюсь» / «Не соглашаюсь»; повторное согласие для готовой модели не требуется.
 - **Проверки:** PR Online Context JVM #746 / run `50753184880` SUCCESS; main Android Debug #824 / run `50753445181` SUCCESS; main Online Context JVM #749 / run `50753445305` SUCCESS.

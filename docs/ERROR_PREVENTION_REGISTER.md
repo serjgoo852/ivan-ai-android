@@ -2416,10 +2416,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 ## 2026-12-22 — Радио: JSON-пакеты станций, запуск из чата и диагностика потока
 
-- В ветке `feature/plugin-system-png` добавлен импорт JSON-пакета `ivan-radio-stations` версии 1 через системный SAF picker. Импорт заменяет только предыдущий импортированный набор; встроенные пресеты и станции, добавленные вручную, сохраняются.
+- В ветке `feature/plugin-system-png` добавлен импорт JSON-пакета `ivan-radio-stations` версии 1 через системный SAF picker. Импорт заменяет только предыдущий импортированный набор; станции, добавленные вручную, сохраняются.
 - Формат пакета: корневые поля `format`, `version`, `stations`; у станции `id`, `name`, `url` (HTTPS), `genre`. Ограничения: максимум 250 станций и 512 КБ, только HTTPS без user-info. Пример и инструкция лежат в `radio-stations/`.
 - Исправлен ChatPluginRouter: команда радио больше не выполняется с возвратом `null`; успех/ошибка плагина отображаются отдельным ответом чата, без передачи исходной команды в Gemma. «Включи радио Ваня» и «Ваня, включи радио» трактуются как команда включения, а не поиск станции «Ваня».
 - RadioPlaybackService до MediaPlayer асинхронно разрешает HTTPS-редиректы и простые M3U/PLS/ASX/XSPF-плейлисты; HLS manifest передаётся MediaPlayer как есть. В логе фиксируются HTTP-коды редиректов, количество переходов, тип ответа, хост итогового URL, коды MediaPlayer и причина ошибки. Таймаут 25 секунд охватывает разрешение URL и подготовку плеера; сохраняются ограниченные повторы.
 - Изменённые исходники: `RadioStationStore.kt`, `RadioCommandParser.kt`, `RadioStationCatalog.kt`, `RadioDialog.kt`, `PluginManagerDialog.kt`, `MainActivity.kt`, `ChatPluginRouter.kt`, минимальный участок обработки результата в `OverlayController.kt`, `RadioPlaybackService.kt`, `RadioCommandParserTest.kt`. Добавлены `RadioStreamResolver.kt`, `radio-stations/README_RU.md`, `radio-stations/ivan-radio-stations.example.json`.
 - Не изменялись CameraCaptureActivity/камера, GemmaModelStore.kt, ivan_memory.enc, CI workflow, PR #18, fix/avatar-motion и main. Новые Android permissions не добавлялись.
 - После коммита должен пройти существующий workflow ветки. CI не заменяет проверку на Huawei: импорт SAF, чат-команды, подключение, статус ошибки/таймаут и слышимый звук нужно проверить на устройстве.
+
+Список пресетов полностью вынесен из Kotlin-кода: host и radio-plugin не содержат встроенных станций. После установки импортируй JSON-пакет; повторный импорт заменяет импортированный набор, вручную добавленные станции сохраняются.
