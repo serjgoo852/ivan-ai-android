@@ -2226,3 +2226,7 @@ CI подтверждает компиляцию и упаковку. Отобр
 ## 2026-12-22 — Timer status and spoken-response synchronization
 
 Timer duration labels are preserved from the user request. Status/TTS and chat/plugin-manager cards now calculate remaining time from the engine's authoritative end timestamp (or paused remaining value), with timer identity in status text. Replacing an active/paused timer explicitly names both timers. Plugin manager shows enabled state and live timer status with Open control. CI code HEAD `db10cb64e6144d0c5b967bc30d6fb7d3b77940b58e9fffc0b9271f31ae448747`: signing validation and JVM tests passed; APK build pending at documentation time. No temporary workflow created; existing validation workflow reused.
+
+### Таймеры — сборка для устройства готова
+
+CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug APK assembly and artifact upload. Artifact `17540713729`; APK size 156,405,611 bytes; SHA-256 `de05826cf6c0eab385c7df302493da7894549e45a77f3ac25a82212b947b859b`. `applicationId=com.ivan.ai.next`; persistent debug keystore/alias validated by CI. Device validation pending. Temporary workflow was not created; existing Plugin Branch Validation workflow reused unchanged.

@@ -2627,3 +2627,7 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Do not build spoken status from a stale flow snapshot. Calculate from engine-owned `endAt` or paused `remaining`; render the same timer label and rounded-up remaining seconds in UI.
 - The current timer engine is single-timer. Replacing a running or paused timer must explicitly say which previous timer was replaced and which new timer started; status must identify the current timer by label.
 - Plugin manager status should show both enablement and current timer state, while the Open action remains available only when enabled.
+
+### Финальная сборка и подпись APK
+
+Для APK на обновление использовать persistent keystore secrets, не случайный debug keystore. Перед сборкой проверить keystore и alias, после сборки зафиксировать artifact id, размер и SHA-256. CI `51046560818` прошёл signing validation, JVM tests, assembleDebug и upload. Сравнение сертификата с установленным APK остаётся отдельной проверкой на устройстве; не заявлять байтовое совпадение сертификатов без fingerprint.

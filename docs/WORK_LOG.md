@@ -3304,3 +3304,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Chat timer card and plugin-manager status calculate live remaining time from the same end timestamp. Timer plugin card exposes enabled/disabled state, active timer label/time, and the existing Open control; disabling stops the timer.
 - CI run for code HEAD `db10cb64e6144d0c5b967bc30d6fb7d3b77940b58e9fffc0b9271f31ae448747`: persistent signing-secret validation and plugin JVM tests passed; debug APK build was still running when this note was prepared. Huawei device test pending.
 - No temporary workflow was created. Existing `.github/workflows/plugin-branch-validation.yml` was reused; no workflow files were modified or deleted. Existing `Build Ivan Radio Plugin APK` workflow was left untouched.
+
+### Финальная сборка таймеров — 2026-12-22
+
+- Plugin Branch Validation run `51046560818` для кода `db10cb64e6144d0c5b967bc30d6fb7d3b77940b58e9fffc0b9271f31ae448747` завершился `SUCCESS`: persistent signing validation, plugin JVM tests, `:app:assembleDebug`, upload artifact — PASS.
+- Artifact `17540713729`, архив `ivan-ai-plugin-system-png-debug`, содержит один `app-debug.apk` (156,405,611 bytes). Скачан и проверен: `/mnt/data/Ivan-AI-timer-sync.apk`, SHA-256 `de05826cf6c0eab385c7df302493da7894549e45a77f3ac25a82212b947b859b`.
+- `applicationId` остаётся `com.ivan.ai.next`. Build использовал persistent debug keystore через `ANDROID_DEBUG_KEYSTORE_PATH`, password и alias; CI проверил наличие keystore и alias и сборка подписанного debug APK прошла. Сравнение сертификата с установленной на Huawei версией локально не выполнялось.
+- Временный workflow не создавался и удалять нечего; существующий `.github/workflows/plugin-branch-validation.yml` переиспользован. Workflow-файлы не изменялись. На физическом устройстве ещё не проверено.
