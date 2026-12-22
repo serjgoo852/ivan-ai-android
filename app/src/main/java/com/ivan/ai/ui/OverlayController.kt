@@ -46,6 +46,8 @@ import com.ivan.ai.llm.AssistantActivityEvent
 import com.ivan.ai.llm.AssistantResourceActivity
 import com.ivan.ai.llm.AssistantResourceStage
 import com.ivan.ai.plugins.catalog.ChatPluginRouter
+import com.ivan.ai.plugins.radio.RadioPluginBridge
+import com.ivan.ai.MainActivity
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.hypot
@@ -310,7 +312,14 @@ class OverlayController(private val context: Context) {
         val pitchResetButton = view.findViewById<Button>(R.id.pitchResetButton)
         val pitchPreviewButton = view.findViewById<Button>(R.id.pitchPreviewButton)
         val stopOverlayButton = view.findViewById<Button>(R.id.stopOverlayButton)
-        val adapter = ChatAdapter(chatMessages, ::openLink, { text -> replaceInputDraft(input, text) }, ::replayAssistantSpeech)
+        val adapter = ChatAdapter(
+            chatMessages,
+            ::openLink,
+            { text -> replaceInputDraft(input, text) },
+            ::replayAssistantSpeech,
+            onRadioAction = { action -> runCatching { RadioPluginBridge.send(context, action) } },
+            onOpenRadioWindow = ::openRadioWindow
+        )
         adapter.setOnImageClickListener { imageUri -> ImageViewerDialog(context).show(imageUri) }
 
         recyclerView.layoutManager = LinearLayoutManager(context)
@@ -841,7 +850,14 @@ class OverlayController(private val context: Context) {
                     handler.post {
                         if (preparationEpoch != requestPreparationEpoch.get()) return@post
                         isGeneratingReply = false
-                        finishAssistantReply(pluginResult.message)
+                        if (pluginResult.isRadioCommand) {
+                            upsertRadioCard()
+                            updateAssistantPhase(AssistantPhase.IDLE)
+                            updateAvatarState(AvatarState.IDLE)
+                            updateStopButtonVisibility()
+                        } else {
+                            finishAssistantReply(pluginResult.message)
+                        }
                         pluginResult.file?.let { file ->
                             val imageMessage = ChatMessage(
                                 Uri.fromFile(file).toString(),
@@ -1036,6 +1052,30 @@ class OverlayController(private val context: Context) {
                 }
             }
         }
+    }
+
+    private fun upsertRadioCard() {
+        val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        val adapter = recycler?.adapter as? ChatAdapter
+        if (adapter != null) {
+            adapter.upsertRadioCard()
+            recycler.scrollToPosition(adapter.itemCount - 1)
+        } else {
+            val card = chatMessages.firstOrNull { it.type == ChatMessageType.RADIO }
+                ?: ChatMessage("", ChatMessageType.RADIO, false)
+            chatMessages.removeAll { it.type == ChatMessageType.RADIO }
+            chatMessages.add(card)
+        }
+        persistChatMessages()
+    }
+
+    private fun openRadioWindow() {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_OPEN_RADIO_WINDOW, true)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        runCatching { context.startActivity(intent) }
+            .onFailure { Log.e("IvanAI.Radio", "OPEN_RADIO_WINDOW_FAILED", it) }
     }
 
     private fun finishAssistantReply(text: String) {
