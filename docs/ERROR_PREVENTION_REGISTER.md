@@ -2367,3 +2367,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Повторная проверка выявила потерю жанров при сохранении найденных станций: `RadioStationStore.add` сохранял все каталожные станции как «Моя станция». Исправлено: добавлен необязательный параметр genre с обратной совместимостью; RadioDialog передаёт исходный жанр каталога. Коммиты `09194563` и `6e6039f4`.
 - Проверено чтением: RadioStationStore использует конструктор RadioStation с genre; RadioDialog передаёт station.genre. Существующие вызовы add(name,url) сохраняют прежнюю совместимость.
 - Текущий кодовый HEAD после исправления жанров: `6e6039f4`. Сборка/CI пока не запущены доступным GitHub Actions инструментом; физический звук на Huawei не подтверждён.
+
+
+## A-157 — Keep radio catalogue search resilient and bounded
+- Query the station-name and genre endpoints independently. A transient failure of one must not discard successful results from the other.
+- Report a catalogue connection failure only when both endpoints fail and no candidates are available; an empty successful response is not a network error.
+- Bound sequential stream probes per user search. Each stream has network timeouts, but checking every dead catalogue result can still leave the dialog waiting for minutes.
+- Preserve the existing HTTPS validation and per-stream timeout policy. Do not claim successful playback based only on an HTTP probe.
+- Status: branch `feature/plugin-system-png`, commit `b411b61dd45484cf4ff69eb4d72872b67291d47bd480d41392dd84b7d395cb6c`; source read-back passed. Build/CI and Huawei playback not verified.
