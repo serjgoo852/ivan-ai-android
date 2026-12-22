@@ -2932,11 +2932,15 @@ User authorized a narrow AndroidManifest.xml addition only to register the timer
 - APK `/mnt/data/Ivan-AI-multitimer-alarm.apk`, SHA-256 `5f5bb7fc04064eed3bb56401ad7b57b7fe7bee0fc1c5eb7418005460d3f2a9f0`. `applicationId` сохранён `com.ivan.ai.next`; signing secrets validation прошла. Сравнение сертификата с установленной на Huawei версией и физическое тестирование сигнала ещё не выполнены.
 - Code commit `7e8f82494752e3cf5df3f17a11f38c983a55d5fa69b5be5db40ef43675cdf1f7`. Ветка `main` и workflow-файлы не изменялись. AndroidManifest содержит только новую регистрацию TimerAlarmService.
 
+## 2026-12-22 — «Конвертеры»: реализация и CI проверены
 
-## 2026-12-22 — «Конвертеры» (реализация в работе)
-
-- Ветка `feature/plugin-system-png`; утверждён универсальный встроенный движок `converters` на коэффициентах и смещениях, без интерпретатора формул.
-- Пакет `ivan.plugin.converters` версии `1.0.0` подготовлен как data-only JSON/ZIP: длина, масса, температура, объём, площадь, скорость, время и объём цифровых данных. Валюты исключены.
-- В приложении добавлены модели единиц/категорий, affine-конвертация, русскоязычный парсер, импорт JSON/ZIP, хранение пакета, чат-маршрутизация и карточка менеджера плагинов.
-- Пакет размещён в `plugins/ready-to-install/`; проверка CI и контроль итогового diff ещё выполняются. Не считать работу завершённой до успешной Plugin Branch Validation.
-- Защищённые зоны: `main`, `applicationId`, подпись, AndroidManifest, служба/канал/сигнал таймеров, Radio, Notes, PNG, камера, Gemma, память/шифрование, голос и workflow не изменять.
+- Ветка `feature/plugin-system-png`; код движка находится в commit `9ac1d49d045fda269e55281a1ff241060eb22cbab88d2ec375a71fcc58d9856e`. Итоговый HEAD после пакета и журналов: `05cf508b29742b4889bf3f6c5e65dee16949543cf0a94f20487292340f4faaef`.
+- Добавлен встроенный универсальный движок `converters`: преобразование через базовую единицу по формуле `base = value * factor + offset`, затем обратное преобразование целевой единицы. Интерпретатора формул нет.
+- Поддержаны 8 категорий: длина, масса, температура, объём, площадь, скорость, время и объём цифровых данных. Различаются десятичные kB/MB/GB и двоичные KiB/MiB/GiB; валюты и интернет не используются.
+- Пакет `ivan.plugin.converters` версии `1.0.0` добавлен в `plugins/ready-to-install/` как `ivan-converters.json` и ZIP `ivan-converters-1.0.0.zip` (внутри только `plugin.json`). README обновлён.
+- Импорт JSON/ZIP, строгая проверка ID/единиц/коэффициентов/смещений, локальное хранение, русскоязычный парсер, чат-маршрутизация, включение/выключение/справка/удаление добавлены. Тесты покрывают километры→мили, Fahrenheit→Celsius, KiB→байты, десятичную запятую, составные алиасы скорости и неизвестный plugin ID.
+- Plugin Branch Validation #266, run `51061137331` — SUCCESS: persistent signing secrets validation, plugin JVM tests, `:app:assembleDebug` и artifact upload — PASS. Проверенная сборка соответствует коду commit `9ac1d49...`; последующие изменения до итогового HEAD затронули только пакет JSON/ZIP, README и документацию.
+- APK artifact `17547213486`; extracted `app-debug.apk` — 156,438,534 bytes, SHA-256 `12cb6923bd950930747af57607bb9aadbf5b5a45f47f19f3c6729ba830ee092a`. `applicationId` остался `com.ivan.ai.next`; конфигурация сборки/подписи не менялась, проверка постоянных signing secrets прошла.
+- Сравнение от исходного HEAD `dc2054dd...` подтвердило, что не менялись `main`, `app/build.gradle.kts`, AndroidManifest, `TimerAlarmService`, `TimerEngine`, настройки сигнального канала, Radio, камера, Gemma, память/шифрование, голос и workflow-файлы.
+- Отдельный существующий workflow `Build Ivan Radio Plugin APK` завершился ошибкой из-за отсутствующего Gradle-проекта `:radio-plugin`; его не меняли, так как Radio и workflow находятся вне задачи. Основной Plugin Branch Validation прошёл.
+- Реальная установка и проверка на Huawei ещё не выполнены.

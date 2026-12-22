@@ -57,7 +57,7 @@
 - [x] Add separate package and compatibility note to ready-to-install catalog.
 
 ### Task 6: Documentation and verification
-- [ ] Append final CI/build and changed-file scope to project journals and Gemini memory.
-- [ ] Run all plugin JVM tests and existing Plugin Branch Validation.
-- [ ] Confirm applicationId/signing configuration unchanged and compare protected paths.
-- [ ] Report CI result separately from physical Huawei validation.
+- [x] Append final CI/build and changed-file scope to project journals and Gemini memory.
+- [x] Run all plugin JVM tests and existing Plugin Branch Validation (Plugin Branch Validation #266 — SUCCESS).
+- [x] Confirm applicationId/signing configuration unchanged and compare protected paths; protected files were not touched.
+- [x] Report CI result separately from physical Huawei validation; Huawei test remains pending.
