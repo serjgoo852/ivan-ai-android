@@ -20,6 +20,11 @@ class ConverterCommandParserTest {
             ConverterUnit("ms", "Метр в секунду", "м/с", listOf("метр в секунду", "метров в секунду"), 1.0),
             ConverterUnit("kmh", "Километр в час", "км/ч", listOf("километр в час", "километров в час", "километры в час"), 1.0 / 3.6)
         ))
+        ,
+        ConverterCategory("temperature", "Температура", listOf(
+            ConverterUnit("f", "Фаренгейт", "°F", listOf("фаренгейт", "фаренгейта"), 5.0 / 9.0, -160.0 / 9.0),
+            ConverterUnit("c", "Цельсий", "°C", listOf("цельсий", "цельсия"), 1.0)
+        ))
     )
 
     @Test fun parsesRussianConversionWithPrefixAndDecimalComma() {
@@ -42,6 +47,14 @@ class ConverterCommandParserTest {
         assertNotNull(command)
         assertEquals("ms", command!!.fromUnit.id)
         assertEquals("kmh", command.toUnit.id)
+    }
+
+    @Test fun parses180FToCelsiusAndUsesTemperatureOffset() {
+        val command = ConverterCommandParser.parse("180 °F в °C", categories)
+        assertNotNull(command)
+        assertEquals("f", command!!.fromUnit.id)
+        assertEquals("c", command.toUnit.id)
+        assertEquals(82.2222222222, ConverterEngine.convert(command.value, command.fromUnit, command.toUnit), 0.0000001)
     }
 
     @Test fun onlyRecognizesKnownUnitPairsWhenPluginIsNotInstalled() {
