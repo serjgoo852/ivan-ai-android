@@ -9,7 +9,7 @@ object RadioStationCatalog {
     fun search(query: String, limit: Int = 12): List<RadioStation> {
         require(query.isNotBlank()) { "Укажи название или жанр." }
         val encoded = URLEncoder.encode(query.trim(), "UTF-8")
-        val endpoint = "https://de1.api.radio-browser.info/json/stations/search?name=$encoded&tag=$encoded&limit=${limit.coerceIn(1, 25)}&hidebroken=true&order=clickcount&reverse=true"
+        val endpoint = "https://de1.api.radio-browser.info/json/stations/search?name=$encoded&limit=${limit.coerceIn(1, 25)}&hidebroken=true&order=clickcount&reverse=true"
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8_000
             readTimeout = 10_000
