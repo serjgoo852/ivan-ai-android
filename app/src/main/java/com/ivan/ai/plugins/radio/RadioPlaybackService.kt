@@ -14,6 +14,7 @@ import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import java.util.concurrent.Executors
@@ -427,6 +428,8 @@ class RadioPlaybackService : Service() {
         Log.i(TAG, "Radio service destroyed")
         super.onDestroy()
     }
+
+    override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
         private const val TAG = "IvanRadioPlugin"
