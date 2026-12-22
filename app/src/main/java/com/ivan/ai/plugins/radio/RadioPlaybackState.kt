@@ -20,6 +20,6 @@ object RadioPlaybackState {
     }
 
     fun publish(state: String, detail: String, stationName: String = mutableState.value.stationName) {
-        mutableState.value = Snapshot(state, detail, stationName)
+        mutableState.value = Snapshot(state, detail, stationName, mutableState.value.installed)
     }
 }
