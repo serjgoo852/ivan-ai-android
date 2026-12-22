@@ -823,16 +823,18 @@ class OverlayController(private val context: Context) {
                         if (preparationEpoch != requestPreparationEpoch.get()) return@post
                         isGeneratingReply = false
                         finishAssistantReply(pluginResult.message)
-                        val imageMessage = ChatMessage(
-                            Uri.fromFile(pluginResult.file).toString(),
-                            ChatMessageType.IMAGE,
-                            false
-                        )
-                        val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
-                        val adapter = recycler?.adapter as? ChatAdapter
-                        if (adapter != null) adapter.addMessage(imageMessage) else chatMessages.add(imageMessage)
-                        persistChatMessages()
-                        recycler?.let { if ((it.adapter?.itemCount ?: 0) > 0) it.scrollToPosition(it.adapter!!.itemCount - 1) }
+                        pluginResult.file?.let { file ->
+                            val imageMessage = ChatMessage(
+                                Uri.fromFile(file).toString(),
+                                ChatMessageType.IMAGE,
+                                false
+                            )
+                            val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+                            val adapter = recycler?.adapter as? ChatAdapter
+                            if (adapter != null) adapter.addMessage(imageMessage) else chatMessages.add(imageMessage)
+                            persistChatMessages()
+                            recycler?.let { if ((it.adapter?.itemCount ?: 0) > 0) it.scrollToPosition(it.adapter!!.itemCount - 1) }
+                        }
                         updateStopButtonVisibility()
                     }
                     return@execute

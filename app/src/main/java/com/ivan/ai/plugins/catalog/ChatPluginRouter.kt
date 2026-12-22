@@ -17,7 +17,7 @@ import java.io.File
  * Handles explicit radio controls and diagram-generation requests; ordinary prompts stay on Gemma.
  */
 class ChatPluginRouter(context: Context) {
-    data class ChatResult(val pluginTitle: String, val message: String, val file: File)
+    data class ChatResult(val pluginTitle: String, val message: String, val file: File? = null)
 
     private val appContext = context.applicationContext
     private val store = InstalledPluginStore(appContext)
@@ -38,9 +38,16 @@ class ChatPluginRouter(context: Context) {
             val input = if (radioCommand is RadioCommand.Play && !radioCommand.stationQuery.isNullOrBlank()) {
                 mapOf("station" to radioCommand.stationQuery)
             } else emptyMap()
-            PluginToolDispatcher(registry, preferences, grantedPermissions = setOf(PluginPermission.NETWORK)).dispatch(appContext, RadioPlugin.PLUGIN_ID, tool, input)
-            // Execute the control action; Gemma still supplies the conversational acknowledgement.
-            return null
+            val result = PluginToolDispatcher(
+                registry, preferences, grantedPermissions = setOf(PluginPermission.NETWORK)
+            ).dispatch(appContext, RadioPlugin.PLUGIN_ID, tool, input)
+            return when (result) {
+                is PluginResult.Success -> ChatResult("Интернет-радио", result.message)
+                is PluginResult.Failure -> ChatResult(
+                    "Интернет-радио",
+                    "Не удалось выполнить команду радио: ${result.message} (код: ${result.code})"
+                )
+            }
         }
         if (!DIAGRAM_INTENT.containsMatchIn(normalized)) return null
 

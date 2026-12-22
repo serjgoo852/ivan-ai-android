@@ -16,6 +16,11 @@ class RadioCommandParserTest {
     @Test fun parsesStationName() {
         assertEquals(RadioCommand.Play("radio paradise"), RadioCommandParser.parse("радио Radio Paradise"))
     }
+    @Test fun treatsAssistantNameAsAddressNotStation() {
+        assertEquals(RadioCommand.Play(), RadioCommandParser.parse("Включи радио Ваня"))
+        assertEquals(RadioCommand.Play(), RadioCommandParser.parse("Ваня, включи радио"))
+        assertEquals(RadioCommand.Play("radio paradise"), RadioCommandParser.parse("Иван, включи радио Radio Paradise"))
+    }
     @Test fun ignoresOrdinaryPrompts() {
         assertNull(RadioCommandParser.parse("какая сегодня погода"))
         assertNull(RadioCommandParser.parse("расскажи о музыке"))
