@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; основная ветка `main`.
-- **Плагины:** отдельная ветка feature/plugin-system-png от 9c1e69b; встроенный PNG-пилот добавлен; JVM-тесты добавлены, но ещё не запускались; APK/Huawei-тест не выполнялись.
+- **Плагины:** отдельная ветка feature/plugin-system-png от 9c1e69b; PNG-пилот и радио-плагин. Радио: статусы/причины ошибок, retry/timeout/AudioFocus, поиск по имени/жанру, ручной HTTPS URL. CI и Huawei playback ещё не подтверждены.
 - **Последний merge:** PR #23 merged в `main`, SHA `b76b6c98d71ab490300ec9b67be7e30bf8362bc855e2c1f33a01fd2f83af27bc`.
 - **Текущий UI:** инструкция — кнопкой под «Локальная модель» на главном экране; соглашение — диалог только перед новой загрузкой с кнопками «Соглашаюсь» / «Не соглашаюсь»; повторное согласие для готовой модели не требуется.
 - **Проверки:** PR Online Context JVM #746 / run `50753184880` SUCCESS; main Android Debug #824 / run `50753445181` SUCCESS; main Online Context JVM #749 / run `50753445305` SUCCESS.
@@ -2014,3 +2014,8 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 ## 2026-12-21 — Plugin system
 - Ветка feature/plugin-system-png создана от main 9c1e69b. Реализованы встроенный реестр, безопасный dispatcher, экран управления и пилот PNG-схем. JVM-тесты добавлены, но не запускались; APK/Huawei-проверка не выполнялись. CI/workflows не изменялись.
+
+
+## 2026-12-22 — Радио (feature/plugin-system-png)
+- Точечный фикс в RadioPlaybackService, RadioDialog, RadioStationCatalog и RadioPlugin; детали и проверки записаны в WORK_LOG/CONVERSATION_LOG/ERROR_PREVENTION_REGISTER.
+- CI и физическое воспроизведение на Huawei Nova 12s остаются pending; main и защищённые зоны не менялись.
