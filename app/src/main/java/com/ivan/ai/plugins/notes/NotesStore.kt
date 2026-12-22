@@ -70,7 +70,19 @@ class NotesStore(context: Context) {
         val term = query.trim()
         if (term.isBlank()) return emptyList()
         return all().filter {
-            it.title.contains(term, ignoreCase = true) || it.text.contains(term, ignoreCase = true)
+            it.title.contains(term, ignoreCase = true) ||
+                it.text.contains(term, ignoreCase = true) ||
+                it.tag.contains(term, ignoreCase = true)
+        }
+    }
+
+    /** Exact title/tag lookup used before the general LLM route. */
+    @Synchronized
+    fun findExactTitleOrTag(value: String): List<NoteRecord> {
+        val term = value.trim()
+        if (term.isBlank()) return emptyList()
+        return all().filter {
+            it.title.equals(term, ignoreCase = true) || it.tag.equals(term, ignoreCase = true)
         }
     }
 
@@ -120,8 +132,9 @@ class NotesStore(context: Context) {
                 val title = item.optString("title", text.lineSequence().first())
                 val createdAt = item.optLong("createdAt", 1L).coerceAtLeast(1L)
                 val updatedAt = item.optLong("updatedAt", createdAt).coerceAtLeast(createdAt)
+                val tag = item.optString("tag", "").trim().take(80)
                 if (id.isNotBlank() && text.isNotBlank()) {
-                    parsed[id] = NoteRecord(id, title, text, createdAt, updatedAt)
+                    parsed[id] = NoteRecord(id, title, text, createdAt, updatedAt, tag)
                 }
             }
             parsed.values.sortedByDescending { it.updatedAt }
@@ -138,6 +151,7 @@ class NotesStore(context: Context) {
                     .put("text", note.text)
                     .put("createdAt", note.createdAt)
                     .put("updatedAt", note.updatedAt)
+                    .put("tag", note.tag)
             )
         }
         val temporary = File(file.parentFile, "${file.name}.tmp")
