@@ -39,14 +39,36 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var onRadioStationsImported: (() -> Unit)? = null
-    private var onPluginPackageImported: ((com.ivan.ai.plugins.catalog.PluginPackage) -> Unit)? = null
+    private var onPluginPackageImported: ((com.ivan.ai.plugins.catalog.PluginInstallPayload) -> Unit)? = null
     private val pluginPackagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val callback = onPluginPackageImported
         onPluginPackageImported = null
         if (uri != null && callback != null) {
             val result = runCatching {
-                val input = contentResolver.openInputStream(uri) ?: error("Не удалось открыть ZIP-файл.")
-                input.use { com.ivan.ai.plugins.catalog.PluginPackageArchive.parse(it) }
+                val input = contentResolver.openInputStream(uri) ?: error("Не удалось открыть файл плагина.")
+                val bytes = java.io.ByteArrayOutputStream()
+                input.use { stream ->
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = stream.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= 600 * 1024) { "Файл пакета превышает 600 КиБ." }
+                        bytes.write(buffer, 0, count)
+                    }
+                }
+                val data = bytes.toByteArray()
+                require(data.isNotEmpty()) { "Файл плагина пуст." }
+                if (data.size >= 2 && data[0] == 0x50.toByte() && data[1] == 0x4B.toByte()) {
+                    com.ivan.ai.plugins.catalog.PluginInstallPayload.Data(
+                        com.ivan.ai.plugins.catalog.PluginPackageArchive.parse(
+                            java.io.ByteArrayInputStream(data)
+                        )
+                    )
+                } else {
+                    com.ivan.ai.plugins.catalog.PluginInstallPayload.parseJson(String(data, Charsets.UTF_8))
+                }
             }
             result.onSuccess(callback).onFailure { error ->
                 Log.e("IvanAI.Plugins", "Plugin ZIP import failed", error)
@@ -251,7 +273,7 @@ class MainActivity : AppCompatActivity() {
             },
             onImportPluginPackage = { onImported ->
                 onPluginPackageImported = onImported
-                pluginPackagePicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*"))
+                pluginPackagePicker.launch(arrayOf("application/json", "text/*", "application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*"))
             },
             onInstallRadioPlugin = {
                 radioPluginPicker.launch(
