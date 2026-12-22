@@ -1,3 +1,13 @@
+## 2026-12-22 — Восстановлен импорт ZIP-плагинов внутри Ivan AI
+
+- Commit: `0f58b3870142ef128a23c3ed645b1ee89957923e99f08e98480509b8ca058b93`, branch `feature/plugin-system-png`; `main` не менялся.
+- В `PluginManagerDialog` возвращена кнопка «Загрузить плагины и инструменты (ZIP)». Выбор архива идёт через Android SAF / OpenDocument; после выбора пакет проверяется, сохраняется в `files/ivan_plugins`, регистрируется в текущем менеджере и появляется в списке без перезапуска.
+- Добавлен `PluginPackageArchive`: читает ZIP потоково, не извлекает файлы на диск; ищет единственный `plugin.json` или `manifest.json`; ограничивает число записей 64, суммарный распакованный размер 128 KiB и manifest 32 KiB; отвергает traversal-пути и повторные manifest.
+- ZIP содержит data-only описание `PluginPackage`; допустимый engine пока только `schema_png`. Никакие APK/DEX/JAR/скрипты или исполняемый код из ZIP не загружаются. Это безопасная установка конфигурации для уже встроенного движка, не произвольное расширение кода.
+- Добавлены JVM-тесты ZIP: импорт корневого и вложенного manifest, отсутствие manifest, traversal и дублирование manifest.
+- Изменены только `MainActivity.kt` (регистрация SAF picker + callback), `PluginManagerDialog.kt`, строки интерфейса и два новых файла архивного парсера/тестов. Manifest, permissions, workflow, камера, Gemma, память, чат/голос и `main` не менялись.
+- На момент записи: GitHub Actions run `50994569570` (Plugin Branch Validation) запущен для этого SHA; результат unit tests / APK build ожидается. APK ещё не выдавался.
+
 ## 2026-12-21 — Камера: снимок и анализ через существующий vision pipeline
 
 - Baseline: `main` SHA `2bdb4f29aa7f74ae73c0888ec6f603214d99dbb29ab9e5f312ed9cb927655d30`; implementation SHA `e66639f2f6140a46a1aaa73fc7a72895dec60acc924b9ab9596bcc4938d9f07b`.

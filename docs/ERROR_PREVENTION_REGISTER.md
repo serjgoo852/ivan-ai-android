@@ -1,5 +1,13 @@
 # ERROR PREVENTION REGISTER — Ivan AI Android
 
+## A-157 — ZIP plugin import must stay data-only and in-process
+
+- Restore the phone file-picker entry in `PluginManagerDialog`; do not silently replace the ZIP workflow with a remote-only catalog.
+- Treat ZIP as a container for one bounded `plugin.json` / `manifest.json` only. Read entries as a stream; never extract archive paths to disk.
+- Enforce entry-count and uncompressed-size limits; reject absolute paths, `..` traversal, duplicate manifests and unsupported engines.
+- Current package engine is `schema_png`, executed only by code already compiled into Ivan AI. Never load APK, DEX, JAR, native libraries, scripts or downloaded executable code from a plugin archive.
+- Verify import, registration, persistence across app restart and uninstall/update behavior with JVM tests plus an on-device test. A successful build alone does not prove Huawei file-picker behavior.
+
 ## A-156 — Capture camera photos through the existing multimodal image path
 
 - Prefer the system camera via `ActivityResultContracts.TakePicture` and a MediaStore output URI for a full-resolution still; do not pass only camera metadata or a low-resolution preview bitmap.
