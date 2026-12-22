@@ -61,14 +61,24 @@ object TimerEngine {
         if (app == null) return "Сервис таймера ещё не инициализирован. Открой приложение и повтори команду."
         return when (command) {
             is TimerCommand.Start -> {
-                require(command.durationMillis in 1000L..86400000L)
+                if (command.durationMillis !in 1000L..86400000L) {
+                    return "Не удалось запустить таймер: длительность должна быть от 1 секунды до 24 часов."
+                }
                 handler.removeCallbacks(tick)
-                label = command.label
+                label = command.label.ifBlank { "Таймер" }
                 remaining = command.durationMillis
                 paused = false
                 endAt = System.currentTimeMillis() + remaining
                 persist(); publish(); schedule()
-                "Таймер запущен."
+                "Таймер «$label» запущен."
+            }
+            is TimerCommand.ShowPresets -> {
+                if (command.titles.isEmpty()) {
+                    "В пакете таймеров нет пресетов. Укажи длительность, например: «Запусти таймер на 5 минут»."
+                } else {
+                    "Доступные пресеты таймера: " + command.titles.joinToString(", ") { "«$it»" } +
+                        ". Скажи, например: «Запусти таймер чай»."
+                }
             }
             TimerCommand.Pause -> {
                 if (endAt <= 0L || paused) "Активного таймера нет." else {
