@@ -13,6 +13,7 @@ import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.notes.NotesCommand
 import com.ivan.ai.plugins.notes.NotesCommandParser
 import com.ivan.ai.plugins.notes.NotesPlugin
+import com.ivan.ai.plugins.notes.NotesStore
 import java.io.File
 
 /**
