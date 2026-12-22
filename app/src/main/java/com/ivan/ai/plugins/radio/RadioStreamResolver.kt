@@ -1,4 +1,4 @@
-package com.ivan.ai.radio.plugin
+package com.ivan.ai.plugins.radio
 
 import android.util.Log
 import java.io.ByteArrayOutputStream

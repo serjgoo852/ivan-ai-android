@@ -2,12 +2,9 @@ package com.ivan.ai.plugins.ui
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
@@ -21,8 +18,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.content.ContextCompat
 import com.ivan.ai.plugins.radio.RadioPluginBridge
+import com.ivan.ai.plugins.radio.RadioPlaybackState
 import com.ivan.ai.plugins.radio.RadioStation
 import com.ivan.ai.plugins.radio.RadioStationCatalog
 import com.ivan.ai.plugins.radio.RadioStationStore
@@ -43,19 +40,9 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
     private lateinit var toolsPanel: LinearLayout
     private lateinit var searchInput: EditText
     private lateinit var dialog: AlertDialog
-    private var receiverRegistered = false
+    private var stateSubscription: AutoCloseable? = null
     private var currentState = RadioPluginBridge.STATUS_STOPPED
     private var lastDiagnostic = "Радио ещё не запускалось."
-
-    private val statusReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != RadioPluginBridge.ACTION_STATUS || !::status.isInitialized) return
-            showStatus(
-                intent.getStringExtra(RadioPluginBridge.EXTRA_STATUS).orEmpty(),
-                intent.getStringExtra(RadioPluginBridge.EXTRA_DETAIL).orEmpty()
-            )
-        }
-    }
 
     fun show() {
         val root = LinearLayout(activity).apply {
@@ -184,22 +171,16 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
         dialog = AlertDialog.Builder(activity).setTitle("Интернет-радио").setView(scroll)
             .setPositiveButton("Закрыть", null).create()
         dialog.setOnDismissListener {
-            if (receiverRegistered) {
-                runCatching { activity.unregisterReceiver(statusReceiver) }
-                receiverRegistered = false
-            }
+            stateSubscription?.close()
+            stateSubscription = null
             mainHandler.removeCallbacksAndMessages(null)
             io.shutdownNow()
         }
         dialog.show()
-        ContextCompat.registerReceiver(activity, statusReceiver, IntentFilter(RadioPluginBridge.ACTION_STATUS),
-            RadioPluginBridge.CONTROL_PERMISSION, null, ContextCompat.RECEIVER_EXPORTED)
-        receiverRegistered = true
-
-        showStatus(RadioPluginBridge.STATUS_STOPPED, "Радио готово к запуску")
-        RadioPluginBridge.queryStatus(activity) { state, detail ->
+        stateSubscription?.close()
+        stateSubscription = RadioPlaybackState.subscribe { snapshot ->
             if (!activity.isFinishing && !activity.isDestroyed && ::status.isInitialized) {
-                showStatus(state, detail)
+                showStatus(snapshot.state, snapshot.detail)
             }
         }
         renderStations()

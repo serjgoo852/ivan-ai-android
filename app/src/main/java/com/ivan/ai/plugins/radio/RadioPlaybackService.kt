@@ -1,4 +1,4 @@
-package com.ivan.ai.radio.plugin
+package com.ivan.ai.plugins.radio
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -13,13 +13,8 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.os.Handler
-import android.os.IBinder
 import android.os.Looper
-import android.os.Message
-import android.os.Messenger
-import android.os.RemoteException
 import android.os.PowerManager
 import java.util.concurrent.Executors
 import android.util.Log
@@ -40,24 +35,6 @@ class RadioPlaybackService : Service() {
         Thread(task, "Ivan-Radio-StreamResolver").apply { isDaemon = true }
     }
     private val handler = Handler(Looper.getMainLooper())
-    private val statusMessenger by lazy {
-        Messenger(Handler(Looper.getMainLooper(), Handler.Callback { message ->
-            if (message.what != MSG_GET_STATUS) return@Callback false
-            val prefs = getSharedPreferences(STATUS_PREFS, MODE_PRIVATE)
-            val reply = Message.obtain(null, MSG_STATUS).apply {
-                data = Bundle().apply {
-                    putString(EXTRA_STATUS, prefs.getString(KEY_STATE, STATUS_STOPPED) ?: STATUS_STOPPED)
-                    putString(EXTRA_DETAIL, prefs.getString(KEY_DETAIL, "Радио не запущено") ?: "Радио не запущено")
-                }
-            }
-            try {
-                message.replyTo?.send(reply)
-            } catch (error: RemoteException) {
-                Log.w(TAG, "Status reply failed", error)
-            }
-            true
-        }))
-    }
     private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private var timeoutAttemptId = 0L
     private val timeout = Runnable {
@@ -389,11 +366,8 @@ class RadioPlaybackService : Service() {
 
     private fun publish(state: String, detail: String) {
         Log.i(TAG, "STATE=$state detail=$detail")
-        getSharedPreferences(STATUS_PREFS, MODE_PRIVATE).edit()
-            .putString(KEY_STATE, state).putString(KEY_DETAIL, detail).apply()
+        RadioPlaybackState.publish(state, detail)
         if (foregroundStarted) updateNotification("$state · $detail", state == STATUS_PLAYING)
-        sendBroadcast(Intent(ACTION_STATUS).setPackage(HOST_PACKAGE)
-            .putExtra(EXTRA_STATUS, state).putExtra(EXTRA_DETAIL, detail), CONTROL_PERMISSION)
     }
 
     private fun updateNotification(text: String, playing: Boolean) {
@@ -454,39 +428,27 @@ class RadioPlaybackService : Service() {
         super.onDestroy()
     }
 
-    override fun onBind(intent: Intent?): IBinder = statusMessenger.binder
-
     companion object {
         private const val TAG = "IvanRadioPlugin"
-        private const val HOST_PACKAGE = "com.ivan.ai.next"
         private const val CHANNEL_ID = "ivan_radio_playback"
         private const val NOTIFICATION_ID = 8214
         private const val MAX_RETRIES = 3
         private const val RETRY_DELAY_MS = 1_500L
         private const val PREPARE_TIMEOUT_MS = 12_000L
-        private const val MSG_GET_STATUS = 1
-        private const val MSG_STATUS = 2
-        const val STATUS_PREFS = "ivan_radio_runtime_status"
-        const val KEY_STATE = "state"
-        const val KEY_DETAIL = "detail"
         const val STATUS_CONNECTING = "Connecting"
         const val STATUS_BUFFERING = "Buffering"
         const val STATUS_PLAYING = "Playing"
         const val STATUS_ERROR = "Error"
         const val STATUS_PAUSED = "Paused"
         const val STATUS_STOPPED = "Stopped"
-        const val CONTROL_PERMISSION = "com.ivan.ai.radio.permission.CONTROL"
         const val ACTION_PLAY = "com.ivan.ai.radio.PLAY"
         const val ACTION_PAUSE = "com.ivan.ai.radio.PAUSE"
         const val ACTION_RESUME = "com.ivan.ai.radio.RESUME"
         const val ACTION_STOP = "com.ivan.ai.radio.STOP"
         const val ACTION_NEXT = "com.ivan.ai.radio.NEXT"
         const val ACTION_PREVIOUS = "com.ivan.ai.radio.PREVIOUS"
-        const val ACTION_STATUS = "com.ivan.ai.radio.STATUS"
         const val EXTRA_NAME = "station_name"
         const val EXTRA_URL = "station_url"
         const val EXTRA_INDEX = "station_index"
-        const val EXTRA_STATUS = "radio_status"
-        const val EXTRA_DETAIL = "radio_detail"
     }
 }
