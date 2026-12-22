@@ -128,6 +128,7 @@ class PluginManagerDialog(
             val radio = registered as? RadioPlugin
             val notesPlugin = registered as? NotesPlugin
             val manifestDescription = when (descriptor.id) {
+                SchemaPngPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_properties_png)
                 NotesPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_properties_notes)
                 RadioPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_properties_radio)
                 "ivan.plugin.timers" -> activity.getString(R.string.plugin_properties_timers)
