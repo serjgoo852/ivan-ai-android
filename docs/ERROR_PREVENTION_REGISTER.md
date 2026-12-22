@@ -2382,3 +2382,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - When playback permanently fails after exhausting retries, explicitly abandon AudioFocus; do not retain focus while the service reports terminal Error.
 - Verify request/grant, transient loss, gain, pause/resume, retry exhaustion and focus abandonment in device logs. Source-level read-back alone is not runtime verification.
 - Status: commit `9e2b94892ff9aa7e1bc0bf5d78fb781e38fa5fb436325d7dbddb3b42ae1a790b`; read-back passed, build and Huawei playback pending.
+
+
+## A-161 — Keep separately updated radio APK compatible and protected
+- A standalone Android plugin APK must use a stable applicationId and the exact same signing certificate as the host app; otherwise Android rejects update-in-place and signature-level IPC permission is not granted.
+- Protect exported plugin service with a signature permission. Host must request that permission, use explicit ComponentName, and receive status broadcasts with the same permission. Do not mark the receiver NOT_EXPORTED when the sender is a different package; use EXPORTED plus the signature permission.
+- Keep station catalogue/UI in the host and pass validated station name/HTTPS URL to the plugin service. For next/previous, select from the host catalogue; do not rely on the plugin's private preferences being shared with the host.
+- Build the plugin module only for user-requested plugin artifacts. Host Kotlin compilation and JVM tests may run without assembling the full host APK. Never claim audible playback or successful update until tested on the target device.
+- Signing secrets must be present in GitHub Actions; never ask the user to paste keystore/password into chat.
