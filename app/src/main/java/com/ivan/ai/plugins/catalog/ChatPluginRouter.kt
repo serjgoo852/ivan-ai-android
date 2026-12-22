@@ -42,10 +42,10 @@ class ChatPluginRouter(context: Context) {
             if (exactMatches.isNotEmpty()) {
                 val message = if (exactMatches.size == 1) {
                     val note = exactMatches.single()
-                    "Заметка «${note.title}»:\\n${note.text}"
+                    "Заметка «${note.title}»:\n${note.text}"
                 } else {
-                    "Найдено несколько заметок с таким заголовком или тегом:\\n" +
-                        exactMatches.joinToString("\\n\\n") { "• ${it.title} [${it.id}]\\n${it.text}" }
+                    "Найдено несколько заметок с таким заголовком или тегом:\n" +
+                        exactMatches.joinToString("\n\n") { "• ${it.title} [${it.id}]\n${it.text}" }
                 }
                 return ChatResult("Заметки", message, isNotesCommand = true)
             }
@@ -66,7 +66,7 @@ class ChatPluginRouter(context: Context) {
                         is PluginResult.Failure -> "Плагин «Заметки» не выполнил команду: ${result.message}"
                     }
                 }
-                return ChatResult("Заметки", messages.joinToString("\\n\\n"), isNotesCommand = true)
+                return ChatResult("Заметки", messages.joinToString("\n\n"), isNotesCommand = true)
             }
         }
 
@@ -115,7 +115,7 @@ class ChatPluginRouter(context: Context) {
         val dispatcher = PluginToolDispatcher(registry, preferences)
         val body = normalized.substringAfter(':', "").trim()
         val nodes = if (body.isNotBlank()) {
-            body.split(Regex("[\\n;]+")).map { it.trim() }.filter { it.isNotBlank() }
+            body.split(Regex("[\n;]+")).map { it.trim() }.filter { it.isNotBlank() }
                 .take(12).joinToString("\n")
         } else downloaded?.templateNodes?.joinToString("\n").orEmpty()
         val title = when {
