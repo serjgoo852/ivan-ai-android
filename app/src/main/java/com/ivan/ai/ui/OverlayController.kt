@@ -452,7 +452,7 @@ class OverlayController(private val context: Context) {
             localized.getString(R.string.attachment_choice_photo),
             localized.getString(R.string.attachment_choice_file)
         )
-        android.app.AlertDialog.Builder(localized)
+        val dialog = android.app.AlertDialog.Builder(localized)
             .setTitle(R.string.attachment_chooser_title)
             .setItems(choices) { _, which ->
                 when (which) {
@@ -461,7 +461,23 @@ class OverlayController(private val context: Context) {
                 }
             }
             .setNegativeButton(R.string.guide_close, null)
-            .show()
+            .create()
+
+        // OverlayController is owned by a Service, not an Activity. A default
+        // application dialog has no Activity window token and may crash with
+        // BadTokenException; explicitly use the same overlay window type.
+        runCatching {
+            dialog.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+                ?: error("Attachment chooser dialog has no window")
+            dialog.show()
+        }.onFailure { error ->
+            Log.e("IvanAI.Attachments", "ATTACHMENT_CHOOSER_SHOW_FAILED", error)
+            Toast.makeText(
+                localized,
+                R.string.file_picker_unavailable,
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     private fun launchCameraCapture() {
