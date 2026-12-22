@@ -15,6 +15,13 @@ class RadioCommandParserTest {
     }
     @Test fun parsesStationName() {
         assertEquals(RadioCommand.Play("radio paradise"), RadioCommandParser.parse("радио Radio Paradise"))
+        assertEquals(RadioCommand.Play("radio paradise"), RadioCommandParser.parse("Включи радио Radio Paradise"))
+        assertEquals(RadioCommand.Play("radio paradise"), RadioCommandParser.parse("Иван, включи радио Radio Paradise!"))
+        assertEquals(RadioCommand.Play(), RadioCommandParser.parse("Включи радио"))
+    }
+    @Test fun numericStationIndexesAreNotRadioCommands() {
+        assertNull(RadioCommandParser.parse("включи радио 1"))
+        assertNull(RadioCommandParser.parse("радио 12"))
     }
     @Test fun treatsAssistantNameAsAddressNotStation() {
         assertEquals(RadioCommand.Play("ваня"), RadioCommandParser.parse("Включи радио Ваня"))
