@@ -19,10 +19,12 @@ import com.ivan.ai.plugins.catalog.InstalledPluginStore
 import com.ivan.ai.plugins.catalog.PluginCatalogClient
 import com.ivan.ai.plugins.catalog.PluginCatalogEntry
 import com.ivan.ai.plugins.catalog.PluginPackage
+import com.ivan.ai.plugins.catalog.PluginInstallPayload
 import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.core.PluginRegistry
 import com.ivan.ai.plugins.core.PluginToolDispatcher
 import com.ivan.ai.plugins.radio.RadioPlugin
+import com.ivan.ai.plugins.radio.RadioPluginBridge
 import com.ivan.ai.plugins.notes.NotesPlugin
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.notes.NotesStore
@@ -32,7 +34,7 @@ class PluginManagerDialog(
     private val activity: Activity,
     private val onPngReady: (ByteArray) -> Unit,
     private val onInstallRadioPlugin: () -> Unit = {},
-    private val onImportPluginPackage: (((PluginPackage) -> Unit) -> Unit) = {},
+    private val onImportPluginPackage: (((PluginInstallPayload) -> Unit) -> Unit) = {},
     private val onImportRadioStations: ((() -> Unit) -> Unit) = {},
     private val onImportNotesPackage: (((NotesPackage) -> Unit) -> Unit) = {},
     private val onExportNotesPackage: (String) -> Unit = {}
@@ -41,9 +43,11 @@ class PluginManagerDialog(
     private val installedStore = InstalledPluginStore(activity)
     private val notesStore = NotesStore(activity)
     private val registry = PluginRegistry().apply {
+        // Schema PNG is the protected core tool. Radio and Notes are registered only
+        // while their separate data-only package is installed.
         register(SchemaPngPlugin())
-        register(RadioPlugin())
-        register(NotesPlugin())
+        if (installedStore.isInstalled(RadioPlugin.PLUGIN_ID)) register(RadioPlugin())
+        if (installedStore.isInstalled(NotesPlugin.PLUGIN_ID)) register(NotesPlugin())
         installedStore.all().forEach { register(DownloadedSchemaPngPlugin(it)) }
     }
     private val dispatcher = PluginToolDispatcher(registry, preferences)
@@ -69,22 +73,15 @@ class PluginManagerDialog(
             isAllCaps = false
             minHeight = dp(54)
             setOnClickListener {
-                onImportPluginPackage { pack ->
-                    runCatching {
-                        val existing = registry.find(pack.id)
-                        require(existing == null || existing is DownloadedSchemaPngPlugin) {
-                            "Этот идентификатор уже занят встроенным плагином."
+                onImportPluginPackage { payload ->
+                    runCatching { installPayload(payload) }
+                        .onSuccess { title ->
+                            renderCards()
+                            Toast.makeText(activity, activity.getString(R.string.plugins_import_success, title), Toast.LENGTH_LONG).show()
                         }
-                        installedStore.install(pack)
-                        val plugin = DownloadedSchemaPngPlugin(pack)
-                        registry.replace(plugin)
-                        preferences.setEnabled(plugin.descriptor.id, true)
-                        renderCards()
-                    }.onSuccess {
-                        Toast.makeText(activity, activity.getString(R.string.plugins_import_success, pack.title), Toast.LENGTH_LONG).show()
-                    }.onFailure { error ->
-                        Toast.makeText(activity, activity.getString(R.string.plugins_import_error, error.message ?: error.javaClass.simpleName), Toast.LENGTH_LONG).show()
-                    }
+                        .onFailure { error ->
+                            Toast.makeText(activity, activity.getString(R.string.plugins_import_error, error.message ?: error.javaClass.simpleName), Toast.LENGTH_LONG).show()
+                        }
                 }
             }
         }, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(10) })
@@ -208,18 +205,28 @@ class PluginManagerDialog(
                     setPadding(0, dp(8), 0, dp(4))
                 })
             }
-            if (downloaded != null) {
+            if (downloaded != null || radio != null || notesPlugin != null) {
                 card.addView(Button(activity).apply {
                     text = activity.getString(R.string.plugins_uninstall)
                     isAllCaps = false
+                    minHeight = dp(48)
                     setOnClickListener {
                         AlertDialog.Builder(activity)
                             .setTitle(R.string.plugins_uninstall_title)
-                            .setMessage(activity.getString(R.string.plugins_uninstall_confirm, descriptor.title))
+                            .setMessage(
+                                if (notesPlugin != null) "Удалить плагин «Заметки»? Сами записи останутся на устройстве и будут доступны после повторной установки."
+                                else activity.getString(R.string.plugins_uninstall_confirm, descriptor.title)
+                            )
                             .setNegativeButton(R.string.plugins_cancel, null)
                             .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
+                                if (descriptor.id == RadioPlugin.PLUGIN_ID) {
+                                    runCatching {
+                                        RadioPluginBridge.send(activity.applicationContext, RadioPluginBridge.ACTION_STOP)
+                                    }
+                                }
                                 if (installedStore.uninstall(descriptor.id)) {
                                     registry.remove(descriptor.id)
+                                    preferences.setEnabled(descriptor.id, false)
                                     renderCards()
                                     Toast.makeText(activity, R.string.plugins_uninstall_success, Toast.LENGTH_SHORT).show()
                                 } else {
@@ -230,6 +237,53 @@ class PluginManagerDialog(
                 }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
             }
             list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        }
+    }
+
+    private fun installPayload(payload: PluginInstallPayload): String {
+        when (payload) {
+            is PluginInstallPayload.Data -> {
+                val pack = payload.pack
+                val previous = installedStore.installedVersion(pack.id)
+                require(previous == null || compareVersions(pack.version, previous) >= 0) {
+                    "Нельзя установить более старую версию плагина."
+                }
+                when (pack.engine) {
+                    PluginPackage.ENGINE_SCHEMA_PNG -> {
+                        require(pack.id != RadioPlugin.PLUGIN_ID && pack.id != NotesPlugin.PLUGIN_ID) {
+                            "Этот ID зарезервирован для системного плагина."
+                        }
+                        val existing = registry.find(pack.id)
+                        require(existing == null || existing is DownloadedSchemaPngPlugin) {
+                            "Этот идентификатор уже занят системным плагином."
+                        }
+                        installedStore.install(pack)
+                        registry.replace(DownloadedSchemaPngPlugin(pack))
+                        preferences.setEnabled(pack.id, true)
+                    }
+                    PluginPackage.ENGINE_RADIO -> {
+                        require(pack.id == RadioPlugin.PLUGIN_ID) { "Неверный ID плагина радио." }
+                        installedStore.install(pack)
+                        registry.replace(RadioPlugin())
+                        preferences.setEnabled(pack.id, true)
+                    }
+                    else -> error("Неподдерживаемый тип плагина.")
+                }
+                return pack.title
+            }
+            is PluginInstallPayload.Notes -> {
+                val pack = payload.pack
+                require(pack.plugin.id == NotesPackage.PLUGIN_ID) { "Неверный ID плагина заметок." }
+                val previous = installedStore.installedVersion(pack.plugin.id)
+                require(previous == null || compareVersions(pack.plugin.version, previous) >= 0) {
+                    "Нельзя установить более старую версию заметок."
+                }
+                notesStore.importPackage(pack)
+                installedStore.installNotes(pack)
+                registry.replace(NotesPlugin())
+                preferences.setEnabled(NotesPlugin.PLUGIN_ID, true)
+                return pack.plugin.name
+            }
         }
     }
 
