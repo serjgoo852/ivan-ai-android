@@ -42,6 +42,14 @@ class InstalledPluginStore(context: Context) {
         .orEmpty()
 
     @Synchronized
+    fun timerPackage(): PluginPackage? {
+        val file = File(directory, "ivan.plugin.timers.json")
+        if (!file.isFile) return null
+        return runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }
+            .getOrNull()?.takeIf { it.engine == PluginPackage.ENGINE_TIMERS }
+    }
+
+    @Synchronized
     fun notesPackage(): NotesPackage? {
         val file = File(directory, "${NotesPackage.PLUGIN_ID}.json")
         if (!file.isFile) return null
@@ -73,7 +81,7 @@ class InstalledPluginStore(context: Context) {
     @Synchronized
     fun install(plugin: PluginPackage) {
         require(plugin.id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "Invalid plugin id." }
-        require(plugin.engine in setOf(PluginPackage.ENGINE_SCHEMA_PNG, PluginPackage.ENGINE_RADIO)) {
+        require(plugin.engine in setOf(PluginPackage.ENGINE_SCHEMA_PNG, PluginPackage.ENGINE_RADIO, PluginPackage.ENGINE_TIMERS)) {
             "Unsupported installed plugin engine."
         }
         writeAtomically(plugin.id, plugin.toJson())

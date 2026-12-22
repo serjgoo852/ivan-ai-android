@@ -16,6 +16,8 @@ object PluginPackageArchive {
     private val EXECUTABLE_EXTENSIONS = setOf("apk", "dex", "jar", "so", "class", "js", "py", "sh", "wasm")
 
     fun parse(input: InputStream): PluginPackage = PluginPackage.parse(readManifest(input))
+    fun parsePayload(input: InputStream): PluginInstallPayload =
+        PluginInstallPayload.parseJson(readManifest(input))
 
     internal fun readManifest(input: InputStream): String {
         var manifest: String? = null

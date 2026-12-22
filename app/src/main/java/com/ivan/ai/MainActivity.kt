@@ -61,11 +61,7 @@ class MainActivity : AppCompatActivity() {
                 val data = bytes.toByteArray()
                 require(data.isNotEmpty()) { "Файл плагина пуст." }
                 if (data.size >= 2 && data[0] == 0x50.toByte() && data[1] == 0x4B.toByte()) {
-                    com.ivan.ai.plugins.catalog.PluginInstallPayload.Data(
-                        com.ivan.ai.plugins.catalog.PluginPackageArchive.parse(
-                            java.io.ByteArrayInputStream(data)
-                        )
-                    )
+                    com.ivan.ai.plugins.catalog.PluginPackageArchive.parsePayload(java.io.ByteArrayInputStream(data))
                 } else {
                     com.ivan.ai.plugins.catalog.PluginInstallPayload.parseJson(String(data, Charsets.UTF_8))
                 }

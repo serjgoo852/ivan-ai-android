@@ -18,6 +18,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.ivan.ai.plugins.radio.RadioPlaybackState
 import com.ivan.ai.plugins.radio.RadioPluginBridge
 import com.ivan.ai.plugins.notes.NotesStateFlow
+import com.ivan.ai.plugins.timers.TimerStateFlow
+import com.ivan.ai.plugins.timers.TimerEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,6 +48,7 @@ class ChatAdapter(
     private var radioScope: CoroutineScope? = null
     private var radioStateJob: Job? = null
     private var notesStateJob: Job? = null
+    private var timerStateJob: Job? = null
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
@@ -68,6 +71,15 @@ class ChatAdapter(
                 }
             }
         }
+        timerStateJob = scope.launch {
+            TimerStateFlow.state.collect {
+                val position = messages.indexOfLast { it.type == ChatMessageType.TIMERS }
+                if (TimerStateFlow.state.value == null) {
+                    if (position >= 0) { messages.removeAt(position); notifyItemRemoved(position) }
+                } else if (position >= 0) notifyItemChanged(position)
+                else upsertTimersCard()
+            }
+        }
         notesStateJob = scope.launch {
             NotesStateFlow.state.collect { snapshot ->
                 val position = messages.indexOfLast { it.type == ChatMessageType.NOTES }
@@ -88,9 +100,11 @@ class ChatAdapter(
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         radioStateJob?.cancel()
         notesStateJob?.cancel()
+        timerStateJob?.cancel()
         radioScope?.cancel()
         radioStateJob = null
         notesStateJob = null
+        timerStateJob = null
         radioScope = null
         super.onDetachedFromRecyclerView(recyclerView)
     }
@@ -104,6 +118,7 @@ class ChatAdapter(
             ChatMessageType.WEB -> VIEW_TYPE_WEB
             ChatMessageType.RADIO -> VIEW_TYPE_RADIO
             ChatMessageType.NOTES -> VIEW_TYPE_NOTES
+            ChatMessageType.TIMERS -> VIEW_TYPE_TIMERS
         }
     }
 
@@ -113,6 +128,7 @@ class ChatAdapter(
             VIEW_TYPE_WEB -> R.layout.item_chat_web
             VIEW_TYPE_RADIO -> R.layout.item_chat_radio
             VIEW_TYPE_NOTES -> R.layout.item_chat_notes
+            VIEW_TYPE_TIMERS -> R.layout.item_chat_timers
             else -> R.layout.item_chat_text
         }
         val view = LayoutInflater.from(AppLanguage.wrap(parent.context)).inflate(layoutId, parent, false)
@@ -127,6 +143,10 @@ class ChatAdapter(
         }
         if (message.type == ChatMessageType.NOTES) {
             bindNotesCard(holder)
+            return
+        }
+        if (message.type == ChatMessageType.TIMERS) {
+            bindTimersCard(holder)
             return
         }
         val localized = AppLanguage.wrap(holder.itemView.context)
@@ -154,6 +174,7 @@ class ChatAdapter(
             ChatMessageType.WEB -> localized.getString(R.string.web_message_label)
             ChatMessageType.RADIO -> "Радио"
             ChatMessageType.NOTES -> "Заметки"
+            ChatMessageType.TIMERS -> "Таймеры"
         }
         holder.imagePreview?.apply {
             if (message.type == ChatMessageType.IMAGE) {
@@ -295,6 +316,25 @@ class ChatAdapter(
         holder.radioOpen?.setOnClickListener { onOpenRadioWindow?.invoke() }
     }
 
+    private fun bindTimersCard(holder: MessageViewHolder) {
+        val snapshot = TimerStateFlow.state.value
+        holder.timerStatus?.text = snapshot?.let {
+            val seconds = (it.remainingMillis + 999L) / 1000L
+            "${it.label} · %02d:%02d".format(seconds / 60, seconds % 60) + if (it.isPaused) " · пауза" else ""
+        } ?: "Нет активного таймера"
+        holder.timerPause?.text = if (snapshot?.isPaused == true) "Продолжить" else "Пауза"
+        holder.timerPause?.setOnClickListener {
+            if (TimerStateFlow.state.value?.isPaused == true) TimerEngine.resume() else TimerEngine.pause()
+        }
+        holder.timerStop?.setOnClickListener { TimerEngine.stop() }
+    }
+
+    fun upsertTimersCard() {
+        val card = messages.firstOrNull { it.type == ChatMessageType.TIMERS } ?: ChatMessage("", ChatMessageType.TIMERS, false)
+        messages.removeAll { it.type == ChatMessageType.TIMERS }
+        messages.add(card)
+        notifyDataSetChanged()
+    }
     private fun bindNotesCard(holder: MessageViewHolder) {
         val snapshot = NotesStateFlow.state.value
         holder.notesCount?.text = "Записей: ${snapshot.count}"
@@ -352,6 +392,9 @@ class ChatAdapter(
         val radioOpen: Button? = itemView.findViewById(R.id.radioOpen)
         val notesCount: TextView? = itemView.findViewById(R.id.notesCardCount)
         val notesPreview: TextView? = itemView.findViewById(R.id.notesCardPreview)
+        val timerStatus: TextView? = itemView.findViewById(R.id.timerCardStatus)
+        val timerPause: Button? = itemView.findViewById(R.id.timerPause)
+        val timerStop: Button? = itemView.findViewById(R.id.timerStop)
 
         companion object {
             private fun replaceAvatarPlaceholder(itemView: View): CharacterAvatarView? {
@@ -380,5 +423,6 @@ class ChatAdapter(
         private const val VIEW_TYPE_WEB = 2
         private const val VIEW_TYPE_RADIO = 3
         private const val VIEW_TYPE_NOTES = 4
+        private const val VIEW_TYPE_TIMERS = 5
     }
 }

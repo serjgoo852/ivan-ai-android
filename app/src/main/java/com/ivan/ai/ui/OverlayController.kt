@@ -856,7 +856,10 @@ class OverlayController(private val context: Context) {
                     handler.post {
                         if (preparationEpoch != requestPreparationEpoch.get()) return@post
                         isGeneratingReply = false
-                        if (pluginResult.isRadioCommand) {
+                        if (pluginResult.isTimerCommand) {
+                            upsertTimersCard()
+                            finishAssistantReply(pluginResult.message)
+                        } else if (pluginResult.isRadioCommand) {
                             upsertRadioCard()
                             updateAssistantPhase(AssistantPhase.IDLE)
                             updateAvatarState(AvatarState.IDLE)
@@ -1061,6 +1064,19 @@ class OverlayController(private val context: Context) {
         }
     }
 
+    private fun upsertTimersCard() {
+        val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        val adapter = recycler?.adapter as? ChatAdapter
+        if (adapter != null) {
+            adapter.upsertTimersCard()
+            recycler.scrollToPosition(adapter.itemCount - 1)
+        } else {
+            val card = chatMessages.firstOrNull { it.type == ChatMessageType.TIMERS } ?: ChatMessage("", ChatMessageType.TIMERS, false)
+            chatMessages.removeAll { it.type == ChatMessageType.TIMERS }
+            chatMessages.add(card)
+        }
+        persistChatMessages()
+    }
     private fun upsertNotesCard() {
         val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
         val adapter = recycler?.adapter as? ChatAdapter

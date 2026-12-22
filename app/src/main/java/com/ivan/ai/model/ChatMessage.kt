@@ -11,5 +11,6 @@ enum class ChatMessageType {
     IMAGE,
     WEB,
     RADIO,
-    NOTES
+    NOTES,
+    TIMERS
 }

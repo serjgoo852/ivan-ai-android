@@ -38,6 +38,7 @@ class OverlayForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        com.ivan.ai.plugins.timers.TimerEngine.initialize(this)
         overlayController = OverlayController(this)
         ContextCompat.registerReceiver(
             this,

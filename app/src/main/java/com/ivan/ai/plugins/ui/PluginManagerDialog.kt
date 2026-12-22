@@ -29,6 +29,7 @@ import com.ivan.ai.plugins.radio.RadioPlaybackState
 import com.ivan.ai.plugins.notes.NotesPlugin
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.notes.NotesStore
+import com.ivan.ai.plugins.timers.TimerEngine
 import java.util.concurrent.Executors
 
 class PluginManagerDialog(
@@ -259,8 +260,25 @@ class PluginManagerDialog(
             }
             list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         }
+        renderTimerCard()
     }
 
+    private fun renderTimerCard() {
+        val pack = installedStore.timerPackage() ?: return
+        val card = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); setBackgroundColor(0xFFF0F4F8.toInt()) }
+        card.addView(TextView(activity).apply { text = pack.title; textSize = 17f; typeface = Typeface.DEFAULT_BOLD; setTextColor(0xFF17243A.toInt()) })
+        card.addView(TextView(activity).apply { text = pack.description; textSize = 13f; setTextColor(0xFF526174.toInt()); setPadding(0, dp(5), 0, dp(8)) })
+        card.addView(TextView(activity).apply { text = "Установлен · версия ${pack.version}"; textSize = 12f; setTextColor(0xFF167A56.toInt()) })
+        card.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugins_uninstall); isAllCaps = false
+            setOnClickListener {
+                AlertDialog.Builder(activity).setTitle(R.string.plugins_uninstall_title).setMessage("Удалить плагин «Таймеры»?")
+                    .setNegativeButton(R.string.plugins_cancel, null)
+                    .setPositiveButton(R.string.plugins_uninstall) { _, _ -> TimerEngine.stop(); installedStore.uninstall(pack.id); preferences.setEnabled(pack.id, false); renderCards() }.show()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(48)))
+        list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+    }
     private fun installPayload(payload: PluginInstallPayload): String {
         when (payload) {
             is PluginInstallPayload.Data -> {
@@ -280,6 +298,11 @@ class PluginManagerDialog(
                         }
                         installedStore.install(pack)
                         registry.replace(DownloadedSchemaPngPlugin(pack))
+                        preferences.setEnabled(pack.id, true)
+                    }
+                    PluginPackage.ENGINE_TIMERS -> {
+                        require(pack.id == "ivan.plugin.timers") { "Неверный ID плагина таймеров." }
+                        installedStore.install(pack)
                         preferences.setEnabled(pack.id, true)
                     }
                     PluginPackage.ENGINE_RADIO -> {

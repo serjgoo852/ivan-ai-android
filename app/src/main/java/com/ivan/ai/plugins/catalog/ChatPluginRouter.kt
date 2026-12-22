@@ -16,6 +16,8 @@ import com.ivan.ai.plugins.notes.NotesCommandConfig
 import com.ivan.ai.plugins.notes.NotesPlugin
 import com.ivan.ai.plugins.notes.NotesStore
 import java.io.File
+import com.ivan.ai.plugins.timers.TimerCommandParser
+import com.ivan.ai.plugins.timers.TimerEngine
 
 /**
  * Narrow chat intent router for installed plugins.
@@ -27,7 +29,8 @@ class ChatPluginRouter(context: Context) {
         val message: String,
         val file: File? = null,
         val isRadioCommand: Boolean = false,
-        val isNotesCommand: Boolean = false
+        val isNotesCommand: Boolean = false,
+        val isTimerCommand: Boolean = false
     )
 
     private val appContext = context.applicationContext
@@ -36,6 +39,13 @@ class ChatPluginRouter(context: Context) {
 
     fun tryHandle(prompt: String): ChatResult? {
         val normalized = prompt.trim()
+        val timerCommand = TimerCommandParser.parse(normalized, store.timerPackage()?.timerPresets.orEmpty())
+        if (timerCommand != null) {
+            if (store.timerPackage() == null) return ChatResult("Таймеры",
+                "Плагин «Таймеры» не установлен. Импортируй ivan-timers.json в разделе «Плагины».", isTimerCommand = true)
+            TimerEngine.initialize(appContext)
+            return ChatResult("Таймеры", TimerEngine.execute(timerCommand), isTimerCommand = true)
+        }
         val notesInstalled = store.isInstalled(NotesPlugin.PLUGIN_ID)
         val notesEnabled = notesInstalled && preferences.isEnabled(NotesPlugin().descriptor)
         if (notesEnabled) {

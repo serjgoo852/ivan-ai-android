@@ -11,11 +11,9 @@ sealed class PluginInstallPayload {
     companion object {
         fun parseJson(json: String): PluginInstallPayload {
             val root = JSONObject(json)
-            return if (root.has("plugin")) {
-                Notes(NotesPackage.parse(json))
-            } else {
-                Data(PluginPackage.parse(json))
-            }
+            val pluginId = root.optJSONObject("plugin")?.optString("id").orEmpty()
+            return if (pluginId == NotesPackage.PLUGIN_ID) Notes(NotesPackage.parse(json))
+            else Data(PluginPackage.parse(json))
         }
     }
 }

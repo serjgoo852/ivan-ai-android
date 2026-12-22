@@ -1,6 +1,9 @@
 package com.ivan.ai.plugins.catalog
 
 import org.json.JSONObject
+import org.json.JSONArray
+
+data class TimerPreset(val id: String, val title: String, val durationSeconds: Int)
 
 /**
  * Data-only plugin package. It can select an engine already compiled into Ivan AI;
@@ -13,11 +16,13 @@ data class PluginPackage(
     val version: String,
     val engine: String,
     val templateTitle: String = "",
-    val templateNodes: List<String> = emptyList()
+    val templateNodes: List<String> = emptyList(),
+    val timerPresets: List<TimerPreset> = emptyList()
 ) {
     companion object {
         const val ENGINE_SCHEMA_PNG = "schema_png"
         const val ENGINE_RADIO = "radio"
+        const val ENGINE_TIMERS = "timers"
         const val MAX_PACKAGE_BYTES = 32 * 1024
         const val MAX_PACKAGES = 30
 
@@ -26,11 +31,12 @@ data class PluginPackage(
                 "Plugin package is empty or too large."
             }
             val obj = JSONObject(json)
-            val id = obj.getString("id")
-            val title = obj.getString("title").trim()
-            val description = obj.getString("description").trim()
-            val version = obj.getString("version").trim()
-            val engine = obj.getString("engine")
+            val metadata = obj.optJSONObject("plugin") ?: obj
+            val id = metadata.getString("id")
+            val title = metadata.optString("title", metadata.optString("name", "")).trim()
+            val description = metadata.optString("description", "Встроенный плагин Ivan AI.").trim()
+            val version = metadata.getString("version").trim()
+            val engine = metadata.getString("engine")
             require(id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "Invalid plugin id." }
             require(title.isNotBlank() && title.length <= 80) { "Invalid plugin title." }
             require(description.isNotBlank() && description.length <= 240) { "Invalid plugin description." }
@@ -52,6 +58,22 @@ data class PluginPackage(
                     require(id == "builtin.radio") { "Radio package has an unexpected plugin id." }
                     return PluginPackage(id, title, description, version, engine)
                 }
+                ENGINE_TIMERS -> {
+                    require(id == "ivan.plugin.timers") { "Timer package has an unexpected plugin id." }
+                    val items = obj.optJSONArray("presets") ?: metadata.optJSONArray("presets") ?: JSONArray()
+                    require(items.length() <= 16) { "Too many timer presets." }
+                    val presets = (0 until items.length()).map { i ->
+                        val item = items.getJSONObject(i)
+                        val presetId = item.getString("id").trim()
+                        val presetTitle = item.optString("title", item.optString("name", "")).trim()
+                        val seconds = item.getInt("durationSeconds")
+                        require(presetId.matches(Regex("[a-z0-9][a-z0-9_-]{0,31}"))) { "Invalid timer preset id." }
+                        require(presetTitle.isNotBlank() && presetTitle.length <= 48) { "Invalid timer preset title." }
+                        require(seconds in 1..86400) { "Timer preset duration is out of range." }
+                        TimerPreset(presetId, presetTitle, seconds)
+                    }
+                    return PluginPackage(id, title, description, version, engine, timerPresets = presets)
+                }
                 else -> error("Unsupported plugin engine.")
             }
         }
@@ -66,6 +88,14 @@ data class PluginPackage(
         if (engine == ENGINE_SCHEMA_PNG) {
             put("templateTitle", templateTitle)
             put("templateNodes", org.json.JSONArray(templateNodes))
+        }
+        if (engine == ENGINE_TIMERS) {
+            put("presets", JSONArray().apply {
+                timerPresets.forEach { preset ->
+                    put(JSONObject().put("id", preset.id).put("title", preset.title)
+                        .put("durationSeconds", preset.durationSeconds))
+                }
+            })
         }
     }.toString()
 }
