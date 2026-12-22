@@ -23,6 +23,10 @@ class ConverterCommandParserTest {
         ConverterCategory("temperature", "Температура", listOf(
             ConverterUnit("f", "Фаренгейт", "°F", listOf("фаренгейт", "фаренгейта"), 5.0 / 9.0, -160.0 / 9.0),
             ConverterUnit("c", "Цельсий", "°C", listOf("цельсий", "цельсия"), 1.0)
+        )),
+        ConverterCategory("time", "Время", listOf(
+            ConverterUnit("week", "Неделя", "нед", listOf("неделя", "недели", "недель", "week", "weeks"), 604800.0),
+            ConverterUnit("day", "Сутки", "сут", listOf("сутки", "суток", "день", "дня", "дней"), 86400.0)
         ))
     )
 
@@ -54,6 +58,14 @@ class ConverterCommandParserTest {
         assertEquals("f", command!!.fromUnit.id)
         assertEquals("c", command.toUnit.id)
         assertEquals(82.2222222222, ConverterEngine.convert(command.value, command.fromUnit, command.toUnit), 0.0000001)
+    }
+
+    @Test fun parsesTwoWeeksToDaysAsFourteenDays() {
+        val command = ConverterCommandParser.parse("2 недели в дни", categories)
+        assertNotNull(command)
+        assertEquals("week", command!!.fromUnit.id)
+        assertEquals("day", command.toUnit.id)
+        assertEquals(14.0, ConverterEngine.convert(command.value, command.fromUnit, command.toUnit), 0.0)
     }
 
     @Test fun onlyRecognizesKnownUnitPairsWhenPluginIsNotInstalled() {
