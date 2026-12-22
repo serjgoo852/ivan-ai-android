@@ -12,9 +12,13 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.Message
+import android.os.Messenger
+import android.os.RemoteException
 import android.os.PowerManager
 import java.util.concurrent.Executors
 import android.util.Log
@@ -35,6 +39,24 @@ class RadioPlaybackService : Service() {
         Thread(task, "Ivan-Radio-StreamResolver").apply { isDaemon = true }
     }
     private val handler = Handler(Looper.getMainLooper())
+    private val statusMessenger by lazy {
+        Messenger(Handler(Looper.getMainLooper(), Handler.Callback { message ->
+            if (message.what != MSG_GET_STATUS) return@Callback false
+            val prefs = getSharedPreferences(STATUS_PREFS, MODE_PRIVATE)
+            val reply = Message.obtain(null, MSG_STATUS).apply {
+                data = Bundle().apply {
+                    putString(EXTRA_STATUS, prefs.getString(KEY_STATE, STATUS_STOPPED) ?: STATUS_STOPPED)
+                    putString(EXTRA_DETAIL, prefs.getString(KEY_DETAIL, "Радио не запущено") ?: "Радио не запущено")
+                }
+            }
+            try {
+                message.replyTo?.send(reply)
+            } catch (error: RemoteException) {
+                Log.w(TAG, "Status reply failed", error)
+            }
+            true
+        }))
+    }
     private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private var timeoutAttemptId = 0L
     private val timeout = Runnable {
@@ -88,14 +110,6 @@ class RadioPlaybackService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Log.i(TAG, "onStartCommand action=${intent?.action ?: "null"} startId=$startId")
         when (intent?.action) {
-            ACTION_STATUS_QUERY -> {
-                val prefs = getSharedPreferences(STATUS_PREFS, MODE_PRIVATE)
-                publish(
-                    prefs.getString(KEY_STATE, STATUS_STOPPED) ?: STATUS_STOPPED,
-                    prefs.getString(KEY_DETAIL, "Радио не запущено") ?: "Радио не запущено"
-                )
-                if (!foregroundStarted) stopSelf(startId)
-            }
             ACTION_PLAY -> {
                 stationName = intent.getStringExtra(EXTRA_NAME).orEmpty()
                 stationUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
@@ -430,7 +444,7 @@ class RadioPlaybackService : Service() {
         super.onDestroy()
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onBind(intent: Intent?): IBinder = statusMessenger.binder
 
     companion object {
         private const val TAG = "IvanRadioPlugin"
@@ -440,6 +454,8 @@ class RadioPlaybackService : Service() {
         private const val MAX_RETRIES = 3
         private const val RETRY_DELAY_MS = 1_500L
         private const val PREPARE_TIMEOUT_MS = 12_000L
+        private const val MSG_GET_STATUS = 1
+        private const val MSG_STATUS = 2
         const val STATUS_PREFS = "ivan_radio_runtime_status"
         const val KEY_STATE = "state"
         const val KEY_DETAIL = "detail"
@@ -457,7 +473,6 @@ class RadioPlaybackService : Service() {
         const val ACTION_NEXT = "com.ivan.ai.radio.NEXT"
         const val ACTION_PREVIOUS = "com.ivan.ai.radio.PREVIOUS"
         const val ACTION_STATUS = "com.ivan.ai.radio.STATUS"
-        const val ACTION_STATUS_QUERY = "com.ivan.ai.radio.STATUS_QUERY"
         const val EXTRA_NAME = "station_name"
         const val EXTRA_URL = "station_url"
         const val EXTRA_INDEX = "station_index"
