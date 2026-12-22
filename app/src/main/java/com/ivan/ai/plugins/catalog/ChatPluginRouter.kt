@@ -36,6 +36,9 @@ class ChatPluginRouter(context: Context) {
         val normalized = prompt.trim()
         val notesCommand = NotesCommandParser.parse(normalized)
         if (notesCommand != null) {
+            if (!store.isInstalled(NotesPlugin.PLUGIN_ID)) {
+                return ChatResult("Плагины", "Плагин «Заметки» не установлен. Установи его JSON-пакетом в разделе «Плагины».", isNotesCommand = true)
+            }
             val (tool, input) = when (notesCommand) {
                 is NotesCommand.Save -> NotesPlugin.TOOL_SAVE to mapOf("text" to notesCommand.text)
                 is NotesCommand.Search -> NotesPlugin.TOOL_SEARCH to mapOf("query" to notesCommand.query)
@@ -54,6 +57,9 @@ class ChatPluginRouter(context: Context) {
 
         val radioCommand = RadioCommandParser.parse(normalized)
         if (radioCommand != null) {
+            if (!store.isInstalled(RadioPlugin.PLUGIN_ID)) {
+                return ChatResult("Плагины", "Плагин «Интернет-радио» не установлен. Установи его JSON-пакетом в разделе «Плагины».", isRadioCommand = true)
+            }
             val registry = PluginRegistry().apply { register(RadioPlugin()) }
             val tool = when (radioCommand) {
                 is RadioCommand.Play -> RadioPlugin.TOOL_PLAY
