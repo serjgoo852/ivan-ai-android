@@ -264,7 +264,7 @@ class RadioPlaybackService : Service() {
                     MediaPlayer.MEDIA_INFO_BUFFERING_START -> publish(STATUS_BUFFERING, "Буферизация аудиопотока: $stationName")
                     MediaPlayer.MEDIA_INFO_BUFFERING_END -> {
                         if (mp.isPlaying) publish(STATUS_PLAYING, "В эфире: $stationName")
-                        else publish(STATUS_CONNECTING, "Буфер готов, ожидание запуска: $stationName")
+                        else publish(STATUS_BUFFERING, "Буферизация продолжается: $stationName")
                     }
                 }
                 true
@@ -351,7 +351,8 @@ class RadioPlaybackService : Service() {
             retryCount++
             val delay = RETRY_DELAY_MS * retryCount
             Log.w(TAG, "Stream failure: $reason; retry=$retryCount/$MAX_RETRIES in ${delay}ms")
-            publish(STATUS_BUFFERING, "$reason. Повтор через ${delay / 1000} сек.")
+            // Surface the actual failure immediately; do not disguise it as endless Connecting.
+            publish(STATUS_ERROR, "$reason. Повтор через ${delay / 1000} сек.")
             handler.postDelayed(retry, delay)
         } else {
             abandonAudioFocus()
@@ -436,7 +437,7 @@ class RadioPlaybackService : Service() {
         private const val NOTIFICATION_ID = 8214
         private const val MAX_RETRIES = 3
         private const val RETRY_DELAY_MS = 1_500L
-        private const val PREPARE_TIMEOUT_MS = 25_000L
+        private const val PREPARE_TIMEOUT_MS = 12_000L
         const val STATUS_PREFS = "ivan_radio_runtime_status"
         const val KEY_STATE = "state"
         const val KEY_DETAIL = "detail"

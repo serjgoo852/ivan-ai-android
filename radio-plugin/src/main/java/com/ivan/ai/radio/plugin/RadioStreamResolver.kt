@@ -59,7 +59,10 @@ internal object RadioStreamResolver {
                     path.endsWith(".pls") || path.endsWith(".asx")
                 val inspectBody = playlistMime || playlistPath || type.startsWith("text/") || type.contains("xml")
                 if (!inspectBody) {
-                    return Resolved(current, redirects, playlists, type.ifBlank { "unknown" }, REQUEST_HEADERS)
+                    if (!type.startsWith("audio/")) {
+                        throw IOException(contentTypeFailure(type))
+                    }
+                    return Resolved(current, redirects, playlists, type, REQUEST_HEADERS)
                 }
 
                 val body = connection.inputStream.use { readLimited(it, MAX_PLAYLIST_BYTES, deadlineNanos) }
@@ -69,7 +72,8 @@ internal object RadioStreamResolver {
 
                 // HLS is a segment/variant manifest, not a simple station URL list.
                 if (lines.any { it.startsWith("#EXT-X-", true) }) {
-                    return Resolved(current, redirects, playlists, type.ifBlank { "application/vnd.apple.mpegurl" }, REQUEST_HEADERS)
+                    throw IOException(contentTypeFailure(type.ifBlank { "application/vnd.apple.mpegurl" }) +
+                        " Обнаружен HLS-плейлист, а не прямой аудиопоток.")
                 }
                 val candidate = firstPlaylistEntry(body)
                 if (candidate != null) {
@@ -83,13 +87,19 @@ internal object RadioStreamResolver {
                     throw IOException("Вместо аудио/плейлиста сервер вернул HTML-страницу.")
                 }
                 if (playlistMime || playlistPath) {
-                    throw IOException("Плейлист не содержит пригодной HTTPS-ссылки на поток.")
+                    throw IOException("Плейлист не содержит пригодной HTTPS-ссылки на прямой аудиопоток.")
                 }
-                return Resolved(current, redirects, playlists, type.ifBlank { "unknown" }, REQUEST_HEADERS)
+                if (!type.startsWith("audio/")) throw IOException(contentTypeFailure(type))
+                return Resolved(current, redirects, playlists, type, REQUEST_HEADERS)
             } finally {
                 connection.disconnect()
             }
         }
+    }
+
+    private fun contentTypeFailure(type: String): String {
+        val shown = type.ifBlank { "не указан сервером" }
+        return "Неподходящий Content-Type: $shown. Ожидался прямой аудиопоток audio/*."
     }
 
     private fun firstPlaylistEntry(body: String): String? {
@@ -133,9 +143,9 @@ internal object RadioStreamResolver {
         "Icy-MetaData" to "0"
     )
     private const val TAG = "IvanRadioPlugin"
-    private const val MAX_RESOLVE_TIME_MS = 18_000L
-    private const val CONNECT_TIMEOUT_MS = 6_000
-    private const val READ_TIMEOUT_MS = 6_000
+    private const val MAX_RESOLVE_TIME_MS = 9_000L
+    private const val CONNECT_TIMEOUT_MS = 4_000
+    private const val READ_TIMEOUT_MS = 4_000
     private const val MAX_REDIRECTS = 8
     private const val MAX_PLAYLIST_DEPTH = 4
     private const val MAX_PLAYLIST_BYTES = 64 * 1024

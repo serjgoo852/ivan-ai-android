@@ -3,6 +3,8 @@ package com.ivan.ai.plugins.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -10,6 +12,7 @@ import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
+import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -23,6 +26,9 @@ import com.ivan.ai.plugins.radio.RadioPluginBridge
 import com.ivan.ai.plugins.radio.RadioStation
 import com.ivan.ai.plugins.radio.RadioStationCatalog
 import com.ivan.ai.plugins.radio.RadioStationStore
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 
 class RadioDialog(private val activity: Activity, private val onImportStationPack: (() -> Unit) -> Unit = {}) {
@@ -33,8 +39,13 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
     private lateinit var stationsList: LinearLayout
     private lateinit var status: TextView
     private lateinit var currentStation: TextView
+    private lateinit var playPauseButton: Button
+    private lateinit var toolsPanel: LinearLayout
+    private lateinit var searchInput: EditText
     private lateinit var dialog: AlertDialog
     private var receiverRegistered = false
+    private var currentState = RadioPluginBridge.STATUS_STOPPED
+    private var lastDiagnostic = "Радио ещё не запускалось."
 
     private val statusReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -49,64 +60,127 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
     fun show() {
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(10), dp(16), dp(8))
+            setPadding(dp(14), dp(10), dp(14), dp(8))
         }
-        status = TextView(activity).apply {
-            text = "Stopped — выбери станцию или выполни поиск"
+
+        root.addView(TextView(activity).apply {
+            text = "Сейчас играет"
             textSize = 13f
-            setPadding(0, 0, 0, dp(10))
-        }
-        root.addView(status)
+            setTextColor(0xFF64748B.toInt())
+        })
         currentStation = TextView(activity).apply {
-            textSize = 14f
+            text = "Станция не выбрана"
+            textSize = 19f
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, 0, 0, dp(8))
+            setTextColor(0xFF17243A.toInt())
+            setPadding(0, dp(2), 0, dp(4))
         }
         root.addView(currentStation)
 
-        val search = EditText(activity)
-        search.hint = "Название или жанр: jazz, rock, chill"
-        search.isSingleLine = true
-        search.imeOptions = EditorInfo.IME_ACTION_SEARCH
-        search.setOnEditorActionListener { view, actionId, event ->
-            val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
-            if (actionId == EditorInfo.IME_ACTION_SEARCH || enter) {
-                searchCatalog(view.text.toString())
-                true
-            } else false
+        status = TextView(activity).apply {
+            text = "Готово"
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF526174.toInt())
+            setPadding(0, 0, 0, dp(8))
         }
-        root.addView(search)
-        root.addView(Button(activity).apply {
-            text = "Импортировать список станций (JSON)"
-            isAllCaps = false
-            setOnClickListener { onImportStationPack { selectedIndex = store.currentIndex(); renderStations() } }
-        })
-        root.addView(Button(activity).apply {
-            text = "Найти станции в каталоге"
-            isAllCaps = false
-            setOnClickListener { searchCatalog(search.text.toString()) }
-        })
-        stationsList = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(stationsList)
-        root.addView(Button(activity).apply {
-            text = "＋ Добавить свою HTTPS-ссылку"
-            isAllCaps = false
-            setOnClickListener { addStation() }
-        })
+        root.addView(status)
 
-        val controls = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-        fun control(label: String, action: String) = Button(activity).apply {
+        val controls = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        fun control(label: String, onClick: () -> Unit) = Button(activity).apply {
             text = label
             isAllCaps = false
-            setOnClickListener { send(action) }
+            textSize = 11f
+            minHeight = dp(44)
+            minWidth = 0
+            setPadding(dp(2), 0, dp(2), 0)
+            setOnClickListener { onClick() }
         }
-        controls.addView(control("Play", RadioPluginBridge.ACTION_PLAY), LinearLayout.LayoutParams(0, dp(48), 1f))
-        controls.addView(control("Pause", RadioPluginBridge.ACTION_PAUSE), LinearLayout.LayoutParams(0, dp(48), 1f))
-        controls.addView(control("Stop", RadioPluginBridge.ACTION_STOP), LinearLayout.LayoutParams(0, dp(48), 1f))
-        controls.addView(control("Next", RadioPluginBridge.ACTION_NEXT), LinearLayout.LayoutParams(0, dp(48), 1f))
+        controls.addView(control("⏮ Пред") { moveStation(-1) },
+            LinearLayout.LayoutParams(0, dp(46), 1f))
+        playPauseButton = control("▶ Старт") { togglePlayback() }
+        controls.addView(playPauseButton, LinearLayout.LayoutParams(0, dp(46), 1.15f))
+        controls.addView(control("⏹ Стоп") { send(RadioPluginBridge.ACTION_STOP) },
+            LinearLayout.LayoutParams(0, dp(46), 1f))
+        controls.addView(control("⏭ След") { moveStation(1) },
+            LinearLayout.LayoutParams(0, dp(46), 1f))
         root.addView(controls)
 
-        val scroll = ScrollView(activity).apply { addView(root, ViewGroup.LayoutParams(-1, -2)) }
+        val diagnosticButton = Button(activity).apply {
+            text = "Лог / Копировать ошибку"
+            isAllCaps = false
+            textSize = 12f
+            minHeight = dp(40)
+            setOnClickListener { showDiagnostic() }
+        }
+        root.addView(diagnosticButton)
+
+        val toolsToggle = Button(activity).apply {
+            text = "Поиск и импорт JSON  ▾"
+            isAllCaps = false
+            textSize = 12f
+            minHeight = dp(40)
+        }
+        root.addView(toolsToggle)
+        toolsPanel = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, dp(2), 0, dp(6))
+        }
+        searchInput = EditText(activity).apply {
+            hint = "Название станции или жанр"
+            isSingleLine = true
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setTextSize(14f)
+            setOnEditorActionListener { view, actionId, event ->
+                val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
+                if (actionId == EditorInfo.IME_ACTION_SEARCH || enter) {
+                    searchCatalog(view.text.toString())
+                    true
+                } else false
+            }
+        }
+        toolsPanel.addView(searchInput)
+        val toolActions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        toolActions.addView(Button(activity).apply {
+            text = "Найти"
+            isAllCaps = false
+            setOnClickListener { searchCatalog(searchInput.text.toString()) }
+        }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        toolActions.addView(Button(activity).apply {
+            text = "Импорт JSON"
+            isAllCaps = false
+            setOnClickListener { onImportStationPack { selectedIndex = store.currentIndex(); renderStations() } }
+        }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        toolActions.addView(Button(activity).apply {
+            text = "＋ Станция"
+            isAllCaps = false
+            setOnClickListener { addStation() }
+        }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        toolsPanel.addView(toolActions)
+        root.addView(toolsPanel)
+        toolsToggle.setOnClickListener {
+            val expanded = toolsPanel.visibility != View.VISIBLE
+            toolsPanel.visibility = if (expanded) View.VISIBLE else View.GONE
+            toolsToggle.text = if (expanded) "Поиск и импорт JSON  ▴" else "Поиск и импорт JSON  ▾"
+        }
+
+        stationsList = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(TextView(activity).apply {
+            text = "Станции"
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(7), 0, dp(4))
+        })
+        root.addView(stationsList)
+
+        val scroll = ScrollView(activity).apply {
+            isFillViewport = false
+            addView(root, ViewGroup.LayoutParams(-1, -2))
+        }
         dialog = AlertDialog.Builder(activity).setTitle("Интернет-радио").setView(scroll)
             .setPositiveButton("Закрыть", null).create()
         dialog.setOnDismissListener {
@@ -118,11 +192,11 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             io.shutdownNow()
         }
         dialog.show()
-        ContextCompat.registerReceiver(activity, statusReceiver, IntentFilter(RadioPluginBridge.ACTION_STATUS), RadioPluginBridge.CONTROL_PERMISSION, null,
-            ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(activity, statusReceiver, IntentFilter(RadioPluginBridge.ACTION_STATUS),
+            RadioPluginBridge.CONTROL_PERMISSION, null, ContextCompat.RECEIVER_EXPORTED)
         receiverRegistered = true
 
-        showStatus(RadioPluginBridge.STATUS_STOPPED, "Радио не запущено")
+        showStatus(RadioPluginBridge.STATUS_STOPPED, "Радио готово к запуску")
         runCatching { RadioPluginBridge.send(activity, RadioPluginBridge.ACTION_STATUS_QUERY) }
             .onFailure { showStatus(RadioPluginBridge.STATUS_ERROR, it.localizedMessage ?: "Плагин радио не установлен") }
         renderStations()
@@ -130,65 +204,125 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
 
     private fun showStatus(state: String, detail: String) {
         if (!::status.isInitialized) return
-        status.text = if (detail.isBlank()) state else "$state — $detail"
+        currentState = state
+        val label = when (state) {
+            RadioPluginBridge.STATUS_PLAYING -> "Играет"
+            RadioPluginBridge.STATUS_CONNECTING, RadioPluginBridge.STATUS_BUFFERING -> "Подключаюсь"
+            RadioPluginBridge.STATUS_PAUSED -> "Пауза"
+            RadioPluginBridge.STATUS_ERROR -> "Ошибка"
+            else -> "Готово"
+        }
+        status.text = if (state == RadioPluginBridge.STATUS_ERROR) {
+            "Ошибка: ${detail.ifBlank { "Причина не указана" }}"
+        } else if (detail.isBlank() || state == RadioPluginBridge.STATUS_STOPPED) label else "$label\n$detail"
         status.setTextColor(when (state) {
             RadioPluginBridge.STATUS_PLAYING -> 0xFF167A56.toInt()
             RadioPluginBridge.STATUS_ERROR -> 0xFFB42318.toInt()
-            RadioPluginBridge.STATUS_PAUSED, RadioPluginBridge.STATUS_STOPPED -> 0xFF666666.toInt()
+            RadioPluginBridge.STATUS_PAUSED, RadioPluginBridge.STATUS_STOPPED -> 0xFF526174.toInt()
             else -> 0xFF315A85.toInt()
         })
+        playPauseButton.text = if (state == RadioPluginBridge.STATUS_PLAYING) "⏸ Пауза" else "▶ Старт"
+        lastDiagnostic = buildString {
+            append("Ivan AI — диагностика радио\n")
+            append("Время: ").append(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())).append('\n')
+            append("Станция: ").append(store.all().getOrNull(selectedIndex)?.name ?: currentStation.text).append('\n')
+            append("Состояние: ").append(label).append('\n')
+            append("Причина/сообщение: ").append(detail.ifBlank { "нет подробностей" }).append('\n')
+        }
     }
 
     private fun renderStations() {
         stationsList.removeAllViews()
         val allStations = store.all()
         selectedIndex = if (allStations.isEmpty()) 0 else selectedIndex.coerceIn(0, allStations.lastIndex)
-        currentStation.text = allStations.getOrNull(selectedIndex)?.let { "Текущая станция: ${it.name}" }
-            ?: "Текущая станция: не выбрана"
+        currentStation.text = allStations.getOrNull(selectedIndex)?.name ?: "Станция не выбрана"
         allStations.forEachIndexed { index, station ->
-            val card = LinearLayout(activity).apply {
+            val row = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
+                isClickable = true
+                isFocusable = true
                 setPadding(dp(10), dp(8), dp(10), dp(8))
-                setBackgroundColor(if (index == selectedIndex) 0xFFE2ECF8.toInt() else 0xFFF0F4F8.toInt())
-            }
-            card.addView(TextView(activity).apply {
-                text = station.name
-                textSize = 15f
-                typeface = Typeface.DEFAULT_BOLD
-            })
-            card.addView(TextView(activity).apply { text = station.genre; textSize = 12f })
-            card.addView(Button(activity).apply {
-                text = "▶ Play"
-                isAllCaps = false
+                setBackgroundColor(if (index == selectedIndex) 0xFFE2ECF8.toInt() else 0xFFF3F6F9.toInt())
                 setOnClickListener {
                     selectedIndex = index
                     store.setCurrentIndex(index)
                     play(station)
                     renderStations()
                 }
+            }
+            row.addView(TextView(activity).apply {
+                text = station.name
+                textSize = 15f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(0xFF17243A.toInt())
             })
-            stationsList.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+            row.addView(TextView(activity).apply {
+                text = station.genre.ifBlank { "Жанр не указан" }
+                textSize = 12f
+                setTextColor(0xFF64748B.toInt())
+            })
+            stationsList.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
+        if (allStations.isEmpty()) {
+            stationsList.addView(TextView(activity).apply {
+                text = "Список пуст. Открой «Поиск и импорт JSON»."
+                textSize = 13f
+                setPadding(0, dp(4), 0, dp(8))
+            })
+        }
+    }
+
+    private fun showDiagnostic() {
+        AlertDialog.Builder(activity)
+            .setTitle("Лог радио")
+            .setMessage(lastDiagnostic)
+            .setNegativeButton("Закрыть", null)
+            .setPositiveButton("Копировать") { _, _ ->
+                val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Ivan AI radio diagnostic", lastDiagnostic))
+                Toast.makeText(activity, "Диагностика скопирована", Toast.LENGTH_SHORT).show()
+            }.show()
+    }
+
+    private fun togglePlayback() {
+        when (currentState) {
+            RadioPluginBridge.STATUS_PLAYING -> send(RadioPluginBridge.ACTION_PAUSE)
+            RadioPluginBridge.STATUS_PAUSED -> send(RadioPluginBridge.ACTION_RESUME)
+            else -> store.all().getOrNull(selectedIndex)?.let { play(it) }
+                ?: showStatus(RadioPluginBridge.STATUS_ERROR, "Сначала выбери станцию в списке или найди её.")
+        }
+    }
+
+    private fun moveStation(delta: Int) {
+        val all = store.all()
+        if (all.isEmpty()) {
+            showStatus(RadioPluginBridge.STATUS_ERROR, "Список станций пуст.")
+            return
+        }
+        selectedIndex = (selectedIndex + delta + all.size) % all.size
+        store.setCurrentIndex(selectedIndex)
+        renderStations()
+        play(all[selectedIndex])
     }
 
     private fun searchCatalog(query: String) {
         if (query.isBlank()) {
-            showStatus(RadioPluginBridge.STATUS_ERROR, "Укажи название станции или жанр для поиска")
+            showStatus(RadioPluginBridge.STATUS_ERROR, "Укажи название станции или жанр для поиска.")
             return
         }
-        showStatus(RadioPluginBridge.STATUS_CONNECTING, "Каталог ищет станции и проверяет доступность потоков…")
+        showStatus(RadioPluginBridge.STATUS_CONNECTING, "Поиск станций и проверка потоков…")
         io.execute {
             val result = runCatching { RadioStationCatalog.search(query) }
             activity.runOnUiThread {
                 if (activity.isFinishing || activity.isDestroyed || !::status.isInitialized) return@runOnUiThread
                 result.onSuccess { found ->
                     if (found.isEmpty()) {
-                        showStatus(RadioPluginBridge.STATUS_ERROR, "По запросу «$query» не найдено доступных аудиопотоков")
+                        showStatus(RadioPluginBridge.STATUS_ERROR, "По запросу «$query» не найдено доступных аудиопотоков.")
                     } else {
                         found.forEach { station -> runCatching { store.add(station.name, station.streamUrl, station.genre) } }
                         selectedIndex = store.all().lastIndex
                         renderStations()
-                        showStatus("Found", "Добавлено проверенных станций: ${found.size}")
+                        showStatus(RadioPluginBridge.STATUS_STOPPED, "Добавлено станций: ${found.size}")
                         Toast.makeText(activity, "Найдено станций: ${found.size}", Toast.LENGTH_SHORT).show()
                     }
                 }.onFailure {
@@ -215,7 +349,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                 val stationName = name.text.toString().trim()
                 val stream = url.text.toString().trim()
                 if (stationName.isBlank() || !RadioStation.isValidStreamUrl(stream)) {
-                    showStatus(RadioPluginBridge.STATUS_ERROR, "Требуется название и корректная HTTPS-ссылка")
+                    showStatus(RadioPluginBridge.STATUS_ERROR, "Требуется название и корректная HTTPS-ссылка.")
                     return@setPositiveButton
                 }
                 showStatus(RadioPluginBridge.STATUS_CONNECTING, "Проверка доступности потока…")
@@ -231,9 +365,9 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                             .onSuccess {
                                 selectedIndex = store.all().lastIndex
                                 renderStations()
-                                showStatus("Found", "Станция проверена и добавлена")
+                                showStatus(RadioPluginBridge.STATUS_STOPPED, "Станция проверена и добавлена.")
                             }
-                            .onFailure { showStatus(RadioPluginBridge.STATUS_ERROR, it.localizedMessage ?: "Не удалось сохранить станцию") }
+                            .onFailure { showStatus(RadioPluginBridge.STATUS_ERROR, it.localizedMessage ?: "Не удалось сохранить станцию.") }
                     }
                 }
             }.show()
@@ -241,6 +375,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
 
     private fun play(station: RadioStation) {
         store.setCurrentIndex(selectedIndex)
+        currentStation.text = station.name
         try {
             RadioPluginBridge.send(activity, RadioPluginBridge.ACTION_PLAY, station.name, station.streamUrl)
             showStatus(RadioPluginBridge.STATUS_CONNECTING, "Подключение к ${station.name}")
@@ -251,38 +386,12 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
 
     private fun send(action: String) {
         try {
-            val all = store.all()
-            val station = all.getOrNull(selectedIndex)
-            when (action) {
-                RadioPluginBridge.ACTION_NEXT -> {
-                    if (all.isNotEmpty()) {
-                        val nextIndex = (selectedIndex + 1) % all.size
-                        val next = all[nextIndex]
-                        selectedIndex = nextIndex
-                        store.setCurrentIndex(nextIndex)
-                        RadioPluginBridge.send(activity, RadioPluginBridge.ACTION_PLAY, next.name, next.streamUrl)
-                    }
-                }
-                RadioPluginBridge.ACTION_PREVIOUS -> {
-                    if (all.isNotEmpty()) {
-                        val previousIndex = (selectedIndex - 1 + all.size) % all.size
-                        val previous = all[previousIndex]
-                        selectedIndex = previousIndex
-                        store.setCurrentIndex(previousIndex)
-                        RadioPluginBridge.send(activity, RadioPluginBridge.ACTION_PLAY, previous.name, previous.streamUrl)
-                    }
-                }
-                else -> RadioPluginBridge.send(activity, action, station?.name, station?.streamUrl)
-            }
+            val station = store.all().getOrNull(selectedIndex)
+            RadioPluginBridge.send(activity, action, station?.name, station?.streamUrl)
         } catch (e: Exception) {
             showStatus(RadioPluginBridge.STATUS_ERROR, "Команда плагина: ${e.localizedMessage ?: e.javaClass.simpleName}")
         }
     }
 
     private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
-
-    companion object {
-        private const val SERVICE_START_RETRIES = 2
-        private const val SERVICE_RETRY_DELAY_MS = 650L
-    }
 }

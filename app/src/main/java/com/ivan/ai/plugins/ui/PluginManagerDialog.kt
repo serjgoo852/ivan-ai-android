@@ -140,18 +140,12 @@ class PluginManagerDialog(
                     text = if (RadioPluginBridge.isInstalled(activity)) {
                         "Отдельный модуль воспроизведения установлен. Обновляется независимо от Ивана."
                     } else {
-                        "Модуль воспроизведения не установлен. Сначала скачай и установи APK плагина."
+                        "Модуль воспроизведения не установлен. Установи отдельное приложение Radio Plugin."
                     }
                     textSize = 12f
                     setTextColor(0xFF526174.toInt())
                     setPadding(0, dp(8), 0, dp(4))
                 })
-                card.addView(Button(activity).apply {
-                    text = "Загрузить APK / ZIP"
-                    isAllCaps = false
-                    minHeight = dp(52)
-                    setOnClickListener { onInstallRadioPlugin() }
-                }, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(6) })
             }
             if (downloaded != null) {
                 card.addView(Button(activity).apply {

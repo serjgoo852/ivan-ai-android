@@ -23,7 +23,7 @@ object RadioCommandParser {
         if (Regex("^(предыдущее|назад|previous)(\\s+радио)?$").matches(value)) return RadioCommand.Previous
 
         // Explicit radio intent is parsed before generic "включи <что-либо>" wording.
-        Regex("^(?:включи|запусти|поставь|играй|play)\\s+радио(?:\\s+(.+))?$").matchEntire(value)?.let {
+        Regex("^(?:включи|включай|запусти|поставь|играй|play)\\s+радио(?:\\s+(.+))?$").matchEntire(value)?.let {
             val query = it.groupValues.getOrNull(1)?.trim().orEmpty()
             if (query.isBlank()) return RadioCommand.Play()
             if (query.matches(Regex("\\d+"))) return null // Numeric station indexes are not commands.
@@ -36,7 +36,7 @@ object RadioCommandParser {
             if (query.matches(Regex("\\d+"))) return null
             return if (query.isBlank()) RadioCommand.Play() else RadioCommand.Play(query)
         }
-        Regex("^(?:включи|запусти|поставь)\\s+(.+)$").matchEntire(value)?.let {
+        Regex("^(?:включи|включай|запусти|поставь)\\s+(.+)$").matchEntire(value)?.let {
             var query = it.groupValues[1].trim()
             if (query.startsWith("радио ")) query = query.removePrefix("радио ").trim()
             if (query.isBlank()) return RadioCommand.Play()

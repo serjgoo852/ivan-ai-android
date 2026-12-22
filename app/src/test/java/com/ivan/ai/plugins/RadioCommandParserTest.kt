@@ -8,6 +8,7 @@ import org.junit.Test
 class RadioCommandParserTest {
     @Test fun parsesBasicPlaybackCommands() {
         assertEquals(RadioCommand.Play(), RadioCommandParser.parse("включи радио"))
+        assertEquals(RadioCommand.Play(), RadioCommandParser.parse("включай радио"))
         assertEquals(RadioCommand.Stop, RadioCommandParser.parse("выключи радио"))
         assertEquals(RadioCommand.Next, RadioCommandParser.parse("следующее радио"))
         assertEquals(RadioCommand.Previous, RadioCommandParser.parse("предыдущее радио"))
@@ -16,6 +17,7 @@ class RadioCommandParserTest {
     @Test fun parsesStationName() {
         assertEquals(RadioCommand.Play("radio paradise"), RadioCommandParser.parse("радио Radio Paradise"))
         assertEquals(RadioCommand.Play("radio paradise"), RadioCommandParser.parse("Включи радио Radio Paradise"))
+        assertEquals(RadioCommand.Play("radio paradise"), RadioCommandParser.parse("Включай радио Radio Paradise"))
         assertEquals(RadioCommand.Play("radio paradise"), RadioCommandParser.parse("Иван, включи радио Radio Paradise!"))
         assertEquals(RadioCommand.Play(), RadioCommandParser.parse("Включи радио"))
     }
