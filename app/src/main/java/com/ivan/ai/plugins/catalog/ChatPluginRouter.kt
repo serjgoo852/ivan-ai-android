@@ -34,26 +34,42 @@ class ChatPluginRouter(context: Context) {
 
     fun tryHandle(prompt: String): ChatResult? {
         val normalized = prompt.trim()
-        val notesCommand = NotesCommandParser.parse(normalized)
-        if (notesCommand != null) {
-            if (!store.isInstalled(NotesPlugin.PLUGIN_ID)) {
-                return ChatResult("Плагины", "Плагин «Заметки» не установлен. Установи его JSON-пакетом в разделе «Плагины».", isNotesCommand = true)
+        val notesInstalled = store.isInstalled(NotesPlugin.PLUGIN_ID)
+        val notesEnabled = notesInstalled && preferences.isEnabled(NotesPlugin().descriptor)
+        if (notesEnabled) {
+            val notesStore = NotesStore(appContext)
+            val exactMatches = notesStore.findExactTitleOrTag(normalized)
+            if (exactMatches.isNotEmpty()) {
+                val message = if (exactMatches.size == 1) {
+                    val note = exactMatches.single()
+                    "Заметка «${note.title}»:\\n${note.text}"
+                } else {
+                    "Найдено несколько заметок с таким заголовком или тегом:\\n" +
+                        exactMatches.joinToString("\\n\\n") { "• ${it.title} [${it.id}]\\n${it.text}" }
+                }
+                return ChatResult("Заметки", message, isNotesCommand = true)
             }
-            val (tool, input) = when (notesCommand) {
-                is NotesCommand.Save -> NotesPlugin.TOOL_SAVE to mapOf("text" to notesCommand.text)
-                is NotesCommand.Search -> NotesPlugin.TOOL_SEARCH to mapOf("query" to notesCommand.query)
-                NotesCommand.ListAll -> NotesPlugin.TOOL_LIST to emptyMap()
-                is NotesCommand.Delete -> NotesPlugin.TOOL_DELETE to mapOf("target" to notesCommand.target)
+
+            val commands = NotesCommandParser.parseSequence(normalized)
+            if (commands.isNotEmpty()) {
+                val registry = PluginRegistry().apply { register(NotesPlugin()) }
+                val dispatcher = PluginToolDispatcher(registry, preferences)
+                val messages = commands.map { command ->
+                    val (tool, input) = when (command) {
+                        is NotesCommand.Save -> NotesPlugin.TOOL_SAVE to mapOf("text" to command.text)
+                        is NotesCommand.Search -> NotesPlugin.TOOL_SEARCH to mapOf("query" to command.query)
+                        NotesCommand.ListAll -> NotesPlugin.TOOL_LIST to emptyMap()
+                        is NotesCommand.Delete -> NotesPlugin.TOOL_DELETE to mapOf("target" to command.target)
+                    }
+                    when (val result = dispatcher.dispatch(appContext, NotesPlugin.PLUGIN_ID, tool, input)) {
+                        is PluginResult.Success -> result.message
+                        is PluginResult.Failure -> "Плагин «Заметки» не выполнил команду: ${result.message}"
+                    }
+                }
+                return ChatResult("Заметки", messages.joinToString("\\n\\n"), isNotesCommand = true)
             }
-            val registry = PluginRegistry().apply { register(NotesPlugin()) }
-            val result = PluginToolDispatcher(registry, preferences)
-                .dispatch(appContext, NotesPlugin.PLUGIN_ID, tool, input)
-            val message = when (result) {
-                is PluginResult.Success -> result.message
-                is PluginResult.Failure -> "Плагин «Заметки» не выполнил команду: ${result.message}"
-            }
-            return ChatResult("Заметки", message, isNotesCommand = true)
         }
+
 
         val radioCommand = RadioCommandParser.parse(normalized)
         if (radioCommand != null) {
