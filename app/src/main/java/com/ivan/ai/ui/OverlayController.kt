@@ -1074,8 +1074,14 @@ class OverlayController(private val context: Context) {
             putExtra(MainActivity.EXTRA_OPEN_RADIO_WINDOW, true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
+        // Collapse the full-screen chat overlay first; otherwise it stays above
+        // MainActivity and visually covers the radio window launched underneath.
+        hidePanel()
         runCatching { context.startActivity(intent) }
-            .onFailure { Log.e("IvanAI.Radio", "OPEN_RADIO_WINDOW_FAILED", it) }
+            .onFailure {
+                Log.e("IvanAI.Radio", "OPEN_RADIO_WINDOW_FAILED", it)
+                runCatching { restorePanel() }
+            }
     }
 
     private fun finishAssistantReply(text: String) {
