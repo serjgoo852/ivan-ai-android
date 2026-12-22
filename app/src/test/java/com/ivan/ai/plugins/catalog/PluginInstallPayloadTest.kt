@@ -30,13 +30,18 @@ class PluginInstallPayloadTest {
         assertEquals(300, pack.timerPresets.single().durationSeconds)
     }
     @Test fun parsesEightCategoryConverterPackage() {
-        val manifest = """{"format":"ivan-plugin-pack","plugin":{"id":"ivan.plugin.converters","name":"Конвертеры","description":"Преобразование единиц","version":"1.0.0","engine":"converters"},"categories":[{"id":"length","title":"Длина","units":[{"id":"m","title":"Метр","symbol":"м","aliases":["метр","метра","метров"],"factor":1.0,"offset":0.0},{"id":"km","title":"Километр","symbol":"км","aliases":["километр","километра","километров"],"factor":1000.0,"offset":0.0}]}]}"""
+        val categoryIds = listOf("length", "mass", "temperature", "volume", "area", "speed", "time", "digital")
+        val categoryJson = categoryIds.joinToString(",") { id ->
+            """{"id":"$id","title":"$id","units":[{"id":"unit_a","title":"A","symbol":"${id}_a","factor":1.0},{"id":"unit_b","title":"B","symbol":"${id}_b","factor":2.0}]}"""
+        }
+        val manifest = """{"format":"ivan-plugin-pack","plugin":{"id":"ivan.plugin.converters","name":"Конвертеры","description":"Преобразование единиц","version":"1.0.0","engine":"converters"},"categories":[$categoryJson]}"""
         val payload = PluginInstallPayload.parseJson(manifest) as PluginInstallPayload.Data
         assertEquals(PluginPackage.ENGINE_CONVERTERS, payload.pack.engine)
         assertEquals("ivan.plugin.converters", payload.pack.id)
-        assertEquals(1, payload.pack.converterCategories.size)
-        assertEquals("km", payload.pack.converterCategories.single().units.last().id)
+        assertEquals(8, payload.pack.converterCategories.size)
+        assertEquals("unit_b", payload.pack.converterCategories.first().units.last().id)
     }
+
     @Test fun parsesOptionalEnglishPluginMetadataAndKeepsRussianFallback() {
         val payload = PluginInstallPayload.parseJson("""{"id":"ivan.plugin.timers","title":"Таймеры","title_en":"Timers","description":"Таймеры","description_en":"Countdown tools","version":"1.0.0","engine":"timers","presets":[{"id":"tea","title":"Чай","title_en":"Tea","durationSeconds":300}]}""") as PluginInstallPayload.Data
         assertEquals("Таймеры", payload.pack.title)
