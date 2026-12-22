@@ -3054,3 +3054,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Run 50936080564 reached persistent-keystore validation successfully; plugin Gradle build was still in progress at the time of this log. No APK artifact or successful build claimed yet.
 - Workflow now includes host Kotlin compilation and JVM unit tests, but explicitly does not assemble the host APK. A follow-up run is pending.
 - Huawei installation, upgrade-in-place, signature permission and audible playback remain unverified.
+
+
+## 2026-12-22 — Radio plugin standalone APK build passed
+- Final workflow run #7 `50936561060`, SHA `b1a14cd674a952fde2f02d50b260389dd422a033f8f155c8314cc81815a59732`: SUCCESS.
+- `:app:compileDebugKotlin` and `:app:testDebugUnitTest` passed; host APK assembly was intentionally not run. `:radio-plugin:assembleRelease` passed and upload succeeded.
+- Artifact `17496198289` (`Ivan-Radio-Plugin`), 1,571,140 bytes, expires 2027-01-05 00:38:06 UTC. Download: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50936561060/artifacts/17496198289
+- Initial compile run exposed incorrect receiver registration overload; corrected to the permission + null Handler + RECEIVER_EXPORTED overload. Final compile and tests passed.
+- Not yet verified on Huawei: install/update in place, permission grant, playback status and actual sound output.
