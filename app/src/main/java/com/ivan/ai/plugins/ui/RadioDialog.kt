@@ -72,7 +72,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
         root.addView(Button(activity).apply {
             text = "Импортировать список станций (JSON)"
             isAllCaps = false
-            setOnClickListener { onImportStationPack { renderStations() } }
+            setOnClickListener { onImportStationPack { selectedIndex = store.currentIndex(); renderStations() } }
         })
         root.addView(Button(activity).apply {
             text = "Найти станции в каталоге"
