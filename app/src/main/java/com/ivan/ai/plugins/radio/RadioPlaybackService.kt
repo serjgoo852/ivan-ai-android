@@ -270,12 +270,14 @@ class RadioPlaybackService : Service() {
         val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
         val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            // Reuse the same request across retries; replacing it without abandoning the old
+            // request loses the handle needed to release that focus entry later.
+            val request = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(attributes)
                 .setOnAudioFocusChangeListener(focusListener, handler)
                 .setWillPauseWhenDucked(false)
                 .build()
-            focusRequest = request
+                .also { focusRequest = it }
             audioManager.requestAudioFocus(request)
         } else {
             @Suppress("DEPRECATION")
@@ -297,6 +299,7 @@ class RadioPlaybackService : Service() {
             publish(STATUS_BUFFERING, "$reason. Повтор через ${delay / 1000} сек.")
             handler.postDelayed(retry, delay)
         } else {
+            abandonAudioFocus()
             Log.e(TAG, "Stream failed permanently: $reason")
             publish(STATUS_ERROR, reason)
         }
