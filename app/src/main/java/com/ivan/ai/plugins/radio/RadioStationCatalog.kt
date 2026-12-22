@@ -25,7 +25,8 @@ object RadioStationCatalog {
                 val item = json.optJSONObject(i) ?: continue
                 val stream = item.optString("url_resolved").ifBlank { item.optString("url") }.trim()
                 if (!RadioStation.isValidStreamUrl(stream)) continue
-                val name = item.optString("name").trim().ifBlank { continue }
+                val name = item.optString("name").trim()
+                if (name.isBlank()) continue
                 if (!isStreamReachable(stream)) continue
                 found += RadioStation(
                     "catalog_" + stream.hashCode().toUInt().toString(16),
