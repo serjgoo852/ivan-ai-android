@@ -1,7 +1,7 @@
 # ⚡ БЛОК БЫСТРОГО СТАРТА
 
 - **Проект:** Ivan AI Android; `serjgoo852/ivan-ai-android`; основная ветка `main`.
-- **Плагины:** отдельная ветка feature/plugin-system-png от 9c1e69b; PNG-пилот и радио-плагин. Радио: статусы/причины ошибок, retry/timeout/AudioFocus, поиск по имени/жанру, ручной HTTPS URL. CI и Huawei playback ещё не подтверждены.
+- **Плагины:** PNG-пилот; радио вынесено в отдельный APK module `:radio-plugin` с signature-protected IPC. Plugin-only workflow собирает `Ivan-Radio-Plugin.apk`; сборка/установка и звук на Huawei ожидают подтверждения.
 - **Последний merge:** PR #23 merged в `main`, SHA `b76b6c98d71ab490300ec9b67be7e30bf8362bc855e2c1f33a01fd2f83af27bc`.
 - **Текущий UI:** инструкция — кнопкой под «Локальная модель» на главном экране; соглашение — диалог только перед новой загрузкой с кнопками «Соглашаюсь» / «Не соглашаюсь»; повторное согласие для готовой модели не требуется.
 - **Проверки:** PR Online Context JVM #746 / run `50753184880` SUCCESS; main Android Debug #824 / run `50753445181` SUCCESS; main Online Context JVM #749 / run `50753445305` SUCCESS.
@@ -2032,3 +2032,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Commit `9e2b94892ff9aa7e1bc0bf5d78fb781e38fa5fb436325d7dbddb3b42ae1a790b`, branch `feature/plugin-system-png`.
 - Reuse one `AudioFocusRequest` object across retry attempts so the service retains the correct handle for `abandonAudioFocusRequest()`. Abandon focus when the stream reaches terminal Error after exhausting retries.
 - Source read-back passed. GitHub returned no workflow runs/statuses for this commit; compile and Huawei sound output remain unverified.
+
+
+## 2026-12-22 — Отдельный APK плагина радио
+- Gradle module `:radio-plugin`, package `com.ivan.ai.radio.plugin`, version 1.0.0. Воспроизведение вынесено из host app; старый service declaration и host source service удалены.
+- Host integration: `RadioPluginBridge` с explicit service ComponentName; signature permission `com.ivan.ai.radio.permission.CONTROL` защищает команды и status broadcasts. Плагин должен быть подписан тем же persistent keystore, что и Ivan AI.
+- Plugin Manager содержит переход на [radio-plugin workflow](https://github.com/serjgoo852/ivan-ai-android/actions/workflows/radio-plugin.yml). Скачать artifact `Ivan-Radio-Plugin`, извлечь APK и установить поверх прежней версии.
+- Workflow использует секреты подписи основного приложения; проверка секретов прошла в run 50936080564. Этот run ещё выполняется, артефакт пока не подтверждён.
+- Workflow обновлён: сначала `:app:compileDebugKotlin` и `:app:testDebugUnitTest` (без сборки host APK), затем только `:radio-plugin:assembleRelease`. Ожидается результат нового run.
+- Huawei install/update/audio acceptance test ещё не выполнен.
