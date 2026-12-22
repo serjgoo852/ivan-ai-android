@@ -56,10 +56,12 @@ class PluginManagerDialog(
             setPadding(0, 0, 0, dp(10))
         })
         root.addView(Button(activity).apply {
-            text = activity.getString(R.string.plugins_catalog_button)
+            text = activity.getString(R.string.plugins_install_from_phone)
             isAllCaps = false
             minHeight = dp(52)
-            setOnClickListener { showCatalog() }
+            setOnClickListener {
+                onInstallRadioPlugin()
+            }
         }, LinearLayout.LayoutParams(-1, dp(56)).apply { bottomMargin = dp(12) })
         list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         root.addView(list)
