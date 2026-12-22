@@ -83,8 +83,8 @@ object RadioStationCatalog {
                 type == "application/octet-stream" || type.contains("mpegurl") ||
                 type == "video/mp2t"
             if (!allowed) return "Ссылка вернула не аудио (Content-Type: $type)"
-            runCatching { connection.inputStream.use { it.read() } }
-            null
+            val firstByte = connection.inputStream.use { it.read() }
+            if (firstByte < 0) "Сервер вернул пустой поток" else null
         } catch (e: SocketTimeoutException) {
             "Таймаут проверки потока"
         } catch (e: Exception) {
