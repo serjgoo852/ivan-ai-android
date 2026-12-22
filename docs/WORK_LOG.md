@@ -3102,3 +3102,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Изменены только app/src/main/java/com/ivan/ai/MainActivity.kt и app/src/main/java/com/ivan/ai/plugins/ui/PluginManagerDialog.kt. Manifest/permissions, CI/workflows, радио service/bridge, камера, Gemma, память/шифрование, чат/история, микрофон/STT/TTS, клавиатура и аватар не менялись.
 - Commits: 94bf78b7 (ZIP import), 9d7e0ad2 (path normalization), fb32e06c (button label).
 - GitHub read-back подтвердил итоговый код. Компиляция и JVM unit tests должны быть подтверждены отдельным workflow после push; установка ZIP на Huawei ещё не проверена.
+
+
+## 2026-12-22 — Восстановление маршрута фото и файлов из чата
+
+- Пользователь сообщил, что приложение периодически вылетает, а из кнопки «+» не открываются ни фото, ни файлы.
+- В `MainActivity.kt` обнаружена регрессия в порядке `registerForActivityResult`: новые ZIP-пикер и CreateDocument launcher были вставлены перед ранее существовавшими `radioStationPackPicker`, `cameraScreen`, `pluginPngSaver` и `requestAudioPermission`. Android ActivityResultRegistry сопоставляет внутренние ключи по порядку регистрации; при пересоздании Activity изменение порядка может направить результат не тому launcher и нарушить восстановление pending-result.
+- Исправление: возвращён прежний порядок всех существовавших launchers (`documentPicker`, `activationPicker`, `radioStationPackPicker`, `cameraScreen`, `pluginPngSaver`, `requestAudioPermission`); новые `radioPluginPicker` и `extractedRadioPluginSaver` перенесены строго после них. Обработчик кнопки «+», `OverlayController`, камера, SAF import flow, Manifest и permissions не менялись.
+- Commit: `3fc87b34421f55b28c980b9221c212d7fa294475297c324cc4a4de0196ba5d19`. Read-back подтвердил порядок регистраций. Это исправляет подтверждённое нарушение стабильности ActivityResultRegistry; реальный Huawei runtime и причину каждого intermittent crash можно подтвердить только после теста устройства/Crash log.
+- CI для commit ещё не подтверждён на момент записи; требуется проверить автоматический workflow после push.
