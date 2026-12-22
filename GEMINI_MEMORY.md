@@ -2699,3 +2699,9 @@ CI подтверждает компиляцию и упаковку. Отобр
 - `RadioStationCatalog.search()` now isolates name-search and genre-search endpoint failures: one endpoint can still provide results if the other is temporarily unavailable. A clear catalogue connection error is returned only when both endpoints fail and no candidates exist.
 - Stream availability checks are capped at 30 candidates per search to prevent long UI waits when the catalogue contains many dead streams. Existing per-stream 4-second connect/read timeouts remain unchanged.
 - Read-back verified. No Android build, JVM test, APK, or Huawei playback test was run; do not describe this code change as runtime-verified.
+
+
+## 2026-12-22 — Radio AudioFocus retry lifecycle
+- Commit: `9e2b94892ff9aa7e1bc0bf5d78fb781e38fa5fb436325d7dbddb3b42ae1a790b` on `feature/plugin-system-png`.
+- `RadioPlaybackService.requestFocus()` now reuses the same `AudioFocusRequest` across playback retries instead of replacing the handle on each attempt. When all retries fail, it explicitly abandons AudioFocus before publishing terminal Error.
+- Read-back verified. No build/CI or physical playback verification is available for this commit.
