@@ -2375,3 +2375,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Bound sequential stream probes per user search. Each stream has network timeouts, but checking every dead catalogue result can still leave the dialog waiting for minutes.
 - Preserve the existing HTTPS validation and per-stream timeout policy. Do not claim successful playback based only on an HTTP probe.
 - Status: branch `feature/plugin-system-png`, commit `b411b61dd45484cf4ff69eb4d72872b67291d47bd480d41392dd84b7d395cb6c`; source read-back passed. Build/CI and Huawei playback not verified.
+
+
+## A-158 — Preserve the AudioFocusRequest handle across radio retries
+- On API 26+, do not allocate a new `AudioFocusRequest` on every retry and overwrite the only reference. Reuse the same request object until focus is abandoned.
+- When playback permanently fails after exhausting retries, explicitly abandon AudioFocus; do not retain focus while the service reports terminal Error.
+- Verify request/grant, transient loss, gain, pause/resume, retry exhaustion and focus abandonment in device logs. Source-level read-back alone is not runtime verification.
+- Status: commit `9e2b94892ff9aa7e1bc0bf5d78fb781e38fa5fb436325d7dbddb3b42ae1a790b`; read-back passed, build and Huawei playback pending.
