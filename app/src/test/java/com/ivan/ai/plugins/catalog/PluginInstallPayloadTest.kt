@@ -38,7 +38,7 @@ class PluginInstallPayloadTest {
         assertEquals("km", payload.pack.converterCategories.single().units.last().id)
     }
     @Test fun rejectsUnknownPluginIdWithClearMessage() {
-        val error = assertThrows(IllegalArgumentException::class.java) {
+        val error = assertThrows(IllegalStateException::class.java) {
             PluginInstallPayload.parseJson("""{"id":"ivan.plugin.unknown","title":"Неизвестный","description":"Тест","version":"1.0.0","engine":"unknown"}""")
         }
         assertTrue(error.message.orEmpty().contains("не поддерживается"))
