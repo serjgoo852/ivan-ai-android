@@ -3038,3 +3038,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Added `MAX_STREAM_CHECKS = 30` to bound sequential stream probes; existing 4-second per-probe connect/read timeouts remain.
 - Read-back SHA: `7d0a9564a8f1e2f6d8d15939f6b148e3dbf74aad2003e458e9639e850959ba93`.
 - Verification: source read-back passed. GitHub returned no workflow runs and no commit statuses for this SHA. No Gradle compile, JVM tests, APK build, or Huawei audio test was run.
+
+
+## 2026-12-22 — Radio AudioFocus retry lifecycle
+- Branch `feature/plugin-system-png`; commit `9e2b94892ff9aa7e1bc0bf5d78fb781e38fa5fb436325d7dbddb3b42ae1a790b`.
+- Fixed focus-request handle lifecycle: API 26+ reuses the existing `AudioFocusRequest` through retry attempts rather than replacing it on every attempt; terminal failure abandons AudioFocus before publishing Error.
+- Read-back SHA: `809c55a50bb61506598d303311a302a59d6caebff2aa941f3867a594bef089e8`.
+- Verification: source read-back passed. No workflow runs/statuses were returned; no Gradle compile, JVM tests, APK, or Huawei playback test was performed.
