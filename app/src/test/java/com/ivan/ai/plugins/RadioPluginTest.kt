@@ -12,7 +12,7 @@ class RadioPluginTest {
         assertTrue(plugin.descriptor.enabledByDefault)
         assertEquals(setOf("play", "pause", "stop", "next", "previous"), plugin.descriptor.tools.map { it.id }.toSet())
     }
-    @Test fun stationListsAreNotHardcodedInThePluginApk() {
+    @Test fun acceptsHttpsStationUrl() {
         assertTrue(RadioStation.isValidStreamUrl("https://example.com/live.mp3"))
     }
     @Test fun rejectsUnsafeOrMalformedStreamUrls() {

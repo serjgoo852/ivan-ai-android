@@ -16,8 +16,8 @@ class RadioStationStore(context: Context) {
         }.getOrDefault(emptyList())
         return custom
     }
-    fun currentIndex(): Int = prefs.getInt(KEY_CURRENT_INDEX, 0).coerceIn(0, all().lastIndex)
-    fun setCurrentIndex(index: Int) { prefs.edit().putInt(KEY_CURRENT_INDEX, index.coerceIn(0, all().lastIndex)).apply() }
+    fun currentIndex(): Int = prefs.getInt(KEY_CURRENT_INDEX, 0).coerceIn(0, (all().size - 1).coerceAtLeast(0))
+    fun setCurrentIndex(index: Int) { prefs.edit().putInt(KEY_CURRENT_INDEX, index.coerceIn(0, (all().size - 1).coerceAtLeast(0))).apply() }
     fun add(name: String, url: String, genre: String = "Моя станция"): RadioStation {
         require(name.isNotBlank()) { "Укажи название станции." }
         require(RadioStation.isValidStreamUrl(url)) { "Нужна корректная HTTPS-ссылка на аудиопоток." }
