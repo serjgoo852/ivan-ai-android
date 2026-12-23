@@ -12,6 +12,26 @@ class RadioStationStore(context: Context) {
 
     fun currentIndex(): Int = prefs.getInt(KEY_CURRENT_INDEX, 0).coerceIn(0, (all().size - 1).coerceAtLeast(0))
 
+    /** Favorite station identities are stored separately and survive catalog imports/updates. */
+    fun favorites(): List<RadioStation> {
+        val keys = prefs.getStringSet(KEY_FAVORITES, emptySet()).orEmpty()
+        return all().filter { favoriteKey(it) in keys }
+    }
+
+    fun isFavorite(station: RadioStation): Boolean =
+        favoriteKey(station) in prefs.getStringSet(KEY_FAVORITES, emptySet()).orEmpty()
+
+    fun toggleFavorite(station: RadioStation): Boolean {
+        val keys = prefs.getStringSet(KEY_FAVORITES, emptySet()).orEmpty().toMutableSet()
+        val key = favoriteKey(station)
+        val nowFavorite = if (key in keys) { keys.remove(key); false } else { keys.add(key); true }
+        prefs.edit().putStringSet(KEY_FAVORITES, keys).apply()
+        return nowFavorite
+    }
+
+    private fun favoriteKey(station: RadioStation): String =
+        normalizeUrl(station.streamUrl).ifBlank { normalizeName(station.name) }
+
     fun setCurrentIndex(index: Int) {
         prefs.edit().putInt(KEY_CURRENT_INDEX, index.coerceIn(0, (all().size - 1).coerceAtLeast(0))).apply()
     }
@@ -273,6 +293,7 @@ class RadioStationStore(context: Context) {
         private const val KEY_IMPORTED = "imported_station_pack"
         private const val KEY_CUSTOM = "custom_stations"
         private const val KEY_CURRENT_INDEX = "current_station_index"
+        private const val KEY_FAVORITES = "favorite_station_keys"
         private const val MAX_IMPORTED_STATIONS = 250
         private const val MAX_JSON_BYTES = 512 * 1024
         private const val MAX_ARCHIVE_BYTES = 2 * 1024 * 1024
