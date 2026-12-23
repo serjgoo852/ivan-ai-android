@@ -71,6 +71,24 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             ).apply { cornerRadius = dp(18).toFloat() }
         }
 
+        val header = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(TextView(activity).apply {
+            text = "ИНТЕРНЕТ-РАДИО"
+            textSize = 18f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(0xFFFFFFFF.toInt())
+        }, LinearLayout.LayoutParams(0, dp(44), 1f))
+        header.addView(Button(activity).apply {
+            text = "Закрыть"
+            minHeight = dp(40)
+            styleButton(this, primary = true)
+            setOnClickListener { if (::dialog.isInitialized) dialog.dismiss() }
+        }, LinearLayout.LayoutParams(dp(96), dp(42)))
+        root.addView(header)
+
         root.addView(TextView(activity).apply {
             text = "Сейчас играет"
             textSize = 13f
@@ -226,6 +244,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             text = "Станции"
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF8FD9D0.toInt())
             setPadding(0, dp(7), 0, dp(4))
         })
         root.addView(stationsList)
@@ -237,8 +256,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             setPadding(0, dp(2), 0, dp(8))
             addView(root, ViewGroup.LayoutParams(-1, -2))
         }
-        dialog = AlertDialog.Builder(activity).setTitle("Интернет-радио").setView(scroll)
-            .setPositiveButton("Закрыть", null).create()
+        dialog = AlertDialog.Builder(activity).setView(scroll).create()
         dialog.setOnDismissListener {
             stateSubscription?.cancel()
             stateSubscription = null
@@ -378,6 +396,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             stationsList.addView(TextView(activity).apply {
                 text = "Список пуст. Открой «Поиск и импорт JSON»."
                 textSize = 13f
+                setTextColor(0xFFB8D7E3.toInt())
                 setPadding(0, dp(4), 0, dp(8))
             })
         }
