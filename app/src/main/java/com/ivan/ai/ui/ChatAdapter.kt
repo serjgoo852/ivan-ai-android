@@ -1,7 +1,10 @@
 package com.ivan.ai.ui
 
 import android.view.Gravity
+import android.app.Activity
 import android.app.Dialog
+import android.content.Context
+import android.content.ContextWrapper
 import android.view.WindowManager
 import android.net.Uri
 import android.view.LayoutInflater
@@ -380,71 +383,115 @@ class ChatAdapter(
         }
     }
 
-    private fun showToyFullscreen(context: android.content.Context, gameId: String) {
+    private fun resolveActivity(context: Context): Activity? {
+        var current: Context? = context
+        val visited = HashSet<Context>()
+        while (current != null && visited.add(current)) {
+            if (current is Activity) return current.takeUnless { it.isFinishing || it.isDestroyed }
+            current = (current as? ContextWrapper)?.baseContext
+        }
+        return null
+    }
+
+    private fun showToyFullscreen(context: Context, gameId: String) {
         if (fullscreenGameDialog?.isShowing == true) return
-        val dialog = Dialog(context, android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
-        fullscreenGameDialog = dialog
+        val activity = resolveActivity(context) ?: run {
+            android.util.Log.w("IvanToyFullscreen", "OPEN_ABORTED: no live Activity context")
+            return
+        }
+        var dialog: Dialog? = null
         try {
-            val scroll = android.widget.ScrollView(context).apply {
+            val next = Dialog(activity, android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
+            dialog = next
+            fullscreenGameDialog = next
+            val scroll = android.widget.ScrollView(activity).apply {
                 isFillViewport = true
                 clipToPadding = false
                 setBackgroundColor(0xFF10263F.toInt())
             }
-            val card = ToyGameCardView(context)
+            val card = ToyGameCardView(activity)
             card.bind(gameId, close = {
                 ToyGameRuntime.close()
-                dialog.dismiss()
+                runCatching { next.dismiss() }
                 removePluginCards(ChatMessageType.GAME)
-            }, fullscreen = true, onFullscreen = { dialog.dismiss() })
+            }, fullscreen = true, onFullscreen = {
+                // Collapse only the presentation. The shared engine, board and pause state stay alive.
+                runCatching { next.dismiss() }
+            })
             scroll.addView(card, ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ))
-            dialog.setContentView(scroll)
-            dialog.setOnDismissListener {
-                if (fullscreenGameDialog === dialog) fullscreenGameDialog = null
+            next.setContentView(scroll)
+            next.setOnDismissListener {
+                card.clearAnimation()
+                if (fullscreenGameDialog === next) fullscreenGameDialog = null
             }
-            dialog.show()
-            dialog.window?.apply {
+            next.show()
+            next.window?.apply {
                 setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-                // Leave navigation-bar handling to Android/EMUI for a stable fullscreen dialog.
-                decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            }
-        } catch (error: RuntimeException) {
-            fullscreenGameDialog = null
-            runCatching { dialog.dismiss() }
-            Toast.makeText(context, "Не удалось открыть игру на весь экран. Игра осталась в чате.", Toast.LENGTH_LONG).show()
-            android.util.Log.e("IvanToyFullscreen", "Fullscreen dialog failed", error)
+                decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            } ?: error("Fullscreen game dialog has no Window")
+            android.util.Log.i("IvanToyFullscreen", "OPENED game=$gameId")
+        } catch (error: Exception) {
+            if (fullscreenGameDialog === dialog) fullscreenGameDialog = null
+            runCatching { dialog?.dismiss() }
+            Toast.makeText(activity, "Не удалось открыть игру на весь экран. Игра осталась в чате.", Toast.LENGTH_LONG).show()
+            android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED game=$gameId", error)
         }
     }
 
-    private fun showRadioFullscreen(context: android.content.Context) {
-        val dialog = Dialog(context, android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
-        fullscreenRadioDialog = dialog
-        val view = LayoutInflater.from(AppLanguage.wrap(context)).inflate(R.layout.item_chat_radio, null, false)
-        val holder = MessageViewHolder(view)
-        val container = FrameLayout(context).apply { setBackgroundColor(0xFF1A0D14.toInt()) }
-        val density = context.resources.displayMetrics.density
-        container.addView(view, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER
-        ).apply {
-            leftMargin = (16 * density).toInt()
-            rightMargin = (16 * density).toInt()
-        })
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-        bindRadioCard(holder, dialog)
-        scope.launch { RadioPlaybackState.state.collect { bindRadioCard(holder, dialog) } }
-        dialog.setContentView(container)
-        dialog.setOnDismissListener { scope.cancel(); if (fullscreenRadioDialog === dialog) fullscreenRadioDialog = null }
-        dialog.show()
-        dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-        dialog.window?.decorView?.systemUiVisibility = (
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            )
+    private fun showRadioFullscreen(context: Context) {
+        if (fullscreenRadioDialog?.isShowing == true) return
+        val activity = resolveActivity(context) ?: run {
+            android.util.Log.w("IvanRadioFullscreen", "OPEN_ABORTED: no live Activity context")
+            return
+        }
+        var dialog: Dialog? = null
+        var scope: CoroutineScope? = null
+        try {
+            val next = Dialog(activity, android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
+            dialog = next
+            fullscreenRadioDialog = next
+            val themed = AppLanguage.wrap(activity)
+            val view = LayoutInflater.from(themed).inflate(R.layout.item_chat_radio, null, false)
+            val holder = MessageViewHolder(view)
+            val container = FrameLayout(activity).apply { setBackgroundColor(0xFF1A0D14.toInt()) }
+            val density = activity.resources.displayMetrics.density
+            container.addView(view, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER
+            ).apply {
+                leftMargin = (16 * density).toInt()
+                rightMargin = (16 * density).toInt()
+            })
+            val collector = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+            scope = collector
+            bindRadioCard(holder, next)
+            collector.launch {
+                RadioPlaybackState.state.collect {
+                    if (next.isShowing && !activity.isFinishing && !activity.isDestroyed) bindRadioCard(holder, next)
+                }
+            }
+            next.setContentView(container)
+            next.setOnDismissListener {
+                collector.cancel()
+                if (fullscreenRadioDialog === next) fullscreenRadioDialog = null
+            }
+            next.show()
+            next.window?.apply {
+                setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+                decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            } ?: error("Fullscreen radio dialog has no Window")
+            android.util.Log.i("IvanRadioFullscreen", "OPENED")
+        } catch (error: Exception) {
+            scope?.cancel()
+            if (fullscreenRadioDialog === dialog) fullscreenRadioDialog = null
+            runCatching { dialog?.dismiss() }
+            Toast.makeText(activity, "Не удалось открыть радио на весь экран.", Toast.LENGTH_LONG).show()
+            android.util.Log.e("IvanRadioFullscreen", "OPEN_FAILED", error)
+        }
     }
 
     private fun bindTimersCard(holder: MessageViewHolder) {
