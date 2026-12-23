@@ -2304,3 +2304,11 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 
 - Новый полноэкранный экземпляр карточки заранее читает выбранную мелодию из текущего состояния игрового движка; начальный callback Spinner не перезаписывает пользовательский выбор на «Классика».
 - Проверка сборки выполняется на commit с полноэкранным UI; повторный прогон будет выполнен после этого точечного исправления.
+
+
+### Итог CI — полноэкранный режим игр и радио, 2026-12-23
+
+- Commit с UI: `c66adfa785feeb0e9822fc4a66c0851edc06b34de118a67ead8889a9fe0d0757`; исправление сохранения мелодии: `d764196213b5e244ff9e86c54bb3d2141ca7fd1421e1eec65cd8564469f16e0a`.
+- Plugin Branch Validation #306 / run `51206427105`: SUCCESS на последнем commit `d764196`. Plugin JVM tests — SUCCESS; `:app:assembleDebug` — SUCCESS; artifact `17609764371` (`ivan-ai-plugin-system-png-debug`, 100,632,802 bytes).
+- UI-коммит `c66adfa` также прошёл Plugin Branch Validation #305 / run `51206172443`, artifact `17609798877`.
+- Ручная проверка полноэкранного режима, звука, мелодии, сворачивания и закрытия на Huawei ещё не выполнена.
