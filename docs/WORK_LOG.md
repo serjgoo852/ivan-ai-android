@@ -3380,3 +3380,17 @@ CI подтверждает компиляцию и упаковку. Отобр
 - CI update: Radio Integration run `51225609450` completed SUCCESS (app compile + radio JVM tests); Plugin Branch Validation run `51225609402` passed persistent signing validation and all plugin JVM tests, with `:app:assembleDebug` still running at this update. No APK is offered until the current build and artifact upload complete.
 
 - Final CI result: Plugin Branch Validation run `51225609402` — SUCCESS (persistent signing-secret validation, all plugin JVM tests, `:app:assembleDebug`, artifact upload); Radio Integration run `51225609450` — SUCCESS (app compile + radio JVM tests). Artifact `17617572330` (`ivan-ai-plugin-system-png-debug`), built from code commit `56e5f6830e63a4c6ecbc0ef98bd24dfd323804543a1f222190d15be65b26cc02`; extracted APK size 156,546,356 bytes, SHA-256 `912b9cf40fa3c3d79b5c3fae396dfeb2cc3377e73d736cddcb45ee2150615657`. Huawei/device acceptance remains pending.
+
+
+## 2026-12-23 — Final second-pass audit and verified phone-update APK
+- Final application-code commit: `e0ac346ee44f9d98441ef22310843c89024b04e83814d9aa5a0ba9ada4c112d4` on `feature/plugin-system-png`.
+- Second-pass corrections after reviewing the previous implementation:
+  - `ToyGameCardView.setFullscreenMode(false)` now begins shrinking the board at the same time as the fullscreen overlay window; detach snaps the board to its intended final height so rebind cannot restart the animation.
+  - Game fullscreen transitions keep system-bar insets stable during resize and hide/show bars only after the transition; cancelled animation listeners no longer execute stale completion callbacks.
+  - Removed the extra offscreen hardware layer from the frequently changing Tetris canvas; it uses the normal hardware-accelerated window Canvas and `postInvalidateOnAnimation()`.
+  - Radio dialog now has its own Ivan-style title/close header, fills the fullscreen viewport, explicitly styles station/empty-list text, and uses mint/amber status accents on navy/teal surfaces.
+- Final CI on the exact code commit: Plugin Branch Validation run `51227632554` SUCCESS (persistent signing-secret validation, plugin JVM tests, debug APK build and artifact upload); Radio Integration run `51227632585` SUCCESS (app compilation and radio JVM tests).
+- Final artifact: `17617254401`, `ivan-ai-plugin-system-png-debug`; APK size 156,546,356 bytes; SHA-256 `7e1f2f7c9e061a936518ec17a3874d3ddaf52d2babb97612c3eb074cfb02501b`.
+- APK signature independently checked: APK v2 signature verifies, signed APK content digest matches, certificate SHA-256 fingerprint `31:58:11:34:BA:D1:2E:F9:C9:77:21:87:F9:82:4F:B2:58:8D:38:39:4F:ED:63:EF:CA:65:6A:91:B7:FB:CC:C5`; this matches the prior feature APK certificate. Manifest strings confirm package `com.ivan.ai.next` and versionName `0.1.0`.
+- Protected-scope audit: `main` ref remained `3d67e563d622bfa988132b950121ccb001e27426d41e0a85db1c62b06cfe9031`; applicationId/signing configuration, Android manifest, `TimerAlarmService`, `USAGE_ALARM`, and timer stop command files were not changed. Compare from task baseline lists only radio workflow, MainActivity radio-window routing from the preceding task, toy/game and radio UI source/layout, and journals.
+- Device-level acceptance on the Huawei phone is still pending; CI proves compilation/tests/package signing, not actual GPU rendering, touch interaction, or fullscreen animation smoothness on that handset.
