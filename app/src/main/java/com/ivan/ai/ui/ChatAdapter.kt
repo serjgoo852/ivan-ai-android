@@ -396,7 +396,7 @@ class ChatAdapter(
                 dialog.dismiss()
                 removePluginCards(ChatMessageType.GAME)
             }, fullscreen = true, onFullscreen = { dialog.dismiss() })
-            scroll.addView(card, android.widget.ScrollView.LayoutParams(
+            scroll.addView(card, ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ))
             dialog.setContentView(scroll)
