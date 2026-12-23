@@ -3542,3 +3542,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Enlarged the Tetris movement controls to 58dp high, increased arrow glyph size, added wider spacing and rounded high-contrast button surfaces; simplified the hard-drop caption to «СБРОС».
 - Left game rules, scoring, rotation/drop actions, fullscreen routing, radio, timers, camera, encrypted memory, app identity/signing and `main` untouched.
 - GitHub Actions validation is required before distributing an APK; physical layout/touch acceptance remains pending on the Huawei device.
+
+
+## 2026-12-23 — microphone startup crash guard
+
+- Investigated the immediate app exit reported when tapping the microphone. The tap enters the local Vosk startup path; the existing startup handlers caught `Exception` only, while fatal JVM errors such as `OutOfMemoryError` could bypass them. UI state callbacks were also invoked without isolation.
+- Added a top-level guard around the synchronous microphone toggle, widened the Vosk model/recognizer initialization and AudioRecord startup guards to `Throwable`, and added explicit fatal-stage log markers. Voice-state and diagnostic callbacks are now isolated so a UI callback failure cannot terminate the microphone startup path. Toast reporting is guarded as well.
+- This is defensive containment and improved diagnostics, not proof of the underlying device crash cause; native process aborts/signals cannot be caught by Kotlin. Device-side confirmation and logcat/crash report are still required if the process continues to terminate.
+- Only `VoiceController.kt` was changed for runtime behavior. No changes to camera, model store, encrypted memory, timer service/channel, radio, games, package ID, signing, CI workflows, or `main`.
+- Both required GitHub Actions checks must pass before distributing the APK.
