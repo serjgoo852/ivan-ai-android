@@ -9,7 +9,9 @@ data class NoteRecord(
     val text: String,
     val createdAt: Long,
     val updatedAt: Long,
-    val tag: String = ""
+    val tag: String = "",
+    val pinned: Boolean = false,
+    val reminderAt: Long? = null
 )
 
 /**
@@ -93,6 +95,8 @@ data class NotesPackage(
                     .put("createdAt", note.createdAt)
                     .put("updatedAt", note.updatedAt)
                     .put("tag", note.tag)
+                    .put("pinned", note.pinned)
+                    .put("reminderAt", note.reminderAt ?: JSONObject.NULL)
             )
         }
         return JSONObject().put("plugin", metadata).put("notes", noteArray).toString(2)
@@ -192,7 +196,9 @@ data class NotesPackage(
                 val createdAt = item.optLong("createdAt", now).coerceAtLeast(1L)
                 val updatedAt = item.optLong("updatedAt", createdAt).coerceAtLeast(createdAt)
                 val tag = item.optString("tag", "").trim().take(80)
-                parsed[noteId] = NoteRecord(noteId, title, text, createdAt, updatedAt, tag)
+                val pinned = item.optBoolean("pinned", false)
+                val reminderAt = if (item.isNull("reminderAt")) null else item.optLong("reminderAt", 0L).takeIf { it > 0L }
+                parsed[noteId] = NoteRecord(noteId, title, text, createdAt, updatedAt, tag, pinned, reminderAt)
             }
             return NotesPackage(
                 NotesPluginMetadata(id = id, name = name, version = version, description = description,
@@ -214,7 +220,7 @@ internal fun mergeNotesById(
     val byId = LinkedHashMap<String, NoteRecord>()
     existing.forEach { byId[it.id] = it }
     incoming.forEach { byId[it.id] = it }
-    return byId.values.sortedByDescending { it.updatedAt }
+    return byId.values.sortedWith(compareByDescending<NoteRecord> { it.pinned }.thenByDescending { it.updatedAt })
 }
 
 internal fun searchNotes(notes: List<NoteRecord>, query: String): List<NoteRecord> {

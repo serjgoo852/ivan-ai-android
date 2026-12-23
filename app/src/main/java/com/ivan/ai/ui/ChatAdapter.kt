@@ -95,8 +95,6 @@ class ChatAdapter(
             }
         }
         pruneUninstalledPluginCards(notify = false)
-        // Notes remain available through chat commands, but their summary card is hidden.
-        removePluginCards(ChatMessageType.NOTES, notify = false)
         radioScope?.cancel()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         radioScope = scope
@@ -130,8 +128,12 @@ class ChatAdapter(
             }
         }
         notesStateJob = scope.launch {
-            NotesStateFlow.state.collect {
-                removePluginCards(ChatMessageType.NOTES)
+            NotesStateFlow.state.collect { snapshot ->
+                if (!snapshot.installed) removePluginCards(ChatMessageType.NOTES)
+                else {
+                    val position = messages.indexOfLast { it.type == ChatMessageType.NOTES }
+                    if (position >= 0) notifyItemChanged(position)
+                }
             }
         }
     }
@@ -836,8 +838,18 @@ class ChatAdapter(
     }
 
     fun upsertNotesCard() {
-        // Notes are managed by chat commands and the plugin manager, not a chat bubble.
+        if (!isPluginCardInstalled(ChatMessageType.NOTES)) {
+            removePluginCards(ChatMessageType.NOTES)
+            return
+        }
+        val positions = messages.indices.filter { messages[it].type == ChatMessageType.NOTES }
+        if (positions.size == 1) {
+            notifyItemChanged(positions.single())
+            return
+        }
         removePluginCards(ChatMessageType.NOTES)
+        messages.add(ChatMessage("", ChatMessageType.NOTES, false))
+        notifyItemInserted(messages.lastIndex)
     }
 
     fun upsertRadioCard() {
@@ -855,7 +867,6 @@ class ChatAdapter(
     override fun getItemCount(): Int = messages.size
 
     fun addMessage(message: ChatMessage) {
-        if (message.type == ChatMessageType.NOTES) return
         if (message.type in PLUGIN_CARD_TYPES && !isPluginCardInstalled(message.type)) return
         messages.add(message)
         notifyItemInserted(messages.lastIndex)

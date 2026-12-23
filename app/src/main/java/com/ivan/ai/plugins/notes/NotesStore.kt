@@ -36,7 +36,7 @@ class NotesStore(context: Context) {
     private val installedMarker = File(appContext.filesDir, "ivan_plugins/" + NotesPackage.PLUGIN_ID + ".json")
 
     init {
-        publishSnapshot(readNotes())
+        publishSnapshot(runCatching { readNotes() }.getOrDefault(emptyList()))
     }
 
     fun markPluginUninstalled() {
@@ -45,7 +45,7 @@ class NotesStore(context: Context) {
 
     @Synchronized
     fun all(): List<NoteRecord> {
-        val notes = readNotes()
+        val notes = runCatching { readNotes() }.getOrDefault(emptyList())
         publishSnapshot(notes)
         return notes
     }
@@ -67,6 +67,18 @@ class NotesStore(context: Context) {
         )
         persist(mergeNotesById(current, listOf(note)))
         return note
+    }
+
+    @Synchronized
+    fun update(id: String, text: String, pinned: Boolean): NoteRecord {
+        val body = text.trim()
+        require(body.isNotBlank() && body.length <= 10000) { "Текст должен содержать от 1 до 10 000 символов." }
+        val current = readNotes()
+        val old = current.firstOrNull { it.id == id } ?: error("Заметка не найдена.")
+        val updated = old.copy(text = body, title = body.lineSequence().first().trim().take(80).ifBlank { "Заметка" },
+            pinned = pinned, updatedAt = System.currentTimeMillis())
+        persist(mergeNotesById(current, listOf(updated)))
+        return updated
     }
 
     @Synchronized
@@ -137,11 +149,13 @@ class NotesStore(context: Context) {
                 val updatedAt = item.optLong("updatedAt", createdAt).coerceAtLeast(createdAt)
                 val tag = item.optString("tag", "").trim().take(80)
                 if (id.isNotBlank() && text.isNotBlank()) {
-                    parsed[id] = NoteRecord(id, title, text, createdAt, updatedAt, tag)
+                    parsed[id] = NoteRecord(id, title, text, createdAt, updatedAt, tag,
+                        item.optBoolean("pinned", false),
+                        if (item.isNull("reminderAt")) null else item.optLong("reminderAt", 0L).takeIf { it > 0L })
                 }
             }
-            parsed.values.sortedByDescending { it.updatedAt }
-        }.getOrDefault(emptyList())
+            parsed.values.sortedWith(compareByDescending<NoteRecord> { it.pinned }.thenByDescending { it.updatedAt })
+        }.getOrElse { throw IllegalStateException("Файл заметок повреждён. Запись заблокирована; сохраните копию файла.", it) }
     }
 
     private fun persist(notes: List<NoteRecord>) {
@@ -155,13 +169,18 @@ class NotesStore(context: Context) {
                     .put("createdAt", note.createdAt)
                     .put("updatedAt", note.updatedAt)
                     .put("tag", note.tag)
+                    .put("pinned", note.pinned)
+                    .put("reminderAt", note.reminderAt ?: JSONObject.NULL)
             )
         }
-        val temporary = File(file.parentFile, "${file.name}.tmp")
-        temporary.writeText(array.toString(), Charsets.UTF_8)
-        if (!temporary.renameTo(file)) {
-            file.writeText(temporary.readText(Charsets.UTF_8), Charsets.UTF_8)
-            temporary.delete()
+        val atomic = android.util.AtomicFile(file)
+        val stream = atomic.startWrite()
+        try {
+            stream.write(array.toString().toByteArray(Charsets.UTF_8))
+            atomic.finishWrite(stream)
+        } catch (e: Exception) {
+            atomic.failWrite(stream)
+            throw e
         }
         publishSnapshot(notes)
     }
