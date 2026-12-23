@@ -497,19 +497,24 @@ class ChatAdapter(
                 } else false
             }
 
+            val realDisplay = android.util.DisplayMetrics()
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay.getRealMetrics(realDisplay)
+            val fullDisplayBounds = Rect(0, 0, realDisplay.widthPixels, realDisplay.heightPixels)
             val params = WindowManager.LayoutParams(
                 bounds.width().coerceAtLeast(dp(context, 180)),
                 bounds.height().coerceAtLeast(dp(context, 160)),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                     WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                    WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.START
                 x = bounds.left
                 y = bounds.top
-                softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
             fullscreenGameOverlay = root
             fullscreenGameWindowManager = windowManager
@@ -520,10 +525,7 @@ class ChatAdapter(
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             root.requestFocus()
-            animateFullscreenWindow(root, params, bounds, Rect(
-                0, 0, context.resources.displayMetrics.widthPixels,
-                context.resources.displayMetrics.heightPixels
-            )) {
+            animateFullscreenWindow(root, params, bounds, fullDisplayBounds) {
                 root.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
                     View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or

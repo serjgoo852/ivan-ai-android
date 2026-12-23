@@ -82,6 +82,8 @@ class OverlayForegroundService : Service() {
                 overlayController?.restorePanel()
             }
             OverlayImportContract.ACTION_RESTORE_PANEL -> overlayController?.restorePanel()
+            ACTION_HIDE_HANDLE_FOR_FULLSCREEN -> overlayController?.hideHandleForFullscreen()
+            ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN -> overlayController?.restoreHandleAfterFullscreen()
         }
         return START_STICKY
     }
@@ -137,6 +139,8 @@ class OverlayForegroundService : Service() {
 
     companion object {
         const val ACTION_LANGUAGE_CHANGED = "com.ivan.ai.action.LANGUAGE_CHANGED"
+        const val ACTION_HIDE_HANDLE_FOR_FULLSCREEN = "com.ivan.ai.action.HIDE_HANDLE_FOR_FULLSCREEN"
+        const val ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN = "com.ivan.ai.action.RESTORE_HANDLE_AFTER_FULLSCREEN"
         private const val CHANNEL_ID = "ivan_ai_overlay"
         private const val NOTIFICATION_ID = 1001
     }

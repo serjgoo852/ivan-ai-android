@@ -59,7 +59,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
     private var currentState = RadioPluginBridge.STATUS_STOPPED
     private var lastDiagnostic = "Радио ещё не запускалось."
 
-    fun show(fullscreen: Boolean = false) {
+    fun show(fullscreen: Boolean = false, onFullscreenDismiss: (() -> Unit)? = null) {
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             clipChildren = false
@@ -68,7 +68,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(0xFF10263F.toInt(), 0xFF173B55.toInt(), 0xFF102B43.toInt())
-            ).apply { cornerRadius = dp(18).toFloat() }
+            ).apply { cornerRadius = if (fullscreen) 0f else dp(18).toFloat() }
         }
 
         val header = LinearLayout(activity).apply {
@@ -85,7 +85,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             text = "Закрыть"
             minHeight = dp(40)
             styleButton(this, primary = true)
-            setOnClickListener { if (::dialog.isInitialized) dialog.dismiss() }
+            setDebouncedClickListener { if (::dialog.isInitialized) dialog.dismiss() }
         }, LinearLayout.LayoutParams(dp(96), dp(42)))
         root.addView(header)
 
@@ -126,7 +126,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             minWidth = 0
             setPadding(dp(2), 0, dp(2), 0)
             styleButton(this, primary = label.contains("Старт") || label.contains("Пауза"))
-            setOnClickListener { onClick() }
+            setDebouncedClickListener { onClick() }
         }
         controls.addView(control("⏮ Пред") { moveStation(-1) },
             LinearLayout.LayoutParams(0, dp(46), 1f))
@@ -177,7 +177,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             textSize = 12f
             minHeight = dp(40)
             styleButton(this)
-            setOnClickListener { showDiagnostic() }
+            setDebouncedClickListener { showDiagnostic() }
         }
         root.addView(diagnosticButton)
 
@@ -220,7 +220,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             minimumHeight = dp(54)
             setPadding(dp(6), dp(8), dp(6), dp(8))
             styleButton(this)
-            setOnClickListener { action() }
+            setDebouncedClickListener { action() }
         }
         val searchActions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
         searchActions.addView(toolAction("Найти") { searchCatalog(searchInput.text.toString()) },
@@ -233,7 +233,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         toolsPanel.addView(toolActions)
         root.addView(toolsPanel)
-        toolsToggle.setOnClickListener {
+        toolsToggle.setDebouncedClickListener {
             val expanded = toolsPanel.visibility != View.VISIBLE
             toolsPanel.visibility = if (expanded) View.VISIBLE else View.GONE
             toolsToggle.text = if (expanded) "Поиск и импорт JSON  ▴" else "Поиск и импорт JSON  ▾"
@@ -263,16 +263,25 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             stateScope.cancel()
             mainHandler.removeCallbacksAndMessages(null)
             io.shutdownNow()
+            if (fullscreen) onFullscreenDismiss?.invoke()
         }
         dialog.show()
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             if (fullscreen) {
                 val decor = decorView
-                val metrics = activity.resources.displayMetrics
+                val metrics = android.util.DisplayMetrics()
+                @Suppress("DEPRECATION")
+                activity.windowManager.defaultDisplay.getRealMetrics(metrics)
                 val startWidth = (metrics.widthPixels - dp(28)).coerceAtLeast(dp(280))
                 val startHeight = decor.height.takeIf { it > dp(120) } ?: (metrics.heightPixels * 0.62f).toInt()
                 setLayout(startWidth, startHeight)
+                setGravity(Gravity.TOP or Gravity.START)
+                addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                    setDecorFitsSystemWindows(false)
+                }
                 // Lay out behind the system bars during the resize; hide them only
                 // after the window reaches its final dimensions to avoid a height jump.
                 decor.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
@@ -289,12 +298,26 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                             setLayout(width, height)
                             if (fraction >= 1f) {
                                 addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
+                                val attrs = attributes
+                                attrs.width = metrics.widthPixels
+                                attrs.height = metrics.heightPixels
+                                attrs.layoutInDisplayCutoutMode =
+                                    android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                                attributes = attrs
                                 decor.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
                                     View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                                     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
                                     View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                                     View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                                     View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                                    insetsController?.let { controller ->
+                                        controller.systemBarsBehavior =
+                                            android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                                        controller.hide(android.view.WindowInsets.Type.statusBars() or
+                                            android.view.WindowInsets.Type.navigationBars())
+                                    }
+                                }
                             }
                         }
                     }
@@ -359,7 +382,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                 isFocusable = true
                 setPadding(dp(10), dp(10), dp(10), dp(10))
                 background = cardBackground(if (index == selectedIndex) 0xFF28566B.toInt() else 0xFF1A3B53.toInt())
-                setOnClickListener {
+                setDebouncedClickListener {
                     selectedIndex = index
                     store.setCurrentIndex(index)
                     play(station)
@@ -385,7 +408,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                 minimumHeight = dp(44)
                 setPadding(dp(10), dp(7), dp(10), dp(7))
                 styleButton(this)
-                setOnClickListener { confirmRemoveStation(station) }
+                setDebouncedClickListener { confirmRemoveStation(station) }
             }, LinearLayout.LayoutParams(-2, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(6)
                 gravity = Gravity.END
@@ -565,4 +588,16 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
     }
 
     private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
+}
+
+
+private fun View.setDebouncedClickListener(intervalMs: Long = 220L, action: () -> Unit) {
+    var lastClickAt = 0L
+    setOnClickListener {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastClickAt >= intervalMs) {
+            lastClickAt = now
+            action()
+        }
+    }
 }

@@ -124,6 +124,8 @@ class OverlayController(private val context: Context) {
     private var panelView: View? = null
     private var panelAttached = false
     private var handleAttached = false
+    private var handleHiddenForFullscreen = false
+    private var restoreHandleAfterFullscreen = false
     private var handleIsOnLeft = preferences.getBoolean(KEY_HANDLE_LEFT, false)
     private var handleY = preferences.getInt(KEY_HANDLE_Y, 0)
     private val chatMessages = loadChatMessages()
@@ -185,6 +187,28 @@ class OverlayController(private val context: Context) {
         updateMicrophoneButtonVisual()
         (root.findViewById<RecyclerView>(R.id.chatRecyclerView)?.adapter as? ChatAdapter)?.refreshLanguage()
         assistantActivityPanel?.refreshLanguage()
+    }
+
+    fun hideHandleForFullscreen() {
+        if (handleHiddenForFullscreen) return
+        handleHiddenForFullscreen = true
+        restoreHandleAfterFullscreen = handleAttached
+        val view = handleView
+        if (view != null && handleAttached) {
+            runCatching { windowManager.removeView(view) }
+                .onFailure { Log.w("IvanAI.Overlay", "HANDLE_FULLSCREEN_HIDE_FAILED", it) }
+        }
+        handleView = null
+        handleParams = null
+        handleAttached = false
+    }
+
+    fun restoreHandleAfterFullscreen() {
+        if (!handleHiddenForFullscreen) return
+        val shouldRestore = restoreHandleAfterFullscreen
+        handleHiddenForFullscreen = false
+        restoreHandleAfterFullscreen = false
+        if (shouldRestore) showHandle()
     }
 
     fun showHandle() {

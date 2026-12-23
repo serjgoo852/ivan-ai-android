@@ -451,9 +451,17 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         options.addView(pause, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
         options.addView(melody, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
         val close = Button(context).apply {
-            text = label("Закрыть", "Close"); isAllCaps = false
-            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF42677A.toInt()); setTextColor(0xFFFFFFFF.toInt())
-            setOnClickListener { ToyGameRuntime.close(); onClose?.invoke() }
+            text = label("Закрыть", "Close")
+            isAllCaps = false
+            setSingleLine(true)
+            includeFontPadding = false
+            textSize = 10.5f
+            minWidth = 0
+            setPadding(0, 0, 0, 0)
+            gravity = Gravity.CENTER
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF42677A.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
+            setDebouncedClickListener { ToyGameRuntime.close(); onClose?.invoke() }
         }
         options.addView(close, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
         addView(options, LayoutParams(-1, -2))
@@ -461,7 +469,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         fullscreen.apply {
             isAllCaps = false; textSize = 12f
             backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF168B83.toInt()); setTextColor(0xFFFFFFFF.toInt())
-            setOnClickListener { onFullscreen?.invoke() }
+            setDebouncedClickListener { onFullscreen?.invoke() }
         }
         addView(fullscreen, LayoutParams(-1, dp(44)).apply { topMargin = dp(5) })
 
@@ -473,13 +481,13 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         restart.isAllCaps = false
         restart.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF159A87.toInt())
         restart.setTextColor(0xFFFFFFFF.toInt())
-        restart.setOnClickListener { ToyGameRuntime.restart() }
+        restart.setDebouncedClickListener { ToyGameRuntime.restart() }
         addView(restart, LayoutParams(-1, dp(50)).apply { topMargin = dp(6) })
         restart.visibility = VISIBLE
 
-        sound.setOnClickListener { ToyGameRuntime.setSound(!(ToyGameRuntime.state.value?.soundEnabled ?: true)) }
-        pause.setOnClickListener { ToyGameRuntime.togglePause() }
-        melody.setOnClickListener { ToyGameRuntime.cycleMelody() }
+        sound.setDebouncedClickListener { ToyGameRuntime.setSound(!(ToyGameRuntime.state.value?.soundEnabled ?: true)) }
+        pause.setDebouncedClickListener { ToyGameRuntime.togglePause() }
+        melody.setDebouncedClickListener { ToyGameRuntime.cycleMelody() }
     }
 
     private fun buildWolfControls() {
@@ -505,7 +513,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                     text = caption; isAllCaps = false; textSize = 11f
                     backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF267D91.toInt())
                     setTextColor(0xFFFFFFFF.toInt())
-                    setOnClickListener { ToyGameRuntime.move("lane:$lane") }
+                    setDebouncedClickListener { ToyGameRuntime.move("lane:$lane") }
                 }
                 line.addView(button, LayoutParams(0, dp(48), 1f).apply { if (col > 0) marginStart = dp(6) })
             }
@@ -522,7 +530,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 text = caption; isAllCaps = false; textSize = 16f
                 backgroundTintList = android.content.res.ColorStateList.valueOf(color)
                 setTextColor(0xFFFFFFFF.toInt())
-                setOnClickListener { if (action == "restart") ToyGameRuntime.restart() else ToyGameRuntime.move(action) }
+                setDebouncedClickListener { if (action == "restart") ToyGameRuntime.restart() else ToyGameRuntime.move(action) }
             }
             parent.addView(button, LayoutParams(0, dp(50), 1f).apply { if (parent.childCount > 0) marginStart = dp(5) })
         }
@@ -691,7 +699,11 @@ private class ToyBoardView(context: Context) : View(context) {
             p.strokeCap = Paint.Cap.BUTT
 
             drawChicken(c, x1, y1, minOf(w, h) * .072f)
-            drawPerch(c, x1, y1 + if (cornerY[lane] < .5f) minOf(w, h) * .07f else -minOf(w, h) * .07f, w * .12f)
+            drawChute(
+                c, x1, y1, w * .12f,
+                if (cornerX[lane] < .5f) 1f else -1f,
+                if (cornerY[lane] < .5f) 1f else -1f
+            )
             val trayX = x1 + w * inwardX[lane]
             val trayY = y1 + h * inwardY[lane]
             drawBasket(c, trayX, trayY, minOf(w, h) * .050f)
@@ -701,10 +713,11 @@ private class ToyBoardView(context: Context) : View(context) {
             }
         }
 
-        // Keep the wolf visible in the centre with one clearly drawn catch basket.
-        // The selected lane is shown by the highlighted route above.
-        drawWolf(c, w * .50f, h * .57f, minOf(w, h) * .095f)
-        drawBasket(c, w * .50f, h * .72f, minOf(w, h) * .105f)
+        // The wolf moves to the catch point belonging to the selected hen.
+        // Its basket is part of the wolf sprite and is held by both front paws.
+        val wolfX = catchX[s.wolfLane.coerceIn(0, 3)]
+        val wolfY = catchY[s.wolfLane.coerceIn(0, 3)] + h * .025f
+        drawWolf(c, w * wolfX, h * wolfY, minOf(w, h) * .115f)
         p.color = 0xFF173B4B.toInt(); p.textAlign = Paint.Align.CENTER
         p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         p.textSize = h * .045f
@@ -724,14 +737,23 @@ private class ToyBoardView(context: Context) : View(context) {
         p.color = 0xFFB9782F.toInt(); c.drawLine(x-r*.18f,y+r*.42f,x-r*.22f,y+r*.68f,p); c.drawLine(x+r*.18f,y+r*.42f,x+r*.22f,y+r*.68f,p)
     }
 
-    private fun drawPerch(c: Canvas, x: Float, y: Float, span: Float) {
+    private fun drawChute(c: Canvas, x: Float, y: Float, span: Float, inwardX: Float, inwardY: Float) {
+        // A short open wooden trough points from each corner hen toward the wolf.
+        val startX = x + inwardX * span * .12f
+        val startY = y + inwardY * span * .12f
+        val endX = x + inwardX * span * .88f
+        val endY = y + inwardY * span * .88f
+        val sideX = -inwardY * span * .10f
+        val sideY = inwardX * span * .10f
         p.color = 0xFF754323.toInt()
-        c.drawRoundRect(RectF(x - span * .5f, y, x + span * .5f, y + span * .11f), 5f, 5f, p)
+        p.strokeWidth = span * .16f
+        p.strokeCap = Paint.Cap.ROUND
+        c.drawLine(startX, startY, endX, endY, p)
         p.color = 0xFFE0A45D.toInt()
-        c.drawLine(x - span * .42f, y + span * .035f, x + span * .42f, y + span * .035f, p)
-        p.color = 0xFF57351F.toInt()
-        c.drawLine(x - span * .35f, y + span * .1f, x - span * .35f, y + span * .2f, p)
-        c.drawLine(x + span * .35f, y + span * .1f, x + span * .35f, y + span * .2f, p)
+        p.strokeWidth = span * .025f
+        c.drawLine(startX + sideX, startY + sideY, endX + sideX, endY + sideY, p)
+        c.drawLine(startX - sideX, startY - sideY, endX - sideX, endY - sideY, p)
+        p.strokeCap = Paint.Cap.BUTT
     }
 
     private fun drawEgg(c: Canvas, x: Float, y: Float, r: Float) {
@@ -743,15 +765,64 @@ private class ToyBoardView(context: Context) : View(context) {
     }
 
     private fun drawWolf(c: Canvas, x: Float, y: Float, r: Float) {
-        p.color = 0xFF777D82.toInt()
-        val tail = Path().apply { moveTo(x-r*.45f,y-r*.25f); cubicTo(x-r*1.35f,y-r*.75f,x-r*1.1f,y+r*.15f,x-r*.55f,y+r*.12f); lineTo(x-r*.4f,y+r*.02f); close() }
-        c.drawPath(tail,p)
-        c.drawOval(RectF(x-r*.72f,y-r*.48f,x+r*.42f,y+r*.38f),p)
-        val ears = Path().apply { moveTo(x-r*.5f,y-r*.36f); lineTo(x-r*.55f,y-r*1.05f); lineTo(x-r*.05f,y-r*.62f); lineTo(x+r*.25f,y-r*.95f); lineTo(x+r*.38f,y-r*.38f); close() }
-        c.drawPath(ears,p)
-        p.color = 0xFF9BA0A3.toInt(); c.drawOval(RectF(x-r*.48f,y-r*.7f,x+r*.55f,y+r*.2f),p)
-        p.color = 0xFFE5E1D8.toInt(); c.drawOval(RectF(x+r*.08f,y-r*.24f,x+r*.72f,y+r*.18f),p)
-        p.color = 0xFF17191B.toInt(); c.drawCircle(x+r*.25f,y-r*.43f,r*.055f,p); c.drawCircle(x+r*.65f,y-r*.06f,r*.07f,p)
+        // Tail and hind legs sit behind the torso.
+        p.color = 0xFF646C73.toInt()
+        val tail = Path().apply {
+            moveTo(x-r*.55f, y+r*.02f)
+            cubicTo(x-r*1.35f, y-r*.55f, x-r*1.28f, y+r*.32f, x-r*.62f, y+r*.30f)
+            lineTo(x-r*.48f, y+r*.16f); close()
+        }
+        c.drawPath(tail, p)
+        c.drawRoundRect(RectF(x-r*.52f, y+r*.38f, x-r*.12f, y+r*.94f), r*.16f, r*.16f, p)
+        c.drawRoundRect(RectF(x+r*.10f, y+r*.38f, x+r*.50f, y+r*.94f), r*.16f, r*.16f, p)
+        p.color = 0xFF343A40.toInt()
+        c.drawRoundRect(RectF(x-r*.58f, y+r*.78f, x-r*.08f, y+r*.98f), r*.10f, r*.10f, p)
+        c.drawRoundRect(RectF(x+r*.04f, y+r*.78f, x+r*.56f, y+r*.98f), r*.10f, r*.10f, p)
+
+        // Full torso, shoulders and head.
+        p.color = 0xFF777F86.toInt()
+        c.drawOval(RectF(x-r*.70f, y-r*.34f, x+r*.60f, y+r*.58f), p)
+        p.color = 0xFF929BA1.toInt()
+        c.drawOval(RectF(x-r*.38f, y-r*.28f, x+r*.38f, y+r*.48f), p)
+        val ears = Path().apply {
+            moveTo(x-r*.48f, y-r*.30f); lineTo(x-r*.60f, y-r*1.10f)
+            lineTo(x-r*.10f, y-r*.64f); lineTo(x+r*.24f, y-r*1.02f)
+            lineTo(x+r*.42f, y-r*.30f); close()
+        }
+        p.color = 0xFF697179.toInt()
+        c.drawPath(ears, p)
+        p.color = 0xFF9BA4AA.toInt()
+        c.drawOval(RectF(x-r*.48f, y-r*.70f, x+r*.54f, y+r*.25f), p)
+        p.color = 0xFFE7E4DD.toInt()
+        c.drawOval(RectF(x+r*.08f, y-r*.20f, x+r*.76f, y+r*.18f), p)
+        p.color = 0xFF20252A.toInt()
+        c.drawCircle(x+r*.26f, y-r*.42f, r*.055f, p)
+        c.drawCircle(x+r*.70f, y-r*.04f, r*.065f, p)
+
+        // Front legs bend forward and visibly hold the basket rim.
+        p.color = 0xFF697179.toInt()
+        val leftArm = Path().apply {
+            moveTo(x-r*.43f, y+r*.02f)
+            cubicTo(x-r*.72f, y+r*.28f, x-r*.45f, y+r*.42f, x-r*.20f, y+r*.42f)
+        }
+        val rightArm = Path().apply {
+            moveTo(x+r*.34f, y+r*.02f)
+            cubicTo(x+r*.68f, y+r*.26f, x+r*.42f, y+r*.42f, x+r*.18f, y+r*.42f)
+        }
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = r*.19f
+        p.strokeCap = Paint.Cap.ROUND
+        c.drawPath(leftArm, p); c.drawPath(rightArm, p)
+        p.style = Paint.Style.FILL
+        p.color = 0xFFB7BEC2.toInt()
+        c.drawCircle(x-r*.18f, y+r*.43f, r*.10f, p)
+        c.drawCircle(x+r*.18f, y+r*.43f, r*.10f, p)
+
+        // The basket is in front of the torso, with both paws resting on its rim.
+        drawBasket(c, x, y+r*.50f, r*.50f)
+        p.color = 0xFFD8DEE0.toInt()
+        c.drawCircle(x-r*.18f, y+r*.43f, r*.075f, p)
+        c.drawCircle(x+r*.18f, y+r*.43f, r*.075f, p)
     }
 
     private fun drawBasket(c: Canvas, x: Float, y: Float, r: Float) {
@@ -826,5 +897,17 @@ private class ToyBoardView(context: Context) : View(context) {
     }
     companion object {
         private val BLOCK_COLORS = intArrayOf(0xFF38C9E8.toInt(),0xFFF4D35E.toInt(),0xFFE76F51.toInt(),0xFF58C98D.toInt(),0xFF9B8CFF.toInt(),0xFFFFA94D.toInt(),0xFF69A7FF.toInt())
+    }
+}
+
+
+private fun View.setDebouncedClickListener(intervalMs: Long = 180L, action: () -> Unit) {
+    var lastClickAt = 0L
+    setOnClickListener {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastClickAt >= intervalMs) {
+            lastClickAt = now
+            action()
+        }
     }
 }

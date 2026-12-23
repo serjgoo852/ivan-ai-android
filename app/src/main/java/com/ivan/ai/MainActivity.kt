@@ -262,10 +262,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showRadioWindow() {
+        startService(Intent(this, OverlayForegroundService::class.java).apply {
+            action = OverlayForegroundService.ACTION_HIDE_HANDLE_FOR_FULLSCREEN
+        })
         RadioDialog(this) { onImported ->
             onRadioStationsImported = onImported
             radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
-        }.show(fullscreen = true)
+        }.show(fullscreen = true, onFullscreenDismiss = {
+            startService(Intent(this, OverlayForegroundService::class.java).apply {
+                action = OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
+            })
+        })
     }
 
     private fun showPluginManager() {
