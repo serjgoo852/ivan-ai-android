@@ -127,7 +127,7 @@ data class PluginPackage(
                         val categoryTitle = item.getString("title").trim()
                         val categoryTitleEn = item.optString("title_en", item.optString("name_en", "")).trim()
                         require(categoryId.matches(Regex("[a-z][a-z0-9_-]{1,31}")) && categoryIds.add(categoryId)) { "Некорректный или повторяющийся ID категории конвертации." }
-                        require(categoryTitle.isNotBlank() && categoryTitle.length <= 48) { "Некорректное название категории." }
+                        require(categoryTitle.isNotBlank() && categoryTitle.length <= 48 && categoryTitleEn.length <= 48) { "Некорректное название категории." }
                         val unitsJson = item.getJSONArray("units")
                         require(unitsJson.length() in 2..32) { "В категории должно быть от 2 до 32 единиц." }
                         val unitIds = mutableSetOf<String>()
