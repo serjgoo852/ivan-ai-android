@@ -540,7 +540,10 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         tetrisControls.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
         melody.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
         board.layoutParams = board.layoutParams.apply {
-            height = if (fullscreenMode) (resources.displayMetrics.heightPixels * 0.40f).toInt().coerceAtLeast(dp(280)) else dp(300)
+            height = if (fullscreenMode) {
+                val ratio = if (gameId == ToyGameId.TETRIS) 0.68f else 0.40f
+                (resources.displayMetrics.heightPixels * ratio).toInt().coerceAtLeast(dp(300))
+            } else if (gameId == ToyGameId.TETRIS) dp(380) else dp(300)
         }
         if (ToyGameRuntime.state.value?.gameId != gameId) ToyGameRuntime.start(context, gameId)
         scope?.cancel()
@@ -564,7 +567,6 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                         restart.text = if (snapshot.gameOver) label("ИГРАТЬ ЗАНОВО", "PLAY AGAIN")
                             else label("Начать заново", "Restart")
                         board.snapshot = snapshot
-                        board.invalidate()
                     }
                 }
             }
@@ -595,7 +597,18 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
 /** Canvas-only retro graphics. No Surface, bitmap placeholders or external assets. */
 private class ToyBoardView(context: Context) : View(context) {
     var snapshot: ToyGameSnapshot? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            postInvalidateOnAnimation()
+        }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 2f }
+
+    init {
+        // Keep the frequently updated canvas on a stable hardware layer; Android
+        // still double-buffers the frame and schedules redraws on vsync.
+        setLayerType(View.LAYER_TYPE_HARDWARE, null)
+    }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val state = snapshot ?: return
@@ -726,8 +739,10 @@ private class ToyBoardView(context: Context) : View(context) {
         c.drawRoundRect(RectF(10f, 10f, w - 10f, h - 10f), 8f, 8f, p)
         p.style = Paint.Style.FILL
 
-        val cell = minOf(w * .055f, h / 21f)
-        val left = w * .05f
+        // Reserve roughly one fifth of the width for the next-piece/stat panel.
+        // The board itself gets the dominant share; its height is enlarged in Tetris mode.
+        val cell = minOf(w * .075f, h / 20.5f)
+        val left = w * .035f
         val top = (h - cell * 20f) / 2f
         val boardRight = left + cell * 10f
         p.color = 0xFF0A2025.toInt()
@@ -751,18 +766,18 @@ private class ToyBoardView(context: Context) : View(context) {
         c.drawRect(left - 2f, top - 2f, boardRight + 2f, top + cell * 20f + 2f, p)
         p.style = Paint.Style.FILL
 
-        val sideX = boardRight + w * .05f
+        val sideX = boardRight + w * .025f
         p.color = 0xFFB7E5C6.toInt(); p.textAlign = Paint.Align.LEFT
         p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        p.textSize = minOf(h * .045f, w * .04f)
-        c.drawText("NEXT", sideX, top + cell * 1.2f, p)
-        val previewCell = cell * .72f
+        p.textSize = minOf(h * .032f, w * .027f)
+        c.drawText("NEXT", sideX, top + cell * 1.15f, p)
+        val previewCell = cell * .56f
         ToyGameEngine.SHAPES[s.nextShape].forEach { (sx, sy) ->
             val rect = RectF(sideX + sx * previewCell, top + cell * 2f + sy * previewCell,
                 sideX + (sx + 1) * previewCell - 2f, top + cell * 2f + (sy + 1) * previewCell - 2f)
             drawBlock(c, rect, s.nextShape)
         }
-        p.color = 0xFFB7E5C6.toInt(); p.textSize = minOf(h * .04f, w * .036f)
+        p.color = 0xFFB7E5C6.toInt(); p.textSize = minOf(h * .029f, w * .024f)
         val infoY = top + cell * 7f
         c.drawText("SCORE", sideX, infoY, p); c.drawText(s.score.toString(), sideX, infoY + cell, p)
         c.drawText("LEVEL", sideX, infoY + cell * 3f, p); c.drawText(s.level.toString(), sideX, infoY + cell * 4f, p)
