@@ -360,7 +360,9 @@ class VoiceController(
             val recognizedText = recognizedSegments.joinToString(" ").trim()
             currentStage = "Vosk final result received"
             Log.i(TAG, diagnostic(id, currentStage))
-            finishRecognition(id)
+            // The chat model needs substantially more RAM than the microphone capture path.
+            // Release Vosk's native model before handing the recognized text back to the chat.
+            finishRecognition(id, releaseModel = recognizedText.isNotBlank())
             if (recognizedText.isNotBlank()) {
                 Log.i(TAG, "VOSK_TEXT_ACCEPTED: sessionId=$id; chars=${recognizedText.length}")
                 runCatching { onRecognized(recognizedText) }
@@ -514,7 +516,10 @@ class VoiceController(
      * Invalidates the session first, then releases AudioRecord/Recognizer off the UI thread.
      * Model stays loaded between sessions and is released only when the controller is destroyed.
      */
-    private fun finishRecognition(expectedId: Int? = activeSessionId) {
+    private fun finishRecognition(
+        expectedId: Int? = activeSessionId,
+        releaseModel: Boolean = false
+    ) {
         if (expectedId != null && activeSessionId != expectedId) return
         watchdog?.let(handler::removeCallbacks)
         watchdog = null
@@ -528,7 +533,7 @@ class VoiceController(
         voskRecognizer = null
         recognizedSegments.clear()
 
-        if (service != null || recognizer != null) {
+        if (service != null || recognizer != null || (releaseModel && voskModel != null)) {
             runCatching {
                 asrExecutor.execute {
                     if (service != null) {
@@ -536,6 +541,17 @@ class VoiceController(
                         runCatching { service.shutdown() }
                     }
                     runCatching { recognizer?.close() }
+                    if (releaseModel) {
+                        runCatching { voskModel?.close() }
+                            .onFailure { failure ->
+                                Log.w(TAG, "VOSK_MODEL_RELEASE_FAILED: ${failure.javaClass.simpleName}: ${failure.message}")
+                            }
+                        voskModel = null
+                        modelState = "released"
+                        providerDescription =
+                            "engine=Vosk; mode=offline; language=ru-RU; model=$MODEL_DIRECTORY_NAME; modelState=released"
+                        Log.i(TAG, "VOSK_MODEL_RELEASED_AFTER_RECOGNITION")
+                    }
                 }
             }.onFailure {
                 Log.w(TAG, "VOSK_RESOURCE_RELEASE_SKIPPED: ${it.javaClass.simpleName}: ${it.message}")
