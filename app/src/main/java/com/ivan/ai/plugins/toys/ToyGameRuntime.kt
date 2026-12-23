@@ -751,6 +751,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             boardParams.height = target
         }
         board.layoutParams = boardParams
+        boardTargetHeight = boardParams.height.takeIf { it > 0 } ?: dp(300)
         contentRow.requestLayout()
     }
 
