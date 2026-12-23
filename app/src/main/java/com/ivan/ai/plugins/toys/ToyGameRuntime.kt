@@ -640,11 +640,9 @@ private class ToyBoardView(context: Context) : View(context) {
         }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 2f }
 
-    init {
-        // Keep the frequently updated canvas on a stable hardware layer; Android
-        // still double-buffers the frame and schedules redraws on vsync.
-        setLayerType(View.LAYER_TYPE_HARDWARE, null)
-    }
+    // Use the window's normal hardware-accelerated Canvas path. Do not pin this
+    // frequently changing board to an extra off-screen hardware layer: invalidation
+    // is scheduled on vsync and the window renderer already buffers each frame.
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val state = snapshot ?: return
