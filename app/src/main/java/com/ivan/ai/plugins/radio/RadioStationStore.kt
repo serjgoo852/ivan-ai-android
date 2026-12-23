@@ -129,6 +129,65 @@ class RadioStationStore(context: Context) {
             return parsed
         }
 
+        /**
+         * Accepts a plain UTF-8 JSON pack or a ZIP containing exactly one JSON station file.
+         * ZIP entries are streamed in memory; archive paths are never extracted to disk.
+         */
+        fun decodeImportPayload(bytes: ByteArray): String {
+            require(bytes.isNotEmpty()) { "Выбранный файл пуст." }
+            val isZip = bytes.size >= 4 &&
+                bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte() &&
+                (bytes[2] == 0x03.toByte() || bytes[2] == 0x05.toByte() || bytes[2] == 0x07.toByte())
+            if (!isZip) {
+                require(bytes.size <= MAX_JSON_BYTES) {
+                    "JSON-пакет слишком большой (максимум 512 КиБ)."
+                }
+                return String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")
+            }
+
+            require(bytes.size <= MAX_ARCHIVE_BYTES) { "ZIP-пакет слишком большой (максимум 2 МиБ)." }
+            var jsonPayload: ByteArray? = null
+            var totalUncompressed = 0
+            var entryCount = 0
+            java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(bytes)).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    entryCount++
+                    require(entryCount <= MAX_ARCHIVE_ENTRIES) { "В ZIP слишком много файлов." }
+                    if (!entry.isDirectory) {
+                        val isJson = entry.name.substringAfterLast('/').endsWith(".json", ignoreCase = true)
+                        val output = if (isJson) java.io.ByteArrayOutputStream() else null
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val count = zip.read(buffer)
+                            if (count < 0) break
+                            totalUncompressed += count
+                            require(totalUncompressed <= MAX_ARCHIVE_UNCOMPRESSED_BYTES) {
+                                "Распакованный ZIP превышает лимит 1 МиБ."
+                            }
+                            if (output != null) {
+                                require(output.size() + count <= MAX_JSON_BYTES) {
+                                    "JSON внутри ZIP превышает лимит 512 КиБ."
+                                }
+                                output.write(buffer, 0, count)
+                            }
+                        }
+                        if (output != null) {
+                            require(jsonPayload == null) {
+                                "В ZIP найдено несколько JSON-файлов. Оставь один файл со списком станций."
+                            }
+                            jsonPayload = output.toByteArray()
+                        }
+                    }
+                    zip.closeEntry()
+                }
+            }
+            val payload = jsonPayload
+                ?: throw IllegalArgumentException("В ZIP не найден JSON-файл со списком станций.")
+            require(payload.isNotEmpty()) { "JSON-файл внутри ZIP пуст." }
+            return String(payload, Charsets.UTF_8).removePrefix("\uFEFF")
+        }
+
         /** URL and station-name canonicalization shared by imports, catalog search and storage. */
         fun normalizeUrl(value: String): String {
             val uri = runCatching { java.net.URI(value.trim()).normalize() }.getOrNull()
@@ -176,5 +235,8 @@ class RadioStationStore(context: Context) {
         private const val KEY_CURRENT_INDEX = "current_station_index"
         private const val MAX_IMPORTED_STATIONS = 250
         private const val MAX_JSON_BYTES = 512 * 1024
+        private const val MAX_ARCHIVE_BYTES = 2 * 1024 * 1024
+        private const val MAX_ARCHIVE_UNCOMPRESSED_BYTES = 1024 * 1024
+        private const val MAX_ARCHIVE_ENTRIES = 64
     }
 }
