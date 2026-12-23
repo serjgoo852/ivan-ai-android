@@ -286,7 +286,7 @@ class MainActivity : AppCompatActivity() {
                 RadioDialog(this) { onImported ->
                     onRadioStationsImported = onImported
                     runCatching {
-                        radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+                        radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*"))
                     }.onFailure { error ->
                         onRadioStationsImported = null
                         onImported(Result.failure(error))
@@ -384,13 +384,14 @@ class MainActivity : AppCompatActivity() {
                 val count = input.read(buffer)
                 if (count < 0) break
                 total += count
-                require(total <= 512 * 1024) { "JSON-пакет слишком большой (максимум 512 КиБ)." }
+                require(total <= 2 * 1024 * 1024) {
+                    "Файл пакета слишком большой (максимум 2 МиБ)."
+                }
                 output.write(buffer, 0, count)
             }
             output.toByteArray()
-        } ?: error("Не удалось открыть выбранный JSON-файл.")
-        require(bytes.isNotEmpty()) { "Выбранный JSON-файл пуст." }
-        val json = String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")
+        } ?: error("Не удалось открыть выбранный файл.")
+        val json = RadioStationStore.decodeImportPayload(bytes)
         val count = RadioStationStore(this).importJson(json)
         Toast.makeText(this, "Импортировано станций: $count", Toast.LENGTH_LONG).show()
         Log.i("IvanAI.Radio", "STATION_PACK_IMPORTED: count=$count; uri=$uri")
