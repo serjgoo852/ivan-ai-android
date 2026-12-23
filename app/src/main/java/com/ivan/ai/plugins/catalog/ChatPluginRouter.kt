@@ -1,6 +1,8 @@
 package com.ivan.ai.plugins.catalog
 
 import android.content.Context
+import com.ivan.ai.AppLanguage
+import com.ivan.ai.R
 import com.ivan.ai.plugins.api.PluginResult
 import com.ivan.ai.plugins.api.PluginPermission
 import com.ivan.ai.plugins.builtin.SchemaPngPlugin
@@ -35,6 +37,8 @@ class ChatPluginRouter(context: Context) {
     )
 
     private val appContext = context.applicationContext
+    private val uiContext get() = AppLanguage.wrap(appContext)
+    private fun s(resId: Int, vararg args: Any): String = uiContext.getString(resId, *args)
     private val store = InstalledPluginStore(appContext)
     private val preferences = PluginPreferences(appContext)
 
@@ -42,14 +46,14 @@ class ChatPluginRouter(context: Context) {
         val normalized = prompt.trim()
         if (ToysCommandParser.looksLikeGameRequest(normalized)) {
             val pack = store.toysPackage()
-            if (pack == null) return ChatResult("Игрушки", "Плагин «Игрушки» не установлен. Импортируй ivan-toys.json из раздела «Плагины».")
-            if (!preferences.isEnabled(pack.id, true)) return ChatResult("Игрушки", "Плагин «Игрушки» выключен. Включи его в разделе «Плагины».")
-            return ChatResult("Игрушки", "Запускаю игру.", isGameCommand = true, gameId = ToysCommandParser.gameId(normalized))
+            if (pack == null) return ChatResult(s(R.string.router_toys), s(R.string.router_toys_missing))
+            if (!preferences.isEnabled(pack.id, true)) return ChatResult(s(R.string.router_toys), s(R.string.router_toys_disabled))
+            return ChatResult(s(R.string.router_toys), s(R.string.router_game_start), isGameCommand = true, gameId = ToysCommandParser.gameId(normalized))
         }
         val radioCommand = RadioCommandParser.parse(normalized)
         if (radioCommand != null) {
             if (!store.isInstalled(RadioPlugin.PLUGIN_ID)) {
-                return ChatResult("Плагины", "Плагин «Интернет-радио» не установлен. Установи его JSON-пакетом в разделе «Плагины».", isRadioCommand = true)
+                return ChatResult(s(R.string.router_plugins), s(R.string.router_radio_missing), isRadioCommand = true)
             }
             val registry = PluginRegistry().apply { register(RadioPlugin()) }
             val tool = when (radioCommand) {
@@ -66,7 +70,7 @@ class ChatPluginRouter(context: Context) {
                 registry, preferences, grantedPermissions = setOf(PluginPermission.NETWORK)
             ).dispatch(appContext, RadioPlugin.PLUGIN_ID, tool, input)
             return when (result) {
-                is PluginResult.Success -> ChatResult("Интернет-радио", result.message, isRadioCommand = true)
+                is PluginResult.Success -> ChatResult(s(R.string.router_radio), result.message, isRadioCommand = true)
                 is PluginResult.Failure -> ChatResult(
                     "Интернет-радио",
                     "Не удалось выполнить команду радио: ${result.message} (код: ${result.code})",
@@ -88,22 +92,22 @@ class ChatPluginRouter(context: Context) {
                 isTimerCommand = true
             )
             TimerEngine.initialize(appContext)
-            return ChatResult("Таймеры", TimerEngine.execute(timerCommand), isTimerCommand = true)
+            return ChatResult(s(R.string.router_timers), TimerEngine.execute(timerCommand), isTimerCommand = true)
         }
         val converterPack = store.convertersPackage()
         val converterCommand = converterPack?.let { ConverterCommandParser.parse(normalized, it.converterCategories) }
         if (converterCommand != null) {
             if (!preferences.isEnabled(converterPack!!.id, true)) return ChatResult(
-                "Конвертеры", "Плагин «Конвертеры» выключен. Включи его в разделе «Плагины».",
+                s(R.string.router_converters), s(R.string.router_converters_disabled),
                 isConverterCommand = true
             )
             val converted = ConverterEngine.convert(converterCommand.value, converterCommand.fromUnit, converterCommand.toUnit)
             val formatted = ConverterFormatter.format(converted)
             val original = ConverterFormatter.format(converterCommand.value)
-            return ChatResult("Конвертеры", "$original ${converterCommand.fromUnit.symbol} = $formatted ${converterCommand.toUnit.symbol}", isConverterCommand = true)
+            return ChatResult(s(R.string.router_converters), "$original ${converterCommand.fromUnit.symbol} = $formatted ${converterCommand.toUnit.symbol}", isConverterCommand = true)
         }
         if (converterPack == null && ConverterCommandParser.looksLikeConversionRequest(normalized)) {
-            return ChatResult("Конвертеры", "Плагин «Конвертеры» не установлен. Импортируй ivan-converters-1.0.0.zip в разделе «Плагины».", isConverterCommand = true)
+            return ChatResult(s(R.string.router_converters), s(R.string.router_converters_missing), isConverterCommand = true)
         }
         if (!DIAGRAM_INTENT.containsMatchIn(normalized)) return null
 
@@ -126,8 +130,8 @@ class ChatPluginRouter(context: Context) {
         } else downloaded?.templateNodes?.joinToString("\n").orEmpty()
         val title = when {
             downloaded != null -> downloaded.templateTitle
-            normalized.contains("схем", true) -> "Схема по запросу"
-            else -> "Новая схема"
+            normalized.contains("схем", true) -> s(R.string.router_diagram_title_request)
+            else -> s(R.string.router_diagram_title_new)
         }
         val result = dispatcher.dispatch(
             appContext,
@@ -140,7 +144,7 @@ class ChatPluginRouter(context: Context) {
         if (outputBytes.isEmpty()) return null
         val output = File(appContext.cacheDir, "plugin_diagram_${System.currentTimeMillis()}.png")
         output.writeBytes(outputBytes)
-        return ChatResult(plugin.descriptor.title, "Готово. Плагин «${plugin.descriptor.title}» создал схему PNG.", output)
+        return ChatResult(plugin.descriptor.title, s(R.string.router_diagram_created, plugin.descriptor.title), output)
     }
 
     companion object {
