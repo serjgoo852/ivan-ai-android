@@ -500,14 +500,10 @@ class ChatAdapter(
             }, LinearLayout.LayoutParams(dp(context, 112), dp(context, 44)))
             fullscreenRoot.addView(topBar, LinearLayout.LayoutParams(-1, -2))
 
-            val scroll = android.widget.ScrollView(context).apply {
-                isFillViewport = true
-                clipChildren = true
-                clipToPadding = true
-                setBackgroundColor(0xFF10263F.toInt())
-            }
-            scroll.addView(card, ViewGroup.LayoutParams(-1, -2))
-            fullscreenRoot.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            // The game card occupies the remaining fullscreen height directly.
+            // A ScrollView here allowed the card's fixed controls to scroll off-screen
+            // and made taps appear to be ignored on compact displays.
+            fullscreenRoot.addView(card, LinearLayout.LayoutParams(-1, 0, 1f))
             card.bind(gameId, close = {
                 ToyGameRuntime.close()
                 removePluginCards(ChatMessageType.GAME)
