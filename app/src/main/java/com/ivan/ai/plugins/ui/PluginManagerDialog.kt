@@ -328,29 +328,105 @@ class PluginManagerDialog(
 
 
     private fun renderNotesCard() {
-        if (!installedStore.isInstalled(NotesPackage.PLUGIN_ID)) return
+        val pluginId = NotesPackage.PLUGIN_ID
+        if (!installedStore.isInstalled(pluginId)) return
+
+        val metadata = installedStore.notesPackage()?.plugin
+        val enabled = preferences.isEnabled(pluginId, true)
+        val title = localizedPluginTitle(pluginId, activity.getString(R.string.plugin_notes_name))
+        val version = metadata?.version?.takeIf { it.isNotBlank() }
+            ?: installedStore.installedVersion(pluginId)
+            ?: "1.0.0"
+
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = pluginCardBackground()
         }
         card.addView(TextView(activity).apply {
-            text = localizedPluginTitle(NotesPackage.PLUGIN_ID, "")
+            text = title
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFF17243A.toInt())
         })
-        card.addView(Button(activity).apply {
+        card.addView(TextView(activity).apply {
+            text = activity.getString(if (enabled) R.string.plugins_status_ready else R.string.plugins_status_disabled)
+            textSize = 12f
+            setTextColor(if (enabled) 0xFF176B50.toInt() else 0xFF536579.toInt())
+        })
+        card.addView(TextView(activity).apply {
+            text = activity.getString(R.string.plugin_installed_version, version)
+            textSize = 12f
+            setTextColor(0xFF536579.toInt())
+            setPadding(0, dp(3), 0, dp(6))
+        })
+
+        val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(Button(activity).apply {
+            text = activity.getString(if (enabled) R.string.plugins_toggle_off else R.string.plugins_toggle_on)
+            isAllCaps = false
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            minHeight = dp(60)
+            maxLines = 2
+            setOnClickListener {
+                preferences.setEnabled(pluginId, !enabled)
+                renderCards()
+            }
+        }, LinearLayout.LayoutParams(0, dp(64), 1f))
+        actions.addView(Button(activity).apply {
             text = if (isEnglish()) "Open notes" else "Открыть заметки"
             isAllCaps = false
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            minHeight = dp(60)
+            maxLines = 2
+            isEnabled = enabled
             setOnClickListener {
                 NotesDialog(activity, notesStore, onImportNotesPackage, onExportNotesPackage).show()
             }
-        })
+        }, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginStart = dp(8) })
+        actions.addView(Button(activity).apply {
+            text = localizedString(R.string.plugin_properties)
+            isAllCaps = false
+            textSize = 13f
+            minHeight = dp(60)
+            setOnClickListener {
+                showPluginProperties(title, localizedString(R.string.plugin_properties_notes))
+            }
+        }, LinearLayout.LayoutParams(0, dp(64), 0.9f).apply { marginStart = dp(8) })
+        card.addView(actions)
+
+        card.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugins_uninstall)
+            isAllCaps = false
+            minHeight = dp(48)
+            setOnClickListener {
+                AlertDialog.Builder(activity)
+                    .setTitle(R.string.plugins_uninstall_title)
+                    .setMessage(R.string.plugin_notes_uninstall_confirm)
+                    .setNegativeButton(R.string.plugins_cancel, null)
+                    .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
+                        if (installedStore.uninstall(pluginId)) {
+                            // Keep ivan_notes.json intact; uninstall removes only the plugin package marker.
+                            notesStore.markPluginUninstalled()
+                            preferences.setEnabled(pluginId, false)
+                            renderCards()
+                            Toast.makeText(activity, R.string.plugins_uninstall_success, Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(activity, R.string.plugins_uninstall_failed, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    .show()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
+
         list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
     }
 
-    private fun renderToysCard() {
+        private fun renderToysCard() {
         val pack = installedStore.toysPackage() ?: return
         val enabled = preferences.isEnabled(pack.id, true)
         val prefs = activity.getSharedPreferences("ivan_toys_records_v1", Activity.MODE_PRIVATE)
