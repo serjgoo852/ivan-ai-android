@@ -386,6 +386,12 @@ class OverlayController(private val context: Context) {
             it.update(assistantPhase, assistantActivityEvents.toList())
         }
         val recyclerView = view.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        view.findViewById<Button>(R.id.chatScrollUpButton).setOnClickListener {
+            recyclerView.smoothScrollBy(0, -(recyclerView.height * 0.8f).toInt().coerceAtLeast(dp(240)))
+        }
+        view.findViewById<Button>(R.id.chatScrollDownButton).setOnClickListener {
+            recyclerView.smoothScrollBy(0, (recyclerView.height * 0.8f).toInt().coerceAtLeast(dp(240)))
+        }
         val input = view.findViewById<EditText>(R.id.chatInput)
         input.setText(chatDraft.currentText())
         val sendButton = view.findViewById<Button>(R.id.sendButton)
