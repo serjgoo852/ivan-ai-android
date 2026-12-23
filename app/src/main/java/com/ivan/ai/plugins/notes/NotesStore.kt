@@ -3,8 +3,6 @@ package com.ivan.ai.plugins.notes
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -139,7 +137,7 @@ class NotesStore(context: Context) {
             resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
-        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "attachment"
+        }.getOrNull().orEmpty().ifBlank { "attachment" }
         val mimeType = resolver.getType(uri)?.takeIf { it.isNotBlank() } ?: "application/octet-stream"
         val extension = displayName.substringAfterLast('.', "").lowercase()
             .filter { it.isLetterOrDigit() }.take(10)
