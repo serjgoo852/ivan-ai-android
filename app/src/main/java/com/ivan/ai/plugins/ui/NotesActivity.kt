@@ -55,6 +55,14 @@ class NotesActivity : AppCompatActivity() {
         }
     }
 
+    // Keep new Notes picker registered after the original import/export launchers.
+    private var onAttachmentPicked: ((android.net.Uri?) -> Unit)? = null
+    private val attachmentPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val callback = onAttachmentPicked
+        onAttachmentPicked = null
+        callback?.invoke(uri)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = NotesStore(this)
@@ -74,6 +82,16 @@ class NotesActivity : AppCompatActivity() {
             { json ->
                 pendingExport = json
                 exportPicker.launch("ivan-notes.json")
+            },
+            onPickAttachment = { imagesOnly, callback ->
+                onAttachmentPicked = callback
+                runCatching {
+                    attachmentPicker.launch(if (imagesOnly) arrayOf("image/*") else arrayOf("*/*"))
+                }.onFailure {
+                    onAttachmentPicked = null
+                    callback(null)
+                    Toast.makeText(this, it.localizedMessage ?: getString(R.string.ui_error_open_selected_file), Toast.LENGTH_LONG).show()
+                }
             }
         ).show(openNoteId) { if (!isFinishing) finish() }
     }
