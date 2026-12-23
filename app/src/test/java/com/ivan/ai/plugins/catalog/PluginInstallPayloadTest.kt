@@ -57,6 +57,13 @@ class PluginInstallPayloadTest {
         assertEquals("Notebook", payload.pack.plugin.descriptionEn)
     }
 
+    @Test fun parsesToysJsonManifestAsBuiltInEnginePackage() {
+        val payload = PluginInstallPayload.parseJson("""{"id":"ivan.plugin.toys","title":"Игрушки","title_en":"Toys","description":"Игры","description_en":"Games","version":"1.0.0","engine":"toys","games":["wolf_eggs","tetris"],"tetris_melodies":["classic","calm","retro"]}""") as PluginInstallPayload.Data
+        assertEquals(PluginPackage.TOYS_PLUGIN_ID, payload.pack.id)
+        assertEquals(PluginPackage.ENGINE_TOYS, payload.pack.engine)
+        assertEquals(2, payload.pack.toyGames.size)
+    }
+
     @Test fun rejectsUnknownPluginIdWithClearMessage() {
         val error = assertThrows(IllegalStateException::class.java) {
             PluginInstallPayload.parseJson("""{"id":"ivan.plugin.unknown","title":"Неизвестный","description":"Тест","version":"1.0.0","engine":"unknown"}""")

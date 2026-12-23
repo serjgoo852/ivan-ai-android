@@ -12,5 +12,6 @@ enum class ChatMessageType {
     WEB,
     RADIO,
     NOTES,
-    TIMERS
+    TIMERS,
+    GAME
 }

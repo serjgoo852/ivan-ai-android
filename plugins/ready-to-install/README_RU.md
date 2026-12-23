@@ -17,8 +17,9 @@
 | Таймеры | `ivan-timers.json` | 1.0.0 | Пять независимых таймеров, отдельные ID и пресеты |
 | Конвертеры | `ivan-converters.json` | 1.0.0 | 8 категорий и автономная конвертация единиц |
 | Шаблон рабочего процесса | `process-flow.json` | 1.0.0 | Шаблон блок-схемы для PNG-конструктора |
+| Игрушки | `ivan-toys.json` | 1.0.0 | Офлайн-игры «Волк и яйца» и «Тетрис», звук и 3 мелодии |
 
-## Отдельный ZIP таймеров
+## Пакет «Игрушки»\n\n[Скачать JSON-манифест ivan-toys.json](https://github.com/serjgoo852/ivan-ai-android/raw/refs/heads/feature/plugin-system-png/plugins/ready-to-install/ivan-toys.json)\n\nМанифест содержит только данные: список двух игр, включённый по умолчанию звук и три пресета мелодий Тетриса. Игровые движки и генерация звука встроены в совместимую сборку Ivan AI; MP3 и исполняемый код в пакете отсутствуют.\n\n## Отдельный ZIP таймеров
 
 [Скачать устанавливаемый ivan-timers-1.0.0.zip](https://github.com/serjgoo852/ivan-ai-android/raw/refs/heads/feature/plugin-system-png/plugins/ready-to-install/ivan-timers-1.0.0.zip)
 

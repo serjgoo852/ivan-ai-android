@@ -2266,3 +2266,16 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 - Финальный кодовый commit: 12d5ebaecc56f5d45e817ee5886a4f234dd7d5eea448694af7e16885b3485c55. Plugin Branch Validation #302, run 51199152797 — SUCCESS: проверка persistent signing secrets, plugin JVM tests, :app:assembleDebug и загрузка artifact — PASS. Artifact 17606567060, ivan-ai-plugin-system-png-debug, 100,597,530 bytes; ZIP SHA-256 263e01fe9469d2a82b8a62613e662730fba5b49586bfeb485912ce1709fe4797; срок хранения до 2026-12-29.
 - Отдельный автоматически запущенный workflow Build Ivan Radio Plugin APK #177 завершился ошибкой на задаче :radio-plugin:assembleRelease: проект :radio-plugin отсутствует в корневом Gradle-проекте. Radio-код и workflow не менялись в этой задаче; основной Plugin Branch Validation прошёл.
 - Сравнение от исходного HEAD 23e69787... показало только восемь изменённых исходных/тестовых файлов. main, applicationId, подпись, TimerAlarmService и канал сигнала таймеров не менялись. Установка и ручная проверка на Huawei не выполнялись.
+
+
+## 2026-12-23 — Новый плагин «Игрушки» (feature/plugin-system-png)
+
+- По явному подтверждению пользователя игры создаются с нуля: существующей игровой ветки/репозитория нет.
+- Добавлены встроенные offline game runtime/view source: «Волк и яйца» и «Тетрис», кнопочное управление, локальные рекорды, синтезируемые системным ToneGenerator звуковые эффекты; для Тетриса предусмотрены три мелодических паттерна (classic/calm/retro).
+- Добавлен data-only engine `toys` в PluginPackage и PluginInstallPayload; пакет не содержит исполняемого кода, MP3 или сетевых зависимостей.
+- Добавлен JSON-манифест `plugins/ready-to-install/ivan-toys.json`, копия в `plugins/packages/ivan-toys.json`, каталог и README.
+- Добавлены RU/EN строки для имени, свойств и настроек.
+- Интеграция чата: временная карточка GAME, кнопки звук/пауза/закрыть; закрытие останавливает runtime и удаляет карточку из RecyclerView с notifyItemRemoved, без дополнительного scrollToPosition.
+- Отключение/удаление плагина останавливает runtime; карточка удаляется через StateFlow или очищается при следующем подключении RecyclerView.
+- Не менялись main, applicationId, signing config, TimerAlarmService, канал USAGE_ALARM и действие «Остановить сигнал».
+- Проверки/сборка ещё не выполнены на момент записи; требуется CI и исправление выявленных ошибок до выдачи APK.

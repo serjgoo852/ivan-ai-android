@@ -21,6 +21,7 @@ import com.ivan.ai.plugins.timers.TimerEngine
 import com.ivan.ai.plugins.converters.ConverterCommandParser
 import com.ivan.ai.plugins.converters.ConverterEngine
 import com.ivan.ai.plugins.converters.ConverterFormatter
+import com.ivan.ai.plugins.toys.ToysCommandParser
 
 /**
  * Narrow chat intent router for installed plugins.
@@ -34,7 +35,9 @@ class ChatPluginRouter(context: Context) {
         val isRadioCommand: Boolean = false,
         val isNotesCommand: Boolean = false,
         val isTimerCommand: Boolean = false,
-        val isConverterCommand: Boolean = false
+        val isConverterCommand: Boolean = false,
+        val isGameCommand: Boolean = false,
+        val gameId: String = "wolf_eggs"
     )
 
     private val appContext = context.applicationContext
@@ -43,6 +46,12 @@ class ChatPluginRouter(context: Context) {
 
     fun tryHandle(prompt: String): ChatResult? {
         val normalized = prompt.trim()
+        if (ToysCommandParser.looksLikeGameRequest(normalized)) {
+            val pack = store.toysPackage()
+            if (pack == null) return ChatResult("Игрушки", "Плагин «Игрушки» не установлен. Импортируй ivan-toys.json из раздела «Плагины».")
+            if (!preferences.isEnabled(pack.id, true)) return ChatResult("Игрушки", "Плагин «Игрушки» выключен. Включи его в разделе «Плагины».")
+            return ChatResult("Игрушки", "Запускаю игру.", isGameCommand = true, gameId = ToysCommandParser.gameId(normalized))
+        }
         val timerPack = store.timerPackage()
         val timerCommand = TimerCommandParser.parse(normalized, timerPack?.timerPresets.orEmpty())
         if (timerCommand != null) {

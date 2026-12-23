@@ -11,6 +11,8 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Spinner
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import com.ivan.ai.AppLanguage
 import com.ivan.ai.R
@@ -33,6 +35,7 @@ import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.timers.TimerEngine
 import com.ivan.ai.plugins.timers.TimerCommand
 import com.ivan.ai.plugins.timers.TimerStateFlow
+import com.ivan.ai.plugins.toys.ToyGameRuntime
 import java.util.concurrent.Executors
 
 class PluginManagerDialog(
@@ -80,6 +83,7 @@ class PluginManagerDialog(
             ?: activity.getString(R.string.plugin_radio_name)
         "ivan.plugin.timers" -> installedStore.timerPackage()?.let(::localizedPackTitle) ?: fallback
         PluginPackage.CONVERTER_PLUGIN_ID -> installedStore.convertersPackage()?.let(::localizedPackTitle) ?: fallback
+        PluginPackage.TOYS_PLUGIN_ID -> installedStore.toysPackage()?.let(::localizedPackTitle) ?: activity.getString(R.string.plugin_toys_name)
         SchemaPngPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_png_name)
         else -> installedStore.all().firstOrNull { it.id == id }?.let(::localizedPackTitle) ?: fallback
     }
@@ -135,6 +139,7 @@ class PluginManagerDialog(
                 RadioPlugin.PLUGIN_ID -> localizedString(R.string.plugin_properties_radio)
                 "ivan.plugin.timers" -> localizedString(R.string.plugin_properties_timers)
                 PluginPackage.CONVERTER_PLUGIN_ID -> localizedString(R.string.plugin_properties_converters)
+                PluginPackage.TOYS_PLUGIN_ID -> localizedString(R.string.plugin_properties_toys)
                 "diagram.process-flow" -> localizedString(R.string.plugin_properties_process_flow)
                 else -> if (downloaded != null) localizedPackDescription(downloaded.pack) else descriptor.description
             }
@@ -298,6 +303,86 @@ class PluginManagerDialog(
         }
         renderTimerCard()
         renderConverterCard()
+        renderToysCard()
+    }
+
+
+    private fun renderToysCard() {
+        val pack = installedStore.toysPackage() ?: return
+        val enabled = preferences.isEnabled(pack.id, true)
+        val prefs = activity.getSharedPreferences("ivan_toys_records_v1", Activity.MODE_PRIVATE)
+        val soundEnabled = prefs.getBoolean("sound_enabled", pack.toySoundEnabled)
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setBackgroundColor(0xFFF0F4F8.toInt())
+        }
+        card.addView(TextView(activity).apply {
+            text = localizedPackTitle(pack); textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD; setTextColor(0xFF17243A.toInt())
+        })
+        card.addView(TextView(activity).apply {
+            text = activity.getString(if (enabled) R.string.plugins_status_ready else R.string.plugins_status_disabled) +
+                " · " + activity.getString(R.string.plugin_version_suffix, pack.version)
+            textSize = 12f; setTextColor(if (enabled) 0xFF167A56.toInt() else 0xFF64748B.toInt())
+        })
+        val soundRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        soundRow.addView(Button(activity).apply {
+            text = activity.getString(if (soundEnabled) R.string.plugin_toys_sound_on else R.string.plugin_toys_sound_off)
+            isAllCaps = false
+            setOnClickListener {
+                val next = !prefs.getBoolean("sound_enabled", pack.toySoundEnabled)
+                prefs.edit().putBoolean("sound_enabled", next).apply()
+                ToyGameRuntime.setSound(next)
+                renderCards()
+            }
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val melodyPicker = Spinner(activity)
+        melodyPicker.adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item,
+            listOf(activity.getString(R.string.plugin_toys_melody_classic), activity.getString(R.string.plugin_toys_melody_calm), activity.getString(R.string.plugin_toys_melody_retro)))
+        val selected = listOf("classic", "calm", "retro").indexOf(prefs.getString("tetris_melody", "classic")).coerceAtLeast(0)
+        melodyPicker.setSelection(selected)
+        melodyPicker.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                val melodyId = listOf("classic", "calm", "retro")[position]
+                prefs.edit().putString("tetris_melody", melodyId).apply()
+                ToyGameRuntime.setMelody(melodyId)
+            }
+        }
+        soundRow.addView(melodyPicker, LinearLayout.LayoutParams(0, dp(48), 1.3f).apply { marginStart = dp(6) })
+        card.addView(soundRow)
+        val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(Button(activity).apply {
+            text = activity.getString(if (enabled) R.string.plugins_toggle_off else R.string.plugins_toggle_on)
+            isAllCaps = false
+            setOnClickListener {
+                val next = !preferences.isEnabled(pack.id, true)
+                preferences.setEnabled(pack.id, next)
+                if (!next) ToyGameRuntime.close()
+                renderCards()
+            }
+        }, LinearLayout.LayoutParams(0, dp(50), 1f))
+        actions.addView(Button(activity).apply {
+            text = localizedString(R.string.plugin_properties); isAllCaps = false
+            setOnClickListener { showPluginProperties(localizedPackTitle(pack), localizedString(R.string.plugin_properties_toys)) }
+        }, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(6) })
+        card.addView(actions)
+        card.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugins_uninstall); isAllCaps = false
+            setOnClickListener {
+                AlertDialog.Builder(activity).setTitle(R.string.plugins_uninstall_title)
+                    .setMessage(activity.getString(R.string.plugins_uninstall_confirm, localizedPackTitle(pack)))
+                    .setNegativeButton(R.string.plugins_cancel, null)
+                    .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
+                        ToyGameRuntime.close()
+                        installedStore.uninstall(pack.id)
+                        preferences.setEnabled(pack.id, false)
+                        renderCards()
+                    }.show()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(6) })
+        list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
     }
 
     private fun showPluginProperties(title: String, description: String) {
@@ -538,6 +623,11 @@ class PluginManagerDialog(
                     }
                     PluginPackage.ENGINE_TIMERS -> {
                         require(pack.id == "ivan.plugin.timers") { activity.getString(R.string.plugin_error_timers_id) }
+                        installedStore.install(pack)
+                        preferences.setEnabled(pack.id, true)
+                    }
+                    PluginPackage.ENGINE_TOYS -> {
+                        require(pack.id == PluginPackage.TOYS_PLUGIN_ID) { "Invalid Toys plugin ID." }
                         installedStore.install(pack)
                         preferences.setEnabled(pack.id, true)
                     }

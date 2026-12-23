@@ -15,5 +15,12 @@
       "packageFile": "ivan-converters.json",
       "sha256": "ab824af101d0e6e59fd93d42e629c9870596c5d9837eec29202a874c695096f4"
     }
+    ,{
+      "id": "ivan.plugin.toys",
+      "title": "Игрушки",
+      "description": "Офлайн-игры «Волк и яйца» и «Тетрис» с синтезируемым звуком.",
+      "packageFile": "ivan-toys.json",
+      "sha256": "565a8b94753307fc16faf0a1bbca3694f083195f67b35835b7feb957786cc2eb"
+    }
   ]
 }

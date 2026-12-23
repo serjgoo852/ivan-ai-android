@@ -37,6 +37,9 @@ sealed class PluginInstallPayload {
                 pluginId == PluginPackage.CONVERTER_PLUGIN_ID ->
                     Data(PluginPackage.parse(json))
 
+                pluginId == PluginPackage.TOYS_PLUGIN_ID ->
+                    Data(PluginPackage.parse(json))
+
                 pluginId == PluginPackage.RADIO_PLUGIN_ID ->
                     Data(PluginPackage.parse(json))
 
@@ -45,6 +48,9 @@ sealed class PluginInstallPayload {
                     Data(PluginPackage.parse(json))
 
                 engine == PluginPackage.ENGINE_CONVERTERS ->
+                    Data(PluginPackage.parse(json))
+
+                engine == PluginPackage.ENGINE_TOYS ->
                     Data(PluginPackage.parse(json))
 
                 else -> error(

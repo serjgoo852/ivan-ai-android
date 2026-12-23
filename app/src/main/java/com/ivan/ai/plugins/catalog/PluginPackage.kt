@@ -22,7 +22,10 @@ data class PluginPackage(
     val timerPresets: List<TimerPreset> = emptyList(),
     val converterCategories: List<ConverterCategory> = emptyList(),
     val titleEn: String = "",
-    val descriptionEn: String = ""
+    val descriptionEn: String = "",
+    val toyGames: List<String> = emptyList(),
+    val toyMelodies: List<String> = listOf("classic", "calm", "retro"),
+    val toySoundEnabled: Boolean = true
 ) {
     companion object {
         const val FORMAT = "ivan-plugin-pack"
@@ -33,6 +36,8 @@ data class PluginPackage(
         const val ENGINE_TIMERS = "timers"
         const val CONVERTER_PLUGIN_ID = "ivan.plugin.converters"
         const val ENGINE_CONVERTERS = "converters"
+        const val TOYS_PLUGIN_ID = "ivan.plugin.toys"
+        const val ENGINE_TOYS = "toys"
         private val REQUIRED_CONVERTER_CATEGORY_IDS = setOf(
             "length", "mass", "temperature", "volume", "area", "speed", "time", "digital"
         )
@@ -156,6 +161,19 @@ data class PluginPackage(
                     return PluginPackage(id, title, description, version, engine, converterCategories = categories,
                         titleEn = titleEn, descriptionEn = descriptionEn)
                 }
+                ENGINE_TOYS -> {
+                    require(id == TOYS_PLUGIN_ID) { "У движка toys неверный ID плагина." }
+                    val gamesJson = obj.optJSONArray("games") ?: pluginObj.optJSONArray("games") ?: JSONArray()
+                    val games = (0 until gamesJson.length()).map { gamesJson.getString(it).trim() }.distinct()
+                    require(games.toSet() == setOf("wolf_eggs", "tetris")) { "Пакет «Игрушки» должен содержать Wolf and Eggs и Tetris." }
+                    val melodiesJson = obj.optJSONArray("tetris_melodies") ?: JSONArray().put("classic").put("calm").put("retro")
+                    val melodies = (0 until melodiesJson.length()).map { melodiesJson.getString(it).trim() }.distinct()
+                    require(melodies.size in 2..3 && melodies.all { it in setOf("classic", "calm", "retro") }) { "Некорректные мелодии Тетриса." }
+                    return PluginPackage(id, title, description, version, engine,
+                        titleEn = titleEn, descriptionEn = descriptionEn,
+                        toyGames = games, toyMelodies = melodies,
+                        toySoundEnabled = obj.optBoolean("sound_enabled", true))
+                }
                 else -> error("Неподдерживаемый движок плагина «$engine».")
             }
         }
@@ -184,6 +202,11 @@ data class PluginPackage(
                     }))
                 }
             })
+        }
+        if (engine == ENGINE_TOYS) {
+            put("games", JSONArray(toyGames))
+            put("tetris_melodies", JSONArray(toyMelodies))
+            put("sound_enabled", toySoundEnabled)
         }
         if (engine == ENGINE_TIMERS) {
             put("presets", JSONArray().apply {

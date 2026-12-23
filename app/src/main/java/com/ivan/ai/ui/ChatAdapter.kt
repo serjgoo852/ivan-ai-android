@@ -22,6 +22,9 @@ import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.radio.RadioPlaybackState
 import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.radio.RadioPluginBridge
+import com.ivan.ai.plugins.toys.ToyGameCardView
+import com.ivan.ai.plugins.toys.ToyGameRuntime
+import com.ivan.ai.plugins.toys.ToysPlugin
 import com.ivan.ai.plugins.notes.NotesStateFlow
 import com.ivan.ai.plugins.notes.NotesPlugin
 import com.ivan.ai.plugins.notes.NotesStore
@@ -58,12 +61,21 @@ class ChatAdapter(
     private var radioStateJob: Job? = null
     private var notesStateJob: Job? = null
     private var timerStateJob: Job? = null
+    private var gameStateJob: Job? = null
     private var installedPlugins: InstalledPluginStore? = null
+    private var pluginPreferences: PluginPreferences? = null
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
         NotesStore(recyclerView.context)
         installedPlugins = InstalledPluginStore(recyclerView.context)
+        pluginPreferences = PluginPreferences(recyclerView.context)
+        messages.lastOrNull { it.type == ChatMessageType.GAME }?.let { saved ->
+            val gameId = if (saved.content == "tetris") com.ivan.ai.plugins.toys.ToyGameId.TETRIS else com.ivan.ai.plugins.toys.ToyGameId.WOLF_EGGS
+            if (isPluginCardInstalled(ChatMessageType.GAME) && ToyGameRuntime.state.value == null) {
+                ToyGameRuntime.start(recyclerView.context, gameId)
+            }
+        }
         pruneUninstalledPluginCards(notify = false)
         // Notes remain available through chat commands, but their summary card is hidden.
         removePluginCards(ChatMessageType.NOTES, notify = false)
@@ -92,6 +104,13 @@ class ChatAdapter(
                 else upsertTimersCard()
             }
         }
+        gameStateJob = scope.launch {
+            ToyGameRuntime.state.collect { snapshot ->
+                if (snapshot == null) removePluginCards(ChatMessageType.GAME)
+                else messages.indexOfLast { it.type == ChatMessageType.GAME }
+                    .takeIf { it >= 0 }?.let(::notifyItemChanged)
+            }
+        }
         notesStateJob = scope.launch {
             NotesStateFlow.state.collect {
                 removePluginCards(ChatMessageType.NOTES)
@@ -103,10 +122,12 @@ class ChatAdapter(
         radioStateJob?.cancel()
         notesStateJob?.cancel()
         timerStateJob?.cancel()
+        gameStateJob?.cancel()
         radioScope?.cancel()
         radioStateJob = null
         notesStateJob = null
         timerStateJob = null
+        gameStateJob = null
         radioScope = null
         super.onDetachedFromRecyclerView(recyclerView)
     }
@@ -121,6 +142,7 @@ class ChatAdapter(
             ChatMessageType.RADIO -> VIEW_TYPE_RADIO
             ChatMessageType.NOTES -> VIEW_TYPE_NOTES
             ChatMessageType.TIMERS -> VIEW_TYPE_TIMERS
+            ChatMessageType.GAME -> VIEW_TYPE_GAME
         }
     }
 
@@ -131,6 +153,7 @@ class ChatAdapter(
             VIEW_TYPE_RADIO -> R.layout.item_chat_radio
             VIEW_TYPE_NOTES -> R.layout.item_chat_notes
             VIEW_TYPE_TIMERS -> R.layout.item_chat_timers
+            VIEW_TYPE_GAME -> R.layout.item_chat_game
             else -> R.layout.item_chat_text
         }
         val view = LayoutInflater.from(AppLanguage.wrap(parent.context)).inflate(layoutId, parent, false)
@@ -144,6 +167,13 @@ class ChatAdapter(
             return
         }
         holder.itemView.visibility = View.VISIBLE
+        if (message.type == ChatMessageType.GAME) {
+            holder.toyGameCard?.bind(message.content) {
+                ToyGameRuntime.close()
+                removePluginCards(ChatMessageType.GAME)
+            }
+            return
+        }
         if (message.type == ChatMessageType.RADIO) {
             bindRadioCard(holder)
             return
@@ -182,6 +212,7 @@ class ChatAdapter(
             ChatMessageType.RADIO -> "Радио"
             ChatMessageType.NOTES -> "Заметки"
             ChatMessageType.TIMERS -> "Таймеры"
+            ChatMessageType.GAME -> localized.getString(R.string.plugin_toys_name)
         }
         holder.imagePreview?.apply {
             if (message.type == ChatMessageType.IMAGE) {
@@ -387,6 +418,17 @@ class ChatAdapter(
     private fun dp(context: android.content.Context, value: Int): Int =
         (value * context.resources.displayMetrics.density).toInt()
 
+    fun upsertGameCard(gameId: String) {
+        if (!isPluginCardInstalled(ChatMessageType.GAME)) return
+        val oldPositions = messages.indices.filter { messages[it].type == ChatMessageType.GAME }
+        oldPositions.asReversed().forEach { index ->
+            messages.removeAt(index)
+            notifyItemRemoved(index)
+        }
+        messages.add(ChatMessage(gameId, ChatMessageType.GAME, false))
+        notifyItemInserted(messages.lastIndex)
+    }
+
     fun upsertTimersCard() {
         if (!isPluginCardInstalled(ChatMessageType.TIMERS)) {
             removePluginCards(ChatMessageType.TIMERS)
@@ -401,6 +443,7 @@ class ChatAdapter(
         ChatMessageType.NOTES -> installedPlugins?.isInstalled(NotesPlugin.PLUGIN_ID) == true
         ChatMessageType.RADIO -> installedPlugins?.isInstalled(RadioPlugin.PLUGIN_ID) == true
         ChatMessageType.TIMERS -> installedPlugins?.isInstalled(PluginPackage.TIMER_PLUGIN_ID) == true
+        ChatMessageType.GAME -> installedPlugins?.isInstalled(ToysPlugin.PLUGIN_ID) == true && pluginPreferences?.isEnabled(ToysPlugin.PLUGIN_ID, true) == true
         else -> true
     }
 
@@ -512,6 +555,7 @@ class ChatAdapter(
         val timerPresets: LinearLayout? = itemView.findViewById(R.id.timerPresetContainer)
         val timerControlsRow: LinearLayout? = itemView.findViewById(R.id.timerControlsRow)
         val timerList: LinearLayout? = itemView.findViewById(R.id.timerListContainer)
+        val toyGameCard: ToyGameCardView? = itemView.findViewById(R.id.toyGameCard)
 
         companion object {
             private fun replaceAvatarPlaceholder(itemView: View): CharacterAvatarView? {
@@ -535,12 +579,13 @@ class ChatAdapter(
     }
 
     companion object {
-        private val PLUGIN_CARD_TYPES = setOf(ChatMessageType.NOTES, ChatMessageType.RADIO, ChatMessageType.TIMERS)
+        private val PLUGIN_CARD_TYPES = setOf(ChatMessageType.NOTES, ChatMessageType.RADIO, ChatMessageType.TIMERS, ChatMessageType.GAME)
         private const val VIEW_TYPE_TEXT = 0
         private const val VIEW_TYPE_IMAGE = 1
         private const val VIEW_TYPE_WEB = 2
         private const val VIEW_TYPE_RADIO = 3
         private const val VIEW_TYPE_NOTES = 4
         private const val VIEW_TYPE_TIMERS = 5
+        private const val VIEW_TYPE_GAME = 6
     }
 }

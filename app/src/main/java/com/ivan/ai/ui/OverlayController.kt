@@ -52,6 +52,9 @@ import com.ivan.ai.plugins.notes.NotesPlugin
 import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.radio.RadioPluginBridge
+import com.ivan.ai.plugins.toys.ToyGameId
+import com.ivan.ai.plugins.toys.ToyGameRuntime
+import com.ivan.ai.plugins.toys.ToysPlugin
 import com.ivan.ai.MainActivity
 import org.json.JSONArray
 import org.json.JSONObject
@@ -861,7 +864,13 @@ class OverlayController(private val context: Context) {
                     handler.post {
                         if (preparationEpoch != requestPreparationEpoch.get()) return@post
                         isGeneratingReply = false
-                        if (pluginResult.isTimerCommand) {
+                        if (pluginResult.isGameCommand) {
+                            ToyGameRuntime.start(context, if (pluginResult.gameId == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS)
+                            upsertGameCard(pluginResult.gameId)
+                            updateAssistantPhase(AssistantPhase.IDLE)
+                            updateAvatarState(AvatarState.IDLE)
+                            updateStopButtonVisibility()
+                        } else if (pluginResult.isTimerCommand) {
                             upsertTimersCard()
                             finishAssistantReply(pluginResult.message)
                         } else if (pluginResult.isRadioCommand) {
@@ -1069,6 +1078,24 @@ class OverlayController(private val context: Context) {
         }
     }
 
+    private fun upsertGameCard(gameId: String) {
+        if (!InstalledPluginStore(context).isInstalled(ToysPlugin.PLUGIN_ID)) {
+            chatMessages.removeAll { it.type == ChatMessageType.GAME }
+            persistChatMessages()
+            return
+        }
+        val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        val adapter = recycler?.adapter as? ChatAdapter
+        if (adapter != null) {
+            adapter.upsertGameCard(gameId)
+            if (adapter.itemCount > 0) recycler.scrollToPosition(adapter.itemCount - 1)
+        } else {
+            chatMessages.removeAll { it.type == ChatMessageType.GAME }
+            chatMessages.add(ChatMessage(gameId, ChatMessageType.GAME, false))
+        }
+        persistChatMessages()
+    }
+
     private fun upsertTimersCard() {
         if (!InstalledPluginStore(context).isInstalled(PluginPackage.TIMER_PLUGIN_ID)) {
             chatMessages.removeAll { it.type == ChatMessageType.TIMERS }
@@ -1231,6 +1258,7 @@ class OverlayController(private val context: Context) {
         val notesInstalled = pluginStore.isInstalled(NotesPlugin.PLUGIN_ID)
         val radioInstalled = pluginStore.isInstalled(RadioPlugin.PLUGIN_ID)
         val timersInstalled = pluginStore.isInstalled(PluginPackage.TIMER_PLUGIN_ID)
+        val toysInstalled = pluginStore.isInstalled(ToysPlugin.PLUGIN_ID)
         if (savedJson.isNullOrBlank()) {
             return mutableListOf(ChatMessage(localizedContext().getString(R.string.welcome_message)))
         }
@@ -1245,7 +1273,8 @@ class OverlayController(private val context: Context) {
                 }.getOrDefault(ChatMessageType.TEXT)
                 if ((type == ChatMessageType.NOTES && !notesInstalled) ||
                     (type == ChatMessageType.RADIO && !radioInstalled) ||
-                    (type == ChatMessageType.TIMERS && !timersInstalled)) continue
+                    (type == ChatMessageType.TIMERS && !timersInstalled) ||
+                    (type == ChatMessageType.GAME && !toysInstalled)) continue
                 restoredMessages.add(
                     ChatMessage(
                         content = item.optString(JSON_CONTENT),

@@ -271,4 +271,19 @@
     <string name="plugin_error_notes_id">Неверный ID плагина заметок.</string>
     <string name="plugin_error_older_notes_version">Нельзя установить более старую версию заметок.</string>
     <string name="plugin_error_notes_package_id">Неверный ID JSON-пакета заметок.</string>
+    <string name="plugin_toys_name">Игрушки</string>
+    <string name="plugin_toys_sound_on">Звук вкл.</string>
+    <string name="plugin_toys_sound_off">Звук выкл.</string>
+    <string name="plugin_toys_melody_classic">Классика</string>
+    <string name="plugin_toys_melody_calm">Спокойная</string>
+    <string name="plugin_toys_melody_retro">Ретро-аркада</string>
+    <string name="plugin_properties_toys">Игрушки
+
+Назначение: две полностью автономные игры — «Волк и яйца» и «Тетрис». Игровая логика и звуки работают локально на телефоне.
+
+Управление: используйте экранные кнопки. В карточке игры доступны включение и выключение звука, пауза и полное закрытие игры. Для Тетриса можно выбрать одну из трёх синтезируемых мелодий: классика, спокойная или ретро-аркада.
+
+Рекорды: лучший результат каждой игры хранится локально на устройстве. Сброс данных приложения удалит эти рекорды.
+
+Безопасность: пакет содержит только JSON-манифест и настройки. Он не загружает MP3, скрипты или исполняемый код и не требует интернета.</string>
 </resources>

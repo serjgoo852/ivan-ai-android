@@ -269,4 +269,19 @@
     <string name="plugin_error_notes_id">Invalid Notes plugin ID.</string>
     <string name="plugin_error_older_notes_version">A lower Notes plugin version cannot be installed.</string>
     <string name="plugin_error_notes_package_id">Invalid Notes JSON package ID.</string>
+    <string name="plugin_toys_name">Toys</string>
+    <string name="plugin_toys_sound_on">Sound on</string>
+    <string name="plugin_toys_sound_off">Sound off</string>
+    <string name="plugin_toys_melody_classic">Classic</string>
+    <string name="plugin_toys_melody_calm">Calm</string>
+    <string name="plugin_toys_melody_retro">Retro arcade</string>
+    <string name="plugin_properties_toys">Toys
+
+Purpose: two fully offline games — Wolf and Eggs and Tetris. Game logic and sound run locally on the phone.
+
+Controls: use the on-screen buttons. Each game card provides sound on/off, pause and full close controls. Tetris offers three synthesized melody presets: classic, calm and retro arcade.
+
+Records: each game's best score is stored locally on the device. Clearing app data removes these records.
+
+Safety: the package contains only a JSON manifest and settings. It does not load MP3 files, scripts or executable code and does not require internet access.</string>
 </resources>

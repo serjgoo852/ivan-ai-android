@@ -29,6 +29,27 @@ class PluginPackageTest {
         }
     }
 
+    @Test fun parsesToysManifestWithTwoGamesAndThreeMelodies() {
+        val pack = PluginPackage.parse("""{"format":"ivan-plugin-pack","id":"ivan.plugin.toys","title":"Игрушки","title_en":"Toys","description":"Игры","description_en":"Games","version":"1.0.0","engine":"toys","games":["wolf_eggs","tetris"],"sound_enabled":true,"tetris_melodies":["classic","calm","retro"]}""")
+        assertEquals(PluginPackage.TOYS_PLUGIN_ID, pack.id)
+        assertEquals(PluginPackage.ENGINE_TOYS, pack.engine)
+        assertEquals(setOf("wolf_eggs", "tetris"), pack.toyGames.toSet())
+        assertEquals(listOf("classic", "calm", "retro"), pack.toyMelodies)
+        assertEquals(true, pack.toySoundEnabled)
+    }
+
+    @Test fun rejectsUnknownToyGame() {
+        assertThrows(IllegalArgumentException::class.java) {
+            PluginPackage.parse("""{"id":"ivan.plugin.toys","title":"Игрушки","description":"Игры","version":"1.0.0","engine":"toys","games":["wolf_eggs","snake"]}""")
+        }
+    }
+
+    @Test fun rejectsUnsupportedTetrisMelody() {
+        assertThrows(IllegalArgumentException::class.java) {
+            PluginPackage.parse("""{"id":"ivan.plugin.toys","title":"Игрушки","description":"Игры","version":"1.0.0","engine":"toys","games":["wolf_eggs","tetris"],"tetris_melodies":["classic","metal"]}""")
+        }
+    }
+
     private fun packageJson(categoryIds: List<String>): String = JSONObject().apply {
         put("format", PluginPackage.FORMAT)
         put("plugin", JSONObject()
