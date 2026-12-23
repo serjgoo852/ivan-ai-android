@@ -330,7 +330,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             "Ошибка: ${detail.ifBlank { "Причина не указана" }}"
         } else if (detail.isBlank() || state == RadioPluginBridge.STATUS_STOPPED) label else "$label\n$detail"
         status.setTextColor(when (state) {
-            RadioPluginBridge.STATUS_PLAYING -> 0xFF167A56.toInt()
+            RadioPluginBridge.STATUS_PLAYING -> 0xFF8FE3C0.toInt()
             RadioPluginBridge.STATUS_ERROR -> 0xFFFFC078.toInt()
             RadioPluginBridge.STATUS_PAUSED, RadioPluginBridge.STATUS_STOPPED -> 0xFFB8D7E3.toInt()
             else -> 0xFF8FD9D0.toInt()
