@@ -3362,3 +3362,7 @@ CI подтверждает компиляцию и упаковку. Отобр
 - `ChatAdapter.kt` game state collector no longer calls `notifyItemChanged` every 260 ms; the game view already observes StateFlow directly. This avoids RecyclerView rebinding during play and breaking button/touch state. A temporary adapter detach does not close the game while its fullscreen overlay is active. Recycled game cards dispose their collectors.
 - Protected boundaries checked: `applicationId=com.ivan.ai.next`; manifest timer service remains declared; no edits to `TimerAlarmService`, `USAGE_ALARM`, timer stop routing, signing, or `main`.
 - Device acceptance remains pending: fullscreen entry/exit, Tetris pause/resume/restart/Game Over, Wolf corner layout, and radio playback/UI must be exercised on Huawei. CI build/test is not a substitute for device acceptance.
+
+
+### Workflow correction
+- `.github/workflows/radio-plugin.yml`: removed the invalid `:radio-plugin:assembleRelease` target. Radio is integrated into `:app`; this workflow now compiles the host app and runs radio JVM tests instead of attempting to build a nonexistent standalone APK.
