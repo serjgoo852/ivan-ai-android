@@ -3258,3 +3258,14 @@ This hardens recoverable JVM failure paths but cannot catch a native process abo
 - GitHub Actions triggered for this commit: Plugin Branch Validation #51279162361 and Validate Ivan Radio Integration #51279162366. Both were still running at journal update time; no APK distribution until both are green.
 - This is a targeted thread-safety improvement, not proof that a native Vosk/AudioRecord process abort is fixed. Huawei handset verification remains necessary. If the process still exits, capture Android crash/logcat evidence; Kotlin Throwable handlers cannot catch SIGSEGV/SIGABRT or an OS process kill.
 - No changes to camera, GemmaModelStore, encrypted memory, radio/game implementation, timer service/channel, applicationId, signing configuration, CI workflow definitions, or main.
+
+
+## 2026-12-23 — Voice capture works; crash when Gemma starts replying
+
+User reported that Vosk now captures speech successfully, but the app closes after the recognized prompt is submitted and the assistant starts generating a reply. Investigation of VoiceController found that SpeechService and Recognizer were released after recognition while the native Vosk Model stayed loaded for the entire overlay lifetime. This could increase memory pressure when Gemma/LiteRT starts generation.
+
+A targeted change was committed on feature/plugin-system-png: after a non-empty final speech result, release the Vosk native Model on the serialized ASR executor before handing the recognized text back to chat. A subsequent correction ensures all Vosk Model reads/writes remain confined to that executor. The offline model is reloaded on the next microphone session; no model, memory, camera, timer, radio, games, package ID, signing, or main changes were made.
+
+Commits: 94e680d12d57121f7e0646e137e3ad6fd5e9caa688d8d1d4333e930ad1da5ef5 and b3a2bbc501b2f755eecf113a52fa4bfc170976fe9b5075c52502361e09ce9368.
+
+This is a plausible memory-pressure mitigation, not a confirmed root cause. The Huawei device must be retested after both required GitHub Actions checks pass. If the process still exits, capture Android crash/logcat evidence rather than making further speculative changes.
