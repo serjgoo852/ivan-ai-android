@@ -616,25 +616,41 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         }
     }
 
-    /** Keep the board resizing in sync with the fullscreen window transition. */
+    /** Recalculate the playfield from the actual host size, not the launch orientation. */
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (fullscreenMode && w > 0 && h > 0 && (w != oldw || h != oldh)) {
+            updateFullscreenBoardHeight(h)
+        }
+    }
+
+    /** Keep the board resizing in sync with fullscreen entry and every device rotation. */
     fun setFullscreenMode(fullscreen: Boolean) {
         fullscreenMode = fullscreen
         this.fullscreen.text = label(
             if (fullscreenMode) "Свернуть" else "На весь экран",
             if (fullscreenMode) "Minimize" else "Full screen"
         )
-        val targetBoardHeight = if (fullscreenMode) {
-            // Reserve vertical space for the title, status, controls and restart row.
-            // Both games use a compact board so the fullscreen card needs no scrolling.
-            val ratio = 0.40f
-            (resources.displayMetrics.heightPixels * ratio).toInt().coerceAtLeast(dp(280))
-        } else if (gameId == ToyGameId.TETRIS) dp(380) else dp(300)
-        if (targetBoardHeight != boardTargetHeight) {
-            boardTargetHeight = targetBoardHeight
-            // A single measured-size change avoids relayout churn during fullscreen transitions.
-            board.layoutParams = board.layoutParams.apply { height = targetBoardHeight }
-            board.requestLayout()
+        if (fullscreenMode) {
+            val availableHeight = height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+            updateFullscreenBoardHeight(availableHeight)
+        } else {
+            updateBoardHeight(if (gameId == ToyGameId.TETRIS) dp(380) else dp(300))
         }
+    }
+
+    private fun updateFullscreenBoardHeight(availableHeight: Int) {
+        // Landscape has substantially less vertical space. Scale the playfield down
+        // instead of retaining the portrait minimum, which pushed controls off-screen.
+        val target = (availableHeight * 0.30f).toInt().coerceIn(dp(120), dp(320))
+        updateBoardHeight(target)
+    }
+
+    private fun updateBoardHeight(targetBoardHeight: Int) {
+        if (targetBoardHeight == boardTargetHeight) return
+        boardTargetHeight = targetBoardHeight
+        board.layoutParams = board.layoutParams.apply { height = targetBoardHeight }
+        board.requestLayout()
     }
 
     fun dispose() {
