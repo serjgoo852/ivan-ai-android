@@ -35,7 +35,7 @@ class NotesAlarmService : Service() {
         }
         val note = runCatching { NotesStore(this).loadForUi().firstOrNull { it.id == noteId } }.getOrNull()
         val dueAt = note?.reminderAt
-        if (note == null || dueAt == null || dueAt > System.currentTimeMillis()) {
+        if (note == null || !NotesReminderRules.isDue(dueAt, System.currentTimeMillis())) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
