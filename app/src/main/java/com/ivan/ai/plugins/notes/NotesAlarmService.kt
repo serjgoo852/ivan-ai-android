@@ -65,15 +65,23 @@ class NotesAlarmService : Service() {
         stopTone()
         val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            ?: return
-        ringtone = runCatching { RingtoneManager.getRingtone(this, uri) }.getOrNull()
-        ringtone?.let { tone ->
-            tone.audioAttributes = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) tone.isLooping = true
-            tone.play()
+        if (uri == null) {
+            NotesReminderReceiver.showFallbackNotification(this, activeNoteId.orEmpty(), "Напоминание", "")
+            return
+        }
+        val tone = runCatching { RingtoneManager.getRingtone(this, uri) }.getOrNull()
+        if (tone == null) {
+            NotesReminderReceiver.showFallbackNotification(this, activeNoteId.orEmpty(), "Напоминание", "")
+            return
+        }
+        ringtone = tone
+        tone.audioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) tone.isLooping = true
+        runCatching { tone.play() }.onFailure {
+            NotesReminderReceiver.showFallbackNotification(this, activeNoteId.orEmpty(), "Напоминание", "")
         }
     }
 
