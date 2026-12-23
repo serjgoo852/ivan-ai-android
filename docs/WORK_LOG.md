@@ -3561,3 +3561,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - GitHub Actions triggered for this commit: Plugin Branch Validation #51279162361 and Validate Ivan Radio Integration #51279162366. Both were still running at journal update time; no APK distribution until both are green.
 - This is a targeted thread-safety improvement, not proof that a native Vosk/AudioRecord process abort is fixed. Huawei handset verification remains necessary. If the process still exits, capture Android crash/logcat evidence; Kotlin Throwable handlers cannot catch SIGSEGV/SIGABRT or an OS process kill.
 - No changes to camera, GemmaModelStore, encrypted memory, radio/game implementation, timer service/channel, applicationId, signing configuration, CI workflow definitions, or main.
+
+
+## 2026-12-23 — Release Vosk native model before chat generation
+
+- User confirmed microphone capture now works, but reported that the app exits when Gemma begins replying after a voice-submitted prompt.
+- Code inspection found that VoiceController closed the Vosk SpeechService and Recognizer after final recognition but deliberately kept the native Vosk Model loaded until the overlay controller was destroyed. This allowed the Vosk native model and Gemma/LiteRT generation to remain resident at the same time.
+- Targeted mitigation on feature/plugin-system-png: after a non-empty final speech result, queue SpeechService/Recognizer cleanup and close the Vosk Model on the serialized ASR executor before the recognized text is handed to the chat. The next microphone session reloads the bundled offline Vosk model. Vosk model access remains confined to the ASR executor.
+- Code commits: 94e680d12d57121f7e0646e137e3ad6fd5e9caa688d8d1d4333e930ad1da5ef5; executor-confinement correction b3a2bbc501b2f755eecf113a52fa4bfc170976fe9b5075c52502361e09ce9368.
+- This addresses a plausible native-memory pressure source; no Huawei crash trace has been collected, so the exact crash cause is not yet proven. Do not claim device-level resolution until retested on the handset.
+- No changes to GemmaModelStore/model configuration, encrypted memory, camera, radio, games, timer service/channel, applicationId, signing, CI workflow definitions, or main.
+- Re-run both Plugin Branch Validation and Validate Ivan Radio Integration against the final branch HEAD before distributing an APK.
