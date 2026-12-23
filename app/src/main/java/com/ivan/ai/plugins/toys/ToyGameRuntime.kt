@@ -317,11 +317,16 @@ class ToyGameCardView @JvmOverloads constructor(
         }
         addView(options, LayoutParams(-1, -2))
         addView(fullscreen, LayoutParams(-1, dp(44)).apply { topMargin = dp(5) })
+        selectedMelodyIndex = listOf("classic", "calm", "retro").indexOf(ToyGameRuntime.state.value?.melody ?: "classic").coerceAtLeast(0)
         melody.adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, listOf(label("Классика", "Classic"), label("Спокойная", "Calm"), label("Ретро-аркада", "Retro arcade")))
+        melody.setSelection(selectedMelodyIndex)
         melody.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                ToyGameRuntime.setMelody(listOf("classic", "calm", "retro")[position])
+                if (position != selectedMelodyIndex) {
+                    selectedMelodyIndex = position
+                    ToyGameRuntime.setMelody(listOf("classic", "calm", "retro")[position])
+                }
             }
         }
         addView(melody, LayoutParams(-1, dp(44)))
