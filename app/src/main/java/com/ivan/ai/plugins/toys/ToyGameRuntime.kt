@@ -65,6 +65,7 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
     private var nextShapeIndex = Random.nextInt(SHAPES.size)
     private var rotation = 0
     private var lines = 0
+    private var winSoundPlayed = false
     var paused = false
     var gameOver = false
         private set
@@ -104,11 +105,18 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
             ToyGameId.WOLF_EGGS -> {
                 if (ticks % 4 == 1) eggs += ToyEgg(Random.nextInt(4), 0)
                 val moving = eggs.map { it.copy(row = it.row + 1) }
+                if (moving.isNotEmpty() && ticks % 2 == 0) lastEvent = "egg_move"
                 eggs.clear()
                 moving.forEach { egg ->
                     if (egg.row >= 10) {
-                        if (egg.lane == wolfLane) { score += 10; lastEvent = "score" }
-                        else { misses++; lastEvent = "miss" }
+                        if (egg.lane == wolfLane) {
+                            score += 10
+                            lastEvent = "score"
+                            if (score >= 100 && !winSoundPlayed) {
+                                winSoundPlayed = true
+                                lastEvent = "win"
+                            }
+                        } else { misses++; lastEvent = "break" }
                     } else eggs += egg
                 }
                 if (misses >= MAX_MISSES) { gameOver = true; lastEvent = "game_over" }
@@ -124,7 +132,7 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
         score = 0; misses = 0; ticks = 0; wolfLane = 0
         x = 3; y = 0; shapeIndex = Random.nextInt(SHAPES.size)
         nextShapeIndex = Random.nextInt(SHAPES.size)
-        rotation = 0; lines = 0; paused = false; gameOver = false; lastEvent = null
+        rotation = 0; lines = 0; winSoundPlayed = false; paused = false; gameOver = false; lastEvent = null
     }
 
     private fun cells(index: Int = shapeIndex, rot: Int = rotation): List<ToyCell> = SHAPES[index].map { (cx, cy) ->
@@ -229,6 +237,7 @@ object ToyGameRuntime {
         current.action(action)
         current.lastEvent?.let(::playEvent)
         if (action == "rotate") playEvent("rotate")
+        if (action == "drop") playEvent("drop")
         publish()
     }
     fun restart() {
@@ -559,9 +568,9 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         super.onDetachedFromWindow()
     }
     private fun melodyName(id: String) = when (id) {
-        "calm" -> label("Спокойная", "Calm")
-        "retro" -> label("Ретро", "Retro")
-        else -> label("Классика", "Classic")
+        "calm" -> label("Мягкая", "Soft")
+        "retro" -> label("8-бит", "8-bit")
+        else -> label("Аркадная", "Arcade")
     }
     private fun label(ru: String, en: String) = if (AppLanguage.current(context) == "en") en else ru
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
