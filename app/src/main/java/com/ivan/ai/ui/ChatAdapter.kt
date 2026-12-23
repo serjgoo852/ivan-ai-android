@@ -586,9 +586,8 @@ class ChatAdapter(
         // then visibly jumped back to chat-card size.
         if (restoreCard) {
             fullscreenGameCard?.setFullscreenMode(false)
-            view.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            // Keep immersive bars hidden for the entire shrink animation.
+            // Removing the overlay restores the underlying chat/system bars in one step.
         }
         val manager = fullscreenGameWindowManager
             ?: (view.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)

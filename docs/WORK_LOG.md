@@ -3405,3 +3405,5 @@ CI подтверждает компиляцию и упаковку. Отобр
 - All game and radio click handlers now use a short monotonic-clock debounce to prevent rapid duplicate actions. Game state remains observed through the existing cancellable collector; radio state subscription and executor are released on dismiss.
 - Scope touched: ToyGameRuntime, ChatAdapter, RadioDialog, OverlayController (only fullscreen handle visibility), OverlayForegroundService (two fullscreen visibility actions), MainActivity (radio dismissal restore), and these journals. No changes to `main`, applicationId, signing configuration, TimerAlarmService, USAGE_ALARM, timer signal channel or «Остановить сигнал».
 - CI and APK are pending for this revision. Device rendering/touch validation on the Huawei remains a separate acceptance step.
+
+- Fullscreen collapse refinement: system bars remain hidden while the existing game view and overlay shrink together; removing the overlay restores the chat/system bars after the animation, avoiding a mid-transition bottom inset jump.
