@@ -43,6 +43,7 @@ data class ToyGameSnapshot(
     val eggs: List<ToyEgg>,
     val board: List<List<Int>>,
     val activeCells: List<ToyCell>,
+    val activeShape: Int,
     val nextShape: Int,
     val lines: Int,
     val level: Int
@@ -160,7 +161,7 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
         id, score, record(), misses, paused, gameOver, sound, melody, wolfLane,
         eggs.toList(), grid.map { it.toList() },
         if (id == ToyGameId.TETRIS && !gameOver) cells().map { ToyCell(x + it.x, y + it.y) } else emptyList(),
-        nextShapeIndex, lines, level()
+        shapeIndex, nextShapeIndex, lines, level()
     )
 
     companion object {
@@ -210,7 +211,7 @@ object ToyGameRuntime {
     }
 
     fun start(context: Context, id: ToyGameId) {
-        close()
+        stopInternal(publishEmpty = false)
         this.context = context.applicationContext
         val app = this.context ?: return
         val prefs = app.getSharedPreferences("ivan_toys_records_v1", Context.MODE_PRIVATE)
@@ -269,7 +270,9 @@ object ToyGameRuntime {
         startMelody()
         publish()
     }
-    fun close() {
+    fun close() = stopInternal(publishEmpty = true)
+
+    private fun stopInternal(publishEmpty: Boolean) {
         handler.removeCallbacks(tickRunnable)
         handler.removeCallbacks(melodyRunnable)
         runCatching { tone?.stopTone() }
@@ -277,7 +280,7 @@ object ToyGameRuntime {
         tone = null
         engine = null
         context = null
-        mutableState.value = null
+        if (publishEmpty) mutableState.value = null
     }
     private fun publish() { mutableState.value = engine?.snapshot(soundEnabled, melody) }
     private fun startMelody() {
@@ -410,7 +413,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 text = caption; isAllCaps = false; textSize = 16f
                 backgroundTintList = android.content.res.ColorStateList.valueOf(color)
                 setTextColor(0xFFFFFFFF.toInt())
-                setOnClickListener { ToyGameRuntime.move(action) }
+                setOnClickListener { if (action == "restart") ToyGameRuntime.restart() else ToyGameRuntime.move(action) }
             }
             parent.addView(button, LayoutParams(0, dp(50), 1f).apply { if (parent.childCount > 0) marginStart = dp(5) })
         }
@@ -419,6 +422,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         control(first, label("ПОВОРОТ", "ROTATE"), "rotate", 0xFFE0A52B.toInt())
         control(second, label("ВНИЗ", "DOWN"), "down", 0xFF159A87.toInt())
         control(second, label("СБРОС", "DROP"), "drop", 0xFFB85C38.toInt())
+        control(second, label("РЕСТАРТ", "RESTART"), "restart", 0xFF159A87.toInt())
         tetrisControls.addView(first, LayoutParams(-1, -2))
         tetrisControls.addView(second, LayoutParams(-1, -2).apply { topMargin = dp(5) })
     }
@@ -615,7 +619,7 @@ private class ToyBoardView(context: Context) : View(context) {
             if(value==0){p.color=0xFF15343A.toInt();c.drawRect(rect,p)}else drawBlock(c,rect,value-1)
         }
         s.activeCells.forEach { pos ->
-            if(pos.y in 0..19 && pos.x in 0..9) drawBlock(c,RectF(left+pos.x*cell+1f,top+pos.y*cell+1f,left+(pos.x+1)*cell-1f,top+(pos.y+1)*cell-1f), (s.nextShape+6)%BLOCK_COLORS.size)
+            if(pos.y in 0..19 && pos.x in 0..9) drawBlock(c,RectF(left+pos.x*cell+1f,top+pos.y*cell+1f,left+(pos.x+1)*cell-1f,top+(pos.y+1)*cell-1f), s.activeShape)
         }
     }
 
