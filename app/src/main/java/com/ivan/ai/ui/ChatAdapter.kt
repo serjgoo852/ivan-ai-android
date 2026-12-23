@@ -133,6 +133,7 @@ class ChatAdapter(
                 else {
                     val position = messages.indexOfLast { it.type == ChatMessageType.NOTES }
                     if (position >= 0) notifyItemChanged(position)
+                    else if (snapshot.notes.isNotEmpty()) upsertNotesCard()
                 }
             }
         }
