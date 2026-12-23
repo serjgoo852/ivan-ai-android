@@ -2,9 +2,7 @@ package com.ivan.ai.ui
 
 import android.view.Gravity
 import android.content.Context
-import android.animation.ValueAnimator
 import android.graphics.Rect
-import android.view.animation.DecelerateInterpolator
 import android.view.WindowManager
 import android.graphics.PixelFormat
 import android.net.Uri
@@ -61,7 +59,8 @@ class ChatAdapter(
     private val onReplaySpeech: ((String) -> Unit)? = null,
     private val onRadioAction: ((String) -> Unit)? = null,
     private val onOpenRadioWindow: (() -> Unit)? = null,
-    private val onNotesCardRemoved: (() -> Unit)? = null
+    private val onNotesCardRemoved: (() -> Unit)? = null,
+    private val onFullscreenVisibilityChanged: ((Boolean) -> Unit)? = null
 ) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
 
     private var avatarState: AvatarState = AvatarState.IDLE
@@ -78,9 +77,8 @@ class ChatAdapter(
     private var fullscreenGameOriginalParent: ViewGroup? = null
     private var fullscreenGameOriginalIndex: Int = -1
     private var fullscreenGameOriginalParams: ViewGroup.LayoutParams? = null
-    private var fullscreenGameOriginalBounds: Rect? = null
     private var fullscreenGameId: String? = null
-    private var fullscreenGameAnimator: ValueAnimator? = null
+    private var fullscreenVisibilitySuppressed = false
     private var pluginPreferences: PluginPreferences? = null
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
@@ -440,23 +438,18 @@ class ChatAdapter(
         }
         val originalIndex = parent.indexOfChild(card)
         val originalParams = card.layoutParams
-        val bounds = Rect()
-        card.getGlobalVisibleRect(bounds)
-        if (bounds.width() <= 0 || bounds.height() <= 0) {
-            bounds.set(0, 0, context.resources.displayMetrics.widthPixels, dp(context, 420))
-        }
-
-        var host: LinearLayout? = null
+        var root: LinearLayout? = null
         try {
+            onFullscreenVisibilityChanged?.invoke(true)
+            fullscreenVisibilitySuppressed = onFullscreenVisibilityChanged != null
             fullscreenGameOriginalParent = parent
             fullscreenGameOriginalIndex = originalIndex
             fullscreenGameOriginalParams = originalParams
-            fullscreenGameOriginalBounds = Rect(bounds)
             fullscreenGameCard = card
             fullscreenGameId = gameId
             parent.removeView(card)
 
-            val root = LinearLayout(context).apply {
+            val fullscreenRoot = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundColor(0xFF10263F.toInt())
                 isFocusable = true
@@ -468,17 +461,26 @@ class ChatAdapter(
                     val bottom: Int
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                         val safe = insets.getInsets(android.view.WindowInsets.Type.displayCutout())
-                        left = safe.left; top = safe.top; right = safe.right; bottom = safe.bottom
+                        val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
+                        left = maxOf(safe.left, bars.left)
+                        top = maxOf(safe.top, bars.top)
+                        right = maxOf(safe.right, bars.right)
+                        bottom = maxOf(safe.bottom, bars.bottom)
                     } else {
                         val cutout = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) insets.displayCutout else null
-                        left = cutout?.safeInsetLeft ?: 0; top = cutout?.safeInsetTop ?: 0
-                        right = cutout?.safeInsetRight ?: 0; bottom = cutout?.safeInsetBottom ?: 0
+                        left = maxOf(cutout?.safeInsetLeft ?: 0, insets.systemWindowInsetLeft)
+                        top = maxOf(cutout?.safeInsetTop ?: 0, insets.systemWindowInsetTop)
+                        right = maxOf(cutout?.safeInsetRight ?: 0, insets.systemWindowInsetRight)
+                        bottom = maxOf(cutout?.safeInsetBottom ?: 0, insets.systemWindowInsetBottom)
                     }
                     view.setPadding(left, top, right, bottom)
                     insets
                 }
             }
-            host = root
+            root = fullscreenRoot
+            fullscreenGameOverlay = fullscreenRoot
+            fullscreenGameWindowManager = windowManager
+
             val topBar = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -493,26 +495,27 @@ class ChatAdapter(
             topBar.addView(Button(context).apply {
                 text = "СВЕРНУТЬ"
                 isAllCaps = false
-                setOnClickListener { closeFullscreenGameOverlay(root, restoreCard = true, animate = true) }
+                setSingleLine(true)
+                setOnClickListener { closeFullscreenGameOverlay(fullscreenRoot, restoreCard = true) }
             }, LinearLayout.LayoutParams(dp(context, 112), dp(context, 44)))
-            root.addView(topBar, LinearLayout.LayoutParams(-1, -2))
+            fullscreenRoot.addView(topBar, LinearLayout.LayoutParams(-1, -2))
 
             val scroll = android.widget.ScrollView(context).apply {
                 isFillViewport = true
                 clipToPadding = false
             }
             scroll.addView(card, ViewGroup.LayoutParams(-1, -2))
-            root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            fullscreenRoot.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
             card.bind(gameId, close = {
                 ToyGameRuntime.close()
                 removePluginCards(ChatMessageType.GAME)
-                closeFullscreenGameOverlay(root, restoreCard = false, animate = false)
+                closeFullscreenGameOverlay(fullscreenRoot, restoreCard = false)
             }, fullscreen = true, onFullscreen = {
-                closeFullscreenGameOverlay(root, restoreCard = true, animate = true)
+                closeFullscreenGameOverlay(fullscreenRoot, restoreCard = true)
             })
-            root.setOnKeyListener { _, keyCode, event ->
+            fullscreenRoot.setOnKeyListener { _, keyCode, event ->
                 if (keyCode == android.view.KeyEvent.KEYCODE_BACK && event.action == android.view.KeyEvent.ACTION_UP) {
-                    closeFullscreenGameOverlay(root, restoreCard = true, animate = true)
+                    closeFullscreenGameOverlay(fullscreenRoot, restoreCard = true)
                     true
                 } else false
             }
@@ -520,125 +523,53 @@ class ChatAdapter(
             val realDisplay = android.util.DisplayMetrics()
             @Suppress("DEPRECATION")
             windowManager.defaultDisplay.getRealMetrics(realDisplay)
-            val fullDisplayBounds = Rect(0, 0, realDisplay.widthPixels, realDisplay.heightPixels)
             val params = WindowManager.LayoutParams(
-                bounds.width().coerceAtLeast(dp(context, 180)),
-                bounds.height().coerceAtLeast(dp(context, 160)),
+                realDisplay.widthPixels.coerceAtLeast(dp(context, 180)),
+                realDisplay.heightPixels.coerceAtLeast(dp(context, 240)),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.START
-                x = bounds.left
-                y = bounds.top
+                x = 0
+                y = 0
                 softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                     layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 }
             }
-            fullscreenGameOverlay = root
-            fullscreenGameWindowManager = windowManager
-            windowManager.addView(root, params)
-            root.requestApplyInsets()
-            // Keep the system bars stable while the window grows. Hide them only
-            // after the overlay reaches its final bounds to prevent an inset jump.
-            root.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            fullscreenRoot.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            root.requestFocus()
-            animateFullscreenWindow(root, params, bounds, fullDisplayBounds) {
-                params.flags = params.flags or WindowManager.LayoutParams.FLAG_FULLSCREEN
-                runCatching { windowManager.updateViewLayout(root, params) }
-                root.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
-                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                    root.windowInsetsController?.let { controller ->
-                        controller.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                        controller.hide(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.navigationBars())
-                    }
+            windowManager.addView(fullscreenRoot, params)
+            fullscreenRoot.requestApplyInsets()
+            fullscreenRoot.requestFocus()
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                fullscreenRoot.windowInsetsController?.let { controller ->
+                    controller.systemBarsBehavior =
+                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.hide(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.navigationBars())
                 }
             }
-            android.util.Log.i("IvanToyFullscreen", "OPENED game=$gameId reusedCard=true animated=true")
+            android.util.Log.i("IvanToyFullscreen", "OPENED game=$gameId reusedCard=true transition=atomic")
         } catch (error: Exception) {
-            host?.let { failedRoot ->
-                runCatching { windowManager.removeViewImmediate(failedRoot) }
-            }
+            root?.let { failedRoot -> runCatching { windowManager.removeViewImmediate(failedRoot) } }
             restoreFullscreenGameCard(context)
             fullscreenGameOverlay = null
             fullscreenGameWindowManager = null
+            restoreFullscreenVisibility()
             android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED game=$gameId", error)
             Toast.makeText(context, "Не удалось открыть игру на весь экран: ${error.localizedMessage ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
         }
     }
 
-    private fun animateFullscreenWindow(
-        host: View,
-        params: WindowManager.LayoutParams,
-        from: Rect,
-        to: Rect,
-        onEnd: (() -> Unit)? = null
-    ) {
-        fullscreenGameAnimator?.cancel()
-        val manager = fullscreenGameWindowManager ?: return
-        val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 220L
-            interpolator = DecelerateInterpolator()
-            addUpdateListener { frame ->
-                val t = frame.animatedValue as Float
-                params.x = (from.left + (to.left - from.left) * t).toInt()
-                params.y = (from.top + (to.top - from.top) * t).toInt()
-                params.width = (from.width() + (to.width() - from.width()) * t).toInt().coerceAtLeast(1)
-                params.height = (from.height() + (to.height() - from.height()) * t).toInt().coerceAtLeast(1)
-                runCatching { manager.updateViewLayout(host, params) }
-                    .onFailure { android.util.Log.w("IvanToyFullscreen", "ANIMATION_FRAME_FAILED", it) }
-            }
-            if (onEnd != null) addListener(object : android.animation.AnimatorListenerAdapter() {
-                private var cancelled = false
-                override fun onAnimationCancel(animation: android.animation.Animator) {
-                    cancelled = true
-                }
-                override fun onAnimationEnd(animation: android.animation.Animator) {
-                    if (!cancelled) onEnd()
-                }
-            })
-        }
-        fullscreenGameAnimator = animator
-        animator.start()
-    }
-
-    private fun closeFullscreenGameOverlay(view: View, restoreCard: Boolean, animate: Boolean) {
-        // Shrink the board at the same time as the overlay window. Previously the
-        // board stayed at fullscreen height until after the window had collapsed,
-        // then visibly jumped back to chat-card size.
-        if (restoreCard) {
-            fullscreenGameCard?.setFullscreenMode(false)
-            // Keep immersive bars hidden for the entire shrink animation.
-            // Removing the overlay restores the underlying chat/system bars in one step.
-        }
+    private fun closeFullscreenGameOverlay(view: View, restoreCard: Boolean) {
+        if (restoreCard) fullscreenGameCard?.setFullscreenMode(false)
         val manager = fullscreenGameWindowManager
             ?: (view.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)
-        val target = fullscreenGameOriginalBounds
-        val current = Rect()
-        view.getGlobalVisibleRect(current)
-        if (animate && target != null && current.width() > 0 && current.height() > 0 && manager != null) {
-            val params = view.layoutParams as? WindowManager.LayoutParams
-            if (params != null) {
-                animateFullscreenWindow(view, params, current, target) {
-                    removeFullscreenWindow(view, manager, restoreCard)
-                }
-                return
-            }
-        }
-        removeFullscreenWindow(view, manager, restoreCard)
-    }
-
-    private fun removeFullscreenWindow(view: View, manager: WindowManager?, restoreCard: Boolean) {
-        fullscreenGameAnimator?.cancel()
-        fullscreenGameAnimator = null
         runCatching { manager?.removeViewImmediate(view) }
             .onFailure { android.util.Log.w("IvanToyFullscreen", "REMOVE_FAILED", it) }
         if (fullscreenGameOverlay === view) {
@@ -647,6 +578,14 @@ class ChatAdapter(
         }
         if (restoreCard) restoreFullscreenGameCard(view.context)
         else clearFullscreenGameCardReferences()
+        restoreFullscreenVisibility()
+    }
+
+    private fun restoreFullscreenVisibility() {
+        if (!fullscreenVisibilitySuppressed) return
+        fullscreenVisibilitySuppressed = false
+        runCatching { onFullscreenVisibilityChanged?.invoke(false) }
+            .onFailure { android.util.Log.w("IvanToyFullscreen", "OVERLAY_RESTORE_FAILED", it) }
     }
 
     private fun restoreFullscreenGameCard(context: Context) {
@@ -675,7 +614,6 @@ class ChatAdapter(
         fullscreenGameOriginalParent = null
         fullscreenGameOriginalIndex = -1
         fullscreenGameOriginalParams = null
-        fullscreenGameOriginalBounds = null
         fullscreenGameId = null
     }
 

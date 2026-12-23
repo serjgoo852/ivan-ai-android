@@ -417,7 +417,10 @@ class OverlayController(private val context: Context) {
             ::replayAssistantSpeech,
             onRadioAction = { action -> runCatching { RadioPluginBridge.send(context, action) } },
             onOpenRadioWindow = ::openRadioWindow,
-            onNotesCardRemoved = ::persistChatMessages
+            onNotesCardRemoved = ::persistChatMessages,
+            onFullscreenVisibilityChanged = { fullscreen ->
+                if (fullscreen) hideHandleForFullscreen() else restoreHandleAfterFullscreen()
+            }
         )
         adapter.setOnImageClickListener { imageUri -> ImageViewerDialog(context).show(imageUri) }
 

@@ -425,7 +425,6 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
     private val restart = Button(context)
     private var fullscreenMode = false
     private var onFullscreen: (() -> Unit)? = null
-    private var boardSizeAnimator: ValueAnimator? = null
     private var boardTargetHeight = (300 * resources.displayMetrics.density).toInt()
     private val wolfControls = LinearLayout(context)
     private val tetrisControls = LinearLayout(context)
@@ -455,7 +454,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             isAllCaps = false
             setSingleLine(true)
             includeFontPadding = false
-            textSize = 9.5f
+            textSize = 12f
             maxLines = 1
             setHorizontallyScrolling(true)
             ellipsize = null
@@ -466,7 +465,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             setTextColor(0xFFFFFFFF.toInt())
             setDebouncedClickListener { ToyGameRuntime.close(); onClose?.invoke() }
         }
-        options.addView(close, LayoutParams(0, dp(46), 1.15f).apply { marginStart = dp(5) })
+        options.addView(close, LayoutParams(dp(88), dp(46)).apply { marginStart = dp(5) })
         addView(options, LayoutParams(-1, -2))
 
         fullscreen.apply {
@@ -619,29 +618,13 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         } else if (gameId == ToyGameId.TETRIS) dp(380) else dp(300)
         if (targetBoardHeight != boardTargetHeight) {
             boardTargetHeight = targetBoardHeight
-            animateBoardHeight(targetBoardHeight)
+            // A single measured-size change avoids relayout churn during fullscreen transitions.
+            board.layoutParams = board.layoutParams.apply { height = targetBoardHeight }
+            board.requestLayout()
         }
-    }
-
-    private fun animateBoardHeight(targetHeight: Int) {
-        val currentHeight = board.layoutParams?.height?.takeIf { it > 0 } ?: targetHeight
-        if (currentHeight == targetHeight) return
-        boardSizeAnimator?.cancel()
-        boardSizeAnimator = ValueAnimator.ofInt(currentHeight, targetHeight).apply {
-            duration = 220L
-            interpolator = DecelerateInterpolator()
-            addUpdateListener { frame ->
-                val params = board.layoutParams ?: return@addUpdateListener
-                params.height = frame.animatedValue as Int
-                board.layoutParams = params
-            }
-        }
-        boardSizeAnimator?.start()
     }
 
     fun dispose() {
-        boardSizeAnimator?.cancel()
-        boardSizeAnimator = null
         // A detach can happen at the exact end of a window animation. Snap to
         // the intended final size so the subsequent rebind cannot restart it.
         board.layoutParams = board.layoutParams.apply { height = boardTargetHeight }
@@ -858,6 +841,8 @@ private class ToyBoardView(context: Context) : View(context) {
         p.color = 0xFFFFFFFF.toInt()
         c.drawCircle(x+r*.19f, y-r*.45f, r*.018f, p)
 
+        // Draw the basket first; forearms and paws are layered over its rim.
+        drawBasket(c, x, y+r*.50f, r*.50f)
         // Both front legs bend forward and down to the basket rim.
         p.color = 0xFF657079.toInt()
         val frontLeft = Path().apply {
@@ -875,9 +860,7 @@ private class ToyBoardView(context: Context) : View(context) {
         c.drawPath(frontRight, p)
         p.style = Paint.Style.FILL
 
-        // Exactly one basket, positioned relative to the wolf. It therefore
-        // follows the same four lane coordinates as the wolf's torso and paws.
-        drawBasket(c, x, y+r*.50f, r*.50f)
+        // The basket is behind the forearms; both paws visibly hold its rim.
         p.color = 0xFFB7BEC2.toInt()
         c.drawCircle(x-r*.19f, y+r*.43f, r*.105f, p)
         c.drawCircle(x+r*.19f, y+r*.43f, r*.105f, p)
