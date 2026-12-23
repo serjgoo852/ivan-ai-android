@@ -95,19 +95,19 @@ class PluginManagerDialog(
             setPadding(dp(18), dp(14), dp(18), dp(8))
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF0D2036.toInt(), 0xFF123B52.toInt(), 0xFF102B43.toInt())
+                intArrayOf(0xFFF3F7FA.toInt(), 0xFFE7F0F5.toInt(), 0xFFF8FAFC.toInt())
             )
         }
         root.addView(TextView(activity).apply {
             text = activity.getString(R.string.plugins_screen_intro)
             textSize = 13f
-            setTextColor(0xFFB8D7E3.toInt())
+            setTextColor(0xFF40566A.toInt())
             setPadding(0, 0, 0, dp(8))
         })
         countLabel = TextView(activity).apply {
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(0xFF8FE3D0.toInt())
+            setTextColor(0xFF176B50.toInt())
             setPadding(0, 0, 0, dp(10))
         }
         root.addView(countLabel)
@@ -177,7 +177,7 @@ class PluginManagerDialog(
                     )
                 } else activity.getString(if (enabled) R.string.plugins_status_ready else R.string.plugins_status_disabled)
                 textSize = 12f
-                setTextColor(if (enabled) 0xFF167A56.toInt() else 0xFF64748B.toInt())
+                setTextColor(if (enabled) 0xFF176B50.toInt() else 0xFF536579.toInt())
             })
             card.addView(TextView(activity).apply {
                 text = activity.getString(
@@ -185,7 +185,7 @@ class PluginManagerDialog(
                     installedStore.installedVersion(descriptor.id) ?: descriptor.version
                 )
                 textSize = 12f
-                setTextColor(0xFF64748B.toInt())
+                setTextColor(0xFF536579.toInt())
                 setPadding(0, dp(3), 0, dp(6))
             })
             val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
@@ -277,7 +277,7 @@ class PluginManagerDialog(
                 card.addView(TextView(activity).apply {
                     text = activity.getString(R.string.plugin_radio_embedded_notice)
                     textSize = 12f
-                    setTextColor(0xFF526174.toInt())
+                    setTextColor(0xFF40566A.toInt())
                     setPadding(0, dp(8), 0, dp(4))
                 })
             }
@@ -347,7 +347,7 @@ class PluginManagerDialog(
         card.addView(TextView(activity).apply {
             text = activity.getString(if (enabled) R.string.plugins_status_ready else R.string.plugins_status_disabled) +
                 " · " + activity.getString(R.string.plugin_version_suffix, pack.version)
-            textSize = 12f; setTextColor(if (enabled) 0xFF167A56.toInt() else 0xFF64748B.toInt())
+            textSize = 12f; setTextColor(if (enabled) 0xFF176B50.toInt() else 0xFF536579.toInt())
         })
         val soundRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         soundRow.addView(Button(activity).apply {
@@ -410,10 +410,10 @@ class PluginManagerDialog(
 
     private fun pluginCardBackground() = android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        intArrayOf(0xFF1C4960.toInt(), 0xFF17384F.toInt())
+        intArrayOf(0xFFFFFFFF.toInt(), 0xFFF4F8FB.toInt())
     ).apply {
         cornerRadius = dp(16).toFloat()
-        setStroke(dp(1), 0x6656BFB5)
+        setStroke(dp(1), 0xFFCAD8E2.toInt())
     }
 
     private fun pluginButtonBackground(primary: Boolean = false) =
@@ -437,9 +437,8 @@ class PluginManagerDialog(
                 }
                 is TextView -> {
                     val color = child.currentTextColor
-                    if (color == 0xFF17243A.toInt() || color == 0xFF64748B.toInt() ||
-                        color == 0xFF526174.toInt() || color == 0xFF334155.toInt()
-                    ) child.setTextColor(0xFFD8EAF0.toInt())
+                    if (color == 0xFF64748B.toInt()) child.setTextColor(0xFF536579.toInt())
+                    else if (color == 0xFF526174.toInt() || color == 0xFF334155.toInt()) child.setTextColor(0xFF40566A.toInt())
                 }
                 is android.view.ViewGroup -> applyIvanPluginTheme(child)
             }
