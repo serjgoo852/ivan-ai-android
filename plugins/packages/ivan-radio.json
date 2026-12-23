@@ -3,5 +3,7 @@
   "title": "Интернет-радио",
   "description": "Управление интернет-радиостанциями и пользовательскими HTTPS-потоками.",
   "version": "1.1.0",
-  "engine": "radio"
+  "engine": "radio",
+  "title_en": "Internet Radio",
+  "description_en": "Manage internet radio stations and custom HTTPS audio streams."
 }

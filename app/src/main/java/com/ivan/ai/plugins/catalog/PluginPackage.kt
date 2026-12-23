@@ -125,8 +125,9 @@ data class PluginPackage(
                         val item = items.getJSONObject(index)
                         val categoryId = item.getString("id").trim()
                         val categoryTitle = item.getString("title").trim()
+                        val categoryTitleEn = item.optString("title_en", item.optString("name_en", "")).trim()
                         require(categoryId.matches(Regex("[a-z][a-z0-9_-]{1,31}")) && categoryIds.add(categoryId)) { "Некорректный или повторяющийся ID категории конвертации." }
-                        require(categoryTitle.isNotBlank() && categoryTitle.length <= 48) { "Некорректное название категории." }
+                        require(categoryTitle.isNotBlank() && categoryTitle.length <= 48 && categoryTitleEn.length <= 48) { "Некорректное название категории." }
                         val unitsJson = item.getJSONArray("units")
                         require(unitsJson.length() in 2..32) { "В категории должно быть от 2 до 32 единиц." }
                         val unitIds = mutableSetOf<String>()
@@ -135,11 +136,12 @@ data class PluginPackage(
                             val unit = unitsJson.getJSONObject(unitIndex)
                             val unitId = unit.getString("id").trim()
                             val unitTitle = unit.getString("title").trim()
+                            val unitTitleEn = unit.optString("title_en", unit.optString("name_en", "")).trim()
                             val symbol = unit.getString("symbol").trim()
                             val factor = unit.getDouble("factor")
                             val offset = unit.optDouble("offset", 0.0)
                             require(unitId.matches(Regex("[a-z][a-z0-9_-]{0,31}")) && unitIds.add(unitId)) { "Некорректный или повторяющийся ID единицы." }
-                            require(unitTitle.isNotBlank() && unitTitle.length <= 48 && symbol.isNotBlank() && symbol.length <= 16) { "Некорректное название или обозначение единицы." }
+                            require(unitTitle.isNotBlank() && unitTitle.length <= 48 && unitTitleEn.length <= 48 && symbol.isNotBlank() && symbol.length <= 16) { "Некорректное название или обозначение единицы." }
                             require(factor.isFinite() && factor > 0.0 && offset.isFinite()) { "Коэффициент должен быть положительным, коэффициент и смещение — конечными числами." }
                             val aliasesJson = unit.optJSONArray("aliases") ?: JSONArray()
                             require(aliasesJson.length() <= 24) { "Слишком много псевдонимов единицы." }
@@ -151,9 +153,9 @@ data class PluginPackage(
                                 val owner = aliasOwners.putIfAbsent(key, unitId)
                                 require(owner == null || owner == unitId) { "Псевдоним «" + alias + "» неоднозначен в категории «" + categoryTitle + "»." }
                             }
-                            ConverterUnit(unitId, unitTitle, symbol, aliases, factor, offset)
+                            ConverterUnit(unitId, unitTitle, symbol, aliases, factor, offset, unitTitleEn)
                         }
-                        ConverterCategory(categoryId, categoryTitle, units)
+                        ConverterCategory(categoryId, categoryTitle, units, categoryTitleEn)
                     }
                     require(categoryIds == REQUIRED_CONVERTER_CATEGORY_IDS) {
                         "Пакет конвертеров должен содержать ровно восемь поддерживаемых категорий: длина, масса, температура, объём, площадь, скорость, время и цифровые данные."
@@ -194,9 +196,13 @@ data class PluginPackage(
         if (engine == ENGINE_CONVERTERS) {
             put("categories", JSONArray().apply {
                 converterCategories.forEach { category ->
-                    put(JSONObject().put("id", category.id).put("title", category.title).put("units", JSONArray().apply {
+                    put(JSONObject().put("id", category.id).put("title", category.title).apply {
+                        if (category.titleEn.isNotBlank()) put("title_en", category.titleEn)
+                    }.put("units", JSONArray().apply {
                         category.units.forEach { unit ->
-                            put(JSONObject().put("id", unit.id).put("title", unit.title).put("symbol", unit.symbol)
+                            put(JSONObject().put("id", unit.id).put("title", unit.title).apply {
+                                if (unit.titleEn.isNotBlank()) put("title_en", unit.titleEn)
+                            }.put("symbol", unit.symbol)
                                 .put("aliases", JSONArray(unit.aliases)).put("factor", unit.factor).put("offset", unit.offset))
                         }
                     }))

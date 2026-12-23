@@ -6,35 +6,45 @@
       "title": "Шаблон: рабочий процесс",
       "description": "Готовая блок-схема типового рабочего процесса.",
       "packageFile": "process-flow.json",
-      "sha256": "3ccf58d71f4431d19a961152e25347a36cc902aefe55e622317ebb614dfb084e"
+      "sha256": "3ccf58d71f4431d19a961152e25347a36cc902aefe55e622317ebb614dfb084e",
+      "title_en": "Template: Workflow",
+      "description_en": "A ready-to-use flowchart for a typical workflow."
     },
     {
       "id": "ivan.plugin.converters",
       "title": "Конвертеры",
       "description": "Автономная конвертация единиц: длина, масса, температура, объём, площадь, скорость, время и цифровые данные.",
       "packageFile": "ivan-converters.json",
-      "sha256": "ab824af101d0e6e59fd93d42e629c9870596c5d9837eec29202a874c695096f4"
+      "sha256": "f2e6071e404f53e5f01ebee0e0f9c37092fe4a7b53e90c6701baec2ae6b0b887",
+      "title_en": "Converters",
+      "description_en": "Offline unit conversion for length, mass, temperature, volume, area, speed, time, and digital data."
     },
     {
       "id": "ivan.plugin.toys",
       "title": "Игрушки",
       "description": "Офлайн-игры «Волк и яйца» и «Тетрис» с синтезируемым звуком.",
       "packageFile": "ivan-toys.json",
-      "sha256": "565a8b94753307fc16faf0a1bbca3694f083195f67b35835b7feb957786cc2eb"
+      "sha256": "565a8b94753307fc16faf0a1bbca3694f083195f67b35835b7feb957786cc2eb",
+      "title_en": "Games",
+      "description_en": "Offline Wolf and Eggs and Tetris games with synthesized sound."
     },
     {
       "id": "builtin.radio",
       "title": "Интернет-радио",
       "description": "Управление интернет-радиостанциями и пользовательскими HTTPS-потоками.",
       "packageFile": "ivan-radio.json",
-      "sha256": "e65ef049fd4ced2f35a80e1e0b4e0e868f176438b3f50bc4e4474aff47396e69"
+      "sha256": "a41278b005fab6ffbe7242c5856704d05a1a05d992ab800d8b00b73c7858ffce",
+      "title_en": "Internet Radio",
+      "description_en": "Manage internet radio stations and custom HTTPS audio streams."
     },
     {
       "id": "ivan.plugin.timers",
       "title": "Таймеры",
       "description": "Таймеры с фоновым отсчётом, паузой и уведомлением об окончании.",
       "packageFile": "ivan-timers.json",
-      "sha256": "29641d0e2a14e7cdca031164fb0a64d6327132f50bb2e5146de254fe5eff1ce3"
+      "sha256": "7e43064c011aff12a7629bf674ba7deeeb806b535d0dfe69e3c01230d2b10546",
+      "title_en": "Timers",
+      "description_en": "Background timers with pause and completion notifications."
     }
   ]
 }

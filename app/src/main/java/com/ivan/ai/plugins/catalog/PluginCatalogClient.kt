@@ -18,7 +18,7 @@ data class PluginCatalogEntry(
 class PluginCatalogClient {
     companion object {
         private const val BASE_URL =
-            "https://raw.githubusercontent.com/serjgoo852/ivan-ai-android/refs/heads/feature/plugin-system-png/plugins/"
+            "https://raw.githubusercontent.com/serjgoo852/ivan-ai-android/refs/heads/main/plugins/"
         private const val MAX_CATALOG_BYTES = 64 * 1024
     }
 
@@ -37,17 +37,21 @@ class PluginCatalogClient {
             val id = item.getString("id")
             val title = item.getString("title")
             val description = item.getString("description")
+            val titleEn = item.optString("title_en", item.optString("name_en", "")).trim()
+            val descriptionEn = item.optString("description_en", "").trim()
             require(id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "Invalid catalog plugin ID." }
             require(title.isNotBlank() && title.length <= 80) { "Invalid catalog plugin title." }
             require(description.isNotBlank() && description.length <= 240) { "Invalid catalog plugin description." }
+            require(titleEn.isBlank() || titleEn.length <= 80) { "Invalid English catalog plugin title." }
+            require(descriptionEn.isBlank() || descriptionEn.length <= 240) { "Invalid English catalog plugin description." }
             PluginCatalogEntry(
                 id = id,
                 title = title,
                 description = description,
                 packageFile = file,
                 sha256 = hash,
-                titleEn = item.optString("title_en", item.optString("name_en", "")).trim(),
-                descriptionEn = item.optString("description_en", "").trim()
+                titleEn = titleEn,
+                descriptionEn = descriptionEn
             )
         }
     }
