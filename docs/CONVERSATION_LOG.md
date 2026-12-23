@@ -3199,3 +3199,9 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 - Removed the rectangular/outlined button backgrounds from the radio station-list up/down arrows. The arrows remain as simple white glyphs in the dedicated bottom row; scroll behavior is unchanged.
 - No changes to playback, station management, timer alarm service/channel, app identity/signing, camera, or encrypted memory.
 - CI validation required before distributing the updated APK.
+
+
+### 2026-12-23 — black frameless radio scroll arrows
+- Changed radio station-list up/down arrow glyphs from white to near-black while keeping their background transparent and removing all button framing. This improves visibility on the light chat/radio surfaces without restoring an outline or filled button.
+- Scroll behavior and station playback are unchanged. Timer alarm service/channel, app identity/signing, camera and encrypted memory remain untouched.
+- CI validation pending for this commit; do not distribute an APK until both required workflows pass.
