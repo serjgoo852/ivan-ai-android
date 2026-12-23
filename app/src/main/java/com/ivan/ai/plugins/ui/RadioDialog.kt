@@ -24,7 +24,6 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import com.ivan.ai.AppLanguage
 import com.ivan.ai.R
 import com.ivan.ai.plugins.radio.RadioPluginBridge
 import com.ivan.ai.plugins.radio.RadioPlaybackState
