@@ -759,18 +759,19 @@ private class ToyBoardView(context: Context) : View(context) {
         c.drawRoundRect(RectF(10f, 10f, w - 10f, h - 10f), 8f, 8f, p)
         p.style = Paint.Style.FILL
 
-        // Reserve roughly one fifth of the width for the next-piece/stat panel.
-        // The board itself gets the dominant share; its height is enlarged in Tetris mode.
-        val cell = minOf(w * .075f, h / 20.5f)
+        // The playfield occupies about 65% of the card width. Slightly wider
+        // cells in the compact chat card prevent the stats column splitting the screen.
+        val cellWidth = w * .065f
+        val cellHeight = h / 20.5f
         val left = w * .035f
-        val top = (h - cell * 20f) / 2f
-        val boardRight = left + cell * 10f
+        val top = (h - cellHeight * 20f) / 2f
+        val boardRight = left + cellWidth * 10f
         p.color = 0xFF0A2025.toInt()
-        c.drawRect(left, top, boardRight, top + cell * 20f, p)
+        c.drawRect(left, top, boardRight, top + cellHeight * 20f, p)
         for (row in 0 until 20) for (col in 0 until 10) {
             val value = s.board[row][col]
-            val rect = RectF(left + col * cell + 1f, top + row * cell + 1f,
-                left + (col + 1) * cell - 1f, top + (row + 1) * cell - 1f)
+            val rect = RectF(left + col * cellWidth + 1f, top + row * cellHeight + 1f,
+                left + (col + 1) * cellWidth - 1f, top + (row + 1) * cellHeight - 1f)
             if (value == 0) {
                 p.color = 0xFF15343A.toInt()
                 c.drawRect(rect, p)
@@ -778,30 +779,30 @@ private class ToyBoardView(context: Context) : View(context) {
         }
         s.activeCells.forEach { pos ->
             if (pos.y in 0..19 && pos.x in 0..9) {
-                drawBlock(c, RectF(left + pos.x * cell + 1f, top + pos.y * cell + 1f,
-                    left + (pos.x + 1) * cell - 1f, top + (pos.y + 1) * cell - 1f), s.activeShape)
+                drawBlock(c, RectF(left + pos.x * cellWidth + 1f, top + pos.y * cellHeight + 1f,
+                    left + (pos.x + 1) * cellWidth - 1f, top + (pos.y + 1) * cellHeight - 1f), s.activeShape)
             }
         }
         p.color = 0xFF5C9B83.toInt(); p.style = Paint.Style.STROKE; p.strokeWidth = 3f
-        c.drawRect(left - 2f, top - 2f, boardRight + 2f, top + cell * 20f + 2f, p)
+        c.drawRect(left - 2f, top - 2f, boardRight + 2f, top + cellHeight * 20f + 2f, p)
         p.style = Paint.Style.FILL
 
         val sideX = boardRight + w * .025f
         p.color = 0xFFB7E5C6.toInt(); p.textAlign = Paint.Align.LEFT
         p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         p.textSize = minOf(h * .032f, w * .027f)
-        c.drawText("NEXT", sideX, top + cell * 1.15f, p)
-        val previewCell = cell * .56f
+        c.drawText("NEXT", sideX, top + cellHeight * 1.15f, p)
+        val previewCell = minOf(cellWidth, cellHeight) * .56f
         ToyGameEngine.SHAPES[s.nextShape].forEach { (sx, sy) ->
-            val rect = RectF(sideX + sx * previewCell, top + cell * 2f + sy * previewCell,
-                sideX + (sx + 1) * previewCell - 2f, top + cell * 2f + (sy + 1) * previewCell - 2f)
+            val rect = RectF(sideX + sx * previewCell, top + cellHeight * 2f + sy * previewCell,
+                sideX + (sx + 1) * previewCell - 2f, top + cellHeight * 2f + (sy + 1) * previewCell - 2f)
             drawBlock(c, rect, s.nextShape)
         }
         p.color = 0xFFB7E5C6.toInt(); p.textSize = minOf(h * .029f, w * .024f)
-        val infoY = top + cell * 7f
-        c.drawText("SCORE", sideX, infoY, p); c.drawText(s.score.toString(), sideX, infoY + cell, p)
-        c.drawText("LEVEL", sideX, infoY + cell * 3f, p); c.drawText(s.level.toString(), sideX, infoY + cell * 4f, p)
-        c.drawText("LINES", sideX, infoY + cell * 6f, p); c.drawText(s.lines.toString(), sideX, infoY + cell * 7f, p)
+        val infoY = top + cellHeight * 7f
+        c.drawText("SCORE", sideX, infoY, p); c.drawText(s.score.toString(), sideX, infoY + cellHeight, p)
+        c.drawText("LEVEL", sideX, infoY + cellHeight * 3f, p); c.drawText(s.level.toString(), sideX, infoY + cellHeight * 4f, p)
+        c.drawText("LINES", sideX, infoY + cellHeight * 6f, p); c.drawText(s.lines.toString(), sideX, infoY + cellHeight * 7f, p)
     }
 
     private fun drawBlock(c: Canvas, rect: RectF, shape: Int) {
