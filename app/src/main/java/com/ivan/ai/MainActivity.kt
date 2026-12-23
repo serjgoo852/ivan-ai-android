@@ -330,16 +330,12 @@ class MainActivity : AppCompatActivity() {
                 )
             },
             onImportRadioStations = { onImported ->
-                onRadioStationsImported = { result ->
-                    result.onSuccess { onImported() }.onFailure { error ->
-                        Toast.makeText(this, "Ошибка импорта: ${error.localizedMessage ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
-                    }
-                }
+                onRadioStationsImported = onImported
                 runCatching {
                     radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
                 }.onFailure { error ->
                     onRadioStationsImported = null
-                    Toast.makeText(this, "Не удалось открыть файл: ${error.localizedMessage ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                    onImported(Result.failure(error))
                 }
             },
             onImportNotesPackage = { onImported ->
