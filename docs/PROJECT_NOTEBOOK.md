@@ -2279,3 +2279,12 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 - Отключение/удаление плагина останавливает runtime; карточка удаляется через StateFlow или очищается при следующем подключении RecyclerView.
 - Не менялись main, applicationId, signing config, TimerAlarmService, канал USAGE_ALARM и действие «Остановить сигнал».
 - Проверки/сборка ещё не выполнены на момент записи; требуется CI и исправление выявленных ошибок до выдачи APK.
+
+
+### CI follow-up — 2026-12-23
+
+- Исправлено AAPT2-экранирование апострофа в EN-описании свойств плагина; также нормализовано nullable-значение выбора мелодии в UI шторки.
+- Актуальный commit: `f2862669427e7cee05fafc4fb443e8ae5d349449b55e81e7994a3beac364b512`.
+- Plugin Branch Validation #304 / run `51204496159`: SUCCESS. JVM tests `com.ivan.ai.plugins.*` — SUCCESS; `:app:assembleDebug` — SUCCESS; artifact `17607659084` (`ivan-ai-plugin-system-png-debug`, 100,633,586 bytes).
+- Отдельный workflow Build Ivan Radio Plugin APK #179 / run `51204496163`: host integration и JVM tests прошли, но radio-only APK job завершился прежней ошибкой отсутствующего Gradle project `:radio-plugin`. Этот workflow и его Gradle-конфигурация в задаче не менялись.
+- Ручная проверка игр на Huawei не выполнялась. Не считать звук, управление и lifecycle подтверждёнными на устройстве до пользовательского теста.
