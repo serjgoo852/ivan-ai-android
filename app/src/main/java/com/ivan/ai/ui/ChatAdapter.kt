@@ -732,7 +732,9 @@ class ChatAdapter(
     }
 
     override fun onViewRecycled(holder: MessageViewHolder) {
-        holder.toyGameCard?.dispose()
+        // A fullscreen game card is temporarily reparented outside RecyclerView.
+        // Recycling its holder must not cancel the live fullscreen state collector.
+        if (holder.toyGameCard !== fullscreenGameCard) holder.toyGameCard?.dispose()
         holder.notesTitle?.text = ""
         holder.notesCount?.text = ""
         holder.notesPreview?.text = ""
