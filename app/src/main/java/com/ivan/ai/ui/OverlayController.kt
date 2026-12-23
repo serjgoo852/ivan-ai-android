@@ -48,7 +48,7 @@ import com.ivan.ai.llm.AssistantResourceStage
 import com.ivan.ai.plugins.catalog.ChatPluginRouter
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
 import com.ivan.ai.plugins.catalog.PluginPackage
-import com.ivan.ai.plugins.notes.NotesPlugin
+import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.radio.RadioPluginBridge
@@ -432,7 +432,7 @@ class OverlayController(private val context: Context) {
 
         recyclerView.layoutManager = LinearLayoutManager(context)
         recyclerView.adapter = adapter
-        if (InstalledPluginStore(context).isInstalled(NotesPlugin.PLUGIN_ID) && notesStore.all().isNotEmpty()) {
+        if (InstalledPluginStore(context).isInstalled(NotesPackage.PLUGIN_ID) && notesStore.all().isNotEmpty()) {
             adapter.upsertNotesCard()
             persistChatMessages()
         }
@@ -972,7 +972,6 @@ class OverlayController(private val context: Context) {
                             updateAvatarState(AvatarState.IDLE)
                             updateStopButtonVisibility()
                         } else {
-                            if (pluginResult.isNotesCommand) upsertNotesCard()
                             finishAssistantReply(pluginResult.message)
                         }
                         pluginResult.file?.let { file ->
@@ -1208,7 +1207,7 @@ class OverlayController(private val context: Context) {
         persistChatMessages()
     }
     private fun upsertNotesCard() {
-        if (!InstalledPluginStore(context).isInstalled(NotesPlugin.PLUGIN_ID)) {
+        if (!InstalledPluginStore(context).isInstalled(NotesPackage.PLUGIN_ID)) {
             chatMessages.removeAll { it.type == ChatMessageType.NOTES }
             persistChatMessages()
             return
@@ -1348,7 +1347,7 @@ class OverlayController(private val context: Context) {
     private fun loadChatMessages(): MutableList<ChatMessage> {
         val savedJson = preferences.getString(KEY_CHAT_MESSAGES, null)
         val pluginStore = InstalledPluginStore(context)
-        val notesInstalled = pluginStore.isInstalled(NotesPlugin.PLUGIN_ID)
+        val notesInstalled = pluginStore.isInstalled(NotesPackage.PLUGIN_ID)
         val radioInstalled = pluginStore.isInstalled(RadioPlugin.PLUGIN_ID)
         val timersInstalled = pluginStore.isInstalled(PluginPackage.TIMER_PLUGIN_ID)
         val toysInstalled = pluginStore.isInstalled(ToysPlugin.PLUGIN_ID)
