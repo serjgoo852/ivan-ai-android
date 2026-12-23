@@ -79,13 +79,11 @@ class ChatAdapter(
     private var fullscreenGameOriginalParams: ViewGroup.LayoutParams? = null
     private var fullscreenGameId: String? = null
     private var fullscreenVisibilitySuppressed = false
-    private var recyclerViewAttached = false
-    private var closeGameWhenFullscreenEnds = false
+    private val gameAttachmentState = FullscreenGameAttachmentState()
     private var pluginPreferences: PluginPreferences? = null
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
-        recyclerViewAttached = true
-        closeGameWhenFullscreenEnds = false
+        gameAttachmentState.onRecyclerAttached()
         super.onAttachedToRecyclerView(recyclerView)
         NotesStore(recyclerView.context)
         installedPlugins = InstalledPluginStore(recyclerView.context)
@@ -149,14 +147,11 @@ class ChatAdapter(
         timerStateJob = null
         gameStateJob = null
         radioScope = null
-        recyclerViewAttached = false
         // Keep the engine only while its fullscreen host is genuinely visible. If the panel
         // collapses during fullscreen play, the fullscreen close path must dispose the game
         // instead of restoring its card into a RecyclerView that is no longer on screen.
-        if (fullscreenGameOverlay == null) {
+        if (gameAttachmentState.onRecyclerDetached(fullscreenGameOverlay != null)) {
             ToyGameRuntime.close()
-        } else {
-            closeGameWhenFullscreenEnds = true
         }
         super.onDetachedFromRecyclerView(recyclerView)
     }
@@ -608,7 +603,7 @@ class ChatAdapter(
             // above disables touch and visibility, so the stale window cannot cover chat.
             fullscreenGameCard?.dispose()
             ToyGameRuntime.close()
-            closeGameWhenFullscreenEnds = false
+            gameAttachmentState.onFullscreenClosed()
             restoreFullscreenVisibility()
             android.util.Log.e("IvanToyFullscreen", "REMOVE_STILL_ATTACHED: overlay made invisible and non-touchable")
             return
@@ -618,14 +613,14 @@ class ChatAdapter(
             fullscreenGameOverlay = null
             fullscreenGameWindowManager = null
         }
-        val disposeDetachedGame = closeGameWhenFullscreenEnds || !recyclerViewAttached
+        val disposeDetachedGame = gameAttachmentState.shouldDisposeOnFullscreenClose()
         if (restoreCard && !disposeDetachedGame) {
             restoreFullscreenGameCard(view.context)
         } else {
             clearFullscreenGameCardReferences()
         }
         if (disposeDetachedGame) {
-            closeGameWhenFullscreenEnds = false
+            gameAttachmentState.onFullscreenClosed()
             ToyGameRuntime.close()
         }
         restoreFullscreenVisibility()
