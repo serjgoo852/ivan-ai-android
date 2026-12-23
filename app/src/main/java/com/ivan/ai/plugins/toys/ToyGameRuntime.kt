@@ -475,7 +475,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             gravity = Gravity.CENTER
             backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF42677A.toInt())
             setTextColor(0xFFFFFFFF.toInt())
-            setDebouncedClickListener { ToyGameRuntime.close(); onClose?.invoke() }
+            setOnClickListener { onClose?.invoke() ?: ToyGameRuntime.close() }
         }
         options.addView(close, LayoutParams(dp(88), dp(46)).apply { marginStart = dp(5) })
         controlsPanel.addView(options, LayoutParams(-1, -2))
@@ -484,7 +484,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             isAllCaps = false; textSize = 12f
             minHeight = 0
             backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF168B83.toInt()); setTextColor(0xFFFFFFFF.toInt())
-            setDebouncedClickListener { onFullscreen?.invoke() }
+            setOnClickListener { onFullscreen?.invoke() }
         }
         controlsPanel.addView(fullscreen, LayoutParams(-1, dp(40)).apply { topMargin = dp(4) })
 
@@ -496,7 +496,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         restart.isAllCaps = false
         restart.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF159A87.toInt())
         restart.setTextColor(0xFFFFFFFF.toInt())
-        restart.setDebouncedClickListener { ToyGameRuntime.restart() }
+        restart.setOnClickListener { ToyGameRuntime.restart() }
         controlsPanel.addView(restart, LayoutParams(-1, dp(46)).apply { topMargin = dp(5) })
         restart.visibility = VISIBLE
 
@@ -504,9 +504,9 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         contentRow.addView(controlsPanel, LayoutParams(-1, -2))
         addView(contentRow, LayoutParams(-1, -2))
 
-        sound.setDebouncedClickListener { ToyGameRuntime.setSound(!(ToyGameRuntime.state.value?.soundEnabled ?: true)) }
-        pause.setDebouncedClickListener { ToyGameRuntime.togglePause() }
-        melody.setDebouncedClickListener { ToyGameRuntime.cycleMelody() }
+        sound.setOnClickListener { ToyGameRuntime.setSound(!(ToyGameRuntime.state.value?.soundEnabled ?: true)) }
+        pause.setOnClickListener { ToyGameRuntime.togglePause() }
+        melody.setOnClickListener { ToyGameRuntime.cycleMelody() }
     }
 
     private fun buildWolfControls() {
@@ -533,7 +533,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                     text = caption; isAllCaps = false; textSize = 11f
                     backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF267D91.toInt())
                     setTextColor(0xFFFFFFFF.toInt())
-                    setDebouncedClickListener { ToyGameRuntime.move("lane:$lane") }
+                    setOnClickListener { ToyGameRuntime.move("lane:$lane") }
                 }
                 line.addView(button, LayoutParams(0, dp(48), 1f).apply { if (col > 0) marginStart = dp(6) })
             }
@@ -562,7 +562,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                     setStroke(dp(1), 0x668FE3E0)
                 }
                 setTextColor(0xFFFFFFFF.toInt())
-                setDebouncedClickListener { if (action == "restart") ToyGameRuntime.restart() else ToyGameRuntime.move(action) }
+                setOnClickListener { if (action == "restart") ToyGameRuntime.restart() else ToyGameRuntime.move(action) }
             }
             parent.addView(button, LayoutParams(0, dp(58), 1f).apply { if (parent.childCount > 0) marginStart = dp(8) })
         }
@@ -750,8 +750,8 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 (hostHeight - fixedUi).coerceAtLeast(dp(190))
                     .coerceAtMost((hostWidth * 0.92f).toInt())
             } else {
-                (hostWidth * if (gameId == ToyGameId.TETRIS) 0.88f else 0.80f)
-                    .toInt().coerceIn(dp(230), dp(390))
+                (hostWidth * if (gameId == ToyGameId.TETRIS) 0.88f else 0.92f)
+                    .toInt().coerceIn(dp(230), dp(if (gameId == ToyGameId.WOLF_EGGS) 440 else 390))
             }
             boardParams.height = target
         }
@@ -844,8 +844,8 @@ private class ToyBoardView(context: Context) : View(context) {
         // Short corner chutes replace the long rails that crossed the empty field.
         val cornerX = floatArrayOf(.10f, .10f, .90f, .90f)
         val cornerY = floatArrayOf(.12f, .88f, .12f, .88f)
-        val catchX = floatArrayOf(.34f, .34f, .66f, .66f)
-        val catchY = floatArrayOf(.36f, .64f, .36f, .64f)
+        val catchX = floatArrayOf(.30f, .30f, .70f, .70f)
+        val catchY = floatArrayOf(.30f, .70f, .30f, .70f)
         val selectedLane = s.wolfLane.coerceIn(0, 3)
 
         for (lane in 0..3) {
@@ -869,16 +869,16 @@ private class ToyBoardView(context: Context) : View(context) {
         val wolfX = w * catchX[selectedLane]
         val wolfY = h * catchY[selectedLane]
         p.color = 0xFF9BCFC3.toInt()
-        c.drawCircle(wolfX, wolfY, unit * .105f, p)
+        c.drawCircle(wolfX, wolfY, unit * .080f, p)
         p.color = 0xFF5A8E83.toInt()
         p.style = Paint.Style.STROKE
         p.strokeWidth = unit * .009f
-        c.drawCircle(wolfX, wolfY, unit * .105f, p)
+        c.drawCircle(wolfX, wolfY, unit * .080f, p)
         p.style = Paint.Style.FILL
 
         // Draw the complete wolf last so eggs and chutes cannot cover it.
         // Basket and both forepaws are one sprite and move with the selected lane.
-        drawWolf(c, wolfX, wolfY + h * .018f, unit * .16f)
+        drawWolf(c, wolfX, wolfY + h * .018f, unit * .12f)
 
         p.color = 0xFF173B4B.toInt()
         p.textAlign = Paint.Align.CENTER
@@ -1143,14 +1143,3 @@ private class ToyBoardView(context: Context) : View(context) {
     }
 }
 
-
-private fun View.setDebouncedClickListener(intervalMs: Long = 100L, action: () -> Unit) {
-    var lastClickAt = 0L
-    setOnClickListener {
-        val now = android.os.SystemClock.elapsedRealtime()
-        if (lastClickAt == 0L || now - lastClickAt >= intervalMs) {
-            lastClickAt = now
-            action()
-        }
-    }
-}
