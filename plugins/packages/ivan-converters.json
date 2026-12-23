@@ -4,7 +4,7 @@
     "id": "ivan.plugin.converters",
     "name": "Конвертеры",
     "description": "Преобразование единиц измерения без интернета: длина, масса, температура, объём, площадь, скорость, время и цифровые данные.",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "engine": "converters",
     "title_en": "Converters",
     "description_en": "Offline unit conversion for length, mass, temperature, volume, area, speed, time, and digital data."
