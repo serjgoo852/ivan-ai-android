@@ -3637,3 +3637,11 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Increased Wolf lane-button targets from 44 dp to 68 dp in portrait and 31 dp to 48 dp in landscape. Tetris targets keep their existing visual size but receive the same touch-routing protection.
 - Changed only `ToyGameRuntime.kt`; no game rules, runtime state, camera, Gemma, encrypted memory, radio, timer service/channel, applicationId, signing, CI definitions or `main` changes.
 - Build and required GitHub Actions validation pending. Physical Huawei chat-card touch acceptance remains pending; do not distribute an APK until checks are green.
+
+
+## 2026-12-23 — retire obsolete NotesPlugin and prepare stable merge
+
+- Created backup branch `backup-before-plugins-merge` at the exact pre-merge `main` commit `3d67e563d622bfa988132b950121ccb001e27426d41e0a85db1c62b06cfe9031`.
+- Removed `app/src/main/java/com/ivan/ai/plugins/notes/NotesPlugin.kt` and removed its direct chat-routing dependency from `ChatPluginRouter.kt` (imports, command execution branch, and `isNotesCommand` result flag). No radio, toys, converter, timer, camera, Gemma, memory, applicationId, signing or timer signal-service code changed.
+- Existing NotesPackage import/export and storage/parser files were left untouched; this cleanup specifically removes the obsolete `PluginContract` implementation and its chat route.
+- `Android Debug Build` workflow now checks out `${{ inputs.ref || github.ref }}` and exposes a required manual `ref` input. It was previously verified on feature commit `97b175df63d9718beefeb7c25d552afdc8d131644e5c38124141125be699e4b5`: run #840 PASS, including JVM tests, debug APK build and artifact upload. Post-cleanup validation runs are recorded against the cleanup commits; merge remains gated on green checks.
