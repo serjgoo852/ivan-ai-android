@@ -571,8 +571,16 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         }
     }
 
+    fun dispose() {
+        scope?.cancel()
+        scope = null
+        onClose = null
+        onFullscreen = null
+        board.snapshot = null
+    }
+
     override fun onDetachedFromWindow() {
-        scope?.cancel(); scope = null
+        dispose()
         super.onDetachedFromWindow()
     }
     private fun melodyName(id: String) = when (id) {
@@ -612,39 +620,44 @@ private class ToyBoardView(context: Context) : View(context) {
         p.color = 0xFFD5EAE7.toInt()
         c.drawRoundRect(RectF(w * .025f, h * .025f, w * .975f, h * .975f), 18f, 18f, p)
 
-        // Stable lane order: top-left, bottom-left, top-right, bottom-right.
-        val cornerX = floatArrayOf(.20f, .20f, .80f, .80f)
-        val cornerY = floatArrayOf(.20f, .80f, .20f, .80f)
-        val catchX = floatArrayOf(.35f, .35f, .65f, .65f)
-        val catchY = floatArrayOf(.35f, .65f, .35f, .65f)
+        // Four hens and their trays occupy the four screen corners in the
+        // same lane order as the control buttons: TL, BL, TR, BR.
+        val cornerX = floatArrayOf(.14f, .14f, .86f, .86f)
+        val cornerY = floatArrayOf(.15f, .85f, .15f, .85f)
+        val catchX = floatArrayOf(.39f, .39f, .61f, .61f)
+        val catchY = floatArrayOf(.39f, .61f, .39f, .61f)
+        val inwardX = floatArrayOf(.075f, .075f, -.075f, -.075f)
+        val inwardY = floatArrayOf(.075f, -.075f, .075f, -.075f)
 
-        // Four diagonal lanes connect the four corner hens to the wolf's catch positions.
         for (lane in 0..3) {
-            val x1 = w * cornerX[lane]; val y1 = h * cornerY[lane]
-            val x2 = w * catchX[lane]; val y2 = h * catchY[lane]
-            p.color = 0xFF9ABCB7.toInt()
-            p.strokeWidth = minOf(w, h) * .055f
+            val x1 = w * cornerX[lane]
+            val y1 = h * cornerY[lane]
+            val x2 = w * catchX[lane]
+            val y2 = h * catchY[lane]
+            p.color = if (lane == s.wolfLane) 0xFF4F9B8C.toInt() else 0xFF9ABCB7.toInt()
+            p.strokeWidth = minOf(w, h) * if (lane == s.wolfLane) .065f else .045f
             p.strokeCap = Paint.Cap.ROUND
             c.drawLine(x1, y1, x2, y2, p)
             p.color = 0xFF6D9F9A.toInt()
-            p.strokeWidth = minOf(w, h) * .012f
+            p.strokeWidth = minOf(w, h) * .010f
             c.drawLine(x1, y1, x2, y2, p)
             p.strokeCap = Paint.Cap.BUTT
 
-            drawChicken(c, x1, y1, minOf(w, h) * .075f)
-            drawPerch(c, x1, y1 + minOf(w, h) * .07f, w * .13f)
+            drawChicken(c, x1, y1, minOf(w, h) * .072f)
+            drawPerch(c, x1, y1 + if (lane < 2) minOf(w, h) * .07f else -minOf(w, h) * .07f, w * .12f)
+            val trayX = x1 + w * inwardX[lane]
+            val trayY = y1 + h * inwardY[lane]
+            drawBasket(c, trayX, trayY, minOf(w, h) * .050f)
             s.eggs.filter { it.lane == lane }.forEach { egg ->
                 val progress = (egg.row / 10f).coerceIn(0f, 1f)
-                drawEgg(c, x1 + (x2 - x1) * progress, y1 + (y2 - y1) * progress, minOf(w, h) * .026f)
+                drawEgg(c, x1 + (x2 - x1) * progress, y1 + (y2 - y1) * progress, minOf(w, h) * .025f)
             }
         }
 
-        val trayRadius = minOf(w, h) * .065f
-        for (trayLane in 0..3) {
-            drawBasket(c, w * catchX[trayLane], h * catchY[trayLane], trayRadius)
-        }
-        val lane = s.wolfLane.coerceIn(0, 3)
-        drawWolf(c, w * catchX[lane], h * catchY[lane], minOf(w, h) * .072f)
+        // Keep the wolf visible in the centre with one clearly drawn catch basket.
+        // The selected lane is shown by the highlighted route above.
+        drawWolf(c, w * .50f, h * .57f, minOf(w, h) * .095f)
+        drawBasket(c, w * .50f, h * .72f, minOf(w, h) * .105f)
         p.color = 0xFF173B4B.toInt(); p.textAlign = Paint.Align.CENTER
         p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         p.textSize = h * .045f
