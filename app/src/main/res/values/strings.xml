@@ -460,4 +460,5 @@
     <string name="router_diagram_title_request">Схема по запросу</string>
     <string name="router_diagram_title_new">Новая схема</string>
     <string name="router_diagram_created">Готово. Плагин «%1$s» создал схему PNG.</string>
+    <string name="radio_search">Найти</string>
 </resources>
