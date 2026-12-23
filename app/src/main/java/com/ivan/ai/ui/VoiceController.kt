@@ -361,17 +361,19 @@ class VoiceController(
             currentStage = "Vosk final result received"
             Log.i(TAG, diagnostic(id, currentStage))
             // The chat model needs substantially more RAM than the microphone capture path.
-            // Release Vosk's native model before handing the recognized text back to the chat.
-            finishRecognition(id, releaseModel = recognizedText.isNotBlank())
-            if (recognizedText.isNotBlank()) {
-                Log.i(TAG, "VOSK_TEXT_ACCEPTED: sessionId=$id; chars=${recognizedText.length}")
-                runCatching { onRecognized(recognizedText) }
-                    .onFailure { failure ->
-                        Log.e(TAG, "VOSK_RECOGNIZED_CALLBACK_FAILED: sessionId=$id", failure)
-                        showDiagnostic("Речь распознана, но не удалось передать текст в чат.")
-                    }
-            } else {
-                showDiagnostic("Vosk завершил локальную обработку, но речь не распознана. Попробуйте говорить ближе к микрофону.")
+            // Deliver the recognized text only after the ASR worker has released Vosk's
+            // native recognizer and model. finishRecognition completes on the main thread.
+            finishRecognition(id, releaseModel = recognizedText.isNotBlank()) {
+                if (recognizedText.isNotBlank()) {
+                    Log.i(TAG, "VOSK_TEXT_ACCEPTED: sessionId=$id; chars=${recognizedText.length}")
+                    runCatching { onRecognized(recognizedText) }
+                        .onFailure { failure ->
+                            Log.e(TAG, "VOSK_RECOGNIZED_CALLBACK_FAILED: sessionId=$id", failure)
+                            showDiagnostic("Речь распознана, но не удалось передать текст в чат.")
+                        }
+                } else {
+                    showDiagnostic("Vosk завершил локальную обработку, но речь не распознана. Попробуйте говорить ближе к микрофону.")
+                }
             }
         }
 
@@ -518,7 +520,8 @@ class VoiceController(
      */
     private fun finishRecognition(
         expectedId: Int? = activeSessionId,
-        releaseModel: Boolean = false
+        releaseModel: Boolean = false,
+        afterRelease: (() -> Unit)? = null
     ) {
         if (expectedId != null && activeSessionId != expectedId) return
         watchdog?.let(handler::removeCallbacks)
@@ -533,7 +536,7 @@ class VoiceController(
         voskRecognizer = null
         recognizedSegments.clear()
 
-        if (service != null || recognizer != null || releaseModel) {
+        if (service != null || recognizer != null || releaseModel || afterRelease != null) {
             runCatching {
                 asrExecutor.execute {
                     if (service != null) {
@@ -552,10 +555,21 @@ class VoiceController(
                             "engine=Vosk; mode=offline; language=ru-RU; model=$MODEL_DIRECTORY_NAME; modelState=released"
                         Log.i(TAG, "VOSK_MODEL_RELEASED_AFTER_RECOGNITION")
                     }
+                    if (afterRelease != null) {
+                        handler.post {
+                            runCatching { afterRelease.invoke() }
+                                .onFailure { failure ->
+                                    Log.e(TAG, "VOSK_AFTER_RELEASE_CALLBACK_FAILED", failure)
+                                }
+                        }
+                    }
                 }
             }.onFailure {
                 Log.w(TAG, "VOSK_RESOURCE_RELEASE_SKIPPED: ${it.javaClass.simpleName}: ${it.message}")
+                if (afterRelease != null) handler.post { runCatching { afterRelease.invoke() } }
             }
+        } else {
+            if (afterRelease != null) handler.post { runCatching { afterRelease.invoke() } }
         }
 
         notifyVoiceStateChanged(VoiceUiState.IDLE)
