@@ -7,8 +7,9 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioFormat
 import android.media.AudioManager
-import android.media.ToneGenerator
+import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
@@ -184,19 +185,19 @@ object ToyGameRuntime {
     private val mutableState = kotlinx.coroutines.flow.MutableStateFlow<ToyGameSnapshot?>(null)
     val state: kotlinx.coroutines.flow.StateFlow<ToyGameSnapshot?> = mutableState
     private var engine: ToyGameEngine? = null
-    private var tone: ToneGenerator? = null
+    @Volatile private var audioTrack: AudioTrack? = null
+    @Volatile private var audioThread: Thread? = null
     private var context: Context? = null
     private var soundEnabled = true
     private var melody = "classic"
-    private var melodyIndex = 0
 
     private val melodyRunnable = object : Runnable {
         override fun run() {
             val current = engine ?: return
             if (current.paused || current.gameOver || !soundEnabled || current.id != ToyGameId.TETRIS) return
             val notes = MELODIES[melody] ?: MELODIES.getValue("classic")
-            beep(notes[melodyIndex++ % notes.size], 150)
-            handler.postDelayed(this, 220L)
+            playSequence(notes, noteDurationMs = 175, gapMs = 35, volume = 0.34f)
+            handler.postDelayed(this, notes.size * 210L + 180L)
         }
     }
     private val tickRunnable = object : Runnable {
@@ -218,7 +219,6 @@ object ToyGameRuntime {
         soundEnabled = prefs.getBoolean("sound_enabled", InstalledPluginStore(app).toysPackage()?.toySoundEnabled ?: true)
         melody = prefs.getString("tetris_melody", "classic") ?: "classic"
         engine = ToyGameEngine(app, id)
-        tone = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }.getOrNull()
         publish()
         handler.postDelayed(tickRunnable, 260L)
         startMelody()
@@ -248,14 +248,14 @@ object ToyGameRuntime {
         if (!current.paused) {
             handler.postDelayed(tickRunnable, if (current.id == ToyGameId.TETRIS) current.tickDelay() else 260L)
             startMelody()
-        } else runCatching { tone?.stopTone() }
+        } else stopAudio()
     }
     fun setSound(enabled: Boolean) {
         soundEnabled = enabled
         context?.getSharedPreferences("ivan_toys_records_v1", Context.MODE_PRIVATE)?.edit()?.putBoolean("sound_enabled", enabled)?.apply()
         if (enabled) startMelody() else {
             handler.removeCallbacks(melodyRunnable)
-            runCatching { tone?.stopTone() }
+            stopAudio()
         }
         publish()
     }
@@ -275,9 +275,7 @@ object ToyGameRuntime {
     private fun stopInternal(publishEmpty: Boolean) {
         handler.removeCallbacks(tickRunnable)
         handler.removeCallbacks(melodyRunnable)
-        runCatching { tone?.stopTone() }
-        runCatching { tone?.release() }
-        tone = null
+        stopAudio()
         engine = null
         context = null
         if (publishEmpty) mutableState.value = null
@@ -286,28 +284,119 @@ object ToyGameRuntime {
     private fun startMelody() {
         handler.removeCallbacks(melodyRunnable)
         if (engine?.id == ToyGameId.TETRIS && engine?.paused == false && engine?.gameOver == false && soundEnabled) {
-            melodyIndex = 0
             handler.post(melodyRunnable)
         }
     }
     private fun playEvent(event: String) {
         if (!soundEnabled) return
-        val note = when (event) {
-            "score" -> ToneGenerator.TONE_PROP_ACK
-            "miss", "game_over" -> ToneGenerator.TONE_PROP_NACK
-            "line" -> ToneGenerator.TONE_PROP_BEEP
-            "rotate" -> ToneGenerator.TONE_PROP_PROMPT
-            "move" -> ToneGenerator.TONE_PROP_BEEP2
-            else -> ToneGenerator.TONE_PROP_BEEP
+        when (event) {
+            "egg_move" -> playSequence(listOf(520.0), 42, 0, 0.16f)
+            "move" -> playSequence(listOf(440.0), 48, 0, 0.2f)
+            "score" -> playSequence(listOf(660.0, 880.0, 1040.0), 85, 24, 0.42f)
+            "win" -> playSequence(listOf(660.0, 830.0, 990.0, 1320.0), 145, 28, 0.48f)
+            "miss", "break" -> playSequence(listOf(310.0, 205.0, 115.0), 58, 12, 0.42f, noise = true)
+            "game_over" -> playSequence(listOf(260.0, 195.0, 130.0, 98.0), 180, 35, 0.42f)
+            "line" -> playSequence(listOf(660.0, 880.0, 1175.0, 1480.0), 90, 18, 0.38f)
+            "rotate" -> playSequence(listOf(740.0, 980.0), 42, 8, 0.22f)
+            "drop" -> playSequence(listOf(180.0, 120.0), 55, 8, 0.3f)
         }
-        beep(note, 110)
     }
-    private fun beep(note: Int, duration: Int) { if (soundEnabled) runCatching { tone?.startTone(note, duration) } }
+
+    /** Procedural PCM audio: short enveloped notes, no external assets or network. */
+    private fun playSequence(
+        frequencies: List<Double>,
+        noteDurationMs: Int,
+        gapMs: Int,
+        volume: Float,
+        noise: Boolean = false
+    ) {
+        if (!soundEnabled || frequencies.isEmpty()) return
+        stopAudio()
+        val sampleRate = 22050
+        val samplesPerNote = sampleRate * noteDurationMs / 1000
+        val gapSamples = sampleRate * gapMs / 1000
+        val pcm = ShortArray((samplesPerNote + gapSamples) * frequencies.size)
+        var offset = 0
+        frequencies.forEachIndexed { noteIndex, frequency ->
+            for (i in 0 until samplesPerNote) {
+                val t = i.toDouble() / sampleRate
+                val attack = (i / (sampleRate * 0.012)).coerceIn(0, 1)
+                val release = ((samplesPerNote - i) / (sampleRate * 0.035)).coerceIn(0, 1)
+                val envelope = minOf(attack, release).toDouble()
+                val fundamental = kotlin.math.sin(2.0 * Math.PI * frequency * t)
+                val harmonic = kotlin.math.sin(2.0 * Math.PI * frequency * 2.0 * t) * 0.16
+                val grit = if (noise) (Random.nextDouble() * 2.0 - 1.0) * 0.42 else 0.0
+                val sample = (fundamental * 0.78 + harmonic + grit) * envelope * volume
+                pcm[offset++] = (sample.coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort()
+            }
+            repeat(gapSamples) { pcm[offset++] = 0 }
+        }
+        val worker = Thread({
+            var track: AudioTrack? = null
+            try {
+                if (Thread.currentThread().isInterrupted || !soundEnabled) return@Thread
+                val bufferBytes = pcm.size * 2
+                track = AudioTrack(
+                    AudioManager.STREAM_MUSIC,
+                    sampleRate,
+                    AudioFormat.CHANNEL_OUT_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    bufferBytes,
+                    AudioTrack.MODE_STATIC
+                )
+                audioTrack = track
+                track.setVolume(1.0f)
+                var written = 0
+                while (written < pcm.size && !Thread.currentThread().isInterrupted) {
+                    val count = track.write(pcm, written, pcm.size - written)
+                    if (count <= 0) break
+                    written += count
+                }
+                if (written == pcm.size && !Thread.currentThread().isInterrupted) {
+                    track.play()
+                    Thread.sleep((pcm.size * 1000L / sampleRate) + 35L)
+                }
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            } catch (_: Throwable) {
+                // Audio hardware may be busy or unavailable; gameplay remains unaffected.
+            } finally {
+                runCatching { track?.pause() }
+                runCatching { track?.stop() }
+                runCatching { track?.release() }
+                if (audioTrack === track) audioTrack = null
+                if (audioThread === Thread.currentThread()) audioThread = null
+            }
+        }, "IvanToysAudio")
+        worker.priority = Thread.NORM_PRIORITY
+        audioThread = worker
+        worker.start()
+    }
+
+    private fun stopAudio() {
+        val worker = audioThread
+        audioThread = null
+        worker?.interrupt()
+        val track = audioTrack
+        audioTrack = null
+        if (track != null) {
+            runCatching { track.pause() }
+            runCatching { track.flush() }
+            runCatching { track.stop() }
+            runCatching { track.release() }
+        }
+    }
+
     private val MELODIES = mapOf(
-        "classic" to listOf(1, 3, 5, 3, 2, 4, 6, 4).map { ToneGenerator.TONE_DTMF_0 + it },
-        "calm" to listOf(1, 3, 5, 6, 5, 3, 2, 3).map { ToneGenerator.TONE_DTMF_0 + it },
-        "retro" to listOf(1, 1, 5, 5, 6, 6, 5, 3, 3, 2, 2, 1).map { ToneGenerator.TONE_DTMF_0 + it }
+        // Original arcade-style phrases, composed for this game; not a copy of a commercial recording.
+        "classic" to listOf(659.25, 783.99, 880.00, 659.25, 587.33, 698.46, 783.99, 587.33,
+            523.25, 659.25, 783.99, 880.00, 783.99, 698.46, 587.33, 523.25),
+        "calm" to listOf(523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46,
+            523.25, 587.33, 659.25, 783.99, 698.46, 659.25, 587.33, 523.25),
+        "retro" to listOf(783.99, 659.25, 523.25, 659.25, 880.00, 783.99, 659.25, 587.33,
+            698.46, 783.99, 1046.50, 880.00, 783.99, 698.46, 659.25, 523.25)
     )
+
 }
 
 /** Chat card and fullscreen surface share one engine; detach only releases UI collectors. */
