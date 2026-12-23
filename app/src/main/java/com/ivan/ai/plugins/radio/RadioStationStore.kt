@@ -45,6 +45,41 @@ class RadioStationStore(context: Context) {
         return removed
     }
 
+    /** Imports a raw Radio Browser API station array, keeping only HTTPS streams supported by Ivan. */
+    fun importRadioBrowserJson(jsonText: String): Int {
+        require(jsonText.toByteArray(Charsets.UTF_8).size <= 2 * 1024 * 1024) {
+            "Ответ каталога слишком большой (максимум 2 МиБ)."
+        }
+        val trimmed = jsonText.trimStart('\uFEFF', '\u0000', ' ', '\t', '\r', '\n').trimEnd()
+        val array = JSONArray(trimmed)
+        val parsed = mutableListOf<RadioStation>()
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: continue
+            val name = item.optString("name").trim()
+            val url = sequenceOf("url_resolved", "url")
+                .map { item.optString(it).trim() }
+                .firstOrNull { RadioStation.isValidStreamUrl(it) }
+                .orEmpty()
+            if (name.isBlank() || url.isBlank()) continue
+            val tags = item.optString("tags").split(",")
+                .map { it.trim() }.filter { it.isNotBlank() }.distinct().joinToString(", ")
+            val country = item.optString("country").trim()
+            val genre = listOf(tags, country).filter { it.isNotBlank() }
+                .joinToString(" · ").ifBlank { "Радио из Radio Browser" }
+            val id = item.optString("stationuuid").trim()
+                .ifBlank { "radio_browser_" + url.hashCode().toUInt().toString(16) }
+            val station = RadioStation(id, name, url, genre, false)
+            if (parsed.none { sameStation(it, station) }) parsed += station
+            if (parsed.size >= MAX_IMPORTED_STATIONS) break
+        }
+        require(parsed.isNotEmpty()) {
+            "Каталог ответил, но в списке нет станций с поддерживаемыми HTTPS-потоками."
+        }
+        writeStations(KEY_IMPORTED, parsed)
+        prefs.edit().putInt(KEY_CURRENT_INDEX, 0).apply()
+        return parsed.size
+    }
+
     /** Import format=ivan-radio-stations, version=1. Replaces only the imported preset set. */
     fun importJson(jsonText: String): Int {
         val parsed = parseJson(jsonText)
