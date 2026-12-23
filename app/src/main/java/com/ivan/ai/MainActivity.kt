@@ -273,17 +273,29 @@ class MainActivity : AppCompatActivity() {
         window.decorView.postDelayed({
             if (isFinishing || isDestroyed) {
                 radioFullscreenPending = false
-                return@postDelayed
-            }
-            RadioDialog(this) { onImported ->
-                onRadioStationsImported = onImported
-                radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
-            }.show(fullscreen = true, onFullscreenDismiss = {
-                radioFullscreenPending = false
                 startService(Intent(this, OverlayForegroundService::class.java).apply {
                     action = OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
                 })
-            })
+                return@postDelayed
+            }
+            runCatching {
+                RadioDialog(this) { onImported ->
+                    onRadioStationsImported = onImported
+                    radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+                }.show(fullscreen = true, onFullscreenDismiss = {
+                    radioFullscreenPending = false
+                    startService(Intent(this, OverlayForegroundService::class.java).apply {
+                        action = OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
+                    })
+                })
+            }.onFailure { error ->
+                radioFullscreenPending = false
+                Log.e("IvanAI.Radio", "FULLSCREEN_DIALOG_OPEN_FAILED", error)
+                startService(Intent(this, OverlayForegroundService::class.java).apply {
+                    action = OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
+                })
+                Toast.makeText(this, "Не удалось открыть полноэкранное радио: ${error.localizedMessage ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+            }
         }, 120L)
     }
 

@@ -789,64 +789,101 @@ private class ToyBoardView(context: Context) : View(context) {
     }
 
     private fun drawWolf(c: Canvas, x: Float, y: Float, r: Float) {
-        // Tail and hind legs sit behind the torso.
-        p.color = 0xFF646C73.toInt()
+        // Tail and rear legs are drawn first so the complete body silhouette
+        // remains readable while the wolf moves between all four catch points.
+        p.color = 0xFF59636B.toInt()
         val tail = Path().apply {
-            moveTo(x-r*.55f, y+r*.02f)
-            cubicTo(x-r*1.35f, y-r*.55f, x-r*1.28f, y+r*.32f, x-r*.62f, y+r*.30f)
-            lineTo(x-r*.48f, y+r*.16f); close()
+            moveTo(x-r*.52f, y+r*.02f)
+            cubicTo(x-r*1.35f, y-r*.42f, x-r*1.38f, y+r*.36f, x-r*.68f, y+r*.34f)
+            cubicTo(x-r*.90f, y+r*.14f, x-r*.78f, y+r*.04f, x-r*.52f, y+r*.02f)
+            close()
         }
         c.drawPath(tail, p)
-        c.drawRoundRect(RectF(x-r*.52f, y+r*.38f, x-r*.12f, y+r*.94f), r*.16f, r*.16f, p)
-        c.drawRoundRect(RectF(x+r*.10f, y+r*.38f, x+r*.50f, y+r*.94f), r*.16f, r*.16f, p)
-        p.color = 0xFF343A40.toInt()
-        c.drawRoundRect(RectF(x-r*.58f, y+r*.78f, x-r*.08f, y+r*.98f), r*.10f, r*.10f, p)
-        c.drawRoundRect(RectF(x+r*.04f, y+r*.78f, x+r*.56f, y+r*.98f), r*.10f, r*.10f, p)
-
-        // Full torso, shoulders and head.
-        p.color = 0xFF777F86.toInt()
-        c.drawOval(RectF(x-r*.70f, y-r*.34f, x+r*.60f, y+r*.58f), p)
-        p.color = 0xFF929BA1.toInt()
-        c.drawOval(RectF(x-r*.38f, y-r*.28f, x+r*.38f, y+r*.48f), p)
-        val ears = Path().apply {
-            moveTo(x-r*.48f, y-r*.30f); lineTo(x-r*.60f, y-r*1.10f)
-            lineTo(x-r*.10f, y-r*.64f); lineTo(x+r*.24f, y-r*1.02f)
-            lineTo(x+r*.42f, y-r*.30f); close()
+        p.color = 0xFF78828A.toInt()
+        val rearLeft = Path().apply {
+            moveTo(x-r*.38f, y+r*.25f)
+            cubicTo(x-r*.48f, y+r*.52f, x-r*.48f, y+r*.70f, x-r*.52f, y+r*.82f)
         }
-        p.color = 0xFF697179.toInt()
-        c.drawPath(ears, p)
-        p.color = 0xFF9BA4AA.toInt()
-        c.drawOval(RectF(x-r*.48f, y-r*.70f, x+r*.54f, y+r*.25f), p)
-        p.color = 0xFFE7E4DD.toInt()
-        c.drawOval(RectF(x+r*.08f, y-r*.20f, x+r*.76f, y+r*.18f), p)
+        val rearRight = Path().apply {
+            moveTo(x+r*.30f, y+r*.24f)
+            cubicTo(x+r*.48f, y+r*.47f, x+r*.43f, y+r*.70f, x+r*.48f, y+r*.82f)
+        }
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = r*.24f
+        p.strokeCap = Paint.Cap.ROUND
+        c.drawPath(rearLeft, p)
+        c.drawPath(rearRight, p)
+        p.style = Paint.Style.FILL
+        p.color = 0xFF343B41.toInt()
+        c.drawOval(RectF(x-r*.70f, y+r*.72f, x-r*.30f, y+r*.94f), p)
+        c.drawOval(RectF(x+r*.28f, y+r*.72f, x+r*.68f, y+r*.94f), p)
+
+        // Torso, shoulder and chest form one continuous body rather than a
+        // floating head above a detached basket.
+        p.color = 0xFF737D85.toInt()
+        c.drawOval(RectF(x-r*.70f, y-r*.34f, x+r*.57f, y+r*.58f), p)
+        p.color = 0xFF9AA4AA.toInt()
+        c.drawOval(RectF(x-r*.37f, y-r*.20f, x+r*.34f, y+r*.49f), p)
+        p.color = 0xFFD8DEE0.toInt()
+        c.drawOval(RectF(x-r*.18f, y+r*.02f, x+r*.42f, y+r*.48f), p)
+
+        // Head, two pointed ears, muzzle, eye and nose.
+        p.color = 0xFF69737B.toInt()
+        val head = Path().apply {
+            moveTo(x-r*.43f, y-r*.30f)
+            lineTo(x-r*.57f, y-r*1.12f)
+            lineTo(x-r*.12f, y-r*.72f)
+            lineTo(x+r*.18f, y-r*1.08f)
+            lineTo(x+r*.42f, y-r*.38f)
+            cubicTo(x+r*.55f, y-r*.08f, x+r*.18f, y+r*.12f, x-r*.25f, y+r*.02f)
+            close()
+        }
+        c.drawPath(head, p)
+        p.color = 0xFF9AA4AA.toInt()
+        c.drawOval(RectF(x-r*.40f, y-r*.70f, x+r*.48f, y+r*.20f), p)
+        p.color = 0xFF434B52.toInt()
+        val innerEarLeft = Path().apply {
+            moveTo(x-r*.48f, y-r*.47f); lineTo(x-r*.53f, y-r*.99f); lineTo(x-r*.22f, y-r*.63f); close()
+        }
+        val innerEarRight = Path().apply {
+            moveTo(x+r*.12f, y-r*.48f); lineTo(x+r*.18f, y-r*.94f); lineTo(x+r*.34f, y-r*.53f); close()
+        }
+        c.drawPath(innerEarLeft, p)
+        c.drawPath(innerEarRight, p)
+        p.color = 0xFFE6E2D9.toInt()
+        c.drawOval(RectF(x+r*.02f, y-r*.22f, x+r*.78f, y+r*.17f), p)
         p.color = 0xFF20252A.toInt()
-        c.drawCircle(x+r*.26f, y-r*.42f, r*.055f, p)
-        c.drawCircle(x+r*.70f, y-r*.04f, r*.065f, p)
+        c.drawCircle(x+r*.17f, y-r*.43f, r*.055f, p)
+        c.drawCircle(x+r*.76f, y-r*.05f, r*.075f, p)
+        p.color = 0xFFFFFFFF.toInt()
+        c.drawCircle(x+r*.19f, y-r*.45f, r*.018f, p)
 
-        // Front legs bend forward and visibly hold the basket rim.
-        p.color = 0xFF697179.toInt()
-        val leftArm = Path().apply {
-            moveTo(x-r*.43f, y+r*.02f)
-            cubicTo(x-r*.72f, y+r*.28f, x-r*.45f, y+r*.42f, x-r*.20f, y+r*.42f)
+        // Both front legs bend forward and down to the basket rim.
+        p.color = 0xFF657079.toInt()
+        val frontLeft = Path().apply {
+            moveTo(x-r*.38f, y-r*.02f)
+            cubicTo(x-r*.62f, y+r*.19f, x-r*.48f, y+r*.39f, x-r*.20f, y+r*.43f)
         }
-        val rightArm = Path().apply {
-            moveTo(x+r*.34f, y+r*.02f)
-            cubicTo(x+r*.68f, y+r*.26f, x+r*.42f, y+r*.42f, x+r*.18f, y+r*.42f)
+        val frontRight = Path().apply {
+            moveTo(x+r*.30f, y-r*.02f)
+            cubicTo(x+r*.57f, y+r*.18f, x+r*.43f, y+r*.39f, x+r*.18f, y+r*.43f)
         }
         p.style = Paint.Style.STROKE
         p.strokeWidth = r*.19f
         p.strokeCap = Paint.Cap.ROUND
-        c.drawPath(leftArm, p); c.drawPath(rightArm, p)
+        c.drawPath(frontLeft, p)
+        c.drawPath(frontRight, p)
         p.style = Paint.Style.FILL
-        p.color = 0xFFB7BEC2.toInt()
-        c.drawCircle(x-r*.18f, y+r*.43f, r*.10f, p)
-        c.drawCircle(x+r*.18f, y+r*.43f, r*.10f, p)
 
-        // The basket is in front of the torso, with both paws resting on its rim.
+        // Exactly one basket, positioned relative to the wolf. It therefore
+        // follows the same four lane coordinates as the wolf's torso and paws.
         drawBasket(c, x, y+r*.50f, r*.50f)
-        p.color = 0xFFD8DEE0.toInt()
-        c.drawCircle(x-r*.18f, y+r*.43f, r*.075f, p)
-        c.drawCircle(x+r*.18f, y+r*.43f, r*.075f, p)
+        p.color = 0xFFB7BEC2.toInt()
+        c.drawCircle(x-r*.19f, y+r*.43f, r*.105f, p)
+        c.drawCircle(x+r*.19f, y+r*.43f, r*.105f, p)
+        p.color = 0xFFE0E5E7.toInt()
+        c.drawCircle(x-r*.19f, y+r*.43f, r*.068f, p)
+        c.drawCircle(x+r*.19f, y+r*.43f, r*.068f, p)
     }
 
     private fun drawBasket(c: Canvas, x: Float, y: Float, r: Float) {
