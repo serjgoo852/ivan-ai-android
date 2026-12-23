@@ -17,7 +17,7 @@ class SchemaPngDialog(
     private val dispatcher: PluginToolDispatcher,
     private val onPngReady: (ByteArray) -> Unit,
     private val initialTitle: String = "",
-    private val initialNodes: String = "Пользователь\nРеестр плагинов\nДиспетчер инструментов\nPNG-конструктор",
+    private val initialNodes: String? = null,
     private val pluginId: String = SchemaPngPlugin.PLUGIN_ID,
     private val toolId: String = SchemaPngPlugin.TOOL_RENDER
 ) {
@@ -36,7 +36,7 @@ class SchemaPngDialog(
             minLines = 5
             maxLines = 10
             gravity = Gravity.TOP
-            setText(initialNodes)
+            setText(initialNodes ?: context.getString(R.string.plugin_png_default_template_nodes))
         }
         container.addView(title, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         container.addView(nodes, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(170)))

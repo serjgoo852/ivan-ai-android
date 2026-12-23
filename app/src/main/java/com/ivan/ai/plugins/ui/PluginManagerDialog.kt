@@ -68,10 +68,46 @@ class PluginManagerDialog(
 
 
     private fun localizedPackTitle(pack: PluginPackage): String =
-        if (isEnglish()) pack.titleEn.ifBlank { pack.title } else pack.title
+        if (!isEnglish()) pack.title else pack.titleEn.ifBlank {
+            when (pack.id) {
+                RadioPlugin.PLUGIN_ID -> localizedString(R.string.plugin_radio_name)
+                "ivan.plugin.timers" -> localizedString(R.string.plugin_timers_name)
+                PluginPackage.CONVERTER_PLUGIN_ID -> localizedString(R.string.plugin_converters_name)
+                PluginPackage.TOYS_PLUGIN_ID -> localizedString(R.string.plugin_toys_name)
+                "diagram.process-flow" -> localizedString(R.string.plugin_process_flow_name)
+                else -> pack.title
+            }
+        }
 
     private fun localizedPackDescription(pack: PluginPackage): String =
-        if (isEnglish()) pack.descriptionEn.ifBlank { pack.description } else pack.description
+        if (!isEnglish()) pack.description else pack.descriptionEn.ifBlank {
+            when (pack.id) {
+                RadioPlugin.PLUGIN_ID -> localizedString(R.string.plugin_properties_radio)
+                "ivan.plugin.timers" -> localizedString(R.string.plugin_properties_timers)
+                PluginPackage.CONVERTER_PLUGIN_ID -> localizedString(R.string.plugin_properties_converters)
+                PluginPackage.TOYS_PLUGIN_ID -> localizedString(R.string.plugin_properties_toys)
+                "diagram.process-flow" -> localizedString(R.string.plugin_properties_process_flow)
+                else -> pack.description
+            }
+        }
+
+    private fun localizedCatalogTitle(id: String, fallback: String): String = when (id) {
+        RadioPlugin.PLUGIN_ID -> localizedString(R.string.plugin_radio_name)
+        "ivan.plugin.timers" -> localizedString(R.string.plugin_timers_name)
+        PluginPackage.CONVERTER_PLUGIN_ID -> localizedString(R.string.plugin_converters_name)
+        PluginPackage.TOYS_PLUGIN_ID -> localizedString(R.string.plugin_toys_name)
+        "diagram.process-flow" -> localizedString(R.string.plugin_process_flow_name)
+        else -> fallback
+    }
+
+    private fun localizedCatalogDescription(id: String, fallback: String): String = when (id) {
+        RadioPlugin.PLUGIN_ID -> localizedString(R.string.plugin_properties_radio)
+        "ivan.plugin.timers" -> localizedString(R.string.plugin_properties_timers)
+        PluginPackage.CONVERTER_PLUGIN_ID -> localizedString(R.string.plugin_properties_converters)
+        PluginPackage.TOYS_PLUGIN_ID -> localizedString(R.string.plugin_properties_toys)
+        "diagram.process-flow" -> localizedString(R.string.plugin_properties_process_flow)
+        else -> fallback
+    }
 
     private fun localizedPluginTitle(id: String, fallback: String): String = when (id) {
         NotesPackage.PLUGIN_ID -> installedStore.notesPackage()?.plugin?.let { metadata ->
@@ -79,8 +115,8 @@ class PluginManagerDialog(
         } ?: activity.getString(R.string.plugin_notes_name)
         RadioPlugin.PLUGIN_ID -> installedStore.radioPackage()?.let(::localizedPackTitle)
             ?: activity.getString(R.string.plugin_radio_name)
-        "ivan.plugin.timers" -> installedStore.timerPackage()?.let(::localizedPackTitle) ?: fallback
-        PluginPackage.CONVERTER_PLUGIN_ID -> installedStore.convertersPackage()?.let(::localizedPackTitle) ?: fallback
+        "ivan.plugin.timers" -> installedStore.timerPackage()?.let(::localizedPackTitle) ?: localizedString(R.string.plugin_timers_name)
+        PluginPackage.CONVERTER_PLUGIN_ID -> installedStore.convertersPackage()?.let(::localizedPackTitle) ?: localizedString(R.string.plugin_converters_name)
         PluginPackage.TOYS_PLUGIN_ID -> installedStore.toysPackage()?.let(::localizedPackTitle) ?: activity.getString(R.string.plugin_toys_name)
         SchemaPngPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_png_name)
         else -> installedStore.all().firstOrNull { it.id == id }?.let(::localizedPackTitle) ?: fallback
@@ -700,13 +736,13 @@ class PluginManagerDialog(
                 background = pluginCardBackground()
             }
             card.addView(TextView(activity).apply {
-                text = if (isEnglish()) entry.titleEn.ifBlank { entry.title } else entry.title
+                text = if (isEnglish()) entry.titleEn.ifBlank { localizedCatalogTitle(entry.id, entry.title) } else entry.title
                 textSize = 16f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(0xFF17243A.toInt())
             })
             card.addView(TextView(activity).apply {
-                text = if (isEnglish()) entry.descriptionEn.ifBlank { entry.description } else entry.description
+                text = if (isEnglish()) entry.descriptionEn.ifBlank { localizedCatalogDescription(entry.id, entry.description) } else entry.description
                 textSize = 13f
                 setTextColor(0xFF526174.toInt())
                 setPadding(0, dp(4), 0, dp(8))

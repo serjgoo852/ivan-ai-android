@@ -350,4 +350,5 @@ Safety: the package contains only a JSON manifest and settings. It does not load
     <string name="ui_attachment_pdf_text_extracted">PDF text layer extracted</string>
     <string name="plugins_loaded_count">PLUGINS LOADED · %1$d</string>
     <string name="plugin_error_toys_id">Invalid toys plugin ID.</string>
+    <string name="plugin_process_flow_name">Workflow template</string>
 </resources>

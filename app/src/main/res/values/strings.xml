@@ -352,4 +352,5 @@
     <string name="ui_attachment_pdf_text_extracted">Текстовый слой PDF извлечён</string>
     <string name="plugins_loaded_count">ЗАГРУЖЕНО ПЛАГИНОВ · %1$d</string>
     <string name="plugin_error_toys_id">Неверный ID плагина игр.</string>
+    <string name="plugin_process_flow_name">Шаблон: рабочий процесс</string>
 </resources>
