@@ -429,10 +429,10 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
     init {
         orientation = VERTICAL
         setPadding(dp(12), dp(10), dp(12), dp(10))
-        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF182B49.toInt(), 0xFF263F66.toInt(), 0xFF17243A.toInt())).apply { cornerRadius = dp(18).toFloat() }
-        title.textSize = 19f; title.setTextColor(0xFFFFD166.toInt()); title.setTypeface(null, Typeface.BOLD)
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF10263F.toInt(), 0xFF1B3E5A.toInt(), 0xFF132D43.toInt())).apply { cornerRadius = dp(18).toFloat() }
+        title.textSize = 19f; title.setTextColor(0xFF79DCCB.toInt()); title.setTypeface(null, Typeface.BOLD)
         addView(title, LayoutParams(-1, -2))
-        status.textSize = 13f; status.setTextColor(0xFFE6F0FF.toInt())
+        status.textSize = 13f; status.setTextColor(0xFFE3F2F7.toInt())
         addView(status, LayoutParams(-1, -2))
         board.minimumHeight = dp(280)
         addView(board, LayoutParams(-1, dp(300)))
@@ -440,7 +440,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         val options = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
         listOf(sound, pause, melody).forEach {
             it.isAllCaps = false; it.textSize = 12f
-            it.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF3478C8.toInt())
+            it.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF267D91.toInt())
             it.setTextColor(0xFFFFFFFF.toInt())
         }
         options.addView(sound, LayoutParams(0, dp(46), 1f))
@@ -448,7 +448,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         options.addView(melody, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
         val close = Button(context).apply {
             text = label("Закрыть", "Close"); isAllCaps = false
-            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFB83245.toInt()); setTextColor(0xFFFFFFFF.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF42677A.toInt()); setTextColor(0xFFFFFFFF.toInt())
             setOnClickListener { ToyGameRuntime.close(); onClose?.invoke() }
         }
         options.addView(close, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
@@ -456,7 +456,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
 
         fullscreen.apply {
             isAllCaps = false; textSize = 12f
-            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF159A87.toInt()); setTextColor(0xFFFFFFFF.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF168B83.toInt()); setTextColor(0xFFFFFFFF.toInt())
             setOnClickListener { onFullscreen?.invoke() }
         }
         addView(fullscreen, LayoutParams(-1, dp(44)).apply { topMargin = dp(5) })
@@ -471,6 +471,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         restart.setTextColor(0xFFFFFFFF.toInt())
         restart.setOnClickListener { ToyGameRuntime.restart() }
         addView(restart, LayoutParams(-1, dp(50)).apply { topMargin = dp(6) })
+        restart.visibility = VISIBLE
 
         sound.setOnClickListener { ToyGameRuntime.setSound(!(ToyGameRuntime.state.value?.soundEnabled ?: true)) }
         pause.setOnClickListener { ToyGameRuntime.togglePause() }
@@ -483,16 +484,16 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         for (row in 0..1) {
             val line = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
             for (col in 0..1) {
-                val lane = if (row == 0) col else col + 2
+                val lane = row * 2 + col
                 val caption = when (lane) {
                     0 -> label("ВЕРХ-ЛЕВО", "TOP-LEFT")
-                    1 -> label("НИЗ-ЛЕВО", "BOTTOM-LEFT")
-                    2 -> label("ВЕРХ-ПРАВО", "TOP-RIGHT")
+                    1 -> label("ВЕРХ-ПРАВО", "TOP-RIGHT")
+                    2 -> label("НИЗ-ЛЕВО", "BOTTOM-LEFT")
                     else -> label("НИЗ-ПРАВО", "BOTTOM-RIGHT")
                 }
                 val button = Button(context).apply {
                     text = caption; isAllCaps = false; textSize = 11f
-                    backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF3478C8.toInt())
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF267D91.toInt())
                     setTextColor(0xFFFFFFFF.toInt())
                     setOnClickListener { ToyGameRuntime.move("lane:$lane") }
                 }
@@ -516,11 +517,10 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             parent.addView(button, LayoutParams(0, dp(50), 1f).apply { if (parent.childCount > 0) marginStart = dp(5) })
         }
         control(first, "◀", "left")
+        control(first, "▼", "down", 0xFF168B83.toInt())
         control(first, "▶", "right")
-        control(first, label("ПОВОРОТ", "ROTATE"), "rotate", 0xFFE0A52B.toInt())
-        control(second, label("ВНИЗ", "DOWN"), "down", 0xFF159A87.toInt())
-        control(second, label("СБРОС", "DROP"), "drop", 0xFFB85C38.toInt())
-        control(second, label("РЕСТАРТ", "RESTART"), "restart", 0xFF159A87.toInt())
+        control(second, label("ПОВОРОТ", "ROTATE"), "rotate", 0xFF368FA4.toInt())
+        control(second, label("СБРОС ФИГУРЫ", "HARD DROP"), "drop", 0xFF42677A.toInt())
         tetrisControls.addView(first, LayoutParams(-1, -2))
         tetrisControls.addView(second, LayoutParams(-1, -2).apply { topMargin = dp(5) })
     }
@@ -534,7 +534,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         tetrisControls.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
         melody.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
         board.layoutParams = board.layoutParams.apply {
-            height = if (fullscreenMode) (resources.displayMetrics.heightPixels * 0.58f).toInt() else dp(300)
+            height = if (fullscreenMode) (resources.displayMetrics.heightPixels * 0.40f).toInt().coerceAtLeast(dp(280)) else dp(300)
         }
         if (ToyGameRuntime.state.value?.gameId != gameId) ToyGameRuntime.start(context, gameId)
         scope?.cancel()
@@ -554,7 +554,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                         melody.text = label("Мелодия: ${melodyName(snapshot.melody)}", "Tune: ${melodyName(snapshot.melody)}")
                         melody.isEnabled = snapshot.soundEnabled && !snapshot.paused && !snapshot.gameOver
                         pause.isEnabled = !snapshot.gameOver
-                        restart.visibility = if (snapshot.gameOver) VISIBLE else GONE
+                        restart.visibility = VISIBLE
                         board.snapshot = snapshot
                         board.invalidate()
                     }
@@ -600,36 +600,42 @@ private class ToyBoardView(context: Context) : View(context) {
 
     private fun drawWolfScene(c: Canvas, s: ToyGameSnapshot) {
         val w = width.toFloat(); val h = height.toFloat()
-        c.drawColor(0xFFB7D6C1.toInt())
-        p.color = 0xFF315B49.toInt(); c.drawRect(0f, h * .72f, w, h, p)
-        p.color = 0xFF8A5938.toInt()
-        c.drawRoundRect(RectF(w * .04f, h * .08f, w * .96f, h * .91f), 18f, 18f, p)
-        p.color = 0xFFE4B86B.toInt()
-        c.drawRoundRect(RectF(w * .075f, h * .11f, w * .925f, h * .88f), 12f, 12f, p)
-        val laneX = floatArrayOf(.17f, .39f, .61f, .83f)
-        // Four visible chutes, each tied to one exact basket position.
-        laneX.forEachIndexed { lane, x ->
-            p.color = 0xFF805333.toInt()
-            c.drawRoundRect(RectF(w * (x - .045f), h * .18f, w * (x + .045f), h * .78f), 9f, 9f, p)
-            p.color = 0xFFFFE0A0.toInt()
-            c.drawRoundRect(RectF(w * (x - .026f), h * .19f, w * (x + .026f), h * .77f), 6f, 6f, p)
-            if (lane == 0 || lane == 2) {
-                drawChicken(c, w * x, h * .17f, minOf(w, h) * .075f)
-                drawPerch(c, w * x, h * .235f, w * .14f)
-            } else {
-                drawChicken(c, w * x, h * .70f, minOf(w, h) * .065f)
-                drawPerch(c, w * x, h * .765f, w * .14f)
+        c.drawColor(0xFFEAF7F5.toInt())
+        p.color = 0xFFD5EAE7.toInt()
+        c.drawRoundRect(RectF(w * .025f, h * .025f, w * .975f, h * .975f), 18f, 18f, p)
+
+        val cornerX = floatArrayOf(.25f, .75f, .25f, .75f)
+        val cornerY = floatArrayOf(.23f, .23f, .77f, .77f)
+        val catchX = floatArrayOf(.39f, .61f, .39f, .61f)
+        val catchY = floatArrayOf(.39f, .39f, .61f, .61f)
+
+        // Four diagonal lanes connect the four corner hens to the wolf's catch positions.
+        for (lane in 0..3) {
+            val x1 = w * cornerX[lane]; val y1 = h * cornerY[lane]
+            val x2 = w * catchX[lane]; val y2 = h * catchY[lane]
+            p.color = 0xFF9ABCB7.toInt()
+            p.strokeWidth = minOf(w, h) * .055f
+            p.strokeCap = Paint.Cap.ROUND
+            c.drawLine(x1, y1, x2, y2, p)
+            p.color = 0xFF6D9F9A.toInt()
+            p.strokeWidth = minOf(w, h) * .012f
+            c.drawLine(x1, y1, x2, y2, p)
+            p.strokeCap = Paint.Cap.BUTT
+
+            drawChicken(c, x1, y1, minOf(w, h) * .075f)
+            drawPerch(c, x1, y1 + minOf(w, h) * .07f, w * .13f)
+            s.eggs.filter { it.lane == lane }.forEach { egg ->
+                val progress = (egg.row / 10f).coerceIn(0f, 1f)
+                drawEgg(c, x1 + (x2 - x1) * progress, y1 + (y2 - y1) * progress, minOf(w, h) * .026f)
             }
         }
-        s.eggs.forEach { egg ->
-            val x = w * laneX[egg.lane]
-            val y = h * (.22f + egg.row * .052f)
-            drawEgg(c, x, y, minOf(w, h) * .025f)
-        }
-        drawWolfAndBasket(c, w * laneX[s.wolfLane], h * .82f, minOf(w, h) * .12f)
-        p.color = 0xFF193D2F.toInt(); p.textAlign = Paint.Align.CENTER
-        p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); p.textSize = h * .045f
-        c.drawText("BROKEN ${s.misses}/3", w * .5f, h * .965f, p)
+
+        val lane = s.wolfLane.coerceIn(0, 3)
+        drawWolfAndBasket(c, w * catchX[lane], h * catchY[lane], minOf(w, h) * .085f)
+        p.color = 0xFF173B4B.toInt(); p.textAlign = Paint.Align.CENTER
+        p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        p.textSize = h * .045f
+        c.drawText("ЯЙЦА: ${s.score / 10}  ·  ПРОМАХИ: ${s.misses}/3", w * .5f, h * .965f, p)
     }
 
     private fun drawChicken(c: Canvas, x: Float, y: Float, r: Float) {
