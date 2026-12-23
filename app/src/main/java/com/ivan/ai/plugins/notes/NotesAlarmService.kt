@@ -52,7 +52,7 @@ class NotesAlarmService : Service() {
             } else {
                 startForeground(notificationId(note.id), notification)
             }
-            startAlarmTone()
+            startAlarmTone(note)
         } catch (error: Throwable) {
             stopTone()
             NotesReminderReceiver.showFallbackNotification(this, note.id, note.title, note.text)
@@ -61,12 +61,12 @@ class NotesAlarmService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun startAlarmTone() {
+    private fun startAlarmTone(note: NoteRecord) {
         stopTone()
         val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         if (uri == null) {
-            NotesReminderReceiver.showFallbackNotification(this, activeNoteId.orEmpty(), "Напоминание", "")
+            NotesReminderReceiver.showFallbackNotification(this, note.id, note.title, note.text)
             return
         }
         val tone = runCatching { RingtoneManager.getRingtone(this, uri) }.getOrNull()
