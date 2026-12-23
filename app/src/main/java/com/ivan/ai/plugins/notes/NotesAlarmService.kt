@@ -55,6 +55,7 @@ class NotesAlarmService : Service() {
             startAlarmTone()
         } catch (error: Throwable) {
             stopTone()
+            NotesReminderReceiver.showFallbackNotification(this, note.id, note.title, note.text)
             stopSelf(startId)
         }
         return START_NOT_STICKY
@@ -151,10 +152,13 @@ class NotesAlarmService : Service() {
         const val CHANNEL_NAME = "Будильник заметок"
         const val EXTRA_NOTE_ID = "com.ivan.ai.notes.ALARM_NOTE_ID"
         private const val NOTIFICATION_BASE_ID = 18420
+        private const val FALLBACK_NOTIFICATION_BASE_ID = 28420
 
         private fun notificationId(noteId: String): Int = NOTIFICATION_BASE_ID + (noteId.hashCode() and 0x7fff)
 
         fun notificationIdForExternal(noteId: String): Int = notificationId(noteId)
+        fun fallbackNotificationIdForExternal(noteId: String): Int =
+            FALLBACK_NOTIFICATION_BASE_ID + (noteId.hashCode() and 0x7fff)
 
         fun start(context: Context, noteId: String) {
             val intent = Intent(context, NotesAlarmService::class.java).putExtra(EXTRA_NOTE_ID, noteId)
@@ -166,6 +170,7 @@ class NotesAlarmService : Service() {
             runCatching {
                 val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 manager.cancel(notificationId(noteId))
+                manager.cancel(fallbackNotificationIdForExternal(noteId))
             }
         }
     }
