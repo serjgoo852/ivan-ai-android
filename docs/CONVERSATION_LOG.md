@@ -3295,3 +3295,10 @@ Updated VoiceController.finishRecognition to accept a post-release callback. The
 Code commit: fef1a2f3a23a8ceecf8365fb4b189e9d4d7d83fd039131d519457312335dfc14.
 
 The change removes the identified race in sequencing but is not a substitute for testing on the Huawei device. Await both required GitHub Actions checks before any APK distribution. No protected files, game/radio code, timer service/channel, application ID, signing configuration, CI workflow definitions, or main were changed.
+
+
+## 2026-12-23 — game layout follow-up
+
+After auditing the responsive game view, found that the landscape control column could exceed the available height on compact screens. Reduced its width and vertical button footprint while preserving all callbacks. Also made portrait fullscreen board sizing measure the controls panel at the current available width before allocating the remaining height to the board. Commit: c8f38664477efb2b632dbc35114448be58345bed74f3aab462b9c03f128006cb.
+
+No game rules, engine actions, timer/radio behavior, protected camera/model/memory components, applicationId, signing, CI workflow definitions, or main were changed. Device touch validation remains necessary.
