@@ -16,6 +16,8 @@ import android.text.SpannableStringBuilder
 import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
 import android.widget.Button
+import android.widget.SeekBar
+import android.media.AudioManager
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.FrameLayout
@@ -349,6 +351,32 @@ class ChatAdapter(
             RadioPluginBridge.STATUS_ERROR -> 0xFFB42318.toInt()
             else -> 0xFF526174.toInt()
         })
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        holder.radioVolume?.let { seek ->
+            if (audioManager != null) {
+                val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                val currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, maxVolume)
+                seek.max = maxVolume
+                if (!seek.isPressed) seek.progress = currentVolume
+                holder.radioVolumeLabel?.text = localized.getString(
+                    R.string.radio_volume_percent,
+                    (currentVolume * 100 / maxVolume)
+                )
+                seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        holder.radioVolumeLabel?.text = localized.getString(
+                            R.string.radio_volume_percent,
+                            (progress * 100 / maxVolume)
+                        )
+                        if (fromUser) runCatching {
+                            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0)
+                        }
+                    }
+                    override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+                })
+            }
+        }
         holder.radioPrevious?.setOnClickListener {
             onRadioAction?.invoke(RadioPluginBridge.ACTION_PREVIOUS)
                 ?: runCatching { RadioPluginBridge.send(context, RadioPluginBridge.ACTION_PREVIOUS) }
@@ -682,6 +710,8 @@ class ChatAdapter(
         val radioStation: TextView? = itemView.findViewById(R.id.radioStationName)
         val radioStatus: TextView? = itemView.findViewById(R.id.radioStatus)
         val radioDetail: TextView? = itemView.findViewById(R.id.radioDetail)
+        val radioVolumeLabel: TextView? = itemView.findViewById(R.id.radioVolumeLabel)
+        val radioVolume: SeekBar? = itemView.findViewById(R.id.radioVolume)
         val radioPrevious: Button? = itemView.findViewById(R.id.radioPrevious)
         val radioPlayPause: Button? = itemView.findViewById(R.id.radioPlayPause)
         val radioStop: Button? = itemView.findViewById(R.id.radioStop)
