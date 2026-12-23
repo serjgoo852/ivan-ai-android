@@ -3127,3 +3127,5 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 - Follow-up visual consistency: the chat radio card now applies the same Markdown-link/URL error sanitization as the fullscreen radio screen. Wolf basket rim has been aligned with the front-paw grip point (not merely drawn near the hands).
 
 - Radio error/status text is configured for natural line wrapping with the fullscreen ScrollView carrying long messages; the right inset/padding remains reserved so text does not touch the screen edge.
+
+- Radio error sanitizers remove Markdown link syntax regardless of target scheme, then redact raw HTTP(S) URLs, so no unrendered `[label](target)` markup reaches either radio screen.

@@ -662,7 +662,7 @@ class RadioDialog(
     }
 
     private fun sanitizeRadioMessage(value: String): String =
-        value.replace(Regex("""\[([^\]]+)]\(https?://[^)]+\)"""), "$1")
+        value.replace(Regex("""\[([^\]]+)]\([^)]+\)"""), "$1")
             .replace(Regex("""https?://\S+"""), "ссылка на поток")
             .replace(Regex("""\s+"""), " ")
             .trim()
