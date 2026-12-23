@@ -2312,3 +2312,13 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 - Plugin Branch Validation #306 / run `51206427105`: SUCCESS на последнем commit `d764196`. Plugin JVM tests — SUCCESS; `:app:assembleDebug` — SUCCESS; artifact `17609764371` (`ivan-ai-plugin-system-png-debug`, 100,632,802 bytes).
 - UI-коммит `c66adfa` также прошёл Plugin Branch Validation #305 / run `51206172443`, artifact `17609798877`.
 - Ручная проверка полноэкранного режима, звука, мелодии, сворачивания и закрытия на Huawei ещё не выполнена.
+
+
+## 2026-12-23 — Переработка офлайн-игр «Игрушки»
+
+- В `feature/plugin-system-png` полностью переработан `ToyGameRuntime.kt`: Canvas-сцена «Волк и яйца» с четырьмя курицами/насестами, четырьмя жёлобами и четырьмя точными позициями корзины; яйца, счёт, разбитые яйца и остаток жизней. Для GAME OVER показывается «Играть заново»; сброс очищает яйца, счёт, потери, игровое поле и таймер цикла.
+- Тетрис получил LCD-экран 10×20, цветные фигуры, превью следующей фигуры, счёт, уровень и линии. Для двух игр используются разные раскладки кнопок; у Тетриса есть влево/вправо/поворот/вниз/drop/pause/restart, выпадающий Spinner удалён, мелодия переключается отдельной кнопкой.
+- Игровой runtime безопасно отменяет оба Handler-цикла, останавливает и освобождает ToneGenerator; старт новой игры больше не публикует промежуточный null state. При отсоединении ChatAdapter сессия останавливается; закрытие карточки удаляет её из ленты.
+- Изменены только `app/src/main/java/com/ivan/ai/plugins/toys/ToyGameRuntime.kt` и две строки жизненного цикла в `app/src/main/java/com/ivan/ai/ui/ChatAdapter.kt`. `main`, applicationId, signing config, TimerAlarmService, USAGE_ALARM и действие «Остановить сигнал» не изменялись.
+- Кодовые коммиты: `03e5417`, `e11b811`, `6719ddd`, `292af24`, `617b1ba`, `5155aee`.
+- CI #310 и #311 обнаружил один compile error: сохранение публичного API `ToyGameRuntime.setMelody(String)` было пропущено при переделке. Публичный метод восстановлен в `5155aee`; Plugin Branch Validation #312 запущен, результат ожидается. APK до зелёного CI не выдавать.
