@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Handler
@@ -283,25 +284,39 @@ class ToyGameCardView @JvmOverloads constructor(
     private val sound = Button(context)
     private val pause = Button(context)
     private val melody = Spinner(context)
+    private val fullscreen = Button(context)
     private var selectedMelodyIndex = -1
+    private var fullscreenMode = false
+    private var onFullscreen: (() -> Unit)? = null
 
     init {
         orientation = VERTICAL
         setPadding(dp(12), dp(10), dp(12), dp(10))
-        setBackgroundColor(0xFFF0F4F8.toInt())
-        title.textSize = 17f; title.setTextColor(0xFF17243A.toInt()); title.setTypeface(null, android.graphics.Typeface.BOLD)
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF182B49.toInt(), 0xFF263F66.toInt(), 0xFF17243A.toInt())).apply { cornerRadius = dp(18).toFloat() }
+        title.textSize = 19f; title.setTextColor(0xFFFFD166.toInt()); title.setTypeface(null, android.graphics.Typeface.BOLD)
         addView(title, LayoutParams(-1, -2))
-        status.textSize = 13f; status.setTextColor(0xFF526174.toInt())
+        status.textSize = 13f; status.setTextColor(0xFFE6F0FF.toInt())
         addView(status, LayoutParams(-1, -2))
         board.minimumHeight = dp(250)
         addView(board, LayoutParams(-1, dp(260)))
         val options = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
         sound.isAllCaps = false; pause.isAllCaps = false
+        listOf(sound, pause).forEach { it.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF3478C8.toInt()); it.setTextColor(0xFFFFFFFF.toInt()) }
         options.addView(sound, LayoutParams(0, dp(46), 1f))
-        options.addView(pause, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(6) })
-        val close = Button(context).apply { text = label("Закрыть", "Close"); isAllCaps = false; setOnClickListener { ToyGameRuntime.close(); onClose?.invoke() } }
-        options.addView(close, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(6) })
+        options.addView(pause, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
+        val close = Button(context).apply {
+            text = label("Закрыть", "Close"); isAllCaps = false
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFB83245.toInt()); setTextColor(0xFFFFFFFF.toInt())
+            setOnClickListener { ToyGameRuntime.close(); onClose?.invoke() }
+        }
+        options.addView(close, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
+        fullscreen.apply {
+            isAllCaps = false; textSize = 11f
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF159A87.toInt()); setTextColor(0xFFFFFFFF.toInt())
+            setOnClickListener { onFullscreen?.invoke() }
+        }
         addView(options, LayoutParams(-1, -2))
+        addView(fullscreen, LayoutParams(-1, dp(44)).apply { topMargin = dp(5) })
         melody.adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, listOf(label("Классика", "Classic"), label("Спокойная", "Calm"), label("Ретро-аркада", "Retro arcade")))
         melody.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
@@ -312,7 +327,11 @@ class ToyGameCardView @JvmOverloads constructor(
         addView(melody, LayoutParams(-1, dp(44)))
         val controls = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
         fun control(text: String, action: String) = Button(context).apply {
-            this.text = text; isAllCaps = false; textSize = 18f
+            this.text = text; isAllCaps = false; textSize = 20f
+            backgroundTintList = android.content.res.ColorStateList.valueOf(
+                when (action) { "left", "right" -> 0xFF3478C8.toInt(); "down" -> 0xFF159A87.toInt(); else -> 0xFFE0A52B.toInt() }
+            )
+            setTextColor(0xFFFFFFFF.toInt())
             setOnClickListener { ToyGameRuntime.move(action) }
         }
         controls.addView(control("◀", "left"), LayoutParams(0, dp(52), 1f))
@@ -324,11 +343,17 @@ class ToyGameCardView @JvmOverloads constructor(
         pause.setOnClickListener { ToyGameRuntime.togglePause() }
     }
 
-    fun bind(id: String, close: () -> Unit) {
+    fun bind(id: String, close: () -> Unit, fullscreen: Boolean = false, onFullscreen: (() -> Unit)? = null) {
         gameId = if (id == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS
         onClose = close
+        fullscreenMode = fullscreen
+        this.onFullscreen = onFullscreen
+        this.fullscreen.text = label(if (fullscreenMode) "Свернуть" else "На весь экран", if (fullscreenMode) "Minimize" else "Full screen")
         title.text = if (gameId == ToyGameId.TETRIS) label("Тетрис", "Tetris") else label("Волк и яйца", "Wolf and Eggs")
         melody.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
+        board.layoutParams = board.layoutParams.apply {
+            height = if (fullscreenMode) (resources.displayMetrics.heightPixels * 0.48f).toInt() else dp(260)
+        }
         if (ToyGameRuntime.state.value?.gameId != gameId) ToyGameRuntime.start(context, gameId)
         scope?.cancel()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { collector ->

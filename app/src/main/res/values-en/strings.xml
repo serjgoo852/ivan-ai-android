@@ -284,4 +284,19 @@ Controls: use the on-screen buttons. Each game card provides sound on/off, pause
 Records: each game\'s best score is stored locally on the device. Clearing app data removes these records.
 
 Safety: the package contains only a JSON manifest and settings. It does not load MP3 files, scripts or executable code and does not require internet access.</string>
+    <string name="ui_fullscreen">Full screen</string>
+    <string name="ui_minimize">Minimize</string>
+    <string name="radio_card_title">INTERNET RADIO</string>
+    <string name="radio_status_playing">Playing</string>
+    <string name="radio_status_connecting">Connecting</string>
+    <string name="radio_status_paused">Paused</string>
+    <string name="radio_status_error">Error</string>
+    <string name="radio_status_stopped">Stopped</string>
+    <string name="radio_previous">Previous</string>
+    <string name="radio_start">Play</string>
+    <string name="radio_pause">Pause</string>
+    <string name="radio_stop">Stop</string>
+    <string name="radio_next">Next</string>
+    <string name="radio_open_window">Window</string>
+    <string name="radio_close_card">Close</string>
 </resources>

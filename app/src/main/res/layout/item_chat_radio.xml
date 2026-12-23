@@ -6,25 +6,26 @@
     android:layout_marginHorizontal="8dp"
     android:layout_marginVertical="5dp"
     android:orientation="vertical"
-    android:background="@drawable/bg_panel_left"
-    android:padding="12dp">
+    android:background="@drawable/bg_radio_card"
+    android:padding="14dp">
 
     <TextView
+        android:id="@+id/radioHeader"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="ИНТЕРНЕТ-РАДИО"
-        android:textColor="@color/blue_700"
-        android:textSize="10sp"
+        android:text="@string/radio_card_title"
+        android:textColor="#FFFFD6D6"
+        android:textSize="11sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/radioStationName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="4dp"
         android:text="Станция"
-        android:textColor="@color/text_primary"
-        android:textSize="17sp"
+        android:textColor="#FFFFFFFF"
+        android:textSize="19sp"
         android:textStyle="bold"
         android:maxLines="1"
         android:ellipsize="end" />
@@ -33,88 +34,130 @@
         android:id="@+id/radioStatus"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="Остановлено"
-        android:textColor="#526174"
-        android:textSize="13sp"
+        android:layout_marginTop="3dp"
+        android:text="@string/radio_status_stopped"
+        android:textColor="#FFFFD6D6"
+        android:textSize="14sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/radioDetail"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:textColor="@color/text_secondary"
-        android:textSize="11sp"
-        android:maxLines="2"
+        android:layout_marginTop="3dp"
+        android:textColor="#FFFFEAEA"
+        android:textSize="12sp"
+        android:maxLines="3"
         android:ellipsize="end" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
+        android:layout_marginTop="10dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <Button
             android:id="@+id/radioPrevious"
             android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:layout_weight="0.85"
-            android:minHeight="38dp"
+            android:layout_height="44dp"
+            android:layout_weight="0.9"
+            android:minHeight="44dp"
             android:minWidth="0dp"
             android:paddingHorizontal="1dp"
-            android:text="Пред"
+            android:text="@string/radio_previous"
+            android:textColor="#FFFFFFFF"
+            android:backgroundTint="#FF9D263A"
             android:textAllCaps="false"
-            android:textSize="9sp" />
+            android:textSize="10sp" />
 
         <Button
             android:id="@+id/radioPlayPause"
             android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:layout_weight="1.0"
-            android:minHeight="38dp"
+            android:layout_height="44dp"
+            android:layout_weight="1.15"
+            android:layout_marginStart="4dp"
+            android:minHeight="44dp"
             android:minWidth="0dp"
-            android:paddingHorizontal="3dp"
-            android:text="Старт"
+            android:paddingHorizontal="2dp"
+            android:text="@string/radio_start"
+            android:textColor="#FFFFFFFF"
+            android:backgroundTint="#FFE34B61"
             android:textAllCaps="false"
             android:textSize="10sp" />
 
         <Button
             android:id="@+id/radioStop"
             android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:layout_weight="0.9"
-            android:minHeight="38dp"
+            android:layout_height="44dp"
+            android:layout_weight="0.85"
+            android:layout_marginStart="4dp"
+            android:minHeight="44dp"
             android:minWidth="0dp"
-            android:paddingHorizontal="2dp"
-            android:text="Стоп"
+            android:paddingHorizontal="1dp"
+            android:text="@string/radio_stop"
+            android:textColor="#FFFFFFFF"
+            android:backgroundTint="#FF7D2637"
             android:textAllCaps="false"
             android:textSize="10sp" />
 
         <Button
             android:id="@+id/radioNext"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="44dp"
             android:layout_weight="0.9"
-            android:minHeight="38dp"
+            android:layout_marginStart="4dp"
+            android:minHeight="44dp"
             android:minWidth="0dp"
-            android:paddingHorizontal="2dp"
-            android:text="След"
+            android:paddingHorizontal="1dp"
+            android:text="@string/radio_next"
+            android:textColor="#FFFFFFFF"
+            android:backgroundTint="#FF9D263A"
             android:textAllCaps="false"
             android:textSize="10sp" />
 
         <Button
             android:id="@+id/radioOpen"
             android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:layout_weight="1.2"
-            android:minHeight="38dp"
+            android:layout_height="44dp"
+            android:layout_weight="1.05"
+            android:layout_marginStart="4dp"
+            android:minHeight="44dp"
             android:minWidth="0dp"
-            android:paddingHorizontal="2dp"
-            android:text="Окно"
+            android:paddingHorizontal="1dp"
+            android:text="@string/radio_open_window"
+            android:textColor="#FFFFFFFF"
+            android:backgroundTint="#FFB93B52"
             android:textAllCaps="false"
-            android:textSize="9sp" />
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/radioFullscreen"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:text="@string/ui_fullscreen"
+            android:textColor="#FFFFFFFF"
+            android:backgroundTint="#FF263F66"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/radioClose"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:layout_marginStart="7dp"
+            android:text="@string/radio_close_card"
+            android:textColor="#FFFFFFFF"
+            android:backgroundTint="#FF6D1F32"
+            android:textAllCaps="false" />
     </LinearLayout>
 
     <TextView

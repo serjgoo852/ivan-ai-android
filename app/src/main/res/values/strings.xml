@@ -286,4 +286,19 @@
 Рекорды: лучший результат каждой игры хранится локально на устройстве. Сброс данных приложения удалит эти рекорды.
 
 Безопасность: пакет содержит только JSON-манифест и настройки. Он не загружает MP3, скрипты или исполняемый код и не требует интернета.</string>
+    <string name="ui_fullscreen">На весь экран</string>
+    <string name="ui_minimize">Свернуть</string>
+    <string name="radio_card_title">ИНТЕРНЕТ-РАДИО</string>
+    <string name="radio_status_playing">Играет</string>
+    <string name="radio_status_connecting">Подключаюсь</string>
+    <string name="radio_status_paused">Пауза</string>
+    <string name="radio_status_error">Ошибка</string>
+    <string name="radio_status_stopped">Остановлено</string>
+    <string name="radio_previous">Пред.</string>
+    <string name="radio_start">Старт</string>
+    <string name="radio_pause">Пауза</string>
+    <string name="radio_stop">Стоп</string>
+    <string name="radio_next">След.</string>
+    <string name="radio_open_window">Окно</string>
+    <string name="radio_close_card">Закрыть</string>
 </resources>

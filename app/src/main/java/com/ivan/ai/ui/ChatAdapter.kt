@@ -1,6 +1,8 @@
 package com.ivan.ai.ui
 
 import android.view.Gravity
+import android.app.Dialog
+import android.view.WindowManager
 import android.net.Uri
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -13,6 +15,7 @@ import android.text.style.ClickableSpan
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
@@ -63,6 +66,8 @@ class ChatAdapter(
     private var timerStateJob: Job? = null
     private var gameStateJob: Job? = null
     private var installedPlugins: InstalledPluginStore? = null
+    private var fullscreenGameDialog: Dialog? = null
+    private var fullscreenRadioDialog: Dialog? = null
     private var pluginPreferences: PluginPreferences? = null
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
@@ -79,6 +84,8 @@ class ChatAdapter(
         pruneUninstalledPluginCards(notify = false)
         // Notes remain available through chat commands, but their summary card is hidden.
         removePluginCards(ChatMessageType.NOTES, notify = false)
+        fullscreenGameDialog?.dismiss(); fullscreenGameDialog = null
+        fullscreenRadioDialog?.dismiss(); fullscreenRadioDialog = null
         radioScope?.cancel()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         radioScope = scope
@@ -129,6 +136,8 @@ class ChatAdapter(
         timerStateJob = null
         gameStateJob = null
         radioScope = null
+        fullscreenGameDialog?.dismiss(); fullscreenGameDialog = null
+        fullscreenRadioDialog?.dismiss(); fullscreenRadioDialog = null
         super.onDetachedFromRecyclerView(recyclerView)
     }
 
@@ -168,10 +177,10 @@ class ChatAdapter(
         }
         holder.itemView.visibility = View.VISIBLE
         if (message.type == ChatMessageType.GAME) {
-            holder.toyGameCard?.bind(message.content) {
+            holder.toyGameCard?.bind(message.content, close = {
                 ToyGameRuntime.close()
                 removePluginCards(ChatMessageType.GAME)
-            }
+            }, fullscreen = false, onFullscreen = { showToyFullscreen(holder.itemView.context, message.content) })
             return
         }
         if (message.type == ChatMessageType.RADIO) {
@@ -313,16 +322,18 @@ class ChatAdapter(
         }
     }
 
-    private fun bindRadioCard(holder: MessageViewHolder) {
+    private fun bindRadioCard(holder: MessageViewHolder, fullscreenDialog: Dialog? = null) {
         val snapshot = RadioPlaybackState.state.value
         val context = holder.itemView.context
-        holder.radioStation?.text = snapshot.stationName.ifBlank { "Интернет-радио" }
+        val localized = AppLanguage.wrap(context)
+        holder.radioHeader?.text = localized.getString(R.string.radio_card_title)
+        holder.radioStation?.text = snapshot.stationName.ifBlank { localized.getString(R.string.radio_card_title) }
         val label = when (snapshot.state) {
-            RadioPluginBridge.STATUS_PLAYING -> "Играет"
-            RadioPluginBridge.STATUS_CONNECTING, RadioPluginBridge.STATUS_BUFFERING -> "Подключаюсь"
-            RadioPluginBridge.STATUS_PAUSED -> "Пауза"
-            RadioPluginBridge.STATUS_ERROR -> "Ошибка"
-            else -> "Остановлено"
+            RadioPluginBridge.STATUS_PLAYING -> localized.getString(R.string.radio_status_playing)
+            RadioPluginBridge.STATUS_CONNECTING, RadioPluginBridge.STATUS_BUFFERING -> localized.getString(R.string.radio_status_connecting)
+            RadioPluginBridge.STATUS_PAUSED -> localized.getString(R.string.radio_status_paused)
+            RadioPluginBridge.STATUS_ERROR -> localized.getString(R.string.radio_status_error)
+            else -> localized.getString(R.string.radio_status_stopped)
         }
         holder.radioStatus?.text = label
         holder.radioDetail?.text = if (snapshot.state == RadioPluginBridge.STATUS_ERROR) {
@@ -337,7 +348,10 @@ class ChatAdapter(
             onRadioAction?.invoke(RadioPluginBridge.ACTION_PREVIOUS)
                 ?: runCatching { RadioPluginBridge.send(context, RadioPluginBridge.ACTION_PREVIOUS) }
         }
-        holder.radioPlayPause?.text = if (snapshot.state == RadioPluginBridge.STATUS_PLAYING) "Пауза" else "Старт"
+        holder.radioPrevious?.text = localized.getString(R.string.radio_previous)
+        holder.radioStop?.text = localized.getString(R.string.radio_stop)
+        holder.radioNext?.text = localized.getString(R.string.radio_next)
+        holder.radioPlayPause?.text = localized.getString(if (snapshot.state == RadioPluginBridge.STATUS_PLAYING) R.string.radio_pause else R.string.radio_start)
         holder.radioPlayPause?.setOnClickListener {
             val action = if (RadioPlaybackState.state.value.state == RadioPluginBridge.STATUS_PLAYING)
                 RadioPluginBridge.ACTION_PAUSE else RadioPluginBridge.ACTION_RESUME
@@ -351,7 +365,66 @@ class ChatAdapter(
             onRadioAction?.invoke(RadioPluginBridge.ACTION_NEXT)
                 ?: runCatching { RadioPluginBridge.send(context, RadioPluginBridge.ACTION_NEXT) }
         }
+        holder.radioOpen?.text = localized.getString(R.string.radio_open_window)
         holder.radioOpen?.setOnClickListener { onOpenRadioWindow?.invoke() }
+        holder.radioClose?.text = localized.getString(R.string.radio_close_card)
+        holder.radioClose?.setOnClickListener {
+            fullscreenDialog?.dismiss()
+            removePluginCards(ChatMessageType.RADIO)
+        }
+        holder.radioFullscreen?.text = localized.getString(if (fullscreenDialog == null) R.string.ui_fullscreen else R.string.ui_minimize)
+        holder.radioFullscreen?.setOnClickListener {
+            if (fullscreenDialog != null) fullscreenDialog.dismiss() else showRadioFullscreen(context)
+        }
+    }
+
+    private fun showToyFullscreen(context: android.content.Context, gameId: String) {
+        val dialog = Dialog(context, android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
+        fullscreenGameDialog = dialog
+        val card = ToyGameCardView(context)
+        card.bind(gameId, close = {
+            ToyGameRuntime.close()
+            dialog.dismiss()
+            removePluginCards(ChatMessageType.GAME)
+        }, fullscreen = true, onFullscreen = { dialog.dismiss() })
+        dialog.setContentView(card)
+        dialog.setOnDismissListener { if (fullscreenGameDialog === dialog) fullscreenGameDialog = null }
+        dialog.show()
+        dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        dialog.window?.decorView?.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            )
+    }
+
+    private fun showRadioFullscreen(context: android.content.Context) {
+        val dialog = Dialog(context, android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
+        fullscreenRadioDialog = dialog
+        val view = LayoutInflater.from(AppLanguage.wrap(context)).inflate(R.layout.item_chat_radio, null, false)
+        val holder = MessageViewHolder(view)
+        val container = FrameLayout(context).apply { setBackgroundColor(0xFF1A0D14.toInt()) }
+        val density = context.resources.displayMetrics.density
+        container.addView(view, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER
+        ).apply {
+            leftMargin = (16 * density).toInt()
+            rightMargin = (16 * density).toInt()
+        })
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        bindRadioCard(holder, dialog)
+        scope.launch { RadioPlaybackState.state.collect { bindRadioCard(holder, dialog) } }
+        dialog.setContentView(container)
+        dialog.setOnDismissListener { scope.cancel(); if (fullscreenRadioDialog === dialog) fullscreenRadioDialog = null }
+        dialog.show()
+        dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        dialog.window?.decorView?.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            )
     }
 
     private fun bindTimersCard(holder: MessageViewHolder) {
@@ -538,6 +611,7 @@ class ChatAdapter(
         val messageAvatar: CharacterAvatarView? = replaceAvatarPlaceholder(itemView)
         val repeatButton: Button? = itemView.findViewById(R.id.repeatMessageButton)
         val replaySpeechButton: Button? = itemView.findViewById(R.id.replaySpeechButton)
+        val radioHeader: TextView? = itemView.findViewById(R.id.radioHeader)
         val radioStation: TextView? = itemView.findViewById(R.id.radioStationName)
         val radioStatus: TextView? = itemView.findViewById(R.id.radioStatus)
         val radioDetail: TextView? = itemView.findViewById(R.id.radioDetail)
@@ -546,6 +620,8 @@ class ChatAdapter(
         val radioStop: Button? = itemView.findViewById(R.id.radioStop)
         val radioNext: Button? = itemView.findViewById(R.id.radioNext)
         val radioOpen: Button? = itemView.findViewById(R.id.radioOpen)
+        val radioFullscreen: Button? = itemView.findViewById(R.id.radioFullscreen)
+        val radioClose: Button? = itemView.findViewById(R.id.radioClose)
         val notesTitle: TextView? = itemView.findViewById(R.id.notesCardTitle)
         val notesCount: TextView? = itemView.findViewById(R.id.notesCardCount)
         val notesPreview: TextView? = itemView.findViewById(R.id.notesCardPreview)
