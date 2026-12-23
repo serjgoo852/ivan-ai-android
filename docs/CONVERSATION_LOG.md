@@ -3205,3 +3205,9 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 - Changed radio station-list up/down arrow glyphs from white to near-black while keeping their background transparent and removing all button framing. This improves visibility on the light chat/radio surfaces without restoring an outline or filled button.
 - Scroll behavior and station playback are unchanged. Timer alarm service/channel, app identity/signing, camera and encrypted memory remain untouched.
 - CI validation pending for this commit; do not distribute an APK until both required workflows pass.
+
+
+### 2026-12-23 — chat scroll arrows placed under Ivan Actions
+- Removed the previous white-on-dark framed chat arrows and moved the controls from below the message list to directly beneath the «Действия Ивана» panel.
+- Chat arrows are now black glyphs on a transparent background, with no border, frame, or filled button background. Their scroll callbacks and IDs are unchanged.
+- No changes to timer alarm service/channel, radio playback, app identity/signing, camera, or encrypted memory. CI required before APK distribution.
