@@ -861,9 +861,9 @@ class ChatAdapter(
 
 
 private fun sanitizeRadioError(value: String): String =
-    value.replace(Regex("""\\[([^\\]]+)]\\(https?://[^)]+\\)"""), "$1")
-        .replace(Regex("""https?://\\S+"""), "ссылка на поток")
-        .replace(Regex("""\\s+"""), " ")
+    value.replace(Regex("""\[([^\]]+)]\(https?://[^)]+\)"""), "$1")
+        .replace(Regex("""https?://\S+"""), "ссылка на поток")
+        .replace(Regex("""\s+"""), " ")
         .trim()
         .take(320)
 
