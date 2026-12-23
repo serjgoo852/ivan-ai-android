@@ -89,8 +89,8 @@ class ChatAdapter(
         pruneUninstalledPluginCards(notify = false)
         // Notes remain available through chat commands, but their summary card is hidden.
         removePluginCards(ChatMessageType.NOTES, notify = false)
-        fullscreenGameDialog?.dismiss(); fullscreenGameDialog = null
-        fullscreenRadioDialog?.dismiss(); fullscreenRadioDialog = null
+        runCatching { fullscreenGameDialog?.dismiss() }; fullscreenGameDialog = null
+        runCatching { fullscreenRadioDialog?.dismiss() }; fullscreenRadioDialog = null
         radioScope?.cancel()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         radioScope = scope
@@ -141,8 +141,8 @@ class ChatAdapter(
         timerStateJob = null
         gameStateJob = null
         radioScope = null
-        fullscreenGameDialog?.dismiss(); fullscreenGameDialog = null
-        fullscreenRadioDialog?.dismiss(); fullscreenRadioDialog = null
+        runCatching { fullscreenGameDialog?.dismiss() }; fullscreenGameDialog = null
+        runCatching { fullscreenRadioDialog?.dismiss() }; fullscreenRadioDialog = null
         // The adapter owns the active game session. Detaching the chat stops both loops and releases audio.
         ToyGameRuntime.close()
         super.onDetachedFromRecyclerView(recyclerView)
@@ -402,7 +402,7 @@ class ChatAdapter(
         holder.radioOpen?.setOnClickListener { onOpenRadioWindow?.invoke() }
         holder.radioClose?.text = localized.getString(R.string.radio_close_card)
         holder.radioClose?.setOnClickListener {
-            fullscreenDialog?.dismiss()
+            runCatching { fullscreenDialog?.dismiss() }
             removePluginCards(ChatMessageType.RADIO)
         }
         holder.radioFullscreen?.text = localized.getString(if (fullscreenDialog == null) R.string.ui_fullscreen else R.string.ui_minimize)
