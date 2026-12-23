@@ -644,7 +644,7 @@ private class ToyBoardView(context: Context) : View(context) {
             p.strokeCap = Paint.Cap.BUTT
 
             drawChicken(c, x1, y1, minOf(w, h) * .072f)
-            drawPerch(c, x1, y1 + if (lane < 2) minOf(w, h) * .07f else -minOf(w, h) * .07f, w * .12f)
+            drawPerch(c, x1, y1 + if (cornerY[lane] < .5f) minOf(w, h) * .07f else -minOf(w, h) * .07f, w * .12f)
             val trayX = x1 + w * inwardX[lane]
             val trayY = y1 + h * inwardY[lane]
             drawBasket(c, trayX, trayY, minOf(w, h) * .050f)
