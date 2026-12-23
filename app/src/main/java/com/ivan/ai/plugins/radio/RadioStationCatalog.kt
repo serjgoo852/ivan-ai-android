@@ -5,6 +5,9 @@ import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URLEncoder
 import java.net.URL
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 object RadioStationCatalog {
     fun search(query: String, limit: Int = 12): List<RadioStation> {
@@ -29,14 +32,26 @@ object RadioStationCatalog {
             throw IllegalStateException("Не удалось связаться с каталогом радиостанций: $reason", failures.firstOrNull())
         }
 
-        // Bound network probes: a catalogue can return many dead streams and each probe has a timeout.
-        val available = mutableListOf<RadioStation>()
+        // Probe a small batch concurrently: serial 9-second checks could leave the UI waiting
+        // several minutes when a directory returns dead stations.
         val uniqueCandidates = RadioStationStore.deduplicate(candidates.values.toList())
-        for (station in uniqueCandidates.take(MAX_STREAM_CHECKS)) {
-            if (checkStream(station.streamUrl) == null) {
-                available += station
-                if (available.size >= safeLimit) break
+            .take(MAX_STREAM_CHECKS)
+        if (uniqueCandidates.isEmpty()) return emptyList()
+        val executor = Executors.newFixedThreadPool(MAX_PARALLEL_STREAM_CHECKS)
+        val available = try {
+            val tasks = uniqueCandidates.map { station ->
+                Callable { station to checkStream(station.streamUrl) }
             }
+            executor.invokeAll(tasks, STREAM_CHECK_BATCH_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                .mapNotNull { future ->
+                    if (future.isCancelled) return@mapNotNull null
+                    runCatching { future.get() }.getOrNull()
+                }
+                .filter { (_, failure) -> failure == null }
+                .map { (station, _) -> station }
+                .take(safeLimit)
+        } finally {
+            executor.shutdownNow()
         }
         return RadioStationStore.deduplicate(available)
     }
@@ -92,5 +107,7 @@ object RadioStationCatalog {
 
     fun isStreamReachable(streamUrl: String): Boolean = checkStream(streamUrl) == null
 
-    private const val MAX_STREAM_CHECKS = 30
+    private const val MAX_STREAM_CHECKS = 12
+    private const val MAX_PARALLEL_STREAM_CHECKS = 12
+    private const val STREAM_CHECK_BATCH_TIMEOUT_MS = 10_000L
 }
