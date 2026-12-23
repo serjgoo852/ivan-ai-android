@@ -138,6 +138,8 @@ class ChatAdapter(
         radioScope = null
         fullscreenGameDialog?.dismiss(); fullscreenGameDialog = null
         fullscreenRadioDialog?.dismiss(); fullscreenRadioDialog = null
+        // The adapter owns the active game session. Detaching the chat stops both loops and releases audio.
+        ToyGameRuntime.close()
         super.onDetachedFromRecyclerView(recyclerView)
     }
 
