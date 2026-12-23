@@ -316,6 +316,7 @@ class RadioDialog(
             addView(alphabetRow, ViewGroup.LayoutParams(-2, dp(42)))
         }
         root.addView(alphabetScroll, LinearLayout.LayoutParams(-1, dp(44)))
+        lateinit var scroll: ScrollView
         val stationListFrame = android.widget.FrameLayout(activity).apply {
             addView(stationsList, android.widget.FrameLayout.LayoutParams(-1, -2))
             val scrollButtons = LinearLayout(activity).apply {
@@ -356,7 +357,7 @@ class RadioDialog(
         }
         root.addView(stationListFrame, LinearLayout.LayoutParams(-1, -2))
 
-        val scroll = ScrollView(activity).apply {
+        scroll = ScrollView(activity).apply {
             isFillViewport = true
             clipChildren = false
             clipToPadding = false
