@@ -3135,3 +3135,12 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 - APK inspection: package `com.ivan.ai.next`, versionName `0.1.0`, `com.ivan.ai.plugins.timers.TimerAlarmService` declaration present. APK v2 RSA/SHA-256 signature verified; v2 chunked content digest matches. Signing certificate SHA-256 fingerprint: `31:58:11:34:BA:D1:2E:F9:C9:77:21:87:F9:82:4F:B2:58:8D:38:39:4F:ED:63:EF:CA:65:6A:91:B7:FB:CC:C5`.
 - Protected-scope audit: `main` unchanged at `3d67e563d622bfa988132b950121ccb001e27426d41e0a85db1c62b06cfe9031`; compare from prior baseline lists only MainActivity, radio catalog/store/UI, toys, ChatAdapter, OverlayController, PluginManagerDialog, RadioPlugin tests and docs. No app Gradle/applicationId/signing configuration, AndroidManifest, TimerAlarmService, USAGE_ALARM, timer stop-command, camera/Gemma, or encrypted-memory files changed.
 - Device acceptance remains pending: no current-turn screenshots were attached and no access to the user's Huawei device; GPU rendering, touch controls, actual system-bar behavior, and fullscreen transitions must still be confirmed on-device. CI does not substitute for handset UI testing.
+
+ 
+## 2026-12-23 — Game fullscreen and radio station import pass
+- Branch: `feature/plugin-system-png`; code commit `e7f2bdf6de4e6c0b9be63c0fd6670ccc4f490f0dd9e8fad5940cb53881ef11ba`.
+- Completed: bounded JSON/ZIP station import from SAF, UTF-8/BOM handling, HTTPS JSON/ZIP pack import, button reset on cancel/error; Wolf corner layout/Game Over contrast and RU/EN labels; wider Tetris field; fullscreen game collector lifecycle guard.
+- Changed files: MainActivity.kt, RadioStationStore.kt, RadioDialog.kt, ToyGameRuntime.kt, ChatAdapter.kt, RadioPluginTest.kt.
+- Both required Actions are green: Plugin Branch Validation `51250239066`; Validate Ivan Radio Integration `51250239060`. APK build and upload succeeded.
+- Artifact `17627313697`; APK SHA-256 `3da41b45d9a7f456370e712b2db87f97e40a41e3378ff389469709748c7698fe`.
+- `main`, applicationId/signing configuration and timer service/channel were not changed. Physical Huawei acceptance remains pending.
