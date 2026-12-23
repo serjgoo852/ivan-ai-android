@@ -484,11 +484,17 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         for (row in 0..1) {
             val line = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
             for (col in 0..1) {
-                val lane = row * 2 + col
+                // Lane order matches the board coordinates: TL, BL, TR, BR.
+                val lane = when {
+                    row == 0 && col == 0 -> 0
+                    row == 1 && col == 0 -> 1
+                    row == 0 && col == 1 -> 2
+                    else -> 3
+                }
                 val caption = when (lane) {
                     0 -> label("ВЕРХ-ЛЕВО", "TOP-LEFT")
-                    1 -> label("ВЕРХ-ПРАВО", "TOP-RIGHT")
-                    2 -> label("НИЗ-ЛЕВО", "BOTTOM-LEFT")
+                    1 -> label("НИЗ-ЛЕВО", "BOTTOM-LEFT")
+                    2 -> label("ВЕРХ-ПРАВО", "TOP-RIGHT")
                     else -> label("НИЗ-ПРАВО", "BOTTOM-RIGHT")
                 }
                 val button = Button(context).apply {
@@ -555,6 +561,8 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                         melody.isEnabled = snapshot.soundEnabled && !snapshot.paused && !snapshot.gameOver
                         pause.isEnabled = !snapshot.gameOver
                         restart.visibility = VISIBLE
+                        restart.text = if (snapshot.gameOver) label("ИГРАТЬ ЗАНОВО", "PLAY AGAIN")
+                            else label("Начать заново", "Restart")
                         board.snapshot = snapshot
                         board.invalidate()
                     }
@@ -604,10 +612,11 @@ private class ToyBoardView(context: Context) : View(context) {
         p.color = 0xFFD5EAE7.toInt()
         c.drawRoundRect(RectF(w * .025f, h * .025f, w * .975f, h * .975f), 18f, 18f, p)
 
-        val cornerX = floatArrayOf(.25f, .75f, .25f, .75f)
-        val cornerY = floatArrayOf(.23f, .23f, .77f, .77f)
-        val catchX = floatArrayOf(.39f, .61f, .39f, .61f)
-        val catchY = floatArrayOf(.39f, .39f, .61f, .61f)
+        // Stable lane order: top-left, bottom-left, top-right, bottom-right.
+        val cornerX = floatArrayOf(.20f, .20f, .80f, .80f)
+        val cornerY = floatArrayOf(.20f, .80f, .20f, .80f)
+        val catchX = floatArrayOf(.35f, .35f, .65f, .65f)
+        val catchY = floatArrayOf(.35f, .65f, .35f, .65f)
 
         // Four diagonal lanes connect the four corner hens to the wolf's catch positions.
         for (lane in 0..3) {
@@ -630,8 +639,12 @@ private class ToyBoardView(context: Context) : View(context) {
             }
         }
 
+        val trayRadius = minOf(w, h) * .065f
+        for (trayLane in 0..3) {
+            drawBasket(c, w * catchX[trayLane], h * catchY[trayLane], trayRadius)
+        }
         val lane = s.wolfLane.coerceIn(0, 3)
-        drawWolfAndBasket(c, w * catchX[lane], h * catchY[lane], minOf(w, h) * .085f)
+        drawWolf(c, w * catchX[lane], h * catchY[lane], minOf(w, h) * .072f)
         p.color = 0xFF173B4B.toInt(); p.textAlign = Paint.Align.CENTER
         p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         p.textSize = h * .045f
@@ -669,19 +682,19 @@ private class ToyBoardView(context: Context) : View(context) {
         p.color = 0xFFFFFFFF.toInt(); c.drawOval(RectF(x-r*.28f,y-r*.55f,x-r*.02f,y-r*.2f),p)
     }
 
-    private fun drawWolfAndBasket(c: Canvas, x: Float, y: Float, r: Float) {
-        // Tail and body silhouette.
+    private fun drawWolf(c: Canvas, x: Float, y: Float, r: Float) {
         p.color = 0xFF777D82.toInt()
         val tail = Path().apply { moveTo(x-r*.45f,y-r*.25f); cubicTo(x-r*1.35f,y-r*.75f,x-r*1.1f,y+r*.15f,x-r*.55f,y+r*.12f); lineTo(x-r*.4f,y+r*.02f); close() }
         c.drawPath(tail,p)
         c.drawOval(RectF(x-r*.72f,y-r*.48f,x+r*.42f,y+r*.38f),p)
-        // Head, ears and muzzle.
         val ears = Path().apply { moveTo(x-r*.5f,y-r*.36f); lineTo(x-r*.55f,y-r*1.05f); lineTo(x-r*.05f,y-r*.62f); lineTo(x+r*.25f,y-r*.95f); lineTo(x+r*.38f,y-r*.38f); close() }
         c.drawPath(ears,p)
         p.color = 0xFF9BA0A3.toInt(); c.drawOval(RectF(x-r*.48f,y-r*.7f,x+r*.55f,y+r*.2f),p)
         p.color = 0xFFE5E1D8.toInt(); c.drawOval(RectF(x+r*.08f,y-r*.24f,x+r*.72f,y+r*.18f),p)
         p.color = 0xFF17191B.toInt(); c.drawCircle(x+r*.25f,y-r*.43f,r*.055f,p); c.drawCircle(x+r*.65f,y-r*.06f,r*.07f,p)
-        // Basket.
+    }
+
+    private fun drawBasket(c: Canvas, x: Float, y: Float, r: Float) {
         p.color = 0xFF8B4F27.toInt()
         val basket = Path().apply { moveTo(x-r*.82f,y+r*.08f); lineTo(x+r*.82f,y+r*.08f); lineTo(x+r*.58f,y+r*.72f); lineTo(x-r*.58f,y+r*.72f); close() }
         c.drawPath(basket,p)
