@@ -590,7 +590,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             collector.launch {
                 ToyGameRuntime.state.collect { snapshot ->
                     if (snapshot != null && snapshot.gameId == gameId) {
-                        status.text = if (gameId == ToyGameId.WOLF_EGGS) {
+                        val statusText = if (gameId == ToyGameId.WOLF_EGGS) {
                             label("Счёт: ${snapshot.score} · Рекорд: ${snapshot.highScore} · Разбито: ${snapshot.misses} · Жизни: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}",
                                 "Score: ${snapshot.score} · Best: ${snapshot.highScore} · Broken: ${snapshot.misses} · Lives: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}")
                         } else {
@@ -598,17 +598,18 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                                 "Score: ${snapshot.score} · Level: ${snapshot.level} · Lines: ${snapshot.lines} · Best: ${snapshot.highScore}")
                         } + if (snapshot.gameOver) "\n" + label("КОНЕЦ ИГРЫ", "GAME OVER")
                             else if (snapshot.paused) "\n" + label("ПАУЗА", "PAUSED") else ""
-                        sound.text = label(
+                        setTextIfChanged(status, statusText)
+                        setTextIfChanged(sound, label(
                             if (snapshot.soundEnabled) "ЗВУК: ВКЛ" else "ЗВУК: ВЫКЛ",
                             if (snapshot.soundEnabled) "SOUND: ON" else "SOUND: OFF"
-                        )
-                        pause.text = label(if (snapshot.paused) "ПУСК" else "ПАУЗА", if (snapshot.paused) "RESUME" else "PAUSE")
-                        melody.text = label("ТЕМА: ${melodyShortName(snapshot.melody)}", "TUNE: ${melodyShortName(snapshot.melody)}")
-                        melody.isEnabled = snapshot.soundEnabled && !snapshot.paused && !snapshot.gameOver
+                        ))
+                        setTextIfChanged(pause, label(if (snapshot.paused) "ПУСК" else "ПАУЗА", if (snapshot.paused) "RESUME" else "PAUSE"))
+                        setTextIfChanged(melody, label("ТЕМА: ${melodyShortName(snapshot.melody)}", "TUNE: ${melodyShortName(snapshot.melody)}"))
+                        setEnabledIfChanged(melody, snapshot.soundEnabled && !snapshot.paused && !snapshot.gameOver)
                         setEnabledIfChanged(pause, !snapshot.gameOver)
-                        restart.visibility = VISIBLE
-                        restart.text = if (snapshot.gameOver) label("ИГРАТЬ ЗАНОВО", "PLAY AGAIN")
-                            else label("Начать заново", "Restart")
+                        if (restart.visibility != VISIBLE) restart.visibility = VISIBLE
+                        setTextIfChanged(restart, if (snapshot.gameOver) label("ИГРАТЬ ЗАНОВО", "PLAY AGAIN")
+                            else label("Начать заново", "Restart"))
                         setEnabledIfChanged(restart, true)
                         setEnabledIfChanged(sound, true)
                         if (gameId == ToyGameId.WOLF_EGGS) {
@@ -781,6 +782,10 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
     }
     private fun setEnabledIfChanged(view: View, enabled: Boolean) {
         if (view.isEnabled != enabled) view.isEnabled = enabled
+    }
+
+    private fun setTextIfChanged(view: TextView, text: CharSequence) {
+        if (view.text != text) view.text = text
     }
 
     private fun melodyShortName(id: String) = when (id) {
