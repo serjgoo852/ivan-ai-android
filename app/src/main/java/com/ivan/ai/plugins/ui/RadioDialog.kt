@@ -64,6 +64,8 @@ class RadioDialog(
     private var disposed = false
     private lateinit var importButton: Button
     private lateinit var searchButton: Button
+    private lateinit var urlImportButton: Button
+    private var urlImportRequestId = 0
 
     fun show(fullscreen: Boolean = false, onFullscreenDismiss: (() -> Unit)? = null) {
         val root = LinearLayout(activity).apply {
@@ -282,6 +284,9 @@ class RadioDialog(
         toolActions.addView(searchActions)
         toolActions.addView(toolAction("＋ Станция") { addStation() },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        urlImportButton = toolAction("Импорт пакета по URL") { promptImportUrl() }
+        toolActions.addView(urlImportButton,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         toolsPanel.addView(toolActions)
         root.addView(toolsPanel)
         toolsToggle.setDebouncedClickListener {
@@ -311,6 +316,7 @@ class RadioDialog(
         dialog.setOnDismissListener {
             disposed = true
             searchRequestId++
+            urlImportRequestId++
             stateSubscription?.cancel()
             stateSubscription = null
             stateScope.cancel()
@@ -584,6 +590,115 @@ class RadioDialog(
         }
     }
 
+    private fun promptImportUrl() {
+        val urlInput = EditText(activity).apply {
+            hint = "https://example.com/stations.json"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+            setSingleLine(true)
+        }
+        val content = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), 0)
+            addView(urlInput)
+            addView(TextView(activity).apply {
+                text = "Поддерживается HTTPS-ссылка на JSON или ZIP со списком станций."
+                textSize = 12f
+                setTextColor(0xFF526F7D.toInt())
+                setPadding(0, dp(6), 0, 0)
+            })
+        }
+        AlertDialog.Builder(activity)
+            .setTitle("Импорт списка станций по URL")
+            .setView(content)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Загрузить") { _, _ ->
+                val source = urlInput.text.toString().trim()
+                val parsed = runCatching { java.net.URI(source).normalize() }
+                val uri = parsed.getOrNull()
+                if (uri == null || !uri.scheme.equals("https", true) || uri.host.isNullOrBlank() ||
+                    !uri.rawUserInfo.isNullOrBlank()
+                ) {
+                    showStatus(RadioPluginBridge.STATUS_ERROR, "Нужна корректная HTTPS-ссылка без логина и пароля.")
+                    return@setPositiveButton
+                }
+                val requestId = ++urlImportRequestId
+                urlImportButton.isEnabled = false
+                showStatus(RadioPluginBridge.STATUS_CONNECTING, "Загружаю список станций по HTTPS…")
+                io.execute {
+                    val result = runCatching { fetchAndImportStationPack(uri.toASCIIString()) }
+                    activity.runOnUiThread {
+                        if (disposed || requestId != urlImportRequestId || activity.isFinishing ||
+                            activity.isDestroyed || !::dialog.isInitialized || !dialog.isShowing
+                        ) return@runOnUiThread
+                        urlImportButton.isEnabled = true
+                        result.onSuccess { count ->
+                            selectedIndex = store.currentIndex()
+                            filterQuery = ""
+                            searchInput.text?.clear()
+                            renderStations()
+                            showStatus(RadioPluginBridge.STATUS_STOPPED, "Импортировано станций: $count")
+                        }.onFailure { error ->
+                            showStatus(RadioPluginBridge.STATUS_ERROR,
+                                error.localizedMessage ?: "Не удалось загрузить список станций.")
+                        }
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun fetchAndImportStationPack(source: String): Int {
+        var current = java.net.URL(source)
+        var redirects = 0
+        while (true) {
+            require(current.protocol.equals("https", ignoreCase = true)) {
+                "Перенаправление на незащищённый HTTP запрещено."
+            }
+            val connection = current.openConnection() as? java.net.HttpURLConnection
+                ?: error("Не удалось открыть HTTPS-соединение.")
+            try {
+                connection.instanceFollowRedirects = false
+                connection.connectTimeout = 10_000
+                connection.readTimeout = 15_000
+                connection.setRequestProperty("Accept", "application/json, application/zip, application/octet-stream")
+                connection.setRequestProperty("User-Agent", "IvanAI-Radio/1.0")
+                val code = connection.responseCode
+                if (code in 300..399) {
+                    val location = connection.getHeaderField("Location")
+                        ?: error("Сервер вернул перенаправление без адреса.")
+                    require(redirects < 5) { "Слишком много перенаправлений." }
+                    val next = java.net.URL(current, location)
+                    require(next.protocol.equals("https", ignoreCase = true)) {
+                        "Перенаправление на незащищённый HTTP запрещено."
+                    }
+                    current = next
+                    redirects++
+                    continue
+                }
+                require(code in 200..299) { "Сервер вернул HTTP $code." }
+                val bytes = connection.inputStream.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= 2 * 1024 * 1024) {
+                            "Загружаемый пакет превышает лимит 2 МиБ."
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                }
+                val json = RadioStationStore.decodeImportPayload(bytes)
+                return store.importJson(json)
+            } finally {
+                connection.disconnect()
+            }
+        }
+    }
+
     private fun addStation() {
         val name = EditText(activity).apply { hint = "Название станции" }
         val url = EditText(activity).apply {
@@ -672,7 +787,7 @@ class RadioDialog(
 }
 
 
-private fun View.setDebouncedClickListener(intervalMs: Long = 220L, action: () -> Unit) {
+private fun View.setDebouncedClickListener(intervalMs: Long = 100L, action: () -> Unit) {
     var lastClickAt = 0L
     setOnClickListener {
         val now = android.os.SystemClock.elapsedRealtime()
