@@ -7,9 +7,9 @@
 | Плагин | Архив | Версия | Примечание |
 |---|---|---:|---|
 | Игрушки | [ivan-toys-1.0.0.zip](ivan-toys-1.0.0.zip) | 1.0.0 | Игры «Волк и яйца» и «Тетрис»; engine `toys` должен быть в APK |
-| Интернет-радио | [ivan-radio-1.1.1.zip](ivan-radio-1.1.0.zip) | 1.1.1 | RU/EN; манифест встроенного radio engine |
-| Конвертеры | [ivan-converters-1.0.1.zip](ivan-converters-1.0.0.zip) | 1.0.1 | 8 категорий; RU/EN; engine `converters` должен быть в APK |
-| Таймеры | [ivan-timers-1.0.1.zip](ivan-timers-1.0.0.zip) | 1.0.1 | RU/EN; data-only манифест встроенного таймерного движка |
+| Интернет-радио | [ivan-radio-1.1.1.zip](ivan-radio-1.1.1.zip) | 1.1.1 | RU/EN; манифест встроенного radio engine |
+| Конвертеры | [ivan-converters-1.0.1.zip](ivan-converters-1.0.1.zip) | 1.0.1 | 8 категорий; RU/EN; engine `converters` должен быть в APK |
+| Таймеры | [ivan-timers-1.0.1.zip](ivan-timers-1.0.1.zip) | 1.0.1 | RU/EN; data-only манифест встроенного таймерного движка |
 
 Контрольные суммы всех актуальных ZIP находятся в [SHA256SUMS.txt](SHA256SUMS.txt). Канонические JSON-манифесты хранятся отдельно в [plugins/packages](../packages/); копии JSON в этой папке не используются. SHA-256 манифестов онлайн-каталога хранится в [plugins/catalog.json](../catalog.json).
 
