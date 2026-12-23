@@ -33,7 +33,11 @@ class RadioCommandParserTest {
         assertEquals(RadioCommand.Play(), RadioCommandParser.parse("Ваня, включи радио"))
         assertEquals(RadioCommand.Play("radio paradise"), RadioCommandParser.parse("Иван, включи радио Radio Paradise"))
     }
-    @Test fun doesNotClaimGenericDeviceCommandsAsRadio() {\n        assertNull(RadioCommandParser.parse("включи свет"))\n        assertNull(RadioCommandParser.parse("включи музыку"))\n        assertNull(RadioCommandParser.parse("поставь будильник"))\n    }\n    @Test fun ignoresOrdinaryPrompts() {
+    @Test fun doesNotClaimGenericDeviceCommandsAsRadio() {
+        assertNull(RadioCommandParser.parse("включи свет"))
+        assertNull(RadioCommandParser.parse("включи музыку"))
+        assertNull(RadioCommandParser.parse("поставь будильник"))
+    }\n    @Test fun ignoresOrdinaryPrompts() {
         assertNull(RadioCommandParser.parse("какая сегодня погода"))
         assertNull(RadioCommandParser.parse("расскажи о музыке"))
     }

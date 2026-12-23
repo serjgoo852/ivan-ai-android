@@ -53,6 +53,13 @@ class TimerCommandParserTest {
     }
 
     @Test
+    fun doesNotTreatRadioRequestsAsTimerCommands() {
+        assertEquals(null, TimerCommandParser.parse("Включи радио", presets))
+        assertEquals(null, TimerCommandParser.parse("Включи радио Авторадио", presets))
+        assertEquals(null, TimerCommandParser.parse("Включи музыку", presets))
+    }
+
+    @Test
     fun bareStartUsesFirstPresetWhenAvailable() {
         assertPreset("Запусти таймер", "Чай", 300_000L)
         assertPreset("Запустить таймер", "Чай", 300_000L)
