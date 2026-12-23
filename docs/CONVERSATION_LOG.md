@@ -3229,3 +3229,9 @@ Implemented on `feature/plugin-system-png`:
 - Radio fullscreen dialog was inspected and already uses MATCH_PARENT window sizing plus a fill-viewport content root, so its established behavior was preserved rather than rewritten.
 
 Awaiting CI on the final branch HEAD. Device verification is needed for left/right landscape rotations, portrait return, gameplay controls, radio playback/dialog continuity, and restoration of the chat overlay after closing.
+
+
+## 2026-12-23 — Tetris playfield made taller; controls made easier to tap
+- The Tetris well now receives more vertical space in both the chat card and fullscreen mode; fullscreen sizing is based on the actual measured host height. Wolf and Eggs keeps its existing dimensions.
+- The three movement arrows are larger and spaced farther apart; rotate and hard-drop controls are taller, easier to read, and use compact labels.
+- No gameplay rules or protected project areas were changed. Awaiting both required GitHub Actions checks before any APK distribution.
