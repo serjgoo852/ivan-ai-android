@@ -126,6 +126,13 @@ class OverlayController(private val context: Context) {
     private var handleAttached = false
     private var handleHiddenForFullscreen = false
     private var shouldRestoreHandleAfterFullscreen = false
+    private var shouldRestorePanelAfterFullscreen = false
+    private var fullscreenHandleOriginalFlags: Int? = null
+    private var fullscreenHandleOriginalAlpha = 1f
+    private var fullscreenHandleOriginalVisibility = View.VISIBLE
+    private var fullscreenPanelOriginalFlags: Int? = null
+    private var fullscreenPanelOriginalAlpha = 1f
+    private var fullscreenPanelOriginalVisibility = View.VISIBLE
     private var handleIsOnLeft = preferences.getBoolean(KEY_HANDLE_LEFT, false)
     private var handleY = preferences.getInt(KEY_HANDLE_Y, 0)
     private val chatMessages = loadChatMessages()
@@ -192,19 +199,39 @@ class OverlayController(private val context: Context) {
     fun hideHandleForFullscreen() {
         if (!handleHiddenForFullscreen) {
             handleHiddenForFullscreen = true
-            // If the service was just started by the fullscreen request, create
-            // the normal handle first so its visibility can be restored later.
-            if (!handleAttached) showHandle()
+            // Keep the chat panel attached so its RecyclerView and active game state
+            // survive the fullscreen radio window. Hide both overlay surfaces without
+            // changing their z-order or detaching their views.
+            if (!handleAttached && !panelAttached) showHandle()
             shouldRestoreHandleAfterFullscreen = handleAttached
+            shouldRestorePanelAfterFullscreen = panelAttached
+            handleView?.takeIf { handleAttached }?.let { view ->
+                (view.layoutParams as? WindowManager.LayoutParams)?.let { params ->
+                    fullscreenHandleOriginalFlags = params.flags
+                    fullscreenHandleOriginalAlpha = params.alpha
+                    fullscreenHandleOriginalVisibility = view.visibility
+                    params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    params.alpha = 0f
+                    view.visibility = View.INVISIBLE
+                    runCatching { windowManager.updateViewLayout(view, params) }
+                        .onFailure { Log.w("IvanAI.Overlay", "HANDLE_FULLSCREEN_HIDE_FAILED", it) }
+                }
+            }
+            panelView?.takeIf { panelAttached }?.let { view ->
+                (view.layoutParams as? WindowManager.LayoutParams)?.let { params ->
+                    fullscreenPanelOriginalFlags = params.flags
+                    fullscreenPanelOriginalAlpha = params.alpha
+                    fullscreenPanelOriginalVisibility = view.visibility
+                    params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    params.alpha = 0f
+                    view.visibility = View.INVISIBLE
+                    runCatching { windowManager.updateViewLayout(view, params) }
+                        .onFailure { Log.w("IvanAI.Overlay", "PANEL_FULLSCREEN_HIDE_FAILED", it) }
+                }
+            }
         }
-        val view = handleView
-        if (view != null && handleAttached) {
-            runCatching { windowManager.removeView(view) }
-                .onFailure { Log.w("IvanAI.Overlay", "HANDLE_FULLSCREEN_HIDE_FAILED", it) }
-        }
-        handleView = null
-        handleParams = null
-        handleAttached = false
     }
 
     fun restoreHandleAfterFullscreen() {
@@ -212,10 +239,41 @@ class OverlayController(private val context: Context) {
             showHandle()
             return
         }
-        val shouldRestore = shouldRestoreHandleAfterFullscreen
+        if (shouldRestoreHandleAfterFullscreen) {
+            handleView?.takeIf { handleAttached }?.let { view ->
+                (view.layoutParams as? WindowManager.LayoutParams)?.let { params ->
+                    params.flags = fullscreenHandleOriginalFlags ?: (params.flags and
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv() and
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv())
+                    params.alpha = fullscreenHandleOriginalAlpha
+                    view.visibility = fullscreenHandleOriginalVisibility
+                    runCatching { windowManager.updateViewLayout(view, params) }
+                        .onFailure { Log.w("IvanAI.Overlay", "HANDLE_FULLSCREEN_RESTORE_FAILED", it) }
+                }
+            }
+        }
+        if (shouldRestorePanelAfterFullscreen) {
+            panelView?.takeIf { panelAttached }?.let { view ->
+                (view.layoutParams as? WindowManager.LayoutParams)?.let { params ->
+                    params.flags = fullscreenPanelOriginalFlags ?: (params.flags and
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv() and
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv())
+                    params.alpha = fullscreenPanelOriginalAlpha
+                    view.visibility = fullscreenPanelOriginalVisibility
+                    runCatching { windowManager.updateViewLayout(view, params) }
+                        .onFailure { Log.w("IvanAI.Overlay", "PANEL_FULLSCREEN_RESTORE_FAILED", it) }
+                }
+            }
+        }
         handleHiddenForFullscreen = false
         shouldRestoreHandleAfterFullscreen = false
-        if (shouldRestore) showHandle()
+        shouldRestorePanelAfterFullscreen = false
+        fullscreenHandleOriginalFlags = null
+        fullscreenPanelOriginalFlags = null
+        fullscreenHandleOriginalAlpha = 1f
+        fullscreenPanelOriginalAlpha = 1f
+        fullscreenHandleOriginalVisibility = View.VISIBLE
+        fullscreenPanelOriginalVisibility = View.VISIBLE
     }
 
     fun showHandle() {

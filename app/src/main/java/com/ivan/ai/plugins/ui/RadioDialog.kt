@@ -9,8 +9,6 @@ import android.media.AudioManager
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.content.res.ColorStateList
-import android.animation.ValueAnimator
-import android.view.animation.DecelerateInterpolator
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
@@ -65,6 +63,23 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             clipChildren = false
             clipToPadding = false
             setPadding(dp(14), dp(12), dp(14), dp(18))
+            setOnApplyWindowInsetsListener { view, insets ->
+                val left: Int
+                val top: Int
+                val right: Int
+                val bottom: Int
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                    val safe = insets.getInsets(android.view.WindowInsets.Type.displayCutout())
+                    left = safe.left; top = safe.top; right = safe.right; bottom = safe.bottom
+                } else {
+                    val cutout = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) insets.displayCutout else null
+                    left = cutout?.safeInsetLeft ?: 0; top = cutout?.safeInsetTop ?: 0
+                    right = cutout?.safeInsetRight ?: 0; bottom = cutout?.safeInsetBottom ?: 0
+                }
+                view.setPadding(dp(14) + left, dp(12) + top,
+                    dp(14) + right, dp(18) + bottom)
+                insets
+            }
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(0xFF10263F.toInt(), 0xFF173B55.toInt(), 0xFF102B43.toInt())
@@ -254,7 +269,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             clipChildren = false
             clipToPadding = false
             setPadding(0, dp(2), 0, dp(8))
-            addView(root, ViewGroup.LayoutParams(-1, -2))
+            addView(root, ViewGroup.LayoutParams(-1, if (fullscreen) -1 else -2))
         }
         dialog = AlertDialog.Builder(activity).setView(scroll).create()
         dialog.setOnDismissListener {
@@ -270,59 +285,39 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             setBackgroundDrawableResource(android.R.color.transparent)
             if (fullscreen) {
                 val decor = decorView
-                val metrics = android.util.DisplayMetrics()
-                @Suppress("DEPRECATION")
-                activity.windowManager.defaultDisplay.getRealMetrics(metrics)
-                val startWidth = (metrics.widthPixels - dp(28)).coerceAtLeast(dp(280))
-                val startHeight = decor.height.takeIf { it > dp(120) } ?: (metrics.heightPixels * 0.62f).toInt()
-                setLayout(startWidth, startHeight)
-                setGravity(Gravity.TOP or Gravity.START)
+                val windowParams = attributes
+                windowParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+                windowParams.height = ViewGroup.LayoutParams.MATCH_PARENT
+                windowParams.gravity = Gravity.TOP or Gravity.START
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    windowParams.layoutInDisplayCutoutMode =
+                        android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+                attributes = windowParams
                 addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                    android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+                    android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
+                clearFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+                setDimAmount(0f)
+                statusBarColor = android.graphics.Color.TRANSPARENT
+                navigationBarColor = android.graphics.Color.TRANSPARENT
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                     setDecorFitsSystemWindows(false)
                 }
-                // Lay out behind the system bars during the resize; hide them only
-                // after the window reaches its final dimensions to avoid a height jump.
-                decor.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                decor.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                     View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                     View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-                    duration = 240L
-                    interpolator = DecelerateInterpolator()
-                    addUpdateListener { frame ->
-                        val fraction = frame.animatedValue as Float
-                        val width = (startWidth + (metrics.widthPixels - startWidth) * fraction).toInt()
-                        val height = (startHeight + (metrics.heightPixels - startHeight) * fraction).toInt()
-                        runCatching {
-                            setLayout(width, height)
-                            if (fraction >= 1f) {
-                                addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
-                                val attrs = attributes
-                                attrs.width = metrics.widthPixels
-                                attrs.height = metrics.heightPixels
-                                attrs.layoutInDisplayCutoutMode =
-                                    android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                                attributes = attrs
-                                decor.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
-                                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                                    insetsController?.let { controller ->
-                                        controller.systemBarsBehavior =
-                                            android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                                        controller.hide(android.view.WindowInsets.Type.statusBars() or
-                                            android.view.WindowInsets.Type.navigationBars())
-                                    }
-                                }
-                            }
-                        }
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                    insetsController?.let { controller ->
+                        controller.systemBarsBehavior =
+                            android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                        controller.hide(android.view.WindowInsets.Type.statusBars() or
+                            android.view.WindowInsets.Type.navigationBars())
                     }
                 }
-                decor.post { animator.start() }
+                decor.post { decor.requestApplyInsets() }
             } else {
                 setLayout((activity.resources.displayMetrics.widthPixels - dp(28)).coerceAtLeast(dp(280)), ViewGroup.LayoutParams.WRAP_CONTENT)
             }

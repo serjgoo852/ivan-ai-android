@@ -31,6 +31,7 @@ import com.ivan.ai.plugins.ui.RadioDialog
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private var radioFullscreenPending = false
 
     private val documentPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         forwardImportedUri(uri, isActivation = false)
@@ -262,17 +263,28 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showRadioWindow() {
+        if (radioFullscreenPending) return
+        radioFullscreenPending = true
         startService(Intent(this, OverlayForegroundService::class.java).apply {
             action = OverlayForegroundService.ACTION_HIDE_HANDLE_FOR_FULLSCREEN
         })
-        RadioDialog(this) { onImported ->
-            onRadioStationsImported = onImported
-            radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
-        }.show(fullscreen = true, onFullscreenDismiss = {
-            startService(Intent(this, OverlayForegroundService::class.java).apply {
-                action = OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
+        // Let the overlay service suppress the chat panel and floating handle
+        // before the Activity dialog is attached, preventing a z-order race.
+        window.decorView.postDelayed({
+            if (isFinishing || isDestroyed) {
+                radioFullscreenPending = false
+                return@postDelayed
+            }
+            RadioDialog(this) { onImported ->
+                onRadioStationsImported = onImported
+                radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+            }.show(fullscreen = true, onFullscreenDismiss = {
+                radioFullscreenPending = false
+                startService(Intent(this, OverlayForegroundService::class.java).apply {
+                    action = OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
+                })
             })
-        })
+        }, 120L)
     }
 
     private fun showPluginManager() {

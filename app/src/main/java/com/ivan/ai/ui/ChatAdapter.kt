@@ -386,7 +386,7 @@ class ChatAdapter(
                 })
             }
         }
-        holder.radioPrevious?.setOnClickListener {
+        holder.radioPrevious?.setDebouncedClickListener {
             onRadioAction?.invoke(RadioPluginBridge.ACTION_PREVIOUS)
                 ?: runCatching { RadioPluginBridge.send(context, RadioPluginBridge.ACTION_PREVIOUS) }
         }
@@ -394,27 +394,31 @@ class ChatAdapter(
         holder.radioStop?.text = localized.getString(R.string.radio_stop)
         holder.radioNext?.text = localized.getString(R.string.radio_next)
         holder.radioPlayPause?.text = localized.getString(if (snapshot.state == RadioPluginBridge.STATUS_PLAYING) R.string.radio_pause else R.string.radio_start)
-        holder.radioPlayPause?.setOnClickListener {
+        holder.radioPlayPause?.isSelected = snapshot.state == RadioPluginBridge.STATUS_PLAYING
+        holder.radioPlayPause?.backgroundTintList = android.content.res.ColorStateList.valueOf(
+            if (snapshot.state == RadioPluginBridge.STATUS_PLAYING) 0xFF168B83.toInt() else 0xFF31566D.toInt()
+        )
+        holder.radioPlayPause?.setDebouncedClickListener {
             val action = if (RadioPlaybackState.state.value.state == RadioPluginBridge.STATUS_PLAYING)
                 RadioPluginBridge.ACTION_PAUSE else RadioPluginBridge.ACTION_RESUME
             onRadioAction?.invoke(action) ?: runCatching { RadioPluginBridge.send(context, action) }
         }
-        holder.radioStop?.setOnClickListener {
+        holder.radioStop?.setDebouncedClickListener {
             onRadioAction?.invoke(RadioPluginBridge.ACTION_STOP)
                 ?: runCatching { RadioPluginBridge.send(context, RadioPluginBridge.ACTION_STOP) }
         }
-        holder.radioNext?.setOnClickListener {
+        holder.radioNext?.setDebouncedClickListener {
             onRadioAction?.invoke(RadioPluginBridge.ACTION_NEXT)
                 ?: runCatching { RadioPluginBridge.send(context, RadioPluginBridge.ACTION_NEXT) }
         }
         holder.radioOpen?.text = localized.getString(R.string.radio_open_window)
-        holder.radioOpen?.setOnClickListener { onOpenRadioWindow?.invoke() }
+        holder.radioOpen?.setDebouncedClickListener { onOpenRadioWindow?.invoke() }
         holder.radioClose?.text = localized.getString(R.string.radio_close_card)
-        holder.radioClose?.setOnClickListener {
+        holder.radioClose?.setDebouncedClickListener {
             removePluginCards(ChatMessageType.RADIO)
         }
         holder.radioFullscreen?.text = localized.getString(R.string.ui_fullscreen)
-        holder.radioFullscreen?.setOnClickListener {
+        holder.radioFullscreen?.setDebouncedClickListener {
             if (onOpenRadioWindow != null) onOpenRadioWindow.invoke()
             else Toast.makeText(context, "Окно радио недоступно: нет обработчика открытия.", Toast.LENGTH_LONG).show()
         }
@@ -457,6 +461,22 @@ class ChatAdapter(
                 setBackgroundColor(0xFF10263F.toInt())
                 isFocusable = true
                 isFocusableInTouchMode = true
+                setOnApplyWindowInsetsListener { view, insets ->
+                    val left: Int
+                    val top: Int
+                    val right: Int
+                    val bottom: Int
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                        val safe = insets.getInsets(android.view.WindowInsets.Type.displayCutout())
+                        left = safe.left; top = safe.top; right = safe.right; bottom = safe.bottom
+                    } else {
+                        val cutout = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) insets.displayCutout else null
+                        left = cutout?.safeInsetLeft ?: 0; top = cutout?.safeInsetTop ?: 0
+                        right = cutout?.safeInsetRight ?: 0; bottom = cutout?.safeInsetBottom ?: 0
+                    }
+                    view.setPadding(left, top, right, bottom)
+                    insets
+                }
             }
             host = root
             val topBar = LinearLayout(context).apply {
@@ -505,19 +525,21 @@ class ChatAdapter(
                 bounds.width().coerceAtLeast(dp(context, 180)),
                 bounds.height().coerceAtLeast(dp(context, 160)),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.START
                 x = bounds.left
                 y = bounds.top
                 softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
             }
             fullscreenGameOverlay = root
             fullscreenGameWindowManager = windowManager
             windowManager.addView(root, params)
+            root.requestApplyInsets()
             // Keep the system bars stable while the window grows. Hide them only
             // after the overlay reaches its final bounds to prevent an inset jump.
             root.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
@@ -525,12 +547,20 @@ class ChatAdapter(
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             root.requestFocus()
             animateFullscreenWindow(root, params, bounds, fullDisplayBounds) {
+                params.flags = params.flags or WindowManager.LayoutParams.FLAG_FULLSCREEN
+                runCatching { windowManager.updateViewLayout(root, params) }
                 root.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
                     View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
                     View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                     View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                     View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                    root.windowInsetsController?.let { controller ->
+                        controller.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                        controller.hide(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.navigationBars())
+                    }
+                }
             }
             android.util.Log.i("IvanToyFullscreen", "OPENED game=$gameId reusedCard=true animated=true")
         } catch (error: Exception) {
@@ -888,5 +918,17 @@ class ChatAdapter(
         private const val VIEW_TYPE_NOTES = 4
         private const val VIEW_TYPE_TIMERS = 5
         private const val VIEW_TYPE_GAME = 6
+    }
+}
+
+
+private fun View.setDebouncedClickListener(intervalMs: Long = 220L, action: () -> Unit) {
+    var lastClickAt = 0L
+    setOnClickListener {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (lastClickAt == 0L || now - lastClickAt >= intervalMs) {
+            lastClickAt = now
+            action()
+        }
     }
 }

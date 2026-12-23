@@ -3104,3 +3104,10 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 - CI and APK are pending for this revision. Device rendering/touch validation on the Huawei remains a separate acceptance step.
 
 - Fullscreen collapse refinement: system bars remain hidden while the existing game view and overlay shrink together; removing the overlay restores the chat/system bars after the animation, avoiding a mid-transition bottom inset jump.
+
+
+## 2026-12-23 — Wolf/Tetris/Radio visual and fullscreen audit
+- User-requested scope: `feature/plugin-system-png`; package remains `com.ivan.ai.next`. `main`, applicationId, signing configuration, `TimerAlarmService`, `USAGE_ALARM`, and the “Остановить сигнал” route are excluded.
+- Source findings: the Wolf scene rendered extra baskets beside each corner hen in addition to the basket attached to the wolf; the radio fullscreen action hid only the floating handle while leaving the expanded chat overlay attached above the Activity; the radio dialog resized a partial window to full display using `FLAG_LAYOUT_NO_LIMITS`, risking bar/cutout overlap; radio card transport buttons had no debounce.
+- Changes: removed the four corner baskets; enlarged and retained one basket on the wolf sprite, which follows the four catch coordinates; added visible selected state and pause/game-over gating to Wolf/Tetris controls; forced the Tetris “Закрыть” label to a compact single line; added cutout insets and fullscreen system-bar handling for game and radio windows; radio now opens only after the overlay service has suppressed the chat panel and handle without detaching RecyclerView; restored original overlay flags/alpha/visibility on dismiss; debounced radio-card controls.
+- Validation boundary: source-level review only at commit creation. GitHub Actions must pass before any APK is offered. No new screenshots were attached to this turn, so this pass is grounded in current branch source and previously reported visual defects, not a new screenshot inspection. Huawei device rendering/touch acceptance remains separate.

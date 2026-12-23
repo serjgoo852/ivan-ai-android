@@ -455,7 +455,10 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             isAllCaps = false
             setSingleLine(true)
             includeFontPadding = false
-            textSize = 10.5f
+            textSize = 9.5f
+            maxLines = 1
+            setHorizontallyScrolling(true)
+            ellipsize = null
             minWidth = 0
             setPadding(0, 0, 0, 0)
             gravity = Gravity.CENTER
@@ -463,7 +466,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             setTextColor(0xFFFFFFFF.toInt())
             setDebouncedClickListener { ToyGameRuntime.close(); onClose?.invoke() }
         }
-        options.addView(close, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
+        options.addView(close, LayoutParams(0, dp(46), 1.15f).apply { marginStart = dp(5) })
         addView(options, LayoutParams(-1, -2))
 
         fullscreen.apply {
@@ -510,6 +513,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                     else -> label("НИЗ-ПРАВО", "BOTTOM-RIGHT")
                 }
                 val button = Button(context).apply {
+                    tag = lane
                     text = caption; isAllCaps = false; textSize = 11f
                     backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF267D91.toInt())
                     setTextColor(0xFFFFFFFF.toInt())
@@ -572,6 +576,29 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                         restart.visibility = VISIBLE
                         restart.text = if (snapshot.gameOver) label("ИГРАТЬ ЗАНОВО", "PLAY AGAIN")
                             else label("Начать заново", "Restart")
+                        restart.isEnabled = true
+                        sound.isEnabled = true
+                        if (gameId == ToyGameId.WOLF_EGGS) {
+                            for (rowIndex in 0 until wolfControls.childCount) {
+                                val row = wolfControls.getChildAt(rowIndex) as? LinearLayout ?: continue
+                                for (buttonIndex in 0 until row.childCount) {
+                                    val laneButton = row.getChildAt(buttonIndex) as? Button ?: continue
+                                    val selected = (laneButton.tag as? Int) == snapshot.wolfLane
+                                    laneButton.isSelected = selected
+                                    laneButton.isEnabled = !snapshot.paused && !snapshot.gameOver
+                                    laneButton.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                                        if (selected) 0xFF159A87.toInt() else 0xFF267D91.toInt()
+                                    )
+                                }
+                            }
+                        } else {
+                            for (rowIndex in 0 until tetrisControls.childCount) {
+                                val row = tetrisControls.getChildAt(rowIndex) as? LinearLayout ?: continue
+                                for (buttonIndex in 0 until row.childCount) {
+                                    row.getChildAt(buttonIndex).isEnabled = !snapshot.paused && !snapshot.gameOver
+                                }
+                            }
+                        }
                         board.snapshot = snapshot
                     }
                 }
@@ -681,8 +708,6 @@ private class ToyBoardView(context: Context) : View(context) {
         val cornerY = floatArrayOf(.15f, .85f, .15f, .85f)
         val catchX = floatArrayOf(.39f, .39f, .61f, .61f)
         val catchY = floatArrayOf(.39f, .61f, .39f, .61f)
-        val inwardX = floatArrayOf(.075f, .075f, -.075f, -.075f)
-        val inwardY = floatArrayOf(.075f, -.075f, .075f, -.075f)
 
         for (lane in 0..3) {
             val x1 = w * cornerX[lane]
@@ -704,9 +729,8 @@ private class ToyBoardView(context: Context) : View(context) {
                 if (cornerX[lane] < .5f) 1f else -1f,
                 if (cornerY[lane] < .5f) 1f else -1f
             )
-            val trayX = x1 + w * inwardX[lane]
-            val trayY = y1 + h * inwardY[lane]
-            drawBasket(c, trayX, trayY, minOf(w, h) * .050f)
+            // Corner stations contain hens and wooden chutes only. The single
+            // catching basket belongs to the moving wolf sprite below.
             s.eggs.filter { it.lane == lane }.forEach { egg ->
                 val progress = (egg.row / 10f).coerceIn(0f, 1f)
                 drawEgg(c, x1 + (x2 - x1) * progress, y1 + (y2 - y1) * progress, minOf(w, h) * .025f)
@@ -717,7 +741,7 @@ private class ToyBoardView(context: Context) : View(context) {
         // Its basket is part of the wolf sprite and is held by both front paws.
         val wolfX = catchX[s.wolfLane.coerceIn(0, 3)]
         val wolfY = catchY[s.wolfLane.coerceIn(0, 3)] + h * .025f
-        drawWolf(c, w * wolfX, h * wolfY, minOf(w, h) * .115f)
+        drawWolf(c, w * wolfX, h * wolfY, minOf(w, h) * .135f)
         p.color = 0xFF173B4B.toInt(); p.textAlign = Paint.Align.CENTER
         p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         p.textSize = h * .045f
