@@ -1,0 +1,76 @@
+package com.ivan.ai.plugins.notes
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.ivan.ai.plugins.ui.NotesActivity
+
+class NotesReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        when (intent?.action) {
+            Intent.ACTION_BOOT_COMPLETED -> {
+                runCatching {
+                    NotesStore(context).loadForUi().forEach { note ->
+                        if (note.reminderAt != null && note.reminderAt > System.currentTimeMillis()) {
+                            NotesReminderScheduler.schedule(context, note)
+                        }
+                    }
+                }
+            }
+            ACTION_NOTE_REMINDER -> intent?.let { showReminder(context, it) }
+        }
+    }
+
+    private fun showReminder(context: Context, intent: Intent) {
+        val id = intent.getStringExtra(EXTRA_NOTE_ID) ?: return
+        val note = runCatching { NotesStore(context).loadForUi().firstOrNull { it.id == id } }.getOrNull() ?: return
+        val dueAt = note.reminderAt ?: return
+        if (dueAt > System.currentTimeMillis()) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Уведомления о запланированных заметках"
+                }
+            )
+        }
+        val open = Intent(context, NotesActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(NotesActivity.EXTRA_NOTE_ID, note.id)
+        }
+        val content = PendingIntent.getActivity(
+            context, note.id.hashCode(), open,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setContentTitle(note.title)
+            .setContentText(note.text.take(120))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(note.text))
+            .setContentIntent(content)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        runCatching { NotificationManagerCompat.from(context).notify(note.id.hashCode(), notification) }
+    }
+
+    companion object {
+        const val ACTION_NOTE_REMINDER = "com.ivan.ai.notes.ACTION_REMINDER"
+        const val EXTRA_NOTE_ID = "com.ivan.ai.notes.EXTRA_NOTE_ID"
+        const val CHANNEL_ID = "ivan_notes_reminders"
+        const val CHANNEL_NAME = "Напоминания о заметках"
+    }
+}

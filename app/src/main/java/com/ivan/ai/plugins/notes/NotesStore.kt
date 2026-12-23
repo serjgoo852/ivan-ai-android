@@ -11,7 +11,10 @@ import kotlinx.coroutines.flow.asStateFlow
 
 data class NotesSnapshot(val notes: List<NoteRecord> = emptyList(), val installed: Boolean = false) {
     val count: Int get() = notes.size
-    val preview: String get() = notes.take(3).joinToString("\n") { "• ${it.title}" }
+    val preview: String get() = notes.take(3).joinToString("\n") {
+        val excerpt = it.text.lineSequence().first().take(52)
+        "• ${it.title}: ${excerpt}"
+    }
 }
 
 object NotesStateFlow {
@@ -51,7 +54,7 @@ class NotesStore(context: Context) {
     }
 
     @Synchronized
-    fun save(text: String): NoteRecord {
+    fun save(text: String, pinned: Boolean = false, reminderAt: Long? = null): NoteRecord {
         val body = text.trim()
         require(body.isNotBlank()) { "Нельзя сохранить пустую заметку." }
         require(body.length <= 10000) { "Заметка слишком длинная (максимум 10 000 символов)." }
@@ -63,7 +66,9 @@ class NotesStore(context: Context) {
             title = body.lineSequence().first().trim().take(80).ifBlank { "Заметка" },
             text = body,
             createdAt = now,
-            updatedAt = now
+            updatedAt = now,
+            pinned = pinned,
+            reminderAt = reminderAt
         )
         persist(mergeNotesById(current, listOf(note)))
         return note
@@ -74,12 +79,20 @@ class NotesStore(context: Context) {
 
     @Synchronized
     fun update(id: String, text: String, pinned: Boolean): NoteRecord {
+        val current = readNotes()
+        val old = current.firstOrNull { it.id == id } ?: error("Заметка не найдена.")
+        return update(id, text, pinned, old.reminderAt)
+    }
+
+    @Synchronized
+    fun update(id: String, text: String, pinned: Boolean, reminderAt: Long?): NoteRecord {
         val body = text.trim()
         require(body.isNotBlank() && body.length <= 10000) { "Текст должен содержать от 1 до 10 000 символов." }
+        require(reminderAt == null || reminderAt > System.currentTimeMillis()) { "Время напоминания должно быть в будущем." }
         val current = readNotes()
         val old = current.firstOrNull { it.id == id } ?: error("Заметка не найдена.")
         val updated = old.copy(text = body, title = body.lineSequence().first().trim().take(80).ifBlank { "Заметка" },
-            pinned = pinned, updatedAt = System.currentTimeMillis())
+            pinned = pinned, reminderAt = reminderAt, updatedAt = System.currentTimeMillis())
         persist(mergeNotesById(current, listOf(updated)))
         return updated
     }
@@ -141,49 +154,29 @@ class NotesStore(context: Context) {
     private fun readNotes(): List<NoteRecord> {
         if (!file.isFile && !File(file.path + ".bak").isFile) return emptyList()
         return runCatching {
-            val array = JSONArray(android.util.AtomicFile(file).openRead().bufferedReader(Charsets.UTF_8).use { it.readText() })
-            val parsed = LinkedHashMap<String, NoteRecord>()
-            for (index in 0 until array.length()) {
-                val item = array.getJSONObject(index)
-                val id = item.getString("id")
-                val text = item.getString("text")
-                val title = item.optString("title", text.lineSequence().first())
-                val createdAt = item.optLong("createdAt", 1L).coerceAtLeast(1L)
-                val updatedAt = item.optLong("updatedAt", createdAt).coerceAtLeast(createdAt)
-                val tag = item.optString("tag", "").trim().take(80)
-                require(id.isNotBlank() && text.isNotBlank() && !parsed.containsKey(id)) { "Некорректная запись заметки." }
-                parsed[id] = NoteRecord(id, title, text, createdAt, updatedAt, tag,
-                        item.optBoolean("pinned", false),
-                        if (item.isNull("reminderAt")) null else item.optLong("reminderAt", 0L).takeIf { it > 0L })
-            }
-            parsed.values.sortedWith(compareByDescending<NoteRecord> { it.pinned }.thenByDescending { it.updatedAt })
+            NotesJsonCodec.decode(android.util.AtomicFile(file).openRead().bufferedReader(Charsets.UTF_8).use { it.readText() })
         }.getOrElse { throw IllegalStateException("Файл заметок повреждён. Запись заблокирована; сохраните копию файла.", it) }
     }
 
     private fun persist(notes: List<NoteRecord>) {
-        val array = JSONArray()
-        notes.forEach { note ->
-            array.put(
-                JSONObject()
-                    .put("id", note.id)
-                    .put("title", note.title)
-                    .put("text", note.text)
-                    .put("createdAt", note.createdAt)
-                    .put("updatedAt", note.updatedAt)
-                    .put("tag", note.tag)
-                    .put("pinned", note.pinned)
-                    .put("reminderAt", note.reminderAt ?: JSONObject.NULL)
-            )
-        }
+        val previous = runCatching { readNotes() }.getOrDefault(emptyList())
         val atomic = android.util.AtomicFile(file)
         val stream = atomic.startWrite()
         try {
-            stream.write(array.toString().toByteArray(Charsets.UTF_8))
+            stream.write(NotesJsonCodec.encode(notes).toByteArray(Charsets.UTF_8))
             atomic.finishWrite(stream)
         } catch (e: Exception) {
             atomic.failWrite(stream)
             throw e
         }
+        val oldById = previous.associateBy { it.id }
+        val newById = notes.associateBy { it.id }
+        previous.filter { old ->
+            old.reminderAt != null && newById[old.id]?.reminderAt != old.reminderAt
+        }.forEach { NotesReminderScheduler.cancel(appContext, it.id) }
+        notes.filter { current ->
+            current.reminderAt != null && oldById[current.id]?.reminderAt != current.reminderAt
+        }.forEach { NotesReminderScheduler.schedule(appContext, it) }
         publishSnapshot(notes)
     }
 }

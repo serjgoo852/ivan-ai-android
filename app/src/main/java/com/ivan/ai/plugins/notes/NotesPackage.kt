@@ -33,6 +33,8 @@ data class NotesCommandConfig(
 ) {
     companion object {
         val DEFAULT_RULES = listOf(
+            NotesCommandRule("save", prefix = "сделай запись в заметках"),
+            NotesCommandRule("save", prefix = "добавь заметку"),
             NotesCommandRule("save", prefix = "запиши", stripLeading = listOf("заметку", "заметка")),
             NotesCommandRule("save", prefix = "создай заметку"),
             NotesCommandRule("save", prefix = "заметка"),
@@ -112,6 +114,8 @@ data class NotesPackage(
         const val MAX_NOTES = 2000
         val DEFAULT_TRIGGERS = listOf(
             "запиши <текст>",
+            "добавь заметку <текст>",
+            "сделай запись в заметках <текст>",
             "найди заметку <запрос>",
             "покажи заметки",
             "удали заметку <id/название>"

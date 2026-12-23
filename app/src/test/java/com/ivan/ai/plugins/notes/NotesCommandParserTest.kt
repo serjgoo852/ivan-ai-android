@@ -20,6 +20,12 @@ class NotesCommandParserTest {
         assertEquals(NotesCommand.Save("купить батарейки для пульта"), NotesCommandParser.parse("Запиши заметку купить батарейки для пульта"))
     }
 
+    @Test fun supportsAdditionalConversationalSavePhrases() {
+        assertEquals(NotesCommand.Save("завтра позвонить врачу"), NotesCommandParser.parse("Сделай запись в заметках завтра позвонить врачу"))
+        assertEquals(NotesCommand.Save("купить батарейки"), NotesCommandParser.parse("Добавь заметку купить батарейки"))
+        assertEquals(NotesCommand.Save("купить молоко"), NotesCommandParser.parse("Запиши купить молоко"))
+    }
+
     @Test fun supportsAdditionalSaveTriggersAndStripsPrefixes() {
         assertEquals(NotesCommand.Save("позвонить завтра"), NotesCommandParser.parse("Создай заметку позвонить завтра"))
         assertEquals(NotesCommand.Save("позвонить завтра"), NotesCommandParser.parse("Заметка: позвонить завтра"))

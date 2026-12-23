@@ -18,6 +18,21 @@ class NotesCompatibilityTest {
         assertTrue(JSONObject(json).getJSONArray("notes").getJSONObject(0).getBoolean("pinned"))
     }
 
+    @Test fun ivanNotesJsonPersistsNewAndEditedReminderTimes() {
+        val first = NoteRecord("note-reminder", "Стрижка", "Завтра к часу", 10L, 10L, reminderAt = 123456789L)
+        val savedJson = NotesJsonCodec.encode(listOf(first))
+        val saved = NotesJsonCodec.decode(savedJson).single()
+        assertEquals(123456789L, saved.reminderAt)
+
+        val editedJson = NotesJsonCodec.encode(listOf(saved.copy(text = "Завтра к двум", reminderAt = 987654321L)))
+        val edited = NotesJsonCodec.decode(editedJson).single()
+        assertEquals("Завтра к двум", edited.text)
+        assertEquals(987654321L, edited.reminderAt)
+
+        val removed = NotesJsonCodec.decode(NotesJsonCodec.encode(listOf(edited.copy(reminderAt = null)))).single()
+        assertNull(removed.reminderAt)
+    }
+
     @Test fun pinnedFirstAndMergeById() {
         val a = NoteRecord("a", "A", "A", 1, 10)
         val b = NoteRecord("b", "B", "B", 1, 2, pinned = true)

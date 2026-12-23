@@ -823,6 +823,7 @@ class ChatAdapter(
         holder.notesCount?.text = ""
         holder.notesPreview?.text = ""
         holder.notesOpen?.setOnClickListener(null)
+        holder.itemView.setOnClickListener(null)
         super.onViewRecycled(holder)
     }
 
@@ -840,10 +841,15 @@ class ChatAdapter(
         holder.notesTitle?.text = localized.getString(R.string.plugin_notes_card_title)
         holder.notesCount?.text = NotesCountFormatter.format(snapshot.count, AppLanguage.current(holder.itemView.context))
         holder.notesPreview?.text = snapshot.preview.ifBlank { localized.getString(R.string.plugin_notes_card_empty) }
+        val openNotes = { onOpenNotesPlugin?.invoke() }
         holder.notesOpen?.apply {
             text = localized.getString(R.string.plugin_notes_card_open)
-            setOnClickListener { onOpenNotesPlugin?.invoke() }
+            setOnClickListener { openNotes() }
+            isClickable = true
+            isFocusable = true
         }
+        holder.itemView.setOnClickListener { openNotes() }
+        holder.itemView.isClickable = true
     }
 
     fun upsertNotesCard() {

@@ -432,12 +432,15 @@ class OverlayController(private val context: Context) {
             onOpenRadioWindow = ::openRadioWindow,
             onNotesCardRemoved = ::persistChatMessages,
             onOpenNotesPlugin = {
-                val intent = Intent(context, MainActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    putExtra(MainActivity.EXTRA_OPEN_NOTES_DIALOG, true)
+                val launchContext = context.applicationContext
+                val intent = Intent(launchContext, com.ivan.ai.plugins.ui.NotesActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 }
-                runCatching { context.startActivity(intent) }
-                    .onFailure { Log.e("IvanAI.Notes", "OPEN_PLUGIN_MANAGER_FAILED", it) }
+                runCatching { launchContext.startActivity(intent) }
+                    .onFailure {
+                        Log.e("IvanAI.Notes", "OPEN_NOTES_ACTIVITY_FAILED", it)
+                        android.widget.Toast.makeText(launchContext, "Не удалось открыть заметки.", android.widget.Toast.LENGTH_LONG).show()
+                    }
             },
             onFullscreenVisibilityChanged = { fullscreen ->
                 if (fullscreen) hideHandleForFullscreen() else restoreHandleAfterFullscreen()

@@ -1,0 +1,88 @@
+package com.ivan.ai.plugins.ui
+
+import android.os.Bundle
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import com.ivan.ai.AppLanguage
+import com.ivan.ai.R
+import com.ivan.ai.plugins.notes.NotesPackage
+import com.ivan.ai.plugins.notes.NotesStore
+import java.io.ByteArrayOutputStream
+
+/** Stable Activity entry point for both chat-card taps and reminder notification taps. */
+class NotesActivity : AppCompatActivity() {
+    private lateinit var store: NotesStore
+    private var importCallback: ((NotesPackage) -> Unit)? = null
+    private var pendingExport: String? = null
+
+    private val importPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val callback = importCallback
+        importCallback = null
+        if (uri == null || callback == null) return@registerForActivityResult
+        runCatching {
+            val output = ByteArrayOutputStream()
+            val input = contentResolver.openInputStream(uri) ?: error(getString(R.string.ui_error_open_notes_json))
+            input.use { stream ->
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = stream.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= NotesPackage.MAX_PACKAGE_BYTES) { getString(R.string.ui_error_notes_json_too_large) }
+                    output.write(buffer, 0, count)
+                }
+            }
+            NotesPackage.parse(output.toString(Charsets.UTF_8.name()))
+        }.onSuccess(callback).onFailure {
+            Toast.makeText(this, getString(R.string.plugin_notes_import_failed, it.message ?: it.javaClass.simpleName), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private val exportPicker = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val json = pendingExport
+        pendingExport = null
+        if (uri == null || json == null) return@registerForActivityResult
+        runCatching {
+            val output = contentResolver.openOutputStream(uri) ?: error(getString(R.string.ui_error_create_notes_json))
+            output.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+        }.onSuccess {
+            Toast.makeText(this, R.string.plugin_notes_export_saved, Toast.LENGTH_LONG).show()
+        }.onFailure {
+            Toast.makeText(this, R.string.plugin_notes_export_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        store = NotesStore(this)
+        window.setBackgroundDrawableResource(R.color.surface_main)
+        setContentView(FrameLayout(this))
+        showNotesDialog(intent.getStringExtra(EXTRA_NOTE_ID))
+    }
+
+    private fun showNotesDialog(openNoteId: String?) {
+        NotesDialog(
+            this,
+            store,
+            { callback ->
+                importCallback = callback
+                importPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream", "*/*"))
+            },
+            { json ->
+                pendingExport = json
+                exportPicker.launch("ivan-notes.json")
+            }
+        ).show(openNoteId) { if (!isFinishing) finish() }
+    }
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
+    companion object {
+        const val EXTRA_NOTE_ID = "com.ivan.ai.notes.EXTRA_NOTE_ID"
+    }
+}
