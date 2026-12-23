@@ -707,7 +707,7 @@ class OverlayController(private val context: Context) {
                             uri.toString(),
                             mimeType,
                             if (result.isScannedPdf) AssistantResourceStage.ATTACHED else AssistantResourceStage.READ,
-                            if (result.isScannedPdf) "PDF-скан · ${result.pageCount} стр." else "Текст извлечён"
+                            if (result.isScannedPdf) localizedContext().getString(R.string.ui_attachment_pdf_scanned, result.pageCount) else localizedContext().getString(R.string.ui_attachment_text_extracted)
                         )
                     )
                     chatDraft.addAttachment(
@@ -1007,7 +1007,7 @@ class OverlayController(private val context: Context) {
                                 addAssistantResourceActivity(
                                     AssistantResourceActivity(
                                         name, uriString, mime, AssistantResourceStage.READY,
-                                        "Изображение подготовлено для анализа"
+                                        localizedContext().getString(R.string.ui_attachment_image_ready)
                                     )
                                 )
                             }
@@ -1040,7 +1040,7 @@ class OverlayController(private val context: Context) {
                                     AssistantResourceActivity(
                                         name, uriString, mime,
                                         if (pageBytes != null) AssistantResourceStage.READY else AssistantResourceStage.READ,
-                                        if (pageBytes != null) "Страница подготовлена для визуального анализа" else "Текстовый слой PDF извлечён"
+                                        if (pageBytes != null) localizedContext().getString(R.string.ui_attachment_pdf_page_ready) else localizedContext().getString(R.string.ui_attachment_pdf_text_extracted)
                                     )
                                 )
                             }

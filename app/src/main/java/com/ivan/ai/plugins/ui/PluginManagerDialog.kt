@@ -281,7 +281,7 @@ class PluginManagerDialog(
                 installedStore.timerPackage(), installedStore.convertersPackage(),
                 installedStore.toysPackage()
             ).size
-            countLabel.text = "ЗАГРУЖЕНО ПЛАГИНОВ  ·  $count"
+            countLabel.text = localizedString(R.string.plugins_loaded_count, count)
         }
         if (::list.isInitialized) applyIvanPluginTheme(list)
     }
@@ -388,7 +388,7 @@ class PluginManagerDialog(
             val child = group.getChildAt(index)
             when (child) {
                 is Button -> {
-                    child.background = pluginButtonBackground(child.text.toString().contains("УСТАНОВИТЬ", true))
+                    child.background = pluginButtonBackground(child.text.toString().contains(localizedString(R.string.plugins_catalog_install), true))
                     child.setTextColor(0xFFFFFFFF.toInt())
                     child.isAllCaps = false
                 }
@@ -644,7 +644,7 @@ class PluginManagerDialog(
                         preferences.setEnabled(pack.id, true)
                     }
                     PluginPackage.ENGINE_TOYS -> {
-                        require(pack.id == PluginPackage.TOYS_PLUGIN_ID) { "Invalid Toys plugin ID." }
+                        require(pack.id == PluginPackage.TOYS_PLUGIN_ID) { localizedString(R.string.plugin_error_toys_id) }
                         installedStore.install(pack)
                         preferences.setEnabled(pack.id, true)
                     }
