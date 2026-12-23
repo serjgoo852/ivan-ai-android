@@ -63,6 +63,7 @@ class PluginManagerDialog(
     private val main = Handler(Looper.getMainLooper())
     private var dialog: AlertDialog? = null
     private lateinit var list: LinearLayout
+    private lateinit var countLabel: TextView
 
     private fun isEnglish(): Boolean = AppLanguage.current(activity) == "en"
     private fun localizedString(resId: Int): String =
@@ -91,19 +92,33 @@ class PluginManagerDialog(
     fun show() {
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(12), dp(18), dp(4))
+            setPadding(dp(18), dp(14), dp(18), dp(8))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF0D2036.toInt(), 0xFF123B52.toInt(), 0xFF102B43.toInt())
+            )
         }
         root.addView(TextView(activity).apply {
             text = activity.getString(R.string.plugins_screen_intro)
             textSize = 13f
-            setTextColor(0xFF64748B.toInt())
-            setPadding(0, 0, 0, dp(10))
+            setTextColor(0xFFB8D7E3.toInt())
+            setPadding(0, 0, 0, dp(8))
         })
+        countLabel = TextView(activity).apply {
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF8FE3D0.toInt())
+            setPadding(0, 0, 0, dp(10))
+        }
+        root.addView(countLabel)
         list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         root.addView(Button(activity).apply {
             text = activity.getString(R.string.plugins_install_from_phone)
             isAllCaps = false
             minHeight = dp(54)
+            textSize = 14f
+            background = pluginButtonBackground(true)
+            setTextColor(0xFFFFFFFF.toInt())
             setOnClickListener {
                 onImportPluginPackage { payload ->
                     runCatching { installPayload(payload) }
@@ -146,7 +161,7 @@ class PluginManagerDialog(
             val card = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), dp(12), dp(14), dp(12))
-                setBackgroundColor(0xFFF0F4F8.toInt())
+                background = pluginCardBackground()
             }
             card.addView(TextView(activity).apply {
                 text = localizedPluginTitle(descriptor.id, downloaded?.let { localizedPackTitle(it.pack) } ?: descriptor.title)
@@ -304,6 +319,14 @@ class PluginManagerDialog(
         renderTimerCard()
         renderConverterCard()
         renderToysCard()
+        if (::countLabel.isInitialized) {
+            val count = registry.all().size + listOfNotNull(
+                installedStore.timerPackage(), installedStore.convertersPackage(),
+                installedStore.toysPackage()
+            ).size
+            countLabel.text = "ЗАГРУЖЕНО ПЛАГИНОВ  ·  $count"
+        }
+        if (::list.isInitialized) applyIvanPluginTheme(list)
     }
 
 
@@ -383,6 +406,46 @@ class PluginManagerDialog(
             }
         }, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(6) })
         list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+    }
+
+    private fun pluginCardBackground() = android.graphics.drawable.GradientDrawable(
+        android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+        intArrayOf(0xFF1C4960.toInt(), 0xFF17384F.toInt())
+    ).apply {
+        cornerRadius = dp(16).toFloat()
+        setStroke(dp(1), 0x6656BFB5)
+    }
+
+    private fun pluginButtonBackground(primary: Boolean = false) =
+        android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            if (primary) intArrayOf(0xFF168B83.toInt(), 0xFF236A83.toInt())
+            else intArrayOf(0xFF28566B.toInt(), 0xFF20465C.toInt())
+        ).apply {
+            cornerRadius = dp(12).toFloat()
+            setStroke(dp(1), 0x665EC9BD)
+        }
+
+    private fun applyIvanPluginTheme(group: android.view.ViewGroup) {
+        for (index in 0 until group.childCount) {
+            val child = group.getChildAt(index)
+            when (child) {
+                is Button -> {
+                    child.background = pluginButtonBackground(child.text.toString().contains("УСТАНОВИТЬ", true))
+                    child.setTextColor(0xFFFFFFFF.toInt())
+                    child.isAllCaps = false
+                    child.textSize = child.textSize.coerceIn(12f, 14f)
+                    child.cornerRadiusCompat()
+                }
+                is TextView -> {
+                    val color = child.currentTextColor
+                    if (color == 0xFF17243A.toInt() || color == 0xFF64748B.toInt() ||
+                        color == 0xFF526174.toInt() || color == 0xFF334155.toInt()
+                    ) child.setTextColor(0xFFD8EAF0.toInt())
+                }
+                is android.view.ViewGroup -> applyIvanPluginTheme(child)
+            }
+        }
     }
 
     private fun showPluginProperties(title: String, description: String) {
