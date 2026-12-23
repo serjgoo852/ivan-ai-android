@@ -514,16 +514,23 @@ class ChatAdapter(
             fullscreenGameOverlay = root
             fullscreenGameWindowManager = windowManager
             windowManager.addView(root, params)
-            root.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            // Keep the system bars stable while the window grows. Hide them only
+            // after the overlay reaches its final bounds to prevent an inset jump.
+            root.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             root.requestFocus()
             animateFullscreenWindow(root, params, bounds, Rect(
                 0, 0, context.resources.displayMetrics.widthPixels,
                 context.resources.displayMetrics.heightPixels
-            ), opening = true)
+            ), opening = true) {
+                root.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            }
             android.util.Log.i("IvanToyFullscreen", "OPENED game=$gameId reusedCard=true animated=true")
         } catch (error: Exception) {
             host?.let { failedRoot ->
@@ -571,7 +578,12 @@ class ChatAdapter(
         // Shrink the board at the same time as the overlay window. Previously the
         // board stayed at fullscreen height until after the window had collapsed,
         // then visibly jumped back to chat-card size.
-        if (restoreCard) fullscreenGameCard?.setFullscreenMode(false)
+        if (restoreCard) {
+            fullscreenGameCard?.setFullscreenMode(false)
+            view.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        }
         val manager = fullscreenGameWindowManager
             ?: (view.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)
         val target = fullscreenGameOriginalBounds
