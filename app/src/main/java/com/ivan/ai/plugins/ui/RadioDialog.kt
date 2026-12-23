@@ -19,6 +19,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
@@ -49,6 +50,7 @@ class RadioDialog(
     private val mainHandler = Handler(Looper.getMainLooper())
     private var selectedIndex = store.currentIndex()
     private lateinit var stationsList: LinearLayout
+    private lateinit var alphabetRow: LinearLayout
     private lateinit var status: TextView
     private lateinit var currentStation: TextView
     private lateinit var playPauseButton: Button
@@ -60,6 +62,7 @@ class RadioDialog(
     private var currentState = RadioPluginBridge.STATUS_STOPPED
     private var lastDiagnostic = "Радио ещё не запускалось."
     private var filterQuery = ""
+    private var letterFilter: String? = null
     private var searchRequestId = 0
     private var disposed = false
     private lateinit var importButton: Button
@@ -228,8 +231,8 @@ class RadioDialog(
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setTextSize(14f)
-            setTextColor(0xFF173B55.toInt())
-            setHintTextColor(0xFF7895A5.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFFB8D7E3.toInt())
             backgroundTintList = ColorStateList.valueOf(0xFF48C9B0.toInt())
             setOnEditorActionListener { view, actionId, event ->
                 val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
@@ -303,6 +306,16 @@ class RadioDialog(
             setTextColor(0xFF8FD9D0.toInt())
             setPadding(0, dp(7), 0, dp(4))
         })
+        val alphabetRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val alphabetScroll = HorizontalScrollView(activity).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(alphabetRow, ViewGroup.LayoutParams(-2, dp(42)))
+        }
+        root.addView(alphabetScroll, LinearLayout.LayoutParams(-1, dp(44)))
         root.addView(stationsList)
 
         val scroll = ScrollView(activity).apply {
@@ -417,9 +430,62 @@ class RadioDialog(
         val allStations = store.all()
         selectedIndex = if (allStations.isEmpty()) 0 else selectedIndex.coerceIn(0, allStations.lastIndex)
         currentStation.text = allStations.getOrNull(selectedIndex)?.name ?: "Станция не выбрана"
+
+        val russianLetters = ('А'..'Я').map { it.toString() }
+        val latinLetters = ('A'..'Z').map { it.toString() }
+        val alphabet = listOf("Все", "#") + russianLetters + latinLetters
+        val sortedStations = allStations.sortedWith { first, second ->
+            val collator = java.text.Collator.getInstance(Locale("ru")).apply {
+                strength = java.text.Collator.PRIMARY
+            }
+            val byName = collator.compare(first.name.trim(), second.name.trim())
+            if (byName != 0) byName else first.name.compareTo(second.name, ignoreCase = true)
+        }
+        if (::alphabetRow.isInitialized) {
+            alphabetRow.removeAllViews()
+            alphabet.forEach { letter ->
+                val key = if (letter == "Все") null else letter
+                val hasStations = key == null || sortedStations.any { station ->
+                    val first = station.name.trim().firstOrNull()?.uppercaseChar()
+                    if (key == "#") first == null || !first.isLetter()
+                    else first?.toString() == key
+                }
+                val button = Button(activity).apply {
+                    text = letter
+                    isAllCaps = false
+                    textSize = 12f
+                    minWidth = dp(38)
+                    minimumWidth = dp(38)
+                    minHeight = dp(38)
+                    setPadding(dp(5), 0, dp(5), 0)
+                    isEnabled = hasStations
+                    setTextColor(if (letterFilter == key) 0xFFFFFFFF.toInt() else 0xFFB8D7E3.toInt())
+                    background = GradientDrawable().apply {
+                        setColor(if (letterFilter == key) 0xFF168B83.toInt() else 0xFF31566D.toInt())
+                        cornerRadius = dp(9).toFloat()
+                    }
+                    setDebouncedClickListener {
+                        letterFilter = key
+                        renderStations()
+                    }
+                }
+                alphabetRow.addView(button, LinearLayout.LayoutParams(dp(if (letter == "Все") 52 else 38), dp(36)).apply {
+                    rightMargin = dp(4)
+                })
+            }
+        }
         val query = filterQuery.trim()
-        val visibleStations = if (query.isBlank()) allStations else allStations.filter { station ->
-            station.name.contains(query, ignoreCase = true) || station.genre.contains(query, ignoreCase = true)
+        val visibleStations = sortedStations.filter { station ->
+            val nameMatch = query.isBlank() ||
+                station.name.contains(query, ignoreCase = true) ||
+                station.genre.contains(query, ignoreCase = true)
+            val first = station.name.trim().firstOrNull()?.uppercaseChar()
+            val letterMatch = when (val key = letterFilter) {
+                null -> true
+                "#" -> first == null || !first.isLetter()
+                else -> first?.toString() == key
+            }
+            nameMatch && letterMatch
         }
         visibleStations.forEach { station ->
             val index = allStations.indexOfFirst { it.id == station.id && it.streamUrl == station.streamUrl }
@@ -649,14 +715,19 @@ class RadioDialog(
             hint = "https://…/stations.json"
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
             setSingleLine(true)
-            setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFFB8D7E3.toInt())
-            backgroundTintList = ColorStateList.valueOf(0xFF48C9B0.toInt())
             setPadding(dp(10), dp(10), dp(10), dp(10))
             background = GradientDrawable().apply {
                 setColor(0xFF204A62.toInt())
                 setStroke(dp(1), 0xFF48C9B0.toInt())
                 cornerRadius = dp(8).toFloat()
+            }
+            setTextColor(0xFFFFFFFF.toInt())
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                textCursorDrawable = GradientDrawable().apply {
+                    setColor(0xFFFFFFFF.toInt())
+                    setSize(dp(2), dp(22))
+                }
             }
         }
         val content = LinearLayout(activity).apply {
@@ -776,11 +847,16 @@ class RadioDialog(
     }
 
     private fun addStation() {
-        val name = EditText(activity).apply { hint = "Название станции" }
-        val url = EditText(activity).apply {
-            hint = "HTTPS URL аудиопотока"
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+        fun stationInput(hintText: String, uri: Boolean = false) = EditText(activity).apply {
+            hint = hintText
+            if (uri) inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFFB8D7E3.toInt())
+            backgroundTintList = ColorStateList.valueOf(0xFF48C9B0.toInt())
+            setPadding(dp(10), dp(8), dp(10), dp(8))
         }
+        val name = stationInput("Название станции")
+        val url = stationInput("HTTPS URL аудиопотока", uri = true)
         val box = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), 0)
