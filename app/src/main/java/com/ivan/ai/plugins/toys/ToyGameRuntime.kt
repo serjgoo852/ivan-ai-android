@@ -3,7 +3,9 @@ package com.ivan.ai.plugins.toys
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -12,13 +14,10 @@ import android.os.Looper
 import android.util.AttributeSet
 import android.view.Gravity
 import android.view.View
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.Spinner
 import android.widget.TextView
 import com.ivan.ai.AppLanguage
-import com.ivan.ai.R
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,10 +42,13 @@ data class ToyGameSnapshot(
     val wolfLane: Int,
     val eggs: List<ToyEgg>,
     val board: List<List<Int>>,
-    val activeCells: List<ToyCell>
+    val activeCells: List<ToyCell>,
+    val nextShape: Int,
+    val lines: Int,
+    val level: Int
 )
 
-/** Deterministic game rules. No scripts or executable package content are loaded. */
+/** Offline deterministic game rules. Plugin packages contain data only. */
 private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
     private val prefs = context.getSharedPreferences("ivan_toys_records_v1", Context.MODE_PRIVATE)
     private val grid = Array(20) { IntArray(10) }
@@ -54,11 +56,13 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
     private var score = 0
     private var misses = 0
     private var ticks = 0
-    private var wolfLane = 1
+    private var wolfLane = 0
     private var x = 3
     private var y = 0
     private var shapeIndex = Random.nextInt(SHAPES.size)
+    private var nextShapeIndex = Random.nextInt(SHAPES.size)
     private var rotation = 0
+    private var lines = 0
     var paused = false
     var gameOver = false
         private set
@@ -73,17 +77,18 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
         lastEvent = null
         if (paused || gameOver) return
         when (id) {
-            ToyGameId.WOLF_EGGS -> when (action) {
-                "left" -> wolfLane = (wolfLane - 1).coerceAtLeast(0)
-                "right" -> wolfLane = (wolfLane + 1).coerceAtMost(3)
-                "down" -> { wolfLane = 1; lastEvent = "reset" }
+            ToyGameId.WOLF_EGGS -> {
+                if (action.startsWith("lane:")) {
+                    wolfLane = action.substringAfter(':').toIntOrNull()?.coerceIn(0, 3) ?: wolfLane
+                    lastEvent = "move"
+                }
             }
             ToyGameId.TETRIS -> when (action) {
                 "left" -> if (fits(x - 1, y, rotation)) x--
                 "right" -> if (fits(x + 1, y, rotation)) x++
                 "down" -> if (fits(x, y + 1, rotation)) { y++; score++ } else lockPiece()
                 "rotate" -> { val next = (rotation + 1) % 4; if (fits(x, y, next)) rotation = next }
-                "drop" -> { while (fits(x, y + 1, rotation)) y++; lockPiece() }
+                "drop" -> { var distance = 0; while (fits(x, y + 1, rotation)) { y++; distance++ }; score += distance * 2; lockPiece() }
             }
         }
         saveRecord()
@@ -96,30 +101,37 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
         when (id) {
             ToyGameId.WOLF_EGGS -> {
                 if (ticks % 4 == 1) eggs += ToyEgg(Random.nextInt(4), 0)
-                val next = eggs.map { it.copy(row = it.row + 1) }
+                val moving = eggs.map { it.copy(row = it.row + 1) }
                 eggs.clear()
-                next.forEach { egg ->
-                    if (egg.row >= 9) {
+                moving.forEach { egg ->
+                    if (egg.row >= 10) {
                         if (egg.lane == wolfLane) { score += 10; lastEvent = "score" }
                         else { misses++; lastEvent = "miss" }
                     } else eggs += egg
                 }
-                if (misses >= 3) { gameOver = true; lastEvent = "game_over" }
+                if (misses >= MAX_MISSES) { gameOver = true; lastEvent = "game_over" }
             }
-            ToyGameId.TETRIS -> {
-                if (fits(x, y + 1, rotation)) y++ else lockPiece()
-            }
+            ToyGameId.TETRIS -> if (fits(x, y + 1, rotation)) y++ else lockPiece()
         }
         saveRecord()
     }
 
-    private fun cells(rot: Int = rotation): List<ToyCell> = SHAPES[shapeIndex].map { (cx, cy) ->
+    fun reset() {
+        eggs.clear()
+        for (row in grid) row.fill(0)
+        score = 0; misses = 0; ticks = 0; wolfLane = 0
+        x = 3; y = 0; shapeIndex = Random.nextInt(SHAPES.size)
+        nextShapeIndex = Random.nextInt(SHAPES.size)
+        rotation = 0; lines = 0; paused = false; gameOver = false; lastEvent = null
+    }
+
+    private fun cells(index: Int = shapeIndex, rot: Int = rotation): List<ToyCell> = SHAPES[index].map { (cx, cy) ->
         var px = cx; var py = cy
         repeat(rot) { val old = px; px = 3 - py; py = old }
         ToyCell(px, py)
     }
 
-    private fun fits(nx: Int, ny: Int, rot: Int): Boolean = cells(rot).all {
+    private fun fits(nx: Int, ny: Int, rot: Int): Boolean = cells(rot = rot).all {
         val bx = nx + it.x; val by = ny + it.y
         bx in 0..9 && by < 20 && (by < 0 || grid[by][bx] == 0)
     }
@@ -133,20 +145,27 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
         val cleared = 20 - remaining.size
         repeat(cleared) { grid[it] = IntArray(10) }
         remaining.forEachIndexed { index, row -> grid[cleared + index] = row }
-        if (cleared > 0) { score += cleared * cleared * 100; lastEvent = "line" }
-        shapeIndex = Random.nextInt(SHAPES.size); rotation = 0; x = 3; y = 0
+        if (cleared > 0) { lines += cleared; score += when (cleared) { 1 -> 100; 2 -> 300; 3 -> 500; else -> 800 } * level(); lastEvent = "line" }
+        shapeIndex = nextShapeIndex
+        nextShapeIndex = Random.nextInt(SHAPES.size)
+        rotation = 0; x = 3; y = 0
         if (!fits(x, y, rotation)) { gameOver = true; lastEvent = "game_over" }
         saveRecord()
     }
 
+    private fun level() = lines / 10 + 1
+    fun tickDelay() = (520L - (level() - 1) * 35L).coerceAtLeast(120L)
+
     fun snapshot(sound: Boolean, melody: String) = ToyGameSnapshot(
         id, score, record(), misses, paused, gameOver, sound, melody, wolfLane,
         eggs.toList(), grid.map { it.toList() },
-        if (id == ToyGameId.TETRIS && !gameOver) cells().map { ToyCell(x + it.x, y + it.y) } else emptyList()
+        if (id == ToyGameId.TETRIS && !gameOver) cells().map { ToyCell(x + it.x, y + it.y) } else emptyList(),
+        nextShapeIndex, lines, level()
     )
 
     companion object {
-        private val SHAPES = listOf(
+        const val MAX_MISSES = 3
+        val SHAPES = listOf(
             listOf(0 to 0, 1 to 0, 2 to 0, 3 to 0),
             listOf(0 to 0, 1 to 0, 0 to 1, 1 to 1),
             listOf(1 to 0, 0 to 1, 1 to 1, 2 to 1),
@@ -158,7 +177,7 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
     }
 }
 
-/** App-local synthesized tones and three selectable Tetris note patterns. */
+/** App-local synthesized effects and optional Tetris melody. All callbacks are cancellable. */
 object ToyGameRuntime {
     private val handler = Handler(Looper.getMainLooper())
     private val mutableState = kotlinx.coroutines.flow.MutableStateFlow<ToyGameSnapshot?>(null)
@@ -169,9 +188,11 @@ object ToyGameRuntime {
     private var soundEnabled = true
     private var melody = "classic"
     private var melodyIndex = 0
+
     private val melodyRunnable = object : Runnable {
         override fun run() {
-            if (engine == null || engine?.paused != false || !soundEnabled || engine?.id != ToyGameId.TETRIS) return
+            val current = engine ?: return
+            if (current.paused || current.gameOver || !soundEnabled || current.id != ToyGameId.TETRIS) return
             val notes = MELODIES[melody] ?: MELODIES.getValue("classic")
             beep(notes[melodyIndex++ % notes.size], 150)
             handler.postDelayed(this, 220L)
@@ -183,7 +204,7 @@ object ToyGameRuntime {
             current.tick()
             current.lastEvent?.let(::playEvent)
             publish()
-            if (!current.gameOver && !current.paused) handler.postDelayed(this, if (current.id == ToyGameId.TETRIS) 520L else 260L)
+            if (!current.gameOver && !current.paused) handler.postDelayed(this, if (current.id == ToyGameId.TETRIS) current.tickDelay() else 260L)
             else handler.removeCallbacks(melodyRunnable)
         }
     }
@@ -191,11 +212,12 @@ object ToyGameRuntime {
     fun start(context: Context, id: ToyGameId) {
         close()
         this.context = context.applicationContext
-        val prefs = this.context!!.getSharedPreferences("ivan_toys_records_v1", Context.MODE_PRIVATE)
-        soundEnabled = prefs.getBoolean("sound_enabled", InstalledPluginStore(this.context!!).toysPackage()?.toySoundEnabled ?: true)
+        val app = this.context ?: return
+        val prefs = app.getSharedPreferences("ivan_toys_records_v1", Context.MODE_PRIVATE)
+        soundEnabled = prefs.getBoolean("sound_enabled", InstalledPluginStore(app).toysPackage()?.toySoundEnabled ?: true)
         melody = prefs.getString("tetris_melody", "classic") ?: "classic"
-        engine = ToyGameEngine(this.context!!, id)
-        tone = ToneGenerator(AudioManager.STREAM_MUSIC, 65)
+        engine = ToyGameEngine(app, id)
+        tone = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }.getOrNull()
         publish()
         handler.postDelayed(tickRunnable, 260L)
         startMelody()
@@ -206,27 +228,41 @@ object ToyGameRuntime {
         current.action(action)
         current.lastEvent?.let(::playEvent)
         if (action == "rotate") playEvent("rotate")
-        if (action == "left" || action == "right") playEvent("move")
         publish()
+    }
+    fun restart() {
+        val current = engine ?: return
+        handler.removeCallbacks(tickRunnable); handler.removeCallbacks(melodyRunnable)
+        current.reset()
+        publish()
+        handler.postDelayed(tickRunnable, if (current.id == ToyGameId.TETRIS) current.tickDelay() else 260L)
+        startMelody()
     }
     fun togglePause() {
         val current = engine ?: return
+        if (current.gameOver) return
         current.paused = !current.paused
-        handler.removeCallbacks(tickRunnable)
-        handler.removeCallbacks(melodyRunnable)
+        handler.removeCallbacks(tickRunnable); handler.removeCallbacks(melodyRunnable)
         publish()
-        if (!current.paused && !current.gameOver) {
-            handler.postDelayed(tickRunnable, 260L)
+        if (!current.paused) {
+            handler.postDelayed(tickRunnable, if (current.id == ToyGameId.TETRIS) current.tickDelay() else 260L)
             startMelody()
-        }
+        } else runCatching { tone?.stopTone() }
     }
     fun setSound(enabled: Boolean) {
         soundEnabled = enabled
         context?.getSharedPreferences("ivan_toys_records_v1", Context.MODE_PRIVATE)?.edit()?.putBoolean("sound_enabled", enabled)?.apply()
-        if (enabled) startMelody() else { handler.removeCallbacks(melodyRunnable); tone?.stopTone() }
+        if (enabled) startMelody() else {
+            handler.removeCallbacks(melodyRunnable)
+            runCatching { tone?.stopTone() }
+        }
         publish()
     }
-    fun setMelody(id: String) {
+    fun cycleMelody() {
+        val keys = listOf("classic", "calm", "retro")
+        setMelody(keys[(keys.indexOf(melody).coerceAtLeast(0) + 1) % keys.size])
+    }
+    private fun setMelody(id: String) {
         melody = id.takeIf { it in MELODIES } ?: "classic"
         context?.getSharedPreferences("ivan_toys_records_v1", Context.MODE_PRIVATE)?.edit()?.putString("tetris_melody", melody)?.apply()
         handler.removeCallbacks(melodyRunnable)
@@ -236,8 +272,8 @@ object ToyGameRuntime {
     fun close() {
         handler.removeCallbacks(tickRunnable)
         handler.removeCallbacks(melodyRunnable)
-        tone?.stopTone()
-        tone?.release()
+        runCatching { tone?.stopTone() }
+        runCatching { tone?.release() }
         tone = null
         engine = null
         context = null
@@ -245,9 +281,9 @@ object ToyGameRuntime {
     }
     private fun publish() { mutableState.value = engine?.snapshot(soundEnabled, melody) }
     private fun startMelody() {
-        if (engine?.id == ToyGameId.TETRIS && engine?.paused == false && soundEnabled) {
+        handler.removeCallbacks(melodyRunnable)
+        if (engine?.id == ToyGameId.TETRIS && engine?.paused == false && engine?.gameOver == false && soundEnabled) {
             melodyIndex = 0
-            handler.removeCallbacks(melodyRunnable)
             handler.post(melodyRunnable)
         }
     }
@@ -258,7 +294,7 @@ object ToyGameRuntime {
             "miss", "game_over" -> ToneGenerator.TONE_PROP_NACK
             "line" -> ToneGenerator.TONE_PROP_BEEP
             "rotate" -> ToneGenerator.TONE_PROP_PROMPT
-            "move", "reset" -> ToneGenerator.TONE_PROP_BEEP2
+            "move" -> ToneGenerator.TONE_PROP_BEEP2
             else -> ToneGenerator.TONE_PROP_BEEP
         }
         beep(note, 110)
@@ -271,10 +307,8 @@ object ToyGameRuntime {
     )
 }
 
-/** Compact in-chat game card. Detaching the RecyclerView only detaches UI; Close ends the session. */
-class ToyGameCardView @JvmOverloads constructor(
-    context: Context, attrs: AttributeSet? = null
-) : LinearLayout(context, attrs) {
+/** Chat card and fullscreen surface share one engine; detach only releases UI collectors. */
+class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : LinearLayout(context, attrs) {
     private var gameId = ToyGameId.WOLF_EGGS
     private var onClose: (() -> Unit)? = null
     private var scope: CoroutineScope? = null
@@ -283,99 +317,142 @@ class ToyGameCardView @JvmOverloads constructor(
     private val status = TextView(context)
     private val sound = Button(context)
     private val pause = Button(context)
-    private val melody = Spinner(context)
+    private val melody = Button(context)
     private val fullscreen = Button(context)
-    private var selectedMelodyIndex = -1
+    private val restart = Button(context)
     private var fullscreenMode = false
     private var onFullscreen: (() -> Unit)? = null
+    private val wolfControls = LinearLayout(context)
+    private val tetrisControls = LinearLayout(context)
 
     init {
         orientation = VERTICAL
         setPadding(dp(12), dp(10), dp(12), dp(10))
         background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF182B49.toInt(), 0xFF263F66.toInt(), 0xFF17243A.toInt())).apply { cornerRadius = dp(18).toFloat() }
-        title.textSize = 19f; title.setTextColor(0xFFFFD166.toInt()); title.setTypeface(null, android.graphics.Typeface.BOLD)
+        title.textSize = 19f; title.setTextColor(0xFFFFD166.toInt()); title.setTypeface(null, Typeface.BOLD)
         addView(title, LayoutParams(-1, -2))
         status.textSize = 13f; status.setTextColor(0xFFE6F0FF.toInt())
         addView(status, LayoutParams(-1, -2))
-        board.minimumHeight = dp(250)
-        addView(board, LayoutParams(-1, dp(260)))
+        board.minimumHeight = dp(280)
+        addView(board, LayoutParams(-1, dp(300)))
+
         val options = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
-        sound.isAllCaps = false; pause.isAllCaps = false
-        listOf(sound, pause).forEach { it.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF3478C8.toInt()); it.setTextColor(0xFFFFFFFF.toInt()) }
+        listOf(sound, pause, melody).forEach {
+            it.isAllCaps = false; it.textSize = 12f
+            it.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF3478C8.toInt())
+            it.setTextColor(0xFFFFFFFF.toInt())
+        }
         options.addView(sound, LayoutParams(0, dp(46), 1f))
         options.addView(pause, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
+        options.addView(melody, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
         val close = Button(context).apply {
             text = label("Закрыть", "Close"); isAllCaps = false
             backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFB83245.toInt()); setTextColor(0xFFFFFFFF.toInt())
             setOnClickListener { ToyGameRuntime.close(); onClose?.invoke() }
         }
         options.addView(close, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
+        addView(options, LayoutParams(-1, -2))
+
         fullscreen.apply {
-            isAllCaps = false; textSize = 11f
+            isAllCaps = false; textSize = 12f
             backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF159A87.toInt()); setTextColor(0xFFFFFFFF.toInt())
             setOnClickListener { onFullscreen?.invoke() }
         }
-        addView(options, LayoutParams(-1, -2))
         addView(fullscreen, LayoutParams(-1, dp(44)).apply { topMargin = dp(5) })
-        selectedMelodyIndex = listOf("classic", "calm", "retro").indexOf(ToyGameRuntime.state.value?.melody ?: "classic").coerceAtLeast(0)
-        melody.adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, listOf(label("Классика", "Classic"), label("Спокойная", "Calm"), label("Ретро-аркада", "Retro arcade")))
-        melody.setSelection(selectedMelodyIndex)
-        melody.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                if (position != selectedMelodyIndex) {
-                    selectedMelodyIndex = position
-                    ToyGameRuntime.setMelody(listOf("classic", "calm", "retro")[position])
-                }
-            }
-        }
-        addView(melody, LayoutParams(-1, dp(44)))
-        val controls = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
-        fun control(text: String, action: String) = Button(context).apply {
-            this.text = text; isAllCaps = false; textSize = 20f
-            backgroundTintList = android.content.res.ColorStateList.valueOf(
-                when (action) { "left", "right" -> 0xFF3478C8.toInt(); "down" -> 0xFF159A87.toInt(); else -> 0xFFE0A52B.toInt() }
-            )
-            setTextColor(0xFFFFFFFF.toInt())
-            setOnClickListener { ToyGameRuntime.move(action) }
-        }
-        controls.addView(control("◀", "left"), LayoutParams(0, dp(52), 1f))
-        controls.addView(control("▼", "down"), LayoutParams(0, dp(52), 1f).apply { marginStart = dp(5) })
-        controls.addView(control("▲", "rotate"), LayoutParams(0, dp(52), 1f).apply { marginStart = dp(5) })
-        controls.addView(control("▶", "right"), LayoutParams(0, dp(52), 1f).apply { marginStart = dp(5) })
-        addView(controls, LayoutParams(-1, -2))
+
+        buildWolfControls()
+        buildTetrisControls()
+        addView(wolfControls, LayoutParams(-1, -2))
+        addView(tetrisControls, LayoutParams(-1, -2))
+        restart.text = label("Играть заново", "Play again")
+        restart.isAllCaps = false
+        restart.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF159A87.toInt())
+        restart.setTextColor(0xFFFFFFFF.toInt())
+        restart.setOnClickListener { ToyGameRuntime.restart() }
+        addView(restart, LayoutParams(-1, dp(50)).apply { topMargin = dp(6) })
+
         sound.setOnClickListener { ToyGameRuntime.setSound(!(ToyGameRuntime.state.value?.soundEnabled ?: true)) }
         pause.setOnClickListener { ToyGameRuntime.togglePause() }
+        melody.setOnClickListener { ToyGameRuntime.cycleMelody() }
+    }
+
+    private fun buildWolfControls() {
+        wolfControls.orientation = VERTICAL
+        wolfControls.gravity = Gravity.CENTER
+        for (row in 0..1) {
+            val line = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
+            for (col in 0..1) {
+                val lane = if (row == 0) col else col + 2
+                val caption = when (lane) {
+                    0 -> label("ВЕРХ-ЛЕВО", "TOP-LEFT")
+                    1 -> label("НИЗ-ЛЕВО", "BOTTOM-LEFT")
+                    2 -> label("ВЕРХ-ПРАВО", "TOP-RIGHT")
+                    else -> label("НИЗ-ПРАВО", "BOTTOM-RIGHT")
+                }
+                val button = Button(context).apply {
+                    text = caption; isAllCaps = false; textSize = 11f
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF3478C8.toInt())
+                    setTextColor(0xFFFFFFFF.toInt())
+                    setOnClickListener { ToyGameRuntime.move("lane:$lane") }
+                }
+                line.addView(button, LayoutParams(0, dp(48), 1f).apply { if (col > 0) marginStart = dp(6) })
+            }
+            wolfControls.addView(line, LayoutParams(-1, -2).apply { topMargin = dp(3) })
+        }
+    }
+
+    private fun buildTetrisControls() {
+        tetrisControls.orientation = VERTICAL
+        val first = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
+        val second = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
+        fun control(parent: LinearLayout, caption: String, action: String, color: Int = 0xFF3478C8.toInt()) {
+            val button = Button(context).apply {
+                text = caption; isAllCaps = false; textSize = 16f
+                backgroundTintList = android.content.res.ColorStateList.valueOf(color)
+                setTextColor(0xFFFFFFFF.toInt())
+                setOnClickListener { ToyGameRuntime.move(action) }
+            }
+            parent.addView(button, LayoutParams(0, dp(50), 1f).apply { if (parent.childCount > 0) marginStart = dp(5) })
+        }
+        control(first, "◀", "left")
+        control(first, "▶", "right")
+        control(first, label("ПОВОРОТ", "ROTATE"), "rotate", 0xFFE0A52B.toInt())
+        control(second, label("ВНИЗ", "DOWN"), "down", 0xFF159A87.toInt())
+        control(second, label("СБРОС", "DROP"), "drop", 0xFFB85C38.toInt())
+        tetrisControls.addView(first, LayoutParams(-1, -2))
+        tetrisControls.addView(second, LayoutParams(-1, -2).apply { topMargin = dp(5) })
     }
 
     fun bind(id: String, close: () -> Unit, fullscreen: Boolean = false, onFullscreen: (() -> Unit)? = null) {
         gameId = if (id == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS
-        onClose = close
-        fullscreenMode = fullscreen
-        this.onFullscreen = onFullscreen
+        onClose = close; fullscreenMode = fullscreen; this.onFullscreen = onFullscreen
         this.fullscreen.text = label(if (fullscreenMode) "Свернуть" else "На весь экран", if (fullscreenMode) "Minimize" else "Full screen")
-        title.text = if (gameId == ToyGameId.TETRIS) label("Тетрис", "Tetris") else label("Волк и яйца", "Wolf and Eggs")
+        title.text = if (gameId == ToyGameId.TETRIS) label("ТЕТРИС · LCD", "TETRIS · LCD") else label("ВОЛК И ЯЙЦА · ЭЛЕКТРОНИКА", "WOLF AND EGGS · ELECTRONIKA")
+        wolfControls.visibility = if (gameId == ToyGameId.WOLF_EGGS) VISIBLE else GONE
+        tetrisControls.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
         melody.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
         board.layoutParams = board.layoutParams.apply {
-            height = if (fullscreenMode) (resources.displayMetrics.heightPixels * 0.48f).toInt() else dp(260)
+            height = if (fullscreenMode) (resources.displayMetrics.heightPixels * 0.58f).toInt() else dp(300)
         }
         if (ToyGameRuntime.state.value?.gameId != gameId) ToyGameRuntime.start(context, gameId)
         scope?.cancel()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { collector ->
             collector.launch {
                 ToyGameRuntime.state.collect { snapshot ->
-                    if (snapshot != null) {
-                        status.text = label("Счёт: ${snapshot.score} · Рекорд: ${snapshot.highScore}", "Score: ${snapshot.score} · Best: ${snapshot.highScore}") +
-                            if (snapshot.gameOver) label(" · Конец игры", " · Game over") else if (snapshot.paused) label(" · Пауза", " · Paused") else ""
-                        sound.text = label(if (snapshot.soundEnabled) "Звук вкл." else "Звук выкл.", if (snapshot.soundEnabled) "Sound on" else "Sound off")
+                    if (snapshot != null && snapshot.gameId == gameId) {
+                        status.text = if (gameId == ToyGameId.WOLF_EGGS) {
+                            label("Счёт: ${snapshot.score} · Рекорд: ${snapshot.highScore} · Разбито: ${snapshot.misses} · Жизни: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}",
+                                "Score: ${snapshot.score} · Best: ${snapshot.highScore} · Broken: ${snapshot.misses} · Lives: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}")
+                        } else {
+                            label("Счёт: ${snapshot.score} · Уровень: ${snapshot.level} · Линии: ${snapshot.lines} · Рекорд: ${snapshot.highScore}",
+                                "Score: ${snapshot.score} · Level: ${snapshot.level} · Lines: ${snapshot.lines} · Best: ${snapshot.highScore}")
+                        } + if (snapshot.gameOver) label(" · КОНЕЦ ИГРЫ", " · GAME OVER") else if (snapshot.paused) label(" · ПАУЗА", " · PAUSED") else ""
+                        sound.text = label(if (snapshot.soundEnabled) "Звук ВКЛ" else "Звук ВЫКЛ", if (snapshot.soundEnabled) "Sound ON" else "Sound OFF")
                         pause.text = label(if (snapshot.paused) "Продолжить" else "Пауза", if (snapshot.paused) "Resume" else "Pause")
-                        if (snapshot.gameId == ToyGameId.TETRIS) {
-                            val selection = listOf("classic", "calm", "retro").indexOf(snapshot.melody).coerceAtLeast(0)
-                            if (selection != selectedMelodyIndex) {
-                                selectedMelodyIndex = selection
-                                melody.setSelection(selection)
-                            }
-                        }
+                        melody.text = label("Мелодия: ${melodyName(snapshot.melody)}", "Tune: ${melodyName(snapshot.melody)}")
+                        melody.isEnabled = snapshot.soundEnabled && !snapshot.paused && !snapshot.gameOver
+                        pause.isEnabled = !snapshot.gameOver
+                        restart.visibility = if (snapshot.gameOver) VISIBLE else GONE
                         board.snapshot = snapshot
                         board.invalidate()
                     }
@@ -388,53 +465,166 @@ class ToyGameCardView @JvmOverloads constructor(
         scope?.cancel(); scope = null
         super.onDetachedFromWindow()
     }
+    private fun melodyName(id: String) = when (id) {
+        "calm" -> label("Спокойная", "Calm")
+        "retro" -> label("Ретро", "Retro")
+        else -> label("Классика", "Classic")
+    }
     private fun label(ru: String, en: String) = if (AppLanguage.current(context) == "en") en else ru
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 }
 
+/** Canvas-only retro graphics. No Surface, bitmap placeholders or external assets. */
 private class ToyBoardView(context: Context) : View(context) {
     var snapshot: ToyGameSnapshot? = null
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 2f }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val state = snapshot ?: return
-        canvas.drawColor(0xFF101B2D.toInt())
-        if (state.gameId == ToyGameId.WOLF_EGGS) drawWolf(canvas, state) else drawTetris(canvas, state)
+        if (state.gameId == ToyGameId.WOLF_EGGS) drawWolfScene(canvas, state) else drawTetrisScreen(canvas, state)
         if (state.paused || state.gameOver) {
-            paint.color = 0xDD101B2D.toInt()
-            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-            paint.color = -1; paint.textAlign = Paint.Align.CENTER; paint.textSize = 30f
-            canvas.drawText(if (state.gameOver) "GAME OVER" else "PAUSE", width / 2f, height / 2f, paint)
-        }
-    }
-    private fun drawWolf(canvas: Canvas, state: ToyGameSnapshot) {
-        val cell = width / 4f
-        paint.color = 0xFF34445C.toInt()
-        for (i in 1..3) canvas.drawLine(cell * i, 0f, cell * i, height.toFloat(), paint)
-        state.eggs.forEach { egg ->
-            paint.color = 0xFFFFD166.toInt()
-            canvas.drawOval(RectF(egg.lane * cell + cell * .32f, egg.row * height / 10f, egg.lane * cell + cell * .68f, egg.row * height / 10f + cell * .35f), paint)
-        }
-        paint.color = 0xFF54C7A5.toInt()
-        canvas.drawRoundRect(RectF(state.wolfLane * cell + cell * .12f, height * .82f, (state.wolfLane + 1) * cell - cell * .12f, height * .96f), 12f, 12f, paint)
-        paint.color = -1; paint.textAlign = Paint.Align.CENTER; paint.textSize = 15f
-        canvas.drawText("WOLF", (state.wolfLane + .5f) * cell, height * .91f, paint)
-    }
-    private fun drawTetris(canvas: Canvas, state: ToyGameSnapshot) {
-        val cell = minOf(width / 10f, height / 20f)
-        val left = (width - cell * 10) / 2f
-        val top = (height - cell * 20) / 2f
-        for (y in 0 until 20) for (x in 0 until 10) {
-            val value = state.board[y][x]
-            if (value != 0) {
-                paint.color = COLORS[(value - 1) % COLORS.size]
-                canvas.drawRect(left + x * cell + 1, top + y * cell + 1, left + (x + 1) * cell - 1, top + (y + 1) * cell - 1, paint)
+            p.color = 0xD9001010.toInt()
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
+            p.color = 0xFFFFE58A.toInt(); p.textAlign = Paint.Align.CENTER
+            p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            p.textSize = width * 0.075f
+            canvas.drawText(if (state.gameOver) "GAME OVER" else "PAUSE", width / 2f, height * .48f, p)
+            if (state.gameOver) {
+                p.textSize = width * .035f
+                canvas.drawText("PRESS PLAY AGAIN", width / 2f, height * .58f, p)
             }
         }
-        paint.color = 0xFF64D8CB.toInt()
-        state.activeCells.forEach { c ->
-            canvas.drawRect(left + c.x * cell + 1, top + c.y * cell + 1, left + (c.x + 1) * cell - 1, top + (c.y + 1) * cell - 1, paint)
+    }
+
+    private fun drawWolfScene(c: Canvas, s: ToyGameSnapshot) {
+        val w = width.toFloat(); val h = height.toFloat()
+        c.drawColor(0xFFB7D6C1.toInt())
+        p.color = 0xFF315B49.toInt(); c.drawRect(0f, h * .72f, w, h, p)
+        p.color = 0xFF8A5938.toInt()
+        c.drawRoundRect(RectF(w * .04f, h * .08f, w * .96f, h * .91f), 18f, 18f, p)
+        p.color = 0xFFE4B86B.toInt()
+        c.drawRoundRect(RectF(w * .075f, h * .11f, w * .925f, h * .88f), 12f, 12f, p)
+        val laneX = floatArrayOf(.17f, .39f, .61f, .83f)
+        // Four visible chutes, each tied to one exact basket position.
+        laneX.forEachIndexed { lane, x ->
+            p.color = 0xFF805333.toInt()
+            c.drawRoundRect(RectF(w * (x - .045f), h * .18f, w * (x + .045f), h * .78f), 9f, 9f, p)
+            p.color = 0xFFFFE0A0.toInt()
+            c.drawRoundRect(RectF(w * (x - .026f), h * .19f, w * (x + .026f), h * .77f), 6f, 6f, p)
+            if (lane == 0 || lane == 2) drawChicken(c, w * x, h * .17f, minOf(w, h) * .075f)
+            else drawChicken(c, w * x, h * .70f, minOf(w, h) * .065f)
+        }
+        s.eggs.forEach { egg ->
+            val x = w * laneX[egg.lane]
+            val y = h * (.22f + egg.row * .052f)
+            drawEgg(c, x, y, minOf(w, h) * .025f)
+        }
+        drawWolfAndBasket(c, w * laneX[s.wolfLane], h * .82f, minOf(w, h) * .12f)
+        p.color = 0xFF193D2F.toInt(); p.textAlign = Paint.Align.CENTER
+        p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); p.textSize = h * .045f
+        c.drawText("BROKEN ${s.misses}/3", w * .5f, h * .965f, p)
+    }
+
+    private fun drawChicken(c: Canvas, x: Float, y: Float, r: Float) {
+        p.color = 0xFFFFFFFF.toInt(); c.drawOval(RectF(x-r*.62f,y-r*.42f,x+r*.62f,y+r*.48f),p)
+        p.color = 0xFFFFF1D0.toInt(); c.drawOval(RectF(x-r*.2f,y-r*.32f,x+r*.72f,y+r*.46f),p)
+        p.color = 0xFFD52F28.toInt()
+        val comb = Path().apply { moveTo(x-r*.12f,y-r*.34f); lineTo(x-r*.22f,y-r*.72f); lineTo(x+r*.02f,y-r*.53f); lineTo(x+r*.2f,y-r*.75f); lineTo(x+r*.32f,y-r*.3f); close() }
+        c.drawPath(comb,p)
+        p.color = 0xFFE5A12A.toInt()
+        val beak = Path().apply { moveTo(x+r*.5f,y-r*.08f); lineTo(x+r*.98f,y+r*.02f); lineTo(x+r*.48f,y+r*.2f); close() }
+        c.drawPath(beak,p)
+        p.color = 0xFF202020.toInt(); c.drawCircle(x+r*.27f,y-r*.1f,r*.055f,p)
+        p.color = 0xFFB9782F.toInt(); c.drawLine(x-r*.18f,y+r*.42f,x-r*.22f,y+r*.68f,p); c.drawLine(x+r*.18f,y+r*.42f,x+r*.22f,y+r*.68f,p)
+    }
+
+    private fun drawEgg(c: Canvas, x: Float, y: Float, r: Float) {
+        p.color = 0xFFFFF8D8.toInt()
+        c.drawOval(RectF(x-r*.7f,y-r,x+r*.7f,y+r),p)
+        p.color = 0xFFE4B94E.toInt(); p.style = Paint.Style.STROKE
+        c.drawOval(RectF(x-r*.7f,y-r,x+r*.7f,y+r),p); p.style = Paint.Style.FILL
+        p.color = 0xFFFFFFFF.toInt(); c.drawOval(RectF(x-r*.28f,y-r*.55f,x-r*.02f,y-r*.2f),p)
+    }
+
+    private fun drawWolfAndBasket(c: Canvas, x: Float, y: Float, r: Float) {
+        // Tail and body silhouette.
+        p.color = 0xFF777D82.toInt()
+        val tail = Path().apply { moveTo(x-r*.45f,y-r*.25f); cubicTo(x-r*1.35f,y-r*.75f,x-r*1.1f,y+r*.15f,x-r*.55f,y+r*.12f); lineTo(x-r*.4f,y+r*.02f); close() }
+        c.drawPath(tail,p)
+        c.drawOval(RectF(x-r*.72f,y-r*.48f,x+r*.42f,y+r*.38f),p)
+        // Head, ears and muzzle.
+        val ears = Path().apply { moveTo(x-r*.5f,y-r*.36f); lineTo(x-r*.55f,y-r*1.05f); lineTo(x-r*.05f,y-r*.62f); lineTo(x+r*.25f,y-r*.95f); lineTo(x+r*.38f,y-r*.38f); close() }
+        c.drawPath(ears,p)
+        p.color = 0xFF9BA0A3.toInt(); c.drawOval(RectF(x-r*.48f,y-r*.7f,x+r*.55f,y+r*.2f),p)
+        p.color = 0xFFE5E1D8.toInt(); c.drawOval(RectF(x+r*.08f,y-r*.24f,x+r*.72f,y+r*.18f),p)
+        p.color = 0xFF17191B.toInt(); c.drawCircle(x+r*.25f,y-r*.43f,r*.055f,p); c.drawCircle(x+r*.65f,y-r*.06f,r*.07f,p)
+        // Basket.
+        p.color = 0xFF8B4F27.toInt()
+        val basket = Path().apply { moveTo(x-r*.82f,y+r*.08f); lineTo(x+r*.82f,y+r*.08f); lineTo(x+r*.58f,y+r*.72f); lineTo(x-r*.58f,y+r*.72f); close() }
+        c.drawPath(basket,p)
+        p.color = 0xFFD99A4C.toInt(); p.style = Paint.Style.STROKE; p.strokeWidth = r*.09f
+        c.drawArc(RectF(x-r*.62f,y-r*.15f,x+r*.62f,y+r*.62f),180f,180f,false,p)
+        for (i in -2..2) c.drawLine(x+i*r*.22f,y+r*.17f,x+i*r*.17f,y+r*.65f,p)
+        p.style = Paint.Style.FILL
+    }
+
+    private fun drawTetrisScreen(c: Canvas, s: ToyGameSnapshot) {
+        val w = width.toFloat(); val h = height.toFloat()
+        c.drawColor(0xFF07151B.toInt())
+        p.color = 0xFF16343A.toInt(); c.drawRoundRect(RectF(4f,4f,w-4f,h-4f),12f,12f,p)
+        p.color = 0xFF91B7A2.toInt(); p.style = Paint.Style.STROKE; p.strokeWidth = 2f
+        c.drawRoundRect(RectF(10f,10f,w-10f,h-10f),8f,8f,p); p.style = Paint.Style.FILL
+        val cell = minOf(w * .067f, h / 21f)
+        val left = w * .07f
+        val top = (h - cell * 20f) / 2f
+        val boardRight = left + cell * 10f
+        p.color = 0xFF0A2025.toInt(); c.drawRect(left,top,boardRight,top+cell*20,p)
+        // LCD grid remains visible in empty cells.
+        for (row in 0 until 20) for (col in 0 until 10) {
+            val value = s.board[row][col]
+            val rect = RectF(left+col*cell+1f,top+row*cell+1f,left+(col+1)*cell-1f,top+(row+1)*cell-1f)
+            if (value == 0) {
+                p.color = 0xFF15343A.toInt(); c.drawRect(rect,p)
+            } else drawBlock(c,rect,value-1)
+        }
+        s.activeCells.forEach { cellPos ->
+            if (cellPos.y in 0..19 && cellPos.x in 0..9) {
+                val rect=RectF(left+cellPos.x*cell+1f,top+cellPos.y*cell+1f,left+(cellPos.x+1)*cell-1f,top+(cellPos.y+1)*cell-1f)
+                drawBlock(c,rect, s.nextShape % BLOCK_COLORS.size)
+            }
+        }
+        val sideX = boardRight + w * .055f
+        p.color = 0xFFB7E5C6.toInt(); p.textAlign = Paint.Align.LEFT
+        p.typeface = Typeface.create(Typeface.MONOSPACE,Typeface.BOLD); p.textSize = h*.045f
+        c.drawText("NEXT",sideX,top+cell*1.2f,p)
+        val previewCell = cell*.72f
+        ToyGameEngine.SHAPES[s.nextShape].forEach { (sx,sy) ->
+            val rect=RectF(sideX+sx*previewCell,top+cell*2f+sy*previewCell,sideX+(sx+1)*previewCell-2f,top+cell*2f+(sy+1)*previewCell-2f)
+            drawBlock(c,rect,s.nextShape)
+        }
+        p.color=0xFFB7E5C6.toInt(); p.textSize=h*.04f
+        val infoY=top+cell*7f
+        c.drawText("SCORE",sideX,infoY,p); c.drawText(s.score.toString(),sideX,infoY+cell,p)
+        c.drawText("LEVEL",sideX,infoY+cell*3f,p); c.drawText(s.level.toString(),sideX,infoY+cell*4f,p)
+        c.drawText("LINES",sideX,infoY+cell*6f,p); c.drawText(s.lines.toString(),sideX,infoY+cell*7f,p)
+        p.color=0xFF5C9B83.toInt(); c.drawRect(left-3f,top-3f,boardRight+3f,top+cell*20+3f,p)
+        p.color=0xFF0A2025.toInt(); c.drawRect(left,top,boardRight,top+cell*20,p)
+        for (row in 0 until 20) for (col in 0 until 10) {
+            val value=s.board[row][col]
+            val rect=RectF(left+col*cell+1f,top+row*cell+1f,left+(col+1)*cell-1f,top+(row+1)*cell-1f)
+            if(value==0){p.color=0xFF15343A.toInt();c.drawRect(rect,p)}else drawBlock(c,rect,value-1)
+        }
+        s.activeCells.forEach { pos ->
+            if(pos.y in 0..19 && pos.x in 0..9) drawBlock(c,RectF(left+pos.x*cell+1f,top+pos.y*cell+1f,left+(pos.x+1)*cell-1f,top+(pos.y+1)*cell-1f), (s.nextShape+6)%BLOCK_COLORS.size)
         }
     }
-    companion object { private val COLORS = intArrayOf(0xFF5CC8FF.toInt(),0xFFFFD166.toInt(),0xFFEF476F.toInt(),0xFF06D6A0.toInt(),0xFF9B8CFF.toInt(),0xFFFF9F1C.toInt(),0xFF8AC926.toInt()) }
+
+    private fun drawBlock(c: Canvas, rect: RectF, shape: Int) {
+        p.color = BLOCK_COLORS[shape % BLOCK_COLORS.size]; c.drawRoundRect(rect,3f,3f,p)
+        p.color = 0x99FFFFFF.toInt(); c.drawLine(rect.left+2f,rect.top+2f,rect.right-2f,rect.top+2f,p)
+        p.color = 0x66000000; c.drawLine(rect.left+2f,rect.bottom-2f,rect.right-2f,rect.bottom-2f,p)
+    }
+    companion object {
+        private val BLOCK_COLORS = intArrayOf(0xFF38C9E8.toInt(),0xFFF4D35E.toInt(),0xFFE76F51.toInt(),0xFF58C98D.toInt(),0xFF9B8CFF.toInt(),0xFFFFA94D.toInt(),0xFF69A7FF.toInt())
+    }
 }
