@@ -135,6 +135,17 @@ class VoiceController(
     }
 
     fun toggleListening() {
+        try {
+            toggleListeningInternal()
+        } catch (failure: Throwable) {
+            val id = activeSessionId
+            Log.e(TAG, "MIC_START_FATAL_GUARD: sessionId=$id; stage=$currentStage; ${failure.javaClass.simpleName}: ${failure.message}", failure)
+            if (id != null) runCatching { finishRecognition(id) }
+            runCatching { showMessage("Не удалось запустить микрофон. Сеанс остановлен; подробности записаны в журнал.") }
+        }
+    }
+
+    private fun toggleListeningInternal() {
         if (destroyed) return
         Log.i(TAG, "MIC_TAP: local Vosk toggle; activeSessionId=$activeSessionId")
 
@@ -162,7 +173,7 @@ class VoiceController(
             "engine=Vosk; mode=offline; language=ru-RU; model=$MODEL_DIRECTORY_NAME; " +
                 "recordAudioGranted=$recordAudioGranted; modelState=$modelState"
         currentStage = "tap accepted; checking RECORD_AUDIO"
-        onVoiceStateChanged(VoiceUiState.STARTING)
+        notifyVoiceStateChanged(VoiceUiState.STARTING)
         Log.i(TAG, diagnostic(id, currentStage))
 
         if (!recordAudioGranted) {
@@ -225,15 +236,17 @@ class VoiceController(
                                 "modelState=loaded; sampleRate=${SAMPLE_RATE_HZ}Hz; source=AudioRecord/VOICE_RECOGNITION"
                         Log.i(TAG, diagnostic(id, currentStage))
                         publishDiagnostic("Локальное распознавание активно. Говорите и нажмите микрофон для завершения.")
-                        onVoiceStateChanged(VoiceUiState.LISTENING)
+                        notifyVoiceStateChanged(VoiceUiState.LISTENING)
                         scheduleWatchdog(id, SESSION_TIMEOUT_MS, "превышено время одной голосовой сессии")
-                    } catch (e: Exception) {
+                    } catch (e: Throwable) {
+                        Log.e(TAG, "VOSK_START_LISTENING_FATAL: sessionId=$id", e)
                         val details = diagnostic(id, "Vosk startListening failed", exception = e)
                         finishRecognition(id)
                         showDiagnostic("Ошибка запуска локального STT. $details")
                     }
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                Log.e(TAG, "VOSK_INITIALIZATION_FATAL: sessionId=$id; stage=$currentStage", e)
                 runCatching { createdService?.cancel() }
                 runCatching { createdService?.shutdown() }
                 runCatching { createdRecognizer?.close() }
@@ -252,7 +265,7 @@ class VoiceController(
         if (!isActive(id)) return
         stopRequestedSessionId = id
         currentStage = "user requested stop; waiting for local Vosk final result"
-        onVoiceStateChanged(VoiceUiState.STOPPING)
+        notifyVoiceStateChanged(VoiceUiState.STOPPING)
         publishDiagnostic("Завершаем распознавание и формируем текст…")
         Log.i(TAG, diagnostic(id, currentStage))
         scheduleWatchdog(id, STOP_TIMEOUT_MS, "локальный движок не завершил выдачу текста")
@@ -418,7 +431,7 @@ class VoiceController(
     private fun diagnostic(
         id: Int,
         stage: String,
-        exception: Exception? = null
+        exception: Throwable? = null
     ): String {
         val exceptionInfo = exception?.let {
             "; exception=${it.javaClass.simpleName}: ${it.message ?: "no message"}"
@@ -426,8 +439,20 @@ class VoiceController(
         return "sessionId=$id; stage=$stage; $providerDescription$exceptionInfo"
     }
 
+    private fun notifyVoiceStateChanged(state: VoiceUiState) {
+        try {
+            onVoiceStateChanged(state)
+        } catch (failure: Throwable) {
+            Log.e(TAG, "VOICE_UI_CALLBACK_FAILED: state=$state", failure)
+        }
+    }
+
     private fun publishDiagnostic(status: String) {
-        onDiagnosticChanged("$status\n$providerDescription")
+        try {
+            onDiagnosticChanged("$status\n$providerDescription")
+        } catch (failure: Throwable) {
+            Log.e(TAG, "VOICE_DIAGNOSTIC_CALLBACK_FAILED", failure)
+        }
     }
 
     private fun showDiagnostic(message: String) {
@@ -482,12 +507,13 @@ class VoiceController(
             }
         }
 
-        onVoiceStateChanged(VoiceUiState.IDLE)
+        notifyVoiceStateChanged(VoiceUiState.IDLE)
         Log.i(TAG, "VOSK_SESSION_INVALIDATED: completedSessionId=$completedId")
     }
 
     private fun showMessage(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        runCatching { Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
+            .onFailure { Log.w(TAG, "VOICE_TOAST_FAILED: ${it.javaClass.simpleName}: ${it.message}") }
     }
 
     fun destroy() {
