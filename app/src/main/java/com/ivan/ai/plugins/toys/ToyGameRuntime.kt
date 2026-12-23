@@ -624,8 +624,10 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             if (fullscreenMode) "Minimize" else "Full screen"
         )
         val targetBoardHeight = if (fullscreenMode) {
-            val ratio = if (gameId == ToyGameId.TETRIS) 0.68f else 0.40f
-            (resources.displayMetrics.heightPixels * ratio).toInt().coerceAtLeast(dp(300))
+            // Reserve vertical space for the title, status, controls and restart row.
+            // Both games use a compact board so the fullscreen card needs no scrolling.
+            val ratio = 0.40f
+            (resources.displayMetrics.heightPixels * ratio).toInt().coerceAtLeast(dp(280))
         } else if (gameId == ToyGameId.TETRIS) dp(380) else dp(300)
         if (targetBoardHeight != boardTargetHeight) {
             boardTargetHeight = targetBoardHeight
