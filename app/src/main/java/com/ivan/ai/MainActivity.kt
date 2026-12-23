@@ -267,21 +267,58 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showRadioWindow() {
-        if (radioFullscreenPending) return
+        if (radioFullscreenPending || isFinishing || isDestroyed) return
         radioFullscreenPending = true
-        startService(Intent(this, OverlayForegroundService::class.java).apply {
-            action = OverlayForegroundService.ACTION_HIDE_HANDLE_FOR_FULLSCREEN
-        })
-        // Let the overlay service suppress the chat panel and floating handle
-        // before the Activity dialog is attached, preventing a z-order race.
-        window.decorView.postDelayed({
-            if (isFinishing || isDestroyed) {
-                radioFullscreenPending = false
+
+        fun restoreOverlay() {
+            runCatching {
                 startService(Intent(this, OverlayForegroundService::class.java).apply {
                     action = OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
                 })
-                return@postDelayed
+            }.onFailure { error ->
+                Log.w("IvanAI.Radio", "FULLSCREEN_OVERLAY_RESTORE_FAILED", error)
             }
+        }
+
+        runCatching {
+            startService(Intent(this, OverlayForegroundService::class.java).apply {
+                action = OverlayForegroundService.ACTION_HIDE_HANDLE_FOR_FULLSCREEN
+            })
+        }.onFailure { error ->
+            Log.w("IvanAI.Radio", "FULLSCREEN_OVERLAY_HIDE_FAILED", error)
+        }
+
+        val decor = window.decorView
+        fun failOpen(error: Throwable) {
+            radioFullscreenPending = false
+            Log.e("IvanAI.Radio", "FULLSCREEN_DIALOG_OPEN_FAILED", error)
+            restoreOverlay()
+            if (!isFinishing && !isDestroyed) {
+                Toast.makeText(
+                    this,
+                    getString(R.string.ui_error_open_radio_fullscreen, error.localizedMessage ?: error.javaClass.simpleName),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+
+        // A valid Activity token exists only after the decor view is attached.
+        // Retry briefly instead of asking WindowManager to add a window with a null token.
+        fun attemptOpen(attempt: Int) {
+            if (isFinishing || isDestroyed) {
+                radioFullscreenPending = false
+                restoreOverlay()
+                return
+            }
+            if (!decor.isAttachedToWindow || decor.windowToken == null) {
+                if (attempt < 12) {
+                    decor.postDelayed({ attemptOpen(attempt + 1) }, 50L)
+                } else {
+                    failOpen(IllegalStateException("Activity window is not attached; no window token"))
+                }
+                return
+            }
+
             runCatching {
                 RadioDialog(this) { onImported ->
                     onRadioStationsImported = onImported
@@ -293,19 +330,13 @@ class MainActivity : AppCompatActivity() {
                     }
                 }.show(fullscreen = true, onFullscreenDismiss = {
                     radioFullscreenPending = false
-                    startService(Intent(this, OverlayForegroundService::class.java).apply {
-                        action = OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
-                    })
+                    restoreOverlay()
                 })
-            }.onFailure { error ->
-                radioFullscreenPending = false
-                Log.e("IvanAI.Radio", "FULLSCREEN_DIALOG_OPEN_FAILED", error)
-                startService(Intent(this, OverlayForegroundService::class.java).apply {
-                    action = OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
-                })
-                Toast.makeText(this, getString(R.string.ui_error_open_radio_fullscreen, error.localizedMessage ?: error.javaClass.simpleName), Toast.LENGTH_LONG).show()
-            }
-        }, 120L)
+            }.onFailure(::failOpen)
+        }
+
+        // Let the overlay service suppress its surfaces before attaching the Activity dialog.
+        decor.postDelayed({ attemptOpen(0) }, 120L)
     }
 
     private fun showPluginManager() {
