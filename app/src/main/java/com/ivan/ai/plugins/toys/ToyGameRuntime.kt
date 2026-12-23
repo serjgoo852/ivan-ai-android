@@ -605,30 +605,33 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                         pause.text = label(if (snapshot.paused) "ПУСК" else "ПАУЗА", if (snapshot.paused) "RESUME" else "PAUSE")
                         melody.text = label("ТЕМА: ${melodyShortName(snapshot.melody)}", "TUNE: ${melodyShortName(snapshot.melody)}")
                         melody.isEnabled = snapshot.soundEnabled && !snapshot.paused && !snapshot.gameOver
-                        pause.isEnabled = !snapshot.gameOver
+                        setEnabledIfChanged(pause, !snapshot.gameOver)
                         restart.visibility = VISIBLE
                         restart.text = if (snapshot.gameOver) label("ИГРАТЬ ЗАНОВО", "PLAY AGAIN")
                             else label("Начать заново", "Restart")
-                        restart.isEnabled = true
-                        sound.isEnabled = true
+                        setEnabledIfChanged(restart, true)
+                        setEnabledIfChanged(sound, true)
                         if (gameId == ToyGameId.WOLF_EGGS) {
                             for (rowIndex in 0 until wolfControls.childCount) {
                                 val row = wolfControls.getChildAt(rowIndex) as? LinearLayout ?: continue
                                 for (buttonIndex in 0 until row.childCount) {
                                     val laneButton = row.getChildAt(buttonIndex) as? Button ?: continue
                                     val selected = (laneButton.tag as? Int) == snapshot.wolfLane
-                                    laneButton.isSelected = selected
-                                    laneButton.isEnabled = !snapshot.paused && !snapshot.gameOver
-                                    laneButton.backgroundTintList = android.content.res.ColorStateList.valueOf(
-                                        if (selected) 0xFF159A87.toInt() else 0xFF267D91.toInt()
-                                    )
+                                    if (laneButton.isSelected != selected) {
+                                        laneButton.isSelected = selected
+                                        laneButton.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                                            if (selected) 0xFF159A87.toInt() else 0xFF267D91.toInt()
+                                        )
+                                    }
+                                    setEnabledIfChanged(laneButton, !snapshot.paused && !snapshot.gameOver)
                                 }
                             }
                         } else {
                             for (rowIndex in 0 until tetrisControls.childCount) {
                                 val row = tetrisControls.getChildAt(rowIndex) as? LinearLayout ?: continue
                                 for (buttonIndex in 0 until row.childCount) {
-                                    row.getChildAt(buttonIndex).isEnabled = !snapshot.paused && !snapshot.gameOver
+                                    val control = row.getChildAt(buttonIndex)
+                                    setEnabledIfChanged(control, !snapshot.paused && !snapshot.gameOver)
                                 }
                             }
                         }
@@ -747,8 +750,9 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 )
                 val fixedUi = title.measuredHeight + status.measuredHeight +
                     controlsPanel.measuredHeight + paddingTop + paddingBottom
+                // In fullscreen portrait, use the actual remaining screen height.
+                // Capping this by the phone width left a large unused strip below the game.
                 (hostHeight - fixedUi).coerceAtLeast(dp(190))
-                    .coerceAtMost((hostWidth * 0.92f).toInt())
             } else {
                 (hostWidth * if (gameId == ToyGameId.TETRIS) 0.88f else 0.92f)
                     .toInt().coerceIn(dp(230), dp(if (gameId == ToyGameId.WOLF_EGGS) 440 else 390))
@@ -775,6 +779,10 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         dispose()
         super.onDetachedFromWindow()
     }
+    private fun setEnabledIfChanged(view: View, enabled: Boolean) {
+        if (view.isEnabled != enabled) view.isEnabled = enabled
+    }
+
     private fun melodyShortName(id: String) = when (id) {
         "calm" -> label("МЯГК.", "SOFT")
         "retro" -> "8-BIT"
