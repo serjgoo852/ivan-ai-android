@@ -47,6 +47,42 @@ class PluginPackageTest {
         org.junit.Assert.assertFalse(serialized.getJSONObject(1).has("title_en"))
     }
 
+    @Test fun importsLegacyConverterPackageWithoutEnglishMetadata() {
+        val parsed = PluginPackage.parse(packageJson(requiredCategories))
+        assertEquals("Конвертеры", parsed.title)
+        assertEquals("", parsed.titleEn)
+        assertEquals("", parsed.descriptionEn)
+        assertEquals(true, parsed.converterCategories.all { it.titleEn.isEmpty() })
+        assertEquals(true, parsed.converterCategories.flatMap { it.units }.all { it.titleEn.isEmpty() })
+
+        val serialized = JSONObject(parsed.toJson())
+        assertEquals(false, serialized.has("title_en"))
+        assertEquals(false, serialized.has("description_en"))
+        val categories = serialized.getJSONArray("categories")
+        for (index in 0 until categories.length()) {
+            val category = categories.getJSONObject(index)
+            assertEquals(false, category.has("title_en"))
+            val units = category.getJSONArray("units")
+            for (unitIndex in 0 until units.length()) {
+                assertEquals(false, units.getJSONObject(unitIndex).has("title_en"))
+            }
+        }
+    }
+
+    @Test fun importsLegacyTimerPackageWithoutEnglishMetadata() {
+        val source = """{"format":"ivan-plugin-pack","plugin":{"id":"ivan.plugin.timers","title":"Таймеры","description":"Старые пользовательские таймеры","version":"1.0.0","engine":"timers"},"presets":[{"id":"tea","title":"Чай","durationSeconds":300}]}"""
+        val parsed = PluginPackage.parse(source)
+        assertEquals("Таймеры", parsed.title)
+        assertEquals("", parsed.titleEn)
+        assertEquals("", parsed.descriptionEn)
+        assertEquals("", parsed.timerPresets.single().titleEn)
+
+        val serialized = JSONObject(parsed.toJson())
+        assertEquals(false, serialized.has("title_en"))
+        assertEquals(false, serialized.has("description_en"))
+        assertEquals(false, serialized.getJSONArray("presets").getJSONObject(0).has("title_en"))
+    }
+
     @Test fun rejectsMissingConverterCategory() {
         assertThrows(IllegalArgumentException::class.java) {
             PluginPackage.parse(packageJson(requiredCategories.dropLast(1)))
