@@ -395,7 +395,8 @@ class RadioDialog(
             addView(root, ViewGroup.LayoutParams(-1, if (fullscreen) -1 else -2))
         }
         dialog = AlertDialog.Builder(uiContext).setView(scroll).create()
-        dialog.setOnDismissListener {
+        fun disposeDialogResources() {
+            if (disposed) return
             disposed = true
             searchRequestId++
             urlImportRequestId++
@@ -404,9 +405,19 @@ class RadioDialog(
             stateScope.cancel()
             mainHandler.removeCallbacksAndMessages(null)
             io.shutdownNow()
+        }
+        dialog.setOnDismissListener {
+            disposeDialogResources()
             if (fullscreen) onFullscreenDismiss?.invoke()
         }
-        dialog.show()
+        try {
+            dialog.show()
+        } catch (error: RuntimeException) {
+            // AlertDialog.show() can throw BadTokenException when an Activity is
+            // finishing or its window was detached between the caller's check and show().
+            disposeDialogResources()
+            throw error
+        }
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             if (fullscreen) {
