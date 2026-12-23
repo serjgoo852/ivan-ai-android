@@ -3502,3 +3502,9 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Both pairs use compact monochrome black controls with white arrows and a subtle grey outline.
 - Scroll actions are unchanged. Timer alarm channel/service, app identity/signing, camera and encrypted memory remain untouched.
 - Awaiting Plugin Branch Validation and Validate Ivan Radio Integration on the updated branch before distributing an APK.
+
+
+### 2026-12-23 — remove radio scroll-arrow frame
+- Removed the rectangular/outlined button backgrounds from the radio station-list up/down arrows. The arrows remain as simple white glyphs in the dedicated bottom row; scroll behavior is unchanged.
+- No changes to playback, station management, timer alarm service/channel, app identity/signing, camera, or encrypted memory.
+- CI validation required before distributing the updated APK.
