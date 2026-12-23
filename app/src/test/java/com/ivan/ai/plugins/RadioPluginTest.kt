@@ -3,6 +3,7 @@ package com.ivan.ai.plugins
 import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.radio.RadioStation
 import com.ivan.ai.plugins.radio.RadioStationStore
+import com.ivan.ai.plugins.radio.RadioStationCatalog
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.ByteArrayOutputStream
