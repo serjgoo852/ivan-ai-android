@@ -250,7 +250,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
         root.addView(stationsList)
 
         val scroll = ScrollView(activity).apply {
-            isFillViewport = false
+            isFillViewport = true
             clipChildren = false
             clipToPadding = false
             setPadding(0, dp(2), 0, dp(8))
