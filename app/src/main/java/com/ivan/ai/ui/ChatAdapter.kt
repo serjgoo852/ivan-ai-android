@@ -349,7 +349,7 @@ class ChatAdapter(
         }
         holder.radioStatus?.text = label
         holder.radioDetail?.text = if (snapshot.state == RadioPluginBridge.STATUS_ERROR) {
-            snapshot.detail.ifBlank { "Причина не указана" }
+            sanitizeRadioError(snapshot.detail.ifBlank { "Причина не указана" })
         } else snapshot.detail
         holder.radioStatus?.setTextColor(when (snapshot.state) {
             RadioPluginBridge.STATUS_PLAYING -> 0xFF8FE3C0.toInt()
@@ -859,6 +859,13 @@ class ChatAdapter(
     }
 }
 
+
+private fun sanitizeRadioError(value: String): String =
+    value.replace(Regex("""\\[([^\\]]+)]\\(https?://[^)]+\\)"""), "$1")
+        .replace(Regex("""https?://\\S+"""), "ссылка на поток")
+        .replace(Regex("""\\s+"""), " ")
+        .trim()
+        .take(320)
 
 private fun View.setDebouncedClickListener(intervalMs: Long = 220L, action: () -> Unit) {
     var lastClickAt = 0L

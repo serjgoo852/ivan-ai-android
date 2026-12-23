@@ -3426,3 +3426,5 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Final checklist fullscreen pass: game entry/exit now uses one full-display WindowManager attach/remove rather than per-frame surface resizing; the service chat panel and floating handle are suppressed/restored through OverlayController. System-bar and display-cutout insets are consumed by the game root. Board sizing is atomic during fullscreen changes. Wolf basket is drawn behind the front arms/paws so the hands visibly hold it; Tetris close control uses a fixed one-line width.
 
 - Radio import callback contract was propagated through PluginManagerDialog as well as the fullscreen RadioDialog entry point, so both launch paths receive explicit import success/cancel/failure and cannot leave the import control disabled.
+
+- Follow-up visual consistency: the chat radio card now applies the same Markdown-link/URL error sanitization as the fullscreen radio screen. Wolf basket rim has been aligned with the front-paw grip point (not merely drawn near the hands).

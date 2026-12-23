@@ -842,7 +842,7 @@ private class ToyBoardView(context: Context) : View(context) {
         c.drawCircle(x+r*.19f, y-r*.45f, r*.018f, p)
 
         // Draw the basket first; forearms and paws are layered over its rim.
-        drawBasket(c, x, y+r*.50f, r*.50f)
+        drawBasket(c, x, y+r*.39f, r*.50f)
         // Both front legs bend forward and down to the basket rim.
         p.color = 0xFF657079.toInt()
         val frontLeft = Path().apply {
