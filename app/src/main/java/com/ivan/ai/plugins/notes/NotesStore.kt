@@ -70,6 +70,9 @@ class NotesStore(context: Context) {
     }
 
     @Synchronized
+    fun loadForUi(): List<NoteRecord> = readNotes()
+
+    @Synchronized
     fun update(id: String, text: String, pinned: Boolean): NoteRecord {
         val body = text.trim()
         require(body.isNotBlank() && body.length <= 10000) { "Текст должен содержать от 1 до 10 000 символов." }
@@ -136,9 +139,9 @@ class NotesStore(context: Context) {
     }
 
     private fun readNotes(): List<NoteRecord> {
-        if (!file.isFile) return emptyList()
+        if (!file.isFile && !File(file.path + ".bak").isFile) return emptyList()
         return runCatching {
-            val array = JSONArray(file.readText(Charsets.UTF_8))
+            val array = JSONArray(android.util.AtomicFile(file).openRead().bufferedReader(Charsets.UTF_8).use { it.readText() })
             val parsed = LinkedHashMap<String, NoteRecord>()
             for (index in 0 until array.length()) {
                 val item = array.getJSONObject(index)
@@ -148,11 +151,10 @@ class NotesStore(context: Context) {
                 val createdAt = item.optLong("createdAt", 1L).coerceAtLeast(1L)
                 val updatedAt = item.optLong("updatedAt", createdAt).coerceAtLeast(createdAt)
                 val tag = item.optString("tag", "").trim().take(80)
-                if (id.isNotBlank() && text.isNotBlank()) {
-                    parsed[id] = NoteRecord(id, title, text, createdAt, updatedAt, tag,
+                require(id.isNotBlank() && text.isNotBlank() && !parsed.containsKey(id)) { "Некорректная запись заметки." }
+                parsed[id] = NoteRecord(id, title, text, createdAt, updatedAt, tag,
                         item.optBoolean("pinned", false),
                         if (item.isNull("reminderAt")) null else item.optLong("reminderAt", 0L).takeIf { it > 0L })
-                }
             }
             parsed.values.sortedWith(compareByDescending<NoteRecord> { it.pinned }.thenByDescending { it.updatedAt })
         }.getOrElse { throw IllegalStateException("Файл заметок повреждён. Запись заблокирована; сохраните копию файла.", it) }

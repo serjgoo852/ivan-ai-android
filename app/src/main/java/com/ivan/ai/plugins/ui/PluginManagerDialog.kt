@@ -312,11 +312,12 @@ class PluginManagerDialog(
             }
             list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         }
+        renderNotesCard()
         renderTimerCard()
         renderConverterCard()
         renderToysCard()
         if (::countLabel.isInitialized) {
-            val count = registry.all().size + listOfNotNull(
+            val count = registry.all().size + (if (installedStore.isInstalled(NotesPackage.PLUGIN_ID)) 1 else 0) + listOfNotNull(
                 installedStore.timerPackage(), installedStore.convertersPackage(),
                 installedStore.toysPackage()
             ).size
@@ -325,6 +326,29 @@ class PluginManagerDialog(
         if (::list.isInitialized) applyIvanPluginTheme(list)
     }
 
+
+    private fun renderNotesCard() {
+        if (!installedStore.isInstalled(NotesPackage.PLUGIN_ID)) return
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = pluginCardBackground()
+        }
+        card.addView(TextView(activity).apply {
+            text = localizedPluginTitle(NotesPackage.PLUGIN_ID, "")
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF17243A.toInt())
+        })
+        card.addView(Button(activity).apply {
+            text = if (isEnglish()) "Open notes" else "Открыть заметки"
+            isAllCaps = false
+            setOnClickListener {
+                NotesDialog(activity, notesStore, onImportNotesPackage, onExportNotesPackage).show()
+            }
+        })
+        list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+    }
 
     private fun renderToysCard() {
         val pack = installedStore.toysPackage() ?: return
@@ -787,13 +811,16 @@ class PluginManagerDialog(
         button.text = activity.getString(R.string.plugins_catalog_downloading)
         io.execute {
             val result = runCatching {
-                val pack = PluginCatalogClient().download(entry)
-                val previous = installedStore.all().firstOrNull { it.id == pack.id }
-                if (previous != null && compareVersions(pack.version, previous.version) <= 0) {
-                    null
-                } else {
-                    installedStore.install(pack)
-                    pack to (previous != null)
+                val payload = PluginCatalogClient().download(entry)
+                val (id, version) = when (payload) {
+                    is PluginInstallPayload.Data -> payload.pack.id to payload.pack.version
+                    is PluginInstallPayload.Notes -> payload.pack.plugin.id to payload.pack.plugin.version
+                }
+                val previous = installedStore.installedVersion(id)
+                if (previous != null && compareVersions(version, previous) <= 0) null
+                else {
+                    installPayload(payload)
+                    previous != null
                 }
             }
             main.post {
@@ -804,8 +831,7 @@ class PluginManagerDialog(
                         button.text = activity.getString(R.string.plugins_catalog_check_update)
                         Toast.makeText(activity, R.string.plugins_catalog_no_update, Toast.LENGTH_LONG).show()
                     } else {
-                        val (pack, wasUpdate) = update
-                        registry.replace(DownloadedSchemaPngPlugin(pack))
+                        val wasUpdate = update
                         renderCards()
                         button.isEnabled = true
                         button.text = activity.getString(R.string.plugins_catalog_installed)

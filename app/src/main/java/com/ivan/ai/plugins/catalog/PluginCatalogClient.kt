@@ -56,16 +56,20 @@ class PluginCatalogClient {
         }
     }
 
-    fun download(entry: PluginCatalogEntry): PluginPackage {
+    fun download(entry: PluginCatalogEntry): PluginInstallPayload {
         val bytes = readHttps(BASE_URL + "packages/" + entry.packageFile, PluginPackage.MAX_PACKAGE_BYTES)
             .toByteArray(Charsets.UTF_8)
         val actual = MessageDigest.getInstance("SHA-256").digest(bytes)
             .joinToString("") { "%02x".format(it) }
         require(actual == entry.sha256) { "Plugin package checksum mismatch." }
-        val plugin = PluginPackage.parse(String(bytes, Charsets.UTF_8))
-        require(plugin.id == entry.id) { "Plugin ID does not match the catalog." }
-        require(plugin.title == entry.title) { "Plugin title does not match the catalog." }
-        return plugin
+        val payload = PluginInstallPayload.parseJson(String(bytes, Charsets.UTF_8))
+        val (id, title) = when (payload) {
+            is PluginInstallPayload.Data -> payload.pack.id to payload.pack.title
+            is PluginInstallPayload.Notes -> payload.pack.plugin.id to payload.pack.plugin.name
+        }
+        require(id == entry.id) { "Plugin ID does not match the catalog." }
+        require(title == entry.title) { "Plugin title does not match the catalog." }
+        return payload
     }
 
     private fun readHttps(address: String, maxBytes: Int): String {
