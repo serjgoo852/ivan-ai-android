@@ -55,7 +55,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
     private var currentState = RadioPluginBridge.STATUS_STOPPED
     private var lastDiagnostic = "Радио ещё не запускалось."
 
-    fun show() {
+    fun show(fullscreen: Boolean = false) {
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             clipChildren = false
@@ -228,6 +228,14 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             io.shutdownNow()
         }
         dialog.show()
+        if (fullscreen) {
+            dialog.window?.apply {
+                setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
+                decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            }
+        }
         stateSubscription?.cancel()
         stateSubscription = stateScope.launch {
             RadioPlaybackState.state.collect { snapshot ->
