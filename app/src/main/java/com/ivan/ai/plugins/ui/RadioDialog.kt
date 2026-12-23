@@ -306,7 +306,7 @@ class RadioDialog(
             setTextColor(0xFF8FD9D0.toInt())
             setPadding(0, dp(7), 0, dp(4))
         })
-        val alphabetRow = LinearLayout(activity).apply {
+        alphabetRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
