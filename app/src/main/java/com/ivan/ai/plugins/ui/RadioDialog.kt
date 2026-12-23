@@ -451,7 +451,55 @@ class RadioDialog(
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
-            row.addView(Button(activity).apply {
+            val checkResult = TextView(activity).apply {
+                text = "Проверка потока ещё не выполнялась"
+                textSize = 11f
+                setTextColor(0xFFB8D7E3.toInt())
+                setPadding(0, dp(5), 0, dp(2))
+            }
+            row.addView(checkResult)
+            val stationActions = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            }
+            val checkButton = Button(activity).apply {
+                text = "Проверить"
+                isAllCaps = false
+                textSize = 11f
+                minHeight = dp(44)
+                minimumHeight = dp(44)
+                setPadding(dp(8), dp(7), dp(8), dp(7))
+                styleButton(this)
+                setDebouncedClickListener {
+                    isEnabled = false
+                    text = "Проверяю…"
+                    checkResult.text = "Проверяю HTTPS, перенаправления и формат потока…"
+                    showStatus(RadioPluginBridge.STATUS_CONNECTING, "Проверка станции: ${station.name}")
+                    io.execute {
+                        val failure = RadioStationCatalog.checkStream(station.streamUrl)
+                        activity.runOnUiThread {
+                            if (disposed || activity.isFinishing || activity.isDestroyed ||
+                                !::dialog.isInitialized || !dialog.isShowing
+                            ) return@runOnUiThread
+                            isEnabled = true
+                            text = "Проверить"
+                            if (failure == null) {
+                                checkResult.text = "Сервер отвечает; фактический звук проверяется при запуске"
+                                checkResult.setTextColor(0xFF8FE3C0.toInt())
+                                showStatus(RadioPluginBridge.STATUS_STOPPED,
+                                    "Сервер станции «${station.name}» отвечает и отдаёт поддерживаемый тип потока. Запусти станцию для проверки звука.")
+                            } else {
+                                checkResult.text = "Не прошла проверку: ${sanitizeRadioMessage(failure)}"
+                                checkResult.setTextColor(0xFFFFC078.toInt())
+                                showStatus(RadioPluginBridge.STATUS_ERROR,
+                                    "Станция «${station.name}»: ${sanitizeRadioMessage(failure)}")
+                            }
+                        }
+                    }
+                }
+            }
+            stationActions.addView(checkButton, LinearLayout.LayoutParams(0, dp(44), 1f))
+            stationActions.addView(Button(activity).apply {
                 text = "Удалить"
                 isAllCaps = false
                 textSize = 11f
@@ -460,9 +508,11 @@ class RadioDialog(
                 setPadding(dp(10), dp(7), dp(10), dp(7))
                 styleButton(this)
                 setDebouncedClickListener { confirmRemoveStation(station) }
-            }, LinearLayout.LayoutParams(-2, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            }, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                leftMargin = dp(6)
+            })
+            row.addView(stationActions, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(6)
-                gravity = Gravity.END
             })
             stationsList.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
