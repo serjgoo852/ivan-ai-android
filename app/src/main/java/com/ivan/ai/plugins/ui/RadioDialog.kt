@@ -24,7 +24,6 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import com.ivan.ai.AppLanguage
 import com.ivan.ai.R
 import com.ivan.ai.plugins.radio.RadioPluginBridge
 import com.ivan.ai.plugins.radio.RadioPlaybackState
@@ -47,7 +46,9 @@ class RadioDialog(
     private val activity: Activity,
     private val onImportStationPack: (((Result<Int>) -> Unit) -> Unit) = {}
 ) {
-    private val uiContext get() = AppLanguage.wrap(activity)
+    // MainActivity already applies the selected locale in attachBaseContext(). Keep the
+    // actual Activity context here so AlertDialog receives its live application window token.
+    private val uiContext: Context get() = activity
     private fun s(resId: Int, vararg args: Any): String = uiContext.getString(resId, *args)
     private val store = RadioStationStore(activity)
     private val io = Executors.newSingleThreadExecutor()
@@ -394,7 +395,8 @@ class RadioDialog(
             addView(root, ViewGroup.LayoutParams(-1, if (fullscreen) -1 else -2))
         }
         dialog = AlertDialog.Builder(uiContext).setView(scroll).create()
-        dialog.setOnDismissListener {
+        fun disposeDialogResources() {
+            if (disposed) return
             disposed = true
             searchRequestId++
             urlImportRequestId++
@@ -403,9 +405,19 @@ class RadioDialog(
             stateScope.cancel()
             mainHandler.removeCallbacksAndMessages(null)
             io.shutdownNow()
+        }
+        dialog.setOnDismissListener {
+            disposeDialogResources()
             if (fullscreen) onFullscreenDismiss?.invoke()
         }
-        dialog.show()
+        try {
+            dialog.show()
+        } catch (error: RuntimeException) {
+            // AlertDialog.show() can throw BadTokenException when an Activity is
+            // finishing or its window was detached between the caller's check and show().
+            disposeDialogResources()
+            throw error
+        }
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             if (fullscreen) {

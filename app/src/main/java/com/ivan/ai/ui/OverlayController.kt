@@ -1258,12 +1258,14 @@ class OverlayController(private val context: Context) {
             putExtra(MainActivity.EXTRA_OPEN_RADIO_WINDOW, true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
-        // Collapse the full-screen chat overlay first; otherwise it stays above
-        // MainActivity and visually covers the radio window launched underneath.
-        hidePanel()
+        // Do not detach/remove the chat panel here. MainActivity asks the foreground
+        // service to hide both overlay surfaces while preserving their attached views,
+        // so they can be restored after dismissing the Activity-owned radio dialog.
         runCatching { context.startActivity(intent) }
             .onFailure {
                 Log.e("IvanAI.Radio", "OPEN_RADIO_WINDOW_FAILED", it)
+                // The panel was intentionally left attached; this is a safe no-op when
+                // it is already visible and a recovery path if it was detached elsewhere.
                 runCatching { restorePanel() }
             }
     }
