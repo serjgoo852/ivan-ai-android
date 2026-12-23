@@ -3052,3 +3052,10 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 - Краш не воспроизводился на устройстве в этой сессии, пользовательский Logcat/tombstone не предоставлен. Поэтому подтверждённого стектрейса для трёх экранов пока нет; добавлены `IvanToyFullscreen` и `IvanRadioFullscreen` сообщения об ошибках открытия с исключением. Реальная проверка на Huawei и сбор crash log после воспроизведения остаются обязательными.
 
 - Дополнительная lifecycle-защита: dismiss полноэкранных game/radio Dialog при attach/detach RecyclerView и при закрытии radio-card выполняется через `runCatching`, чтобы teardown окна после уничтожения Activity не выбрасывал вторичное исключение.
+
+
+## 2026-12-23 — regression report / correction
+- Previous fullscreen attempt was invalid for this app architecture: chat runs in the floating overlay service, not an Activity. A locale configuration context cannot be unwrapped back into an Activity, so the Dialog helper silently returned without opening. Replaced the game fullscreen host with a WindowManager application-overlay window and explicit diagnostics on failure.
+- Radio "open window" was incorrectly wired to Plugin Manager. It now opens the RadioDialog manager in fullscreen from MainActivity; the compact agreed controls/list/search/import/diagnostic flow is retained.
+- Stopped per-tick RecyclerView item rebinding for games; game views observe runtime state directly. Added explicit card view disposal and restored the wolf sprite plus corner layout.
+- Do not install/accept this revision until GitHub checks are green and device tests pass. No timer alarm/signal code, package id, signing, or main branch changes.
