@@ -371,7 +371,12 @@ class PluginManagerDialog(
             minHeight = dp(60)
             maxLines = 2
             setOnClickListener {
-                preferences.setEnabled(pluginId, !enabled)
+                val nextEnabled = !enabled
+                preferences.setEnabled(pluginId, nextEnabled)
+                NotesStateFlow.publish(
+                    notesStore.loadForUi(),
+                    installed = installedStore.isInstalled(pluginId) && nextEnabled
+                )
                 renderCards()
             }
         }, LinearLayout.LayoutParams(0, dp(64), 1f))
