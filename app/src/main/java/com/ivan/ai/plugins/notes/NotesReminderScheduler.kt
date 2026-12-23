@@ -35,6 +35,7 @@ object NotesReminderScheduler {
         val pending = pendingIntent(context, noteId, "", "")
         alarmManager.cancel(pending)
         pending.cancel()
+        NotesAlarmService.stop(context, noteId)
     }
 
     private fun pendingIntent(context: Context, noteId: String, title: String, text: String): PendingIntent {
