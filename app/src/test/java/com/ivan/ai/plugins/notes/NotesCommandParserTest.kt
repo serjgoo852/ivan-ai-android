@@ -14,6 +14,29 @@ class NotesCommandParserTest {
         assertEquals(NotesCommand.Save("Купить батарейки для пульта"), NotesCommandParser.parse("ЗАПИШИ ЗАМЕТКА: Купить батарейки для пульта"))
     }
 
+    @Test fun savesNaturalRussianPhrasesBeforeModelRouting() {
+        assertEquals(NotesCommand.Save("завтра на стрижку к часу"), NotesCommandParser.parse("Запиши завтра на стрижку к часу"))
+        assertEquals(NotesCommand.Save("завтра на стрижку к часу"), NotesCommandParser.parse("Запиши заметку завтра на стрижку к часу"))
+        assertEquals(NotesCommand.Save("купить батарейки для пульта"), NotesCommandParser.parse("Запиши заметку купить батарейки для пульта"))
+    }
+
+    @Test fun supportsAdditionalSaveTriggersAndStripsPrefixes() {
+        assertEquals(NotesCommand.Save("позвонить завтра"), NotesCommandParser.parse("Создай заметку позвонить завтра"))
+        assertEquals(NotesCommand.Save("позвонить завтра"), NotesCommandParser.parse("Заметка: позвонить завтра"))
+        assertEquals(NotesCommand.Save("купить лампу"), NotesCommandParser.parse("заметку купить лампу"))
+    }
+
+    @Test fun formatsRussianNoteCountCorrectly() {
+        assertEquals("1 запись", NotesCountFormatter.format(1))
+        assertEquals("2 записи", NotesCountFormatter.format(2))
+        assertEquals("3 записи", NotesCountFormatter.format(3))
+        assertEquals("4 записи", NotesCountFormatter.format(4))
+        assertEquals("5 записей", NotesCountFormatter.format(5))
+        assertEquals("11 записей", NotesCountFormatter.format(11))
+        assertEquals("21 запись", NotesCountFormatter.format(21))
+        assertEquals("24 записи", NotesCountFormatter.format(24))
+    }
+
     @Test fun parsesSearchCommandCaseInsensitively() {
         assertEquals(NotesCommand.Search("встреча"), NotesCommandParser.parse("НАЙДИ ЗАМЕТКУ встреча"))
     }

@@ -261,6 +261,8 @@
     <string name="plugin_notes_card_count">%1$d записей</string>
     <string name="plugin_notes_card_count_zero">0 записей</string>
     <string name="plugin_notes_card_empty">Список заметок пуст.</string>
+    <string name="plugin_notes_card_open">Открыть заметки</string>
+    <string name="router_notes">Заметки</string>
     <string name="plugin_error_older_version">Нельзя установить более старую версию плагина.</string>
     <string name="plugin_error_reserved_id">Этот ID зарезервирован для системного плагина.</string>
     <string name="plugin_error_duplicate_id">Этот идентификатор уже занят системным плагином.</string>

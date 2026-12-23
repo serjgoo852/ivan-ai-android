@@ -34,6 +34,9 @@ data class NotesCommandConfig(
     companion object {
         val DEFAULT_RULES = listOf(
             NotesCommandRule("save", prefix = "запиши", stripLeading = listOf("заметку", "заметка")),
+            NotesCommandRule("save", prefix = "создай заметку"),
+            NotesCommandRule("save", prefix = "заметка"),
+            NotesCommandRule("save", prefix = "заметку"),
             NotesCommandRule("search", prefix = "найди заметку"),
             NotesCommandRule("list", exact = "покажи заметки"),
             NotesCommandRule("list", exact = "покажи мои заметки"),

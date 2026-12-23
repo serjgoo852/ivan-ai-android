@@ -71,8 +71,25 @@ object NotesCommandParser {
         input.trim().replace(Regex("^иван[, ]+", RegexOption.IGNORE_CASE), "").trim()
 
     private fun matchPayload(input: String, prefix: String): String? {
-        if (!input.startsWith(prefix, ignoreCase = true)) return null
-        if (input.length <= prefix.length || !input[prefix.length].isWhitespace()) return null
-        return input.substring(prefix.length).trim().takeIf { it.isNotBlank() }
+        if (!input.startsWith(prefix, ignoreCase = true) || input.length <= prefix.length) return null
+        val separator = input[prefix.length]
+        if (!separator.isWhitespace() && separator !in charArrayOf(':', ',', '—', '-')) return null
+        return input.substring(prefix.length).trimStart().trimStart(':', ',', '—', '-').trim().takeIf { it.isNotBlank() }
+    }
+}
+
+object NotesCountFormatter {
+    fun format(count: Int, language: String = "ru"): String {
+        val value = count.coerceAtLeast(0)
+        if (language.equals("en", ignoreCase = true)) return if (value == 1) "1 note" else "$value notes"
+        val lastTwo = value % 100
+        val last = value % 10
+        val noun = when {
+            lastTwo in 11..14 -> "записей"
+            last == 1 -> "запись"
+            last in 2..4 -> "записи"
+            else -> "записей"
+        }
+        return "$value $noun"
     }
 }

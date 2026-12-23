@@ -35,6 +35,7 @@ import com.ivan.ai.plugins.toys.ToysPlugin
 import com.ivan.ai.plugins.notes.NotesStateFlow
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.notes.NotesStore
+import com.ivan.ai.plugins.notes.NotesCountFormatter
 import com.ivan.ai.plugins.timers.TimerStateFlow
 import com.ivan.ai.plugins.timers.TimerEngine
 import com.ivan.ai.plugins.timers.TimerCommand
@@ -60,7 +61,8 @@ class ChatAdapter(
     private val onRadioAction: ((String) -> Unit)? = null,
     private val onOpenRadioWindow: (() -> Unit)? = null,
     private val onNotesCardRemoved: (() -> Unit)? = null,
-    private val onFullscreenVisibilityChanged: ((Boolean) -> Unit)? = null
+    private val onFullscreenVisibilityChanged: ((Boolean) -> Unit)? = null,
+    private val onOpenNotesPlugin: (() -> Unit)? = null
 ) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
 
     private var avatarState: AvatarState = AvatarState.IDLE
@@ -820,6 +822,7 @@ class ChatAdapter(
         holder.notesTitle?.text = ""
         holder.notesCount?.text = ""
         holder.notesPreview?.text = ""
+        holder.notesOpen?.setOnClickListener(null)
         super.onViewRecycled(holder)
     }
 
@@ -835,8 +838,12 @@ class ChatAdapter(
         holder.itemView.visibility = View.VISIBLE
         val localized = AppLanguage.wrap(holder.itemView.context)
         holder.notesTitle?.text = localized.getString(R.string.plugin_notes_card_title)
-        holder.notesCount?.text = localized.getString(R.string.plugin_notes_card_count, snapshot.count)
+        holder.notesCount?.text = NotesCountFormatter.format(snapshot.count, AppLanguage.current(holder.itemView.context))
         holder.notesPreview?.text = snapshot.preview.ifBlank { localized.getString(R.string.plugin_notes_card_empty) }
+        holder.notesOpen?.apply {
+            text = localized.getString(R.string.plugin_notes_card_open)
+            setOnClickListener { onOpenNotesPlugin?.invoke() }
+        }
     }
 
     fun upsertNotesCard() {
@@ -913,6 +920,7 @@ class ChatAdapter(
         val notesTitle: TextView? = itemView.findViewById(R.id.notesCardTitle)
         val notesCount: TextView? = itemView.findViewById(R.id.notesCardCount)
         val notesPreview: TextView? = itemView.findViewById(R.id.notesCardPreview)
+        val notesOpen: Button? = itemView.findViewById(R.id.notesCardOpen)
         val timerStatus: TextView? = itemView.findViewById(R.id.timerCardStatus)
         val timerPause: Button? = itemView.findViewById(R.id.timerPause)
         val timerStop: Button? = itemView.findViewById(R.id.timerStop)

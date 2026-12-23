@@ -258,6 +258,9 @@ class MainActivity : AppCompatActivity() {
         binding.btnUserGuide.setOnClickListener { showUserGuide() }
 
         binding.btnPlugins.setOnClickListener { showPluginManager() }
+        if (consumePluginManagerLaunchRequest()) {
+            binding.root.post { if (!isFinishing && !isDestroyed) showPluginManager() }
+        }
         if (consumeRadioWindowLaunchRequest()) {
             binding.root.post { if (!isFinishing && !isDestroyed) showRadioWindow() }
         }
@@ -390,18 +393,27 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         val openRadioWindow = intent.getBooleanExtra(EXTRA_OPEN_RADIO_WINDOW, false)
         if (openRadioWindow) intent.removeExtra(EXTRA_OPEN_RADIO_WINDOW)
+        val openPluginManager = intent.getBooleanExtra(EXTRA_OPEN_PLUGIN_MANAGER, false)
+        if (openPluginManager) intent.removeExtra(EXTRA_OPEN_PLUGIN_MANAGER)
         if (intent.action == OverlayImportContract.ACTION_CAPTURE_IMAGE) {
             Log.i("IvanAI.Camera", "onNewIntent received ACTION_CAPTURE_IMAGE; action=${intent.action}")
         }
         setIntent(intent)
         handlePickerRequest(intent)
         if (openRadioWindow) showRadioWindow()
+        if (openPluginManager) showPluginManager()
     }
 
     /**
      * The radio-window extra is a one-shot navigation request, not persistent Activity state.
      * Consume it before opening the dialog so recreate() cannot reopen a dialog the user closed.
      */
+    private fun consumePluginManagerLaunchRequest(): Boolean {
+        val shouldOpen = intent?.getBooleanExtra(EXTRA_OPEN_PLUGIN_MANAGER, false) == true
+        if (shouldOpen) intent?.removeExtra(EXTRA_OPEN_PLUGIN_MANAGER)
+        return shouldOpen
+    }
+
     private fun consumeRadioWindowLaunchRequest(): Boolean {
         val shouldOpen = intent?.getBooleanExtra(EXTRA_OPEN_RADIO_WINDOW, false) == true
         if (shouldOpen) intent?.removeExtra(EXTRA_OPEN_RADIO_WINDOW)
@@ -638,6 +650,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_OPEN_RADIO_WINDOW = "com.ivan.ai.extra.OPEN_RADIO_WINDOW"
+        const val EXTRA_OPEN_PLUGIN_MANAGER = "com.ivan.ai.extra.OPEN_PLUGIN_MANAGER"
     }
 
     private fun startOverlayService() {

@@ -19,6 +19,10 @@ import com.ivan.ai.plugins.converters.ConverterCommandParser
 import com.ivan.ai.plugins.converters.ConverterEngine
 import com.ivan.ai.plugins.converters.ConverterFormatter
 import com.ivan.ai.plugins.toys.ToysCommandParser
+import com.ivan.ai.plugins.notes.NotesCommand
+import com.ivan.ai.plugins.notes.NotesCommandParser
+import com.ivan.ai.plugins.notes.NotesStore
+import com.ivan.ai.plugins.notes.NoteDeleteResult
 
 /**
  * Narrow chat intent router for installed plugins.
@@ -33,7 +37,8 @@ class ChatPluginRouter(context: Context) {
         val isTimerCommand: Boolean = false,
         val isConverterCommand: Boolean = false,
         val isGameCommand: Boolean = false,
-        val gameId: String = "wolf_eggs"
+        val gameId: String = "wolf_eggs",
+        val isNotesCommand: Boolean = false
     )
 
     private val appContext = context.applicationContext
@@ -44,6 +49,35 @@ class ChatPluginRouter(context: Context) {
 
     fun tryHandle(prompt: String): ChatResult? {
         val normalized = prompt.trim()
+        val notesPackage = store.notesPackage()
+        if (notesPackage != null && preferences.isEnabled(NotesPackage.PLUGIN_ID, true)) {
+            val command = NotesCommandParser.parse(normalized, notesPackage.plugin.commandConfig)
+            if (command != null) {
+                val notes = NotesStore(appContext)
+                val message = when (command) {
+                    is NotesCommand.Save -> {
+                        val saved = notes.save(command.text)
+                        "Заметка сохранена: ${saved.title}"
+                    }
+                    is NotesCommand.Search -> {
+                        val matches = notes.search(command.query)
+                        if (matches.isEmpty()) "По запросу «${command.query}» заметки не найдены."
+                        else "Найдено: " + matches.take(8).joinToString("; ") { it.title }
+                    }
+                    NotesCommand.ListAll -> {
+                        val all = notes.all()
+                        if (all.isEmpty()) "Заметок пока нет."
+                        else "Ваши заметки:\n" + all.take(12).joinToString("\n") { "• ${it.title}" }
+                    }
+                    is NotesCommand.Delete -> when (val result = notes.delete(command.target)) {
+                        is NoteDeleteResult.Deleted -> "Заметка удалена: ${result.note.title}"
+                        NoteDeleteResult.NotFound -> "Не нашёл такую заметку."
+                        is NoteDeleteResult.Ambiguous -> "Нашёл несколько заметок с таким названием. Уточните, какую удалить."
+                    }
+                }
+                return ChatResult(s(R.string.router_notes), message, isNotesCommand = true)
+            }
+        }
         if (ToysCommandParser.looksLikeGameRequest(normalized)) {
             val pack = store.toysPackage()
             if (pack == null) return ChatResult(s(R.string.router_toys), s(R.string.router_toys_missing))

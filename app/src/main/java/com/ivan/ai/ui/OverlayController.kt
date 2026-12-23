@@ -431,6 +431,14 @@ class OverlayController(private val context: Context) {
             onRadioAction = { action -> runCatching { RadioPluginBridge.send(context, action) } },
             onOpenRadioWindow = ::openRadioWindow,
             onNotesCardRemoved = ::persistChatMessages,
+            onOpenNotesPlugin = {
+                val intent = Intent(context, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    putExtra(MainActivity.EXTRA_OPEN_PLUGIN_MANAGER, true)
+                }
+                runCatching { context.startActivity(intent) }
+                    .onFailure { Log.e("IvanAI.Notes", "OPEN_PLUGIN_MANAGER_FAILED", it) }
+            },
             onFullscreenVisibilityChanged = { fullscreen ->
                 if (fullscreen) hideHandleForFullscreen() else restoreHandleAfterFullscreen()
             }
@@ -964,7 +972,10 @@ class OverlayController(private val context: Context) {
                     handler.post {
                         if (preparationEpoch != requestPreparationEpoch.get()) return@post
                         isGeneratingReply = false
-                        if (pluginResult.isGameCommand) {
+                        if (pluginResult.isNotesCommand) {
+                            upsertNotesCard()
+                            finishAssistantReply(pluginResult.message)
+                        } else if (pluginResult.isGameCommand) {
                             ToyGameRuntime.start(context, if (pluginResult.gameId == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS)
                             upsertGameCard(pluginResult.gameId)
                             updateAssistantPhase(AssistantPhase.IDLE)

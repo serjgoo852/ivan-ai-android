@@ -39,6 +39,15 @@
         android:maxLines="3"
         android:ellipsize="end" />
 
+    <Button
+        android:id="@+id/notesCardOpen"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:minHeight="44dp"
+        android:text="@string/plugin_notes_card_open"
+        android:textAllCaps="false" />
+
     <TextView
         android:id="@+id/messageText"
         android:layout_width="0dp"
