@@ -2352,3 +2352,5 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 - Палитра игровых карточек и кнопок приведена к стилю Ivan AI: тёмно-синий, бирюзовый, мятный; ярко-красные акценты убраны.
 - Изменения не затрагивают радио, камеру, память/Keystore, таймерный сервис и его канал, applicationId, конфигурацию подписи, main, CI, PR #18 и fix/avatar-motion.
 - Проверка на физическом Huawei ещё не выполнена. До зелёного CI APK не распространять; после CI проверить обе игры, полноэкранный режим, сворачивание, перезапуск и радио на устройстве.
+
+- CI run #320 caught a Kotlin compile error from using the inaccessible `ScrollView.LayoutParams`; corrected to the public `ViewGroup.LayoutParams` in commit `782b6ac`. Run #321 is validating the correction.
