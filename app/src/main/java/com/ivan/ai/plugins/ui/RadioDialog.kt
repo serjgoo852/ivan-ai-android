@@ -365,7 +365,7 @@ class RadioDialog(
                 contentDescription = description
                 gravity = Gravity.CENTER
                 textSize = 20f
-                setTextColor(0xFFFFFFFF.toInt())
+                setTextColor(0xFF111111.toInt())
                 isClickable = true
                 isFocusable = true
                 background = null
