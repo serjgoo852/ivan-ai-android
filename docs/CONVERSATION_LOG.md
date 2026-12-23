@@ -3302,3 +3302,16 @@ The change removes the identified race in sequencing but is not a substitute for
 After auditing the responsive game view, found that the landscape control column could exceed the available height on compact screens. Reduced its width and vertical button footprint while preserving all callbacks. Also made portrait fullscreen board sizing measure the controls panel at the current available width before allocating the remaining height to the board. Commit: c8f38664477efb2b632dbc35114448be58345bed74f3aab462b9c03f128006cb.
 
 No game rules, engine actions, timer/radio behavior, protected camera/model/memory components, applicationId, signing, CI workflow definitions, or main were changed. Device touch validation remains necessary.
+
+
+## 2026-12-23 — confirmed speaking crash and game-control correction
+
+User reported that the app still closes as Ivan starts answering, and that game buttons including close do not respond reliably in both Wolf and Eggs and Tetris.
+
+Source inspection found a concrete ClassCastException in OverlayController.setSpeakingLayoutExpanded. The chat RecyclerView is inside a FrameLayout, but the method treated the RecyclerView's own layout parameters as LinearLayout.LayoutParams. The method runs when Vosk enters LISTENING and when TTS enters SPEAKING, matching the reported microphone and reply-start crash. The code now adjusts the parent FrameLayout's LinearLayout.LayoutParams and keeps the RecyclerView's FrameLayout.LayoutParams untouched.
+
+Game controls now use direct click listeners rather than a 100 ms debounce helper. The close button delegates to the close callback before any runtime state mutation, avoiding a possible state-flow detach/dispose race that could clear the callback. Wolf and Eggs now uses a smaller wolf sprite and target pad, wider spacing between catch positions, and a larger portrait board area.
+
+Commits: 2987858a6571fd45bc9f7b359c0e36902d6ba8f7e78bd91e2c83d70e866f10ff; b4a24b43db9dac920a6116671e321b8733c16445aeda56a8dfd6efcfa5249e06.
+
+Both required GitHub Actions checks must pass before a new APK is shared. Physical Huawei testing remains necessary to confirm the crash and touch behavior are resolved. Protected areas and main were not changed.
