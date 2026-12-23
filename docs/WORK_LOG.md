@@ -3527,3 +3527,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Corrected text contrast: headings remain dark, descriptions use readable slate, and enabled statuses use a darker green. Removed the theme override that was converting dark text to pale text on dark cards.
 - Plugin button styling and plugin actions remain unchanged. No changes to timer alarm service/channel, radio playback, app identity/signing, camera, or encrypted memory.
 - CI validation required before APK distribution.
+
+## 2026-12-23 — Rotation-safe fullscreen games and radio
+
+- Fixed the fullscreen game overlay to use `MATCH_PARENT` window bounds instead of portrait-sized pixel dimensions captured only when the game opened. WindowManager can now resize the wolf-and-eggs and Tetris overlay after either landscape rotation or returning to portrait.
+- Updated `ToyGameCardView` to recalculate the game board from its actual measured host height whenever the fullscreen host changes size. The playfield scales down in landscape rather than retaining a portrait-sized minimum.
+- Audited the fullscreen radio dialog: its window already uses `MATCH_PARENT` width and height, and its content root is configured to fill the viewport; kept that existing flow unchanged. `MainActivity` can recreate and reopen the radio window through its existing intent flag on configuration changes.
+- No changes to timer alarm service/channel, camera, model store, encrypted memory, CI definitions, package ID, signing, or `main`.
+- Validation: awaiting both branch Actions workflows and artifact build on the final feature-branch HEAD. Physical rotation testing is still required on the Huawei device in portrait, landscape-left, landscape-right, and back to portrait for both games and radio.
