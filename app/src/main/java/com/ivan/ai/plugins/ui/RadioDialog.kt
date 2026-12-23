@@ -255,11 +255,9 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                 val startWidth = (metrics.widthPixels - dp(28)).coerceAtLeast(dp(280))
                 val startHeight = decor.height.takeIf { it > dp(120) } ?: (metrics.heightPixels * 0.62f).toInt()
                 setLayout(startWidth, startHeight)
-                addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
-                decor.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
-                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                // Lay out behind the system bars during the resize; hide them only
+                // after the window reaches its final dimensions to avoid a height jump.
+                decor.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                     View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                     View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 val animator = ValueAnimator.ofFloat(0f, 1f).apply {
@@ -269,7 +267,18 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                         val fraction = frame.animatedValue as Float
                         val width = (startWidth + (metrics.widthPixels - startWidth) * fraction).toInt()
                         val height = (startHeight + (metrics.heightPixels - startHeight) * fraction).toInt()
-                        runCatching { setLayout(width, height) }
+                        runCatching {
+                            setLayout(width, height)
+                            if (fraction >= 1f) {
+                                addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
+                                decor.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+                                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            }
+                        }
                     }
                 }
                 decor.post { animator.start() }
