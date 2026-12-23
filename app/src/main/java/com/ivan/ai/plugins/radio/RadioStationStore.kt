@@ -99,12 +99,24 @@ class RadioStationStore(context: Context) {
             for (index in 0 until array.length()) {
                 val item = array.optJSONObject(index)
                     ?: throw IllegalArgumentException("Запись станции №${index + 1} должна быть объектом JSON.")
-                val name = item.optString("name").trim()
+                val name = sequenceOf("name", "title")
+                    .map { key -> item.optString(key).trim() }
+                    .firstOrNull { it.isNotBlank() && !it.equals("null", ignoreCase = true) }
+                    .orEmpty()
                 val url = sequenceOf("url", "stream_url", "streamUrl", "url_resolved")
                     .map { key -> item.optString(key).trim() }
                     .firstOrNull { it.isNotBlank() && !it.equals("null", ignoreCase = true) }
                     .orEmpty()
-                val genre = item.optString("genre", "Импортированный пресет").trim().ifBlank { "Импортированный пресет" }
+                val tags = item.opt("tags").let { value ->
+                    when (value) {
+                        is JSONArray -> (0 until value.length()).mapNotNull { value.optString(it).takeIf(String::isNotBlank) }.joinToString(", ")
+                        is String -> value.trim()
+                        else -> ""
+                    }
+                }
+                val genre = listOf(item.optString("genre").trim(), tags)
+                    .filter(String::isNotBlank).distinct().joinToString(" · ")
+                    .ifBlank { "Импортированный пресет" }
                 require(name.isNotBlank()) { "У станции №${index + 1} не указано название." }
                 require(RadioStation.isValidStreamUrl(url)) {
                     "У станции «$name» неверная ссылка. Разрешены только HTTPS URL без логина и пароля."
