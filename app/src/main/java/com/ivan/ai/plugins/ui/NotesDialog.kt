@@ -211,9 +211,7 @@ class NotesDialog(
                     if (imageFile != null) {
                         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                         BitmapFactory.decodeFile(imageFile.absolutePath, bounds)
-                        val options = BitmapFactory.Options().apply { inSampleSize = 4.coerceAtLeast(
-                            minOf(bounds.outWidth / 160, bounds.outHeight / 120).coerceAtLeast(1)
-                        ) }
+                        val options = BitmapFactory.Options().apply { inSampleSize = minOf(bounds.outWidth / 160, bounds.outHeight / 120).coerceAtLeast(1) }
                         val bitmap = BitmapFactory.decodeFile(imageFile.absolutePath, options)
                         if (bitmap != null) line.addView(ImageView(activity).apply {
                             setImageBitmap(bitmap)
