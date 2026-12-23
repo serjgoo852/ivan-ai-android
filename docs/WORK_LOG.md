@@ -3551,3 +3551,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - This is defensive containment and improved diagnostics, not proof of the underlying device crash cause; native process aborts/signals cannot be caught by Kotlin. Device-side confirmation and logcat/crash report are still required if the process continues to terminate.
 - Only `VoiceController.kt` was changed for runtime behavior. No changes to camera, model store, encrypted memory, timer service/channel, radio, games, package ID, signing, CI workflows, or `main`.
 - Both required GitHub Actions checks must pass before distributing the APK.
+
+
+## 2026-12-23 — move Vosk audio startup off the overlay UI thread
+
+- User reported immediate app termination on microphone tap. The previous guard handled recoverable JVM exceptions but did not change where Vosk's SpeechService audio-start call was made.
+- Updated VoiceController.kt so SpeechService.startListening is queued on the serialized Ivan-Vosk-ASR executor instead of being called from the overlay main/UI thread. Added explicit queued/begin/accepted/failure log markers and a guarded handoff of recognized text into the chat callback.
+- Application-code commit: 63502c1e0ad5fcef7e7bddf5f0a845b846e0a94368e640239ac561f5fb6a431e.
+- GitHub Actions triggered for this commit: Plugin Branch Validation #51279162361 and Validate Ivan Radio Integration #51279162366. Both were still running at journal update time; no APK distribution until both are green.
+- This is a targeted thread-safety improvement, not proof that a native Vosk/AudioRecord process abort is fixed. Huawei handset verification remains necessary. If the process still exits, capture Android crash/logcat evidence; Kotlin Throwable handlers cannot catch SIGSEGV/SIGABRT or an OS process kill.
+- No changes to camera, GemmaModelStore, encrypted memory, radio/game implementation, timer service/channel, applicationId, signing configuration, CI workflow definitions, or main.
