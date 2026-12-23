@@ -1,0 +1,50 @@
+name: Validate Ivan Radio Integration
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/plugin-system-png
+    paths:
+      - "app/src/main/**"
+      - "app/src/test/**"
+      - "app/build.gradle.kts"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle/**"
+      - ".github/workflows/radio-plugin.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  radio-host-integration:
+    name: Compile app and run radio JVM tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Configure Git for SHA-256 repositories
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/plugin-system-png
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      # RadioPlaybackService and RadioDialog are part of the Ivan AI app.
+      # Station lists are imported as JSON data; there is no separate radio-plugin Gradle module/APK.
+      - name: Compile host integration and run radio JVM tests
+        run: |
+          gradle --no-daemon :app:compileDebugKotlin
+          gradle --no-daemon :app:testDebugUnitTest --tests "com.ivan.ai.plugins.Radio*"

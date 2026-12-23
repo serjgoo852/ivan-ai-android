@@ -1,0 +1,29 @@
+{
+  "format": "ivan-plugin-pack",
+  "plugin": {
+    "id": "ivan.plugin.timers",
+    "name": "Таймеры",
+    "title": "Таймеры",
+    "description": "Таймеры с фоновым отсчётом, паузой и уведомлением об окончании.",
+    "version": "1.0.0",
+    "engine": "timers",
+    "cardSchema": "timers.compact.v1"
+  },
+  "presets": [
+    {
+      "id": "tea",
+      "title": "Чай",
+      "durationSeconds": 300
+    },
+    {
+      "id": "coffee",
+      "title": "Кофе",
+      "durationSeconds": 240
+    },
+    {
+      "id": "eggs",
+      "title": "Яйца",
+      "durationSeconds": 600
+    }
+  ]
+}

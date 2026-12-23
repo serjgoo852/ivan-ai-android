@@ -2113,3 +2113,350 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Run details and raw logs: https://github.com/serjgoo852/ivan-ai-android/actions/runs/51199494949; artifacts are attached to this run.
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
+
+
+- **Плагины:** JSON/ZIP data-only; радио и PNG заморожены. «Заметки» 1.1: команды из JSON (`commandRules`, `commandSequence`, `exactLookup`), безопасный allow-list интерпретатор. CI #225 / run `51014299632` SUCCESS; artifact `17527208874`. Для первого интерпретатора нужен один APK update; последующие изменения правил — отдельным JSON.
+- **Радио (feature/plugin-system-png):** встроено в процесс com.ivan.ai.next; состояние через RadioPlaybackState без STATUS_QUERY/Broadcast/Messenger. WAKE_LOCK подтверждён в merged APK; авто-повторы отключены, повтор вручную. HTTP connect/read 12 s, resolver 45 s, MediaPlayer prepare 45 s.
+- **APK радио WAKE_LOCK fix:** artifact `17508990115`, APK 156,296,220 bytes, SHA-256 `275c8457057a8e9f6e1b1dc5765c97e816b8544fff73b82b61aa4b673016a750`; CI run `50965052042` SUCCESS; сертификат подписи совпадает с постоянным.
+- **Manifest:** для радио добавлено `android.permission.WAKE_LOCK` и подтверждено в merged APK; прежние camera/voice permissions не менялись.
+## 2026-12-22 — Восстановлен импорт ZIP-плагинов внутри Ivan AI
+
+- Commit: `0f58b3870142ef128a23c3ed645b1ee89957923e99f08e98480509b8ca058b93`, branch `feature/plugin-system-png`; `main` не менялся.
+- В `PluginManagerDialog` возвращена кнопка «Загрузить плагины и инструменты (ZIP)». Выбор архива идёт через Android SAF / OpenDocument; после выбора пакет проверяется, сохраняется в `files/ivan_plugins`, регистрируется в текущем менеджере и появляется в списке без перезапуска.
+- Добавлен `PluginPackageArchive`: читает ZIP потоково, не извлекает файлы на диск; ищет единственный `plugin.json` или `manifest.json`; ограничивает число записей 64, суммарный распакованный размер 128 KiB и manifest 32 KiB; отвергает traversal-пути и повторные manifest.
+- ZIP содержит data-only описание `PluginPackage`; допустимый engine пока только `schema_png`. Никакие APK/DEX/JAR/скрипты или исполняемый код из ZIP не загружаются. Это безопасная установка конфигурации для уже встроенного движка, не произвольное расширение кода.
+- Добавлены JVM-тесты ZIP: импорт корневого и вложенного manifest, отсутствие manifest, traversal и дублирование manifest.
+- Изменены только `MainActivity.kt` (регистрация SAF picker + callback), `PluginManagerDialog.kt`, строки интерфейса и два новых файла архивного парсера/тестов. Manifest, permissions, workflow, камера, Gemma, память, чат/голос и `main` не менялись.
+- CI: Plugin Branch Validation run `50994926276` — SUCCESS на code SHA `3747ecbec30bfd377a834f341ed0f3fa7ffe93b6c397c7a82cc94bba3d102183`; plugin JVM tests и `:app:assembleDebug` прошли. Artifact `17520955718` (`ivan-ai-plugin-system-png-debug`), ZIP 100,481,627 bytes, APK 156,331,524 bytes, SHA-256 `b82fc699455992e4c2efb4b5dbf2ba98fb04230285bd60d6e0595f7a35215e89`; срок хранения до 2026-12-29 06:57 UTC. Установка и выбор ZIP на Huawei ещё требуют физической проверки.
+
+## 2026-12-21 — Plugin system
+- Ветка feature/plugin-system-png создана от main 9c1e69b. Реализованы встроенный реестр, безопасный dispatcher, экран управления и пилот PNG-схем. JVM-тесты добавлены, но не запускались; APK/Huawei-проверка не выполнялись. CI/workflows не изменялись.
+
+
+## 2026-12-22 — Радио (feature/plugin-system-png)
+- Точечный фикс в RadioPlaybackService, RadioDialog, RadioStationCatalog и RadioPlugin; детали и проверки записаны в WORK_LOG/CONVERSATION_LOG/ERROR_PREVENTION_REGISTER.
+- CI и физическое воспроизведение на Huawei Nova 12s остаются pending; main и защищённые зоны не менялись.
+
+
+## Radio catalogue resilience — 2026-12-22
+- Branch: `feature/plugin-system-png`; commit `b411b61dd45484cf4ff69eb4d72872b67291d47bd480d41392dd84b7d395cb6c`.
+- Name and genre API calls now fail independently; a transient failure of one endpoint no longer discards successful results from the other. If both endpoints fail and yield no candidates, the UI receives a clear catalogue error.
+- Stream validation probes are bounded to 30 candidates per search (existing 4-second connect/read timeouts retained), avoiding unbounded sequential checks against dead streams.
+- Read-back verified. No CI run/status was returned for this commit; compilation and device audio remain unverified.
+
+
+## Radio AudioFocus lifecycle — 2026-12-22
+- Commit `9e2b94892ff9aa7e1bc0bf5d78fb781e38fa5fb436325d7dbddb3b42ae1a790b`, branch `feature/plugin-system-png`.
+- Reuse one `AudioFocusRequest` object across retry attempts so the service retains the correct handle for `abandonAudioFocusRequest()`. Abandon focus when the stream reaches terminal Error after exhausting retries.
+- Source read-back passed. GitHub returned no workflow runs/statuses for this commit; compile and Huawei sound output remain unverified.
+
+
+## 2026-12-22 — Отдельный APK плагина радио
+- Gradle module `:radio-plugin`, package `com.ivan.ai.radio.plugin`, version 1.0.0. Воспроизведение вынесено из host app; старый service declaration и host source service удалены.
+- Host integration: `RadioPluginBridge` с explicit service ComponentName; signature permission `com.ivan.ai.radio.permission.CONTROL` защищает команды и status broadcasts. Плагин должен быть подписан тем же persistent keystore, что и Ivan AI.
+- Plugin Manager содержит переход на [radio-plugin workflow](https://github.com/serjgoo852/ivan-ai-android/actions/workflows/radio-plugin.yml). Скачать artifact `Ivan-Radio-Plugin`, извлечь APK и установить поверх прежней версии.
+- Workflow использует секреты подписи основного приложения; проверка секретов прошла в run 50936080564. Этот run ещё выполняется, артефакт пока не подтверждён.
+- Workflow обновлён: сначала `:app:compileDebugKotlin` и `:app:testDebugUnitTest` (без сборки host APK), затем только `:radio-plugin:assembleRelease`. Ожидается результат нового run.
+- Huawei install/update/audio acceptance test ещё не выполнен.
+
+
+## 2026-12-22 — Radio plugin APK: CI SUCCESS
+- Final workflow #7 / run `50936561060` at commit `b1a14cd674a952fde2f02d50b260389dd422a033f8f155c8314cc81815a59732` — SUCCESS.
+- Host `:app:compileDebugKotlin` and `:app:testDebugUnitTest` passed; no full host APK was built. Standalone `:radio-plugin:assembleRelease` and artifact upload passed.
+- Artifact `Ivan-Radio-Plugin`, ID `17496198289`, 1,571,140 bytes; expires 2027-01-05 00:38:06 UTC. [Download from GitHub Actions](https://github.com/serjgoo852/ivan-ai-android/actions/runs/50936561060/artifacts/17496198289).
+- Huawei install-over-existing-plugin, signature permission and audible playback are not yet tested.
+
+
+## 2026-12-22 — Радио: выбор APK из памяти телефона
+- Пользователь сообщил, что в загрузке плагина отсутствует выбор источника файла.
+- В карточке радио добавлена отдельная кнопка «Выбрать APK на телефоне». Она открывает системный Android picker для выбора файла из доступных источников (Загрузки, Файлы и другие подключённые провайдеры).
+- Выбранный файл проверяется по расширению APK или MIME application/vnd.android.package-archive, затем передаётся системному установщику через ACTION_INSTALL_PACKAGE с временным правом чтения URI. Пользователь подтверждает установку средствами Android; тихая установка не выполняется.
+- Существующая кнопка GitHub теперь явно подписана «Открыть GitHub — скачать / обновить» и оставлена как альтернативный источник.
+- Изменены только PluginManagerDialog.kt и MainActivity.kt, а также журналы. AndroidManifest/permissions, камера, GemmaModelStore.kt, ivan_memory.enc, радио service/bridge, CI workflow и защищённые зоны не менялись.
+- Проверка компиляции host Kotlin и JVM unit tests должна быть выполнена отдельным radio-plugin workflow; полный host APK не собирать. Установка и обновление на Huawei остаются непроверенными до теста на устройстве.
+
+
+## 2026-12-22 — Упрощение загрузки радио: одна кнопка
+- По замечанию пользователя убрана лишняя пара действий «Открыть GitHub» и «Выбрать APK на телефоне».
+- В карточке радио оставлена одна кнопка «Загрузить плагин». Нажатие сразу открывает системный выбор файла Android; пользователь выбирает APK в «Загрузках», «Файлах» или другом доступном источнике. После выбора APK передаётся системному установщику.
+- Отдельная ссылка на GitHub удалена из интерфейса менеджера плагинов. Загрузка APK из GitHub выполняется заранее через браузер; сама кнопка предназначена для выбора уже загруженного APK и установки/обновления.
+- Изменён только PluginManagerDialog.kt в UI; callback и проверка APK/передача Android Package Installer в MainActivity сохранены. Новые разрешения не добавлялись.
+- Требуется проверить host Kotlin compile/JVM tests и собрать debug APK хоста в workflow ветки. Установка на Huawei ещё не подтверждена.
+
+
+## 2026-12-22 — Радио: Binder status query и надёжный mediaPlayback FGS
+
+- Baseline: ветка `feature/plugin-system-png`, исходный HEAD `347556b6c63df1bba6e9b11d91d630666b8f9b5549668fe25f6dc9a84716dcb7`; итоговый HEAD `e8d746644d17141b4aca3f97499cf7af6c447152056d117345eca76b7acd51dd`.
+- Причина ошибки `Not allowed to start service ... STATUS_QUERY ... app is in background`: запрос статуса был ошибочно отправлен через `startService()`. Теперь запрос статуса выполняется через `bindService()` + Binder/Messenger callback; ветка `STATUS_QUERY` удалена из `onStartCommand`. Опрос состояния больше не запускает сервис.
+- Радио намеренно остаётся отдельным устанавливаемым APK с applicationId `com.ivan.ai.radio.plugin`; поэтому его компонент `com.ivan.ai.radio.plugin.RadioPlaybackService` зарегистрирован в манифесте плагина. Это не случайный процесс/пакет, а граница standalone-плагина. Host Ivan AI обращается к нему по explicit component и signature permission.
+- Для PLAY/RESUME/NEXT/PREVIOUS сохранён `startForegroundService()`. При старте служба явно передаёт `FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK` в `startForeground()` на Android 10+, а манифест плагина содержит `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` и `android:foregroundServiceType="mediaPlayback"`.
+- Таймаут MediaPlayer запускается после успешного возврата `prepareAsync()`; сообщения об ошибках содержат идентификаторы `PLAYBACK_TIMEOUT`, `STREAM_RESOLVE_FAILED`, `MEDIA_PLAYER_SETUP_FAILED`, `FOREGROUND_SERVICE_START_FAILED` либо коды `MediaPlayer what/extra`. Resolver сохраняет ограниченный HTTP deadline и проверку аудио Content-Type.
+- Изменены только `RadioPluginBridge.kt`, `RadioDialog.kt`, `RadioPlaybackService.kt`. Не менялись AndroidManifest/permissions, камера, GemmaModelStore.kt, ivan_memory.enc, CI/workflows, PR #18, fix/avatar-motion и main.
+- Plugin Branch Validation #145 / run `50959968800` — SUCCESS: persistent signing secrets validated, plugin JVM tests passed, host debug APK built and uploaded. Artifact ID `17505846912`, APK SHA-256 `92f469a62673edac8c66341deb969d18bb360df72c39e7a6888022c01c9e47b2`, size 156,296,196 bytes.
+- Build Ivan Radio Plugin #44 / run `50959968833` — SUCCESS: host Kotlin integration compile + JVM tests passed, standalone radio plugin APK built and uploaded. Artifact ID `17505973411`, APK SHA-256 `259801bcee58b800b45baeeb3bbab08a6c1c21c1c8b2269d5f0e91869414c2ff`, size 1,641,899 bytes.
+- SHA-256 сертификата подписи обоих APK совпадает: `31581134bad12ef9c9772187f9824fb2588d38394fed63efca656a91b7fbccc5`; persistent signing secrets прошли CI validation. Huawei install/play/audio test ещё не выполнен.
+
+
+## 2026-12-22 — Радио переведено внутрь процесса Ivan AI
+
+- Исходный кодовый HEAD до исправления: `7ffb7b7b79f2b09e4b031fa1ecde7742eff0b041d25f28f0fa34b0170817ffeb`; рабочая ветка `feature/plugin-system-png`. Итоговый кодовый commit: `ecdd856380b9df63383c665d6a54649f9405e4d28664e75e8dab018b723bdd78`.
+- Причина таймаута: UI зависел от отдельного пакета `com.ivan.ai.radio.plugin`, status Messenger/Binder callback и отдельного таймера ожидания ответа. Это создавало второй канал отказа, не связанный с реальной ошибкой аудиопотока.
+- `RadioPlaybackService` и `RadioStreamResolver` перенесены в основной модуль и пакет `com.ivan.ai.plugins.radio`. Служба объявлена в Manifest Ivan AI как внутренняя (`exported=false`), без атрибута отдельного процесса; Android запускает её в основном процессе приложения `com.ivan.ai.next`.
+- `RadioPlaybackState` — общий in-process объект состояния с snapshot и подпиской слушателей. `RadioDialog` подписывается напрямую и закрывает подписку при закрытии. Удалены STATUS_QUERY, Messenger status reply, status BroadcastReceiver/Broadcast, опрос и таймаут ответа службы. Команды воспроизведения отправляются explicit Intent к классу службы в том же приложении.
+- Служба теперь использует основной `RadioStationStore`, поэтому импортированные JSON-пакеты и пользовательские станции читаются из одного хранилища. Экран менеджера больше не предлагает установку отдельного APK радио и сообщает, что воспроизведение встроено.
+- Ошибки потока остаются отдельными от доставки состояния: resolver показывает HTTP-коды/ответ сервера, timeout разрешения потока и Content-Type; MediaPlayer сообщает причину и `what/extra`; watchdog подготовки потока остаётся именно таймаутом аудиоплеера (`PLAYBACK_TIMEOUT`), а не таймаутом STATUS_QUERY.
+- Изменены: `RadioPluginBridge.kt`, `RadioDialog.kt`, `PluginManagerDialog.kt`, новый `RadioPlaybackState.kt`, перенесённые `RadioPlaybackService.kt` и `RadioStreamResolver.kt`, app `AndroidManifest.xml`, `settings.gradle.kts`. Из Gradle включений исключён отдельный проект `:radio-plugin`. Камера, `GemmaModelStore.kt`, `ivan_memory.enc`, PR #18, `fix/avatar-motion`, `main` и CI workflow-файлы не менялись.
+- Первый CI проход выявил и помог устранить два compile issue: обязательный nullable `onBind(): IBinder?` для Android Service и устаревший вызов `RadioPluginBridge.isInstalled` в PluginManagerDialog. После исправления JVM-тесты и сборка приложения прошли.
+- Plugin Branch Validation run `50962861540` (#149), commit `ecdd856...`: SUCCESS; persistent signing secrets validated, plugin JVM tests PASS, `:app:assembleDebug` PASS, artifact upload PASS. Artifact ID `17506937666`, имя `ivan-ai-plugin-system-png-debug`.
+- APK `app-debug.apk`: 156,296,188 bytes; SHA-256 `e1c95c897c989df8e405ed92e5825a125f2809923f992d168c040a9577a4ade6`. APK v2 signing certificate SHA-256 проверен по signing block: `31581134bad12ef9c9772187f9824fb2588d38394fed63efca656a91b7fbccc5`, совпадает с ранее использовавшейся постоянной подписью. Application ID задан в app Gradle как `com.ivan.ai.next`.
+- Отдельный legacy workflow `.github/workflows/radio-plugin.yml` не менялся по ограничению пользователя; его отдельная задача сборки `:radio-plugin:assembleRelease` больше не применима после исключения модуля и завершилась failure. Host compile/JVM tests внутри этого workflow прошли. Основной app workflow выше завершился SUCCESS и создал нужный APK.
+- Физический тест звука на Huawei ещё не выполнен. CI подтверждает компиляцию, тесты, APK и подпись, но не гарантирует, что конкретная радиостанция доступна или что на устройстве слышен звук. После установки обновить только Ivan AI APK; отдельный Radio Plugin APK больше не устанавливать. Затем запустить радио и при сетевой/плеерной ошибке скопировать текст из «Лог / Копировать ошибку».
+
+
+## 2026-12-22 — WAKE_LOCK и остановка автоматических повторов радио
+
+- Ветка: feature/plugin-system-png. Исходный HEAD перед задачей: 7e3c6565c4e803c4617e8a0bec55a73bff838ecb87a79d68c3c88414578b6072. Кодовые коммиты задачи: 52a55d3613593c3531757953c7f2634b91197b43e013b72fa278ef6fb67850fd и восстановление компиляционных правок 8e63b41d13e10433f9de5c7a8ff20582e98fd284e56349177b613d595bab0919.
+- Причина ошибки Huawei: app Manifest не содержал android.permission.WAKE_LOCK, а MediaPlayer.setWakeMode(PARTIAL_WAKE_LOCK) вызывал SecurityException. Добавлено uses-permission android.permission.WAKE_LOCK в app/src/main/AndroidManifest.xml.
+- Проверка после сборки выполнена по бинарному AndroidManifest.xml внутри фактического APK (не только по исходному XML): package com.ivan.ai.next; permission android.permission.WAKE_LOCK присутствует; service com.ivan.ai.plugins.radio.RadioPlaybackService присутствует, exported=false, foregroundServiceType mediaPlayback. Разрешение прошло manifest merge и попало в APK.
+- Перед setWakeMode добавлен checkSelfPermission(WAKE_LOCK); отсутствие разрешения выдаёт WAKE_LOCK_PERMISSION_MISSING и останавливает воспроизведение. SecurityException классифицируется отдельно: WAKE_LOCK получает WAKE_LOCK_SECURITY_EXCEPTION, без сетевого/плеерного retry; прочие SecurityException также завершают попытку с явным сообщением.
+- Удалены все автоматические повторы при сетевых ошибках, таймаутах и ошибках MediaPlayer. Причина показывается сразу; пользователь повторяет вручную кнопкой воспроизведения. Исправлен текст таймаута, чтобы не обещать автоматический повтор.
+- Таймауты разделены/увеличены: HTTP connect=12 s, HTTP read=12 s, общий resolver deadline=45 s, MediaPlayer prepare watchdog=45 s. Таймаут подготовки теперь сообщает 45 секунд и не запускает повтор автоматически.
+- Восстановлены ранее утраченные компиляционные правки после выявленной регрессии в docs-only tree: RadioPlaybackService.onBind(): IBinder? и статус встроенного радио в PluginManagerDialog без RadioPluginBridge.isInstalled/установки отдельного APK. CI на промежуточном SHA 52a55d3 корректно обнаружил оба compile error; исправлены в 8e63b41.
+- Финальный Plugin Branch Validation run 50965052042: SUCCESS; persistent signing secrets validation PASS; plugin JVM tests PASS; :app:assembleDebug PASS; artifact upload PASS. URL: https://github.com/serjgoo852/ivan-ai-android/actions/runs/50965052042. Artifact ID 17508990115, ZIP size 100,456,110 bytes, artifact SHA-256 78be167b9f85e1be505a68e38f94419d6e68fefdc676739b6d34b211049d0dab.
+- APK внутри артефакта: app-debug.apk, 156,296,220 bytes, SHA-256 275c8457057a8e9f6e1b1dc5765c97e816b8544fff73b82b61aa4b673016a750. APK v2 signing certificate SHA-256 31581134bad12ef9c9772187f9824fb2588d38394fed63efca656a91b7fbccc5 — совпадает с ранее использовавшейся постоянной подписью. APK Application ID: com.ivan.ai.next.
+- Не менялись камера, GemmaModelStore.kt, ivan_memory.enc, CI workflow-файлы, PR #18, fix/avatar-motion и main. Legacy workflow Build Ivan Radio Plugin APK run 50965052109 завершился failure только на шаге отдельного :radio-plugin APK; host integration/JVM tests прошли. Это ожидаемо после переноса RadioPlaybackService внутрь :app, но workflow оставлен без изменений по прямому ограничению пользователя.
+- Реальное воспроизведение на Huawei после установки этого APK ещё не подтверждено. CI доказывает компиляцию, тесты, подпись и наличие разрешения в упакованном manifest, но не гарантирует доступность конкретных радиосерверов или слышимый звук. Для проверки установить только новый Ivan AI APK и вручную запустить Авторадио Минск и РАДИО ВАНЯ.
+
+## Radio UX follow-up (2026-12-22)
+- Radio station rows have confirmed «Удалить»; deletion persists across reopen/restart by removing the URL from imported and custom station preferences.
+- Deleting the currently playing station requests STOP first.
+- «Открыть окно» now hides the full-screen chat overlay before opening MainActivity/RadioDialog; restores chat only if launch fails.
+- Validation pending on current branch: JVM tests, signed debug APK, then Huawei UI/playback check.
+
+
+## 2026-12-22 — Зафиксирована архитектура плагинов и очередь разработки (актуальное решение)
+
+- Ветка: `feature/plugin-system-png`; applicationId: `com.ivan.ai.next`.
+- Отдельные APK для каждого плагина НЕ собираются и не устанавливаются. Плагин поставляется как отдельный импортируемый пакет данных/конфигурации (JSON + метаданные): `id`, название, версия, триггеры/команды, схема карточки и начальные данные. Пользователь импортирует пакет и активирует его в окне «Плагины».
+- Исполняемый код извне не загружается и не запускается: никаких APK/DEX/JAR/SO/скриптов/динамических модулей. Поведение обеспечивает только код движков, уже встроенных в Ivan AI.
+- Карточки плагинов в ленте чата используют общий `StateFlow`; состояние должно иметь одного владельца и не создавать дубли при переключении экранов/окон.
+- Радио и PNG-конструктор схем заморожены. Не изменять их, не проводить рефакторинг и не исправлять отложенные мелочи, пока пользователь явно не возобновит работу над ними.
+- Очередь строго последовательная, по одной задаче: **№1 — «Заметки / быстрый блокнот»**. Не начинать следующий плагин параллельно и не расширять задачу без отдельного согласования.
+- Сохраняются ограничения: не менять `main`, CI/workflows и защищённые файлы.
+
+
+## 2026-12-22 — Плагин «Заметки»: JSON-пакет, локальное хранилище и карточка чата
+
+- Ветка: `feature/plugin-system-png`; applicationId: `com.ivan.ai.next`. Кодовый commit: `f8519589d22e613294583b795bb9980ad6a7b60591be0f42179bd7f9c32524ef` (предыдущий implementation commit `434cd1e41bb3f300011c979db01764ad0c5481daa9040f35f7adc3dfa198d3b2`).
+- Добавлен встроенный `NotesPlugin` с фиксированным id `ivan.plugin.notes`. Пакет данных: корневые поля `plugin` и `notes`; metadata включает id, name, version, triggers, cardSchema=`notes.compact.v1`, initialData. Импорт и экспорт выполняются через Android SAF как JSON-файл; экспортирует весь текущий список.
+- Валидация JSON ограничивает размер пакета 512 KiB, количество записей — 2 000, длину текста заметки — 10 000 символов; проверяются id, версия и фиксированная схема карточки. Внешний код/движки не принимаются и не исполняются; отдельный APK заметок не создаётся.
+- Локальное app-private хранилище: `filesDir/ivan_notes.json`. Записи содержат id, title, text, createdAt, updatedAt. Импорт объединяет локальные и входные записи по id; одинаковый id обновляет существующую запись, различные id сохраняются.
+- Команды чата: `запиши <текст>`, `найди заметку <запрос>`, `покажи заметки`, `удали заметку <id/название>`. Удаление по названию не удаляет неоднозначные совпадения: в этом случае показываются id для точного выбора.
+- Состояние заметок публикуется через общий singleton `NotesStateFlow`; `ChatAdapter` подписывается на него и отображает/обновляет одну компактную карточку NOTES. Upsert удаляет дубликаты карточки; состояние заметок хранится отдельно от истории чата.
+- В окне «Плагины» есть статус включения/выключения, локальное количество записей, «Импорт JSON» и «Экспорт JSON». Импорт автоматически включает плагин. Новые Activity Result launchers добавлены после всех существовавших, порядок предыдущих регистраций сохранён.
+- Добавлены JVM-тесты командного парсера и дедупликации по id. Plugin Branch Validation run `51001589036` — SUCCESS для commit `f851958...`: persistent signing validation, plugin JVM tests, `:app:assembleDebug` и artifact upload прошли. Run: https://github.com/serjgoo852/ivan-ai-android/actions/runs/51001589036.
+- APK artifact `17523061546`, ZIP size 100,506,049 bytes, expires 2026-12-29 07:37 UTC. Extracted `app-debug.apk`: 156,354,099 bytes; SHA-256 `24b1e01e5f7e280d74024fe98c6b6f36a9cc36cec8420c4c694983d32c2ddc9d`. ApplicationId remains `com.ivan.ai.next`.
+- Сравнение commit с исходным HEAD подтвердило: изменены только MainActivity, ChatMessage, ChatPluginRouter, новые файлы notes, PluginManagerDialog, ChatAdapter, OverlayController, layout карточки и RU/EN strings/tests. `main`, radio implementation, PNG renderer, camera, GemmaModelStore.kt, GemmaProvider.kt, LocalMemoryStore.kt, ivan_memory.enc, workflows, PR #18 и fix/avatar-motion не изменялись. На физическом Huawei импорт/экспорт и голосовой тест ещё не подтверждены.
+- Шаг №1 «Заметки / быстрый блокнот» реализован; следующий плагин не начинать без отдельной задачи пользователя. Радио и PNG-конструктор остаются заморожены.
+
+
+## 2026-12-22 — Жизненный цикл плагинов
+
+- Единая кнопка принимает JSON и ZIP; Notes JSON распознаётся по корню `plugin`, остальные пакеты — по manifest `PluginPackage`. Для радио добавлен data-only engine `radio`; PNG engine не менялся.
+- `InstalledPluginStore` атомарно хранит манифесты в `filesDir/ivan_plugins`, сравнивает версии и обновляет пакеты по тому же ID. Понижение версии блокируется.
+- Однократная миграция создаёт removable-манифесты прежних встроенных радио и заметок. Удаление снимает регистрацию, блокирует команды, останавливает радио и скрывает карточки чата. Данные заметок и станции остаются на устройстве.
+- Отдельные JSON: `plugins/packages/ivan-radio.json`, `plugins/packages/ivan-notes.json`; инструкция `plugins/packages/README_RU.md`. Внешний исполняемый код запрещён.
+- Кодовый commit: `39b696dcadefd85f2ee7d41d919a9daa445c437f3cb77823a7d1d212df7c6875`. Plugin Branch Validation run `51004581622` SUCCESS: 38 JVM tests, signing validation, assembleDebug, artifact upload. Artifact `17524650448`; APK 156,371,523 bytes; SHA-256 `1987cfbfc4171c5d88a2e09585eb63c7dcf8f08001e41824f723c22efa689411`; expires 2026-12-29 07:55 UTC. Huawei runtime не проверен.
+- Изменения ограничены plugin manager/store/router/import, состояниями карточек, строками, тестами и отдельными JSON. Не изменялись manifest, permissions, workflow, камера, Gemma, память, PNG renderer, radio playback service, PR #18, `main`, `fix/avatar-motion`.
+
+
+## 2026-12-22 — Уточнение логики «Заметок»
+
+- В `NotesCommandParser` добавлены удаление вводного слова после «запиши» и последовательная обработка «найди X и покажи заметки». Одиночный общий «найди X» не перехватывается, чтобы не блокировать поиск в интернете.
+- В `NoteRecord` добавлено необязательное поле `tag`; оно сохраняется в локальном JSON и пакете импорта/экспорта. Старые записи совместимы.
+- `NotesStore.search` ищет без учёта регистра по title/text/tag. `ChatPluginRouter` при включённых заметках возвращает точное совпадение title/tag до Gemma; title имеет приоритет.
+- Code SHA `c5a1cf712257b805a4003a9e5cc63f38bbd7c6b16a791b77021ab6fbff8a4262`; run `51011275286` SUCCESS. APK artifact `17527651702`; размер 156,371,523 bytes; SHA-256 `c78173670d170e45dc56b1348871fde9432e36a495b178f527ec034114cec83e`.
+- Изменены только Notes parser/package/store, Notes section in ChatPluginRouter и их тесты. Radio, PNG, camera, Gemma, memory, workflows, `main`, PR #18 и `fix/avatar-motion` не затронуты. Проверка на Huawei ещё не выполнена.
+
+## 2026-12-22 — «Заметки»: команды управляются отдельным JSON-пакетом
+
+- Создана ветка `feature/notes-data-driven-rules` от `feature/plugin-system-png`; базовый кодовый SHA `9e44b2aa9bfa4bd1cc581bade8376ce48a038e9614947fd0ed74d6833d0bb6a2`.
+- Архитектурное исправление: пакет заметок теперь может содержать декларативные `commandRules`, `commandSequence` и `exactLookup`. Встроенный интерпретатор разрешает только фиксированные действия `save/search/list/delete`; пакет не загружает и не исполняет Kotlin, скрипты или произвольный код.
+- `InstalledPluginStore.notesPackage()` читает активную конфигурацию из установленного `ivan_plugins/ivan.plugin.notes.json`; `ChatPluginRouter` передаёт её парсеру и учитывает настройку точного поиска по заголовку/тегу. Импорт JSON обновляет эти правила без замены APK после установки совместимой версии приложения.
+- Парсер разделяет составные команды только перед известными командами; союз «и» внутри текста заметки не разрезает сохранение.
+- Отдельный пакет `plugins/packages/ivan-notes.json` повышен до 1.1.0 и содержит правила команд. После установки совместимой сборки приложения пакет можно обновлять независимо.
+- Добавлены тесты для пользовательских правил из JSON, сохранения текста с союзом, составного поиска/списка и отклонения неизвестных действий.
+- Важно: для первого появления интерпретатора требуется один раз обновить APK. Дальнейшие изменения поддерживаемых правил и триггеров доставляются отдельным JSON. Внешний исполняемый код по-прежнему запрещён.
+- CI: Plugin Branch Validation #225 / run `51014299632` — SUCCESS для SHA `d07fd9beb4b8aa120f46da810197dc2b37d65945a88cac4abcae518107f6de79`; JVM tests, signing validation, `:app:assembleDebug` и artifact upload — PASS. Artifact `17527208874`, ZIP 100,520,900 bytes, SHA-256 `1eec176b32a2835ff57e9ab94999cc445e57ddc32ecdab2bea83e03ebe4f7ba2`, expires 2026-12-29 08:49 UTC.
+- `main`, CI/workflow, радио, PNG, камера, Gemma, память/шифрование, голос, PR #18 и `fix/avatar-motion` не менялись.
+- Экспорт через `NotesStore.exportPackage()` сохраняет активные metadata и декларативные правила установленного плагина, а не сбрасывает их к версии 1.0.0.
+
+
+## 2026-12-22 — Единый каталог переносимых плагинов
+
+- В `plugins/ready-to-install/` собраны доступные data-only пакеты: `ivan-notes.json` 1.1.0, `ivan-radio.json` 1.1.0 и `process-flow.json` 1.0.0.
+- Добавлен `ivan-ai-plugins.zip` с тремя JSON-пакетами и краткой инструкцией; ZIP хранится в репозитории и не зависит от срока жизни GitHub Actions artifact.
+- Добавлен русскоязычный README: ссылка на ZIP, перечень пакетов, порядок импорта и ограничения совместимости.
+- Проверено чтением GitHub: папка содержит README, ZIP и все три JSON; содержимое README включает ссылку на архив. На реальном телефоне скачивание и импорт ещё не проверены.
+- В архив включены только существующие устанавливаемые JSON-манифесты. Радио-движок и PNG/schema engine остаются встроенными в APK; JSON не заменяет APK и не добавляет новый исполняемый код. Для Notes 1.1.0 нужна сборка с декларативным интерпретатором.
+- Изменения выполнены только в `plugins/ready-to-install/` и журналах. Исходники приложения, `main`, CI/workflows, камера, Gemma, память/шифрование, голос, PR #18 и `fix/avatar-motion` не менялись.
+
+## Правило выдачи файлов пользователю — 2026-12-22
+
+- При просьбе скачать файл создавать настоящее вложение в рабочей среде и давать прямую ссылку `sandbox:/mnt/data/имя-файла.ext`.
+- Не заменять вложение ссылкой на GitHub `raw`, `blob` или страницу репозитория: мобильный браузер открывает содержимое вместо скачивания.
+- Для плагинов прикладывать точный JSON/ZIP-пакет из проверенной ветки, с корректным именем; не отправлять APK/ссылку на APK, если пользователь просит плагин.
+- Не предлагать копировать текст из браузера. Сначала создать файл и убедиться, что он существует, затем отправить ссылку. Пользователь проверил этот способ на телефоне — скачивание прошло успешно.
+
+
+## 2026-12-22 — Исправлено управление и перехват команд плагина «Таймеры»
+
+- Ветка: `feature/plugin-system-png`; базовый кодовый SHA `6c296f83f5f3cae5e584c45777db0c220a27891d6df23fd0899a6d40733ed47c`; итоговый HEAD `2847aebf6ec6e4b23594bcb2ade4ea3ca389e8747c039af85921fb9cfbf355bf`.
+- Причина отсутствия кнопок: пакет таймеров сохранялся через `InstalledPluginStore.install()` и включался через `PluginPreferences`, но не входит в `PluginRegistry.all()`; отдельная карточка `renderTimerCard()` показывала только удаление и не отображала реальный enabled-state. Это отдельный встроенный движок, не schema-плагин.
+- В `PluginManagerDialog` добавлены отображение «Включён/Выключен», переключатель включения/выключения, кнопка «Открыть» с пресетами, паузой/продолжением и остановкой. Выключение останавливает активный таймер. Удаление по-прежнему удаляет пакет и выключает его.
+- Причина ухода «Покажи таймеры» в Gemma: `OverlayController` уже вызывал `ChatPluginRouter.tryHandle()` до генерации модели, но `TimerCommandParser` знал только единственное число «покажи таймер». Добавлены множественное число, «покажи все таймеры», «список таймеров», «открой таймеры» и аналогичные варианты. Router теперь также проверяет, что пакет установлен и включён, до запуска движка.
+- Существующая карточка `ChatMessageType.TIMERS` уже подключена: `OverlayController.upsertTimersCard()`, подписка `ChatAdapter` на `TimerStateFlow`, layout `item_chat_timers.xml`. Повторно её не создавали.
+- Добавлены тесты парсера (множественное число, пресет, длительность) и тест импорта вложенного timer manifest с пресетами. Plugin Branch Validation #235 / run `51038075598` — SUCCESS для итогового SHA: persistent signing validation, plugin JVM tests, `:app:assembleDebug` и artifact upload — PASS.
+- Сравнение от базового SHA показало ровно 6 изменённых файлов: `ChatPluginRouter.kt`, `PluginPreferences.kt`, `TimerCommandParser.kt`, `PluginManagerDialog.kt`, `PluginInstallPayloadTest.kt`, новый `TimerCommandParserTest.kt`. `main`, CI/workflows, Radio, PNG renderer, Notes, camera, Gemma, memory/encryption, PR #18 и `fix/avatar-motion` не менялись.
+- На физическом Huawei импорт ZIP и отображение команд ещё не подтверждены; требуется проверить установленной сборкой. Новые плагины остаются data-only JSON/ZIP, без отдельных APK.
+
+
+## 2026-12-22 — Таймеры: русские длительности и быстрые пресеты
+
+В `feature/plugin-system-png` исправлены команды запуска таймеров: числовые значения, русские числительные («две минуты», «одну минуту», «тридцать пять секунд»), названия пресетов из установленного пакета и запуск первого пресета по команде «запусти таймер». Если пресетов нет, движок выдаёт понятную подсказку. В пустой карточке чата появились кнопки быстрого запуска пресетов; управление паузой/стопом скрыто до старта. JVM-тесты добавлены. Ожидается CI финального коммита и проверка на Huawei.
+
+### Таймеры — проверка CI завершена
+
+Финальный кодовый commit `cd5a41172a385f40b499af6165cb82ef394988ff0d26077fcbe4df85512c9dc1`; Plugin Branch Validation #51042291483 SUCCESS (JVM tests + assembleDebug + artifact upload). APK artifact `17540132978`, SHA-256 `7763d7cf91ab309c654cbf38771d89171b7e7dcd9cb50fe1793ee37cb04b7705`. Установка/проверка на Huawei остаётся обязательной перед закрытием задачи.
+
+## 2026-12-22 — Timer status and spoken-response synchronization
+
+Timer duration labels are preserved from the user request. Status/TTS and chat/plugin-manager cards now calculate remaining time from the engine's authoritative end timestamp (or paused remaining value), with timer identity in status text. Replacing an active/paused timer explicitly names both timers. Plugin manager shows enabled state and live timer status with Open control. CI code HEAD `db10cb64e6144d0c5b967bc30d6fb7d3b77940b58e9fffc0b9271f31ae448747`: signing validation and JVM tests passed; APK build pending at documentation time. No temporary workflow created; existing validation workflow reused.
+
+### Таймеры — сборка для устройства готова
+
+CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug APK assembly and artifact upload. Artifact `17540713729`; APK size 156,405,611 bytes; SHA-256 `de05826cf6c0eab385c7df302493da7894549e45a77f3ac25a82212b947b859b`. `applicationId=com.ivan.ai.next`; persistent debug keystore/alias validated by CI. Device validation pending. Temporary workflow was not created; existing Plugin Branch Validation workflow reused unchanged.
+
+## 2026-12-22 — Мультитаймеры и alarm service
+
+В ветке подготовлены изменения TimerEngine/TimerStateFlow/TimerCommandParser, карточки чата, PluginManager и Manifest. Архитектура рассчитана на пять независимых таймеров с ID, сохранение списка в SharedPreferences JSON, однозначное управление по ID и общий текст статуса/TTS. Отдельная TimerAlarmService использует USAGE_ALARM, собственный high-importance channel без notification tone и действие остановки сигнала. Сборка/тесты пока не подтверждены.
+
+### 2026-12-22 — Проверка мультитаймеров и APK
+
+- Исправлена токенизация русской длительности: необязательное «на» больше не поглощается как часть числа; парсер ограничивает слова числа известными числительными и поддерживает составные десятки. Первичный CI `51051863670` обнаружил этот тестовый регресс; после исправления финальный Plugin Branch Validation `51052643775` завершился SUCCESS.
+- Финальный CI: persistent signing validation, plugin JVM tests, `:app:assembleDebug` и artifact upload — PASS. Artifact `17545040779`, архив содержит один `app-debug.apk` размером 156,405,707 bytes.
+- APK `/mnt/data/Ivan-AI-multitimer-alarm.apk`, SHA-256 `5f5bb7fc04064eed3bb56401ad7b57b7fe7bee0fc1c5eb7418005460d3f2a9f0`. `applicationId` сохранён `com.ivan.ai.next`; signing secrets validation прошла. Сравнение сертификата с установленной на Huawei версией и физическое тестирование сигнала ещё не выполнены.
+- Code commit `7e8f82494752e3cf5df3f17a11f38c983a55d5fa69b5be5db40ef43675cdf1f7`. Ветка `main` и workflow-файлы не изменялись. AndroidManifest содержит только новую регистрацию TimerAlarmService.
+
+## 2026-12-22 — «Конвертеры»: реализация и CI проверены
+
+- Ветка `feature/plugin-system-png`; код движка находится в commit `9ac1d49d045fda269e55281a1ff241060eb22cbab88d2ec375a71fcc58d9856e`. ZIP-пакет зафиксирован commit `05cf508b29742b4889bf3f6c5e65dee16949543cf0a94f20487292340f4faaef`; отдельный JSON-манифест синхронизирован с ZIP в commit `e06da2caea9e37515a166a4b28a54ec9f09c442581c1742a26206a6a56674819`; README и журналы обновлены отдельно.
+- Добавлен встроенный универсальный движок `converters`: преобразование через базовую единицу по формуле `base = value * factor + offset`, затем обратное преобразование целевой единицы. Интерпретатора формул нет.
+- Поддержаны 8 категорий: длина, масса, температура, объём, площадь, скорость, время и объём цифровых данных. Различаются десятичные kB/MB/GB и двоичные KiB/MiB/GiB; валюты и интернет не используются.
+- Форматирование результата использует 12 значащих цифр без фиксированного округления до 6 знаков; малые значения не превращаются в ноль. Проверяется `ConverterFormatterTest`.
+- Пакет `ivan.plugin.converters` версии `1.0.0` добавлен в `plugins/ready-to-install/` как JSON и ZIP (внутри ZIP только `plugin.json`). JSON-копия размещена также в `plugins/packages/ivan-converters.json` и зарегистрирована в `plugins/catalog.json` с SHA-256 `85ae5e58a681efd0d586765620b4527ef7256f06c9da2ac05d895976d28600f3`. Оба README обновлены.
+- Импорт JSON/ZIP, строгая проверка ID/единиц/коэффициентов/смещений, локальное хранение, русскоязычный парсер, чат-маршрутизация, включение/выключение/справка/удаление добавлены. Тесты покрывают километры→мили, Fahrenheit→Celsius, KiB→байты, десятичную запятую, составные алиасы скорости и неизвестный plugin ID.
+- Plugin Branch Validation #269, run `51064461398` — SUCCESS: проверка persistent signing secrets, все plugin JVM tests (включая точность форматирования), `:app:assembleDebug` и upload artifact — PASS. Сборка соответствует коду commit `1a95b1a3e0ee02731e689eebecd9ae134124438f037a6c048d562b0627130030`; после неё менялись только JSON/ZIP-пакет и документация.
+- APK artifact `17550375719`; extracted `app-debug.apk` — 156,438,534 bytes, SHA-256 `9bbeb8e43c5fbf2ed8f5cf96ceb3b865e426a3f95f1d8dafa17e22d46526dc6e`. `applicationId` остался `com.ivan.ai.next`; `app/build.gradle.kts` и конфигурация подписи не менялись, проверка persistent signing secrets прошла.
+- Сравнение от исходного HEAD `dc2054dd...` подтвердило, что не менялись `main`, `app/build.gradle.kts`, AndroidManifest, `TimerAlarmService`, `TimerEngine`, настройки сигнального канала, Radio, камера, Gemma, память/шифрование, голос и workflow-файлы.
+- Отдельный существующий workflow `Build Ivan Radio Plugin APK` завершился ошибкой из-за отсутствующего Gradle-проекта `:radio-plugin`; его не меняли, так как Radio и workflow находятся вне задачи. Основной Plugin Branch Validation прошёл.
+- Реальная установка и проверка на Huawei ещё не выполнены.
+
+## 2026-12-23 — Детерминированная масса листового металла и проверка хвостов UI
+
+- В feature/plugin-system-png добавлен детерминированный расчёт массы листа до вызова модели. Размеры и толщина сначала переводятся в метры; объём вычисляется в м³; плотность стали по умолчанию — 7850 кг/м³. Если указана другая плотность, используется она. Для другого материала без плотности расчёт не угадывает значение, а просит плотность в кг/м³.
+- Контрольные результаты: 3 × 3 м при 0,1 мм → 7,07 кг (объём 0,0009 м³); 300 × 300 мм при 0,1 мм → 0,07 кг (объём 0,000009 м³). В ответе явно показываются размеры в метрах, толщина в метрах и контроль «объём × плотность = масса». Нулевые/невалидные значения плотности не заменяются плотностью стали.
+- Для текстовых запросов расчёт выполняется в последовательной очереди после проверки busy; изображение и PDF не перехватываются этим быстрым путём. Детерминированный ответ не отдаётся на повторный пересчёт модели.
+- В PluginPackage.parse закреплён точный набор из восьми категорий конвертера: length, mass, temperature, volume, area, speed, time, digital. Добавлены тесты на отсутствие категории и неизвестную категорию. Исправлена старая тестовая фикстура импорта, которая называлась восьмикатегорийной, но фактически содержала только length.
+- Карточка «Заметки» скрыта из чата; команды, хранилище, импорт/экспорт и управление плагином сохранены. Кнопка «Свойства» и тексты окна свойств используют локализованный RU/EN-контекст; описания остаются внутри отдельного окна и не раздувают карточки.
+- Финальный кодовый commit: 12d5ebaecc56f5d45e817ee5886a4f234dd7d5eea448694af7e16885b3485c55. Plugin Branch Validation #302, run 51199152797 — SUCCESS: проверка persistent signing secrets, plugin JVM tests, :app:assembleDebug и загрузка artifact — PASS. Artifact 17606567060, ivan-ai-plugin-system-png-debug, 100,597,530 bytes; ZIP SHA-256 263e01fe9469d2a82b8a62613e662730fba5b49586bfeb485912ce1709fe4797; срок хранения до 2026-12-29.
+- Отдельный автоматически запущенный workflow Build Ivan Radio Plugin APK #177 завершился ошибкой на задаче :radio-plugin:assembleRelease: проект :radio-plugin отсутствует в корневом Gradle-проекте. Radio-код и workflow не менялись в этой задаче; основной Plugin Branch Validation прошёл.
+- Сравнение от исходного HEAD 23e69787... показало только восемь изменённых исходных/тестовых файлов. main, applicationId, подпись, TimerAlarmService и канал сигнала таймеров не менялись. Установка и ручная проверка на Huawei не выполнялись.
+
+
+## 2026-12-23 — Новый плагин «Игрушки» (feature/plugin-system-png)
+
+- По явному подтверждению пользователя игры создаются с нуля: существующей игровой ветки/репозитория нет.
+- Добавлены встроенные offline game runtime/view source: «Волк и яйца» и «Тетрис», кнопочное управление, локальные рекорды, синтезируемые системным ToneGenerator звуковые эффекты; для Тетриса предусмотрены три мелодических паттерна (classic/calm/retro).
+- Добавлен data-only engine `toys` в PluginPackage и PluginInstallPayload; пакет не содержит исполняемого кода, MP3 или сетевых зависимостей.
+- Добавлен JSON-манифест `plugins/ready-to-install/ivan-toys.json`, копия в `plugins/packages/ivan-toys.json`, каталог и README.
+- Добавлены RU/EN строки для имени, свойств и настроек.
+- Интеграция чата: временная карточка GAME, кнопки звук/пауза/закрыть; закрытие останавливает runtime и удаляет карточку из RecyclerView с notifyItemRemoved, без дополнительного scrollToPosition.
+- Отключение/удаление плагина останавливает runtime; карточка удаляется через StateFlow или очищается при следующем подключении RecyclerView.
+- Не менялись main, applicationId, signing config, TimerAlarmService, канал USAGE_ALARM и действие «Остановить сигнал».
+- Проверки/сборка ещё не выполнены на момент записи; требуется CI и исправление выявленных ошибок до выдачи APK.
+
+
+### CI follow-up — 2026-12-23
+
+- Исправлено AAPT2-экранирование апострофа в EN-описании свойств плагина; также нормализовано nullable-значение выбора мелодии в UI шторки.
+- Актуальный commit: `f2862669427e7cee05fafc4fb443e8ae5d349449b55e81e7994a3beac364b512`.
+- Plugin Branch Validation #304 / run `51204496159`: SUCCESS. JVM tests `com.ivan.ai.plugins.*` — SUCCESS; `:app:assembleDebug` — SUCCESS; artifact `17607659084` (`ivan-ai-plugin-system-png-debug`, 100,633,586 bytes).
+- Отдельный workflow Build Ivan Radio Plugin APK #179 / run `51204496163`: host integration и JVM tests прошли, но radio-only APK job завершился прежней ошибкой отсутствующего Gradle project `:radio-plugin`. Этот workflow и его Gradle-конфигурация в задаче не менялись.
+- Ручная проверка игр на Huawei не выполнялась. Не считать звук, управление и lifecycle подтверждёнными на устройстве до пользовательского теста.
+
+
+## 2026-12-23 — Полноэкранный режим игр и обновление карточки радио
+
+- В «Игрушки» добавлена кнопка «На весь экран»: открывает immersive Dialog поверх чата и скрывает системные панели; в развёрнутом режиме игровое поле увеличено.
+- Кнопка меняется на «Свернуть». Закрытие полноэкранного окна или сворачивание не пересоздаёт игровой движок и не меняет счёт, паузу, звук или выбранную мелодию. «Закрыть» по-прежнему останавливает игровой цикл, освобождает ToneGenerator и удаляет карточку.
+- Карточка игры получила контрастную цветовую тему и отдельную полноширинную кнопку режима экрана.
+- Карточка интернет-радио получила красную тему, RU/EN-подписи, отдельные «На весь экран» / «Свернуть» и «Закрыть». Закрытие убирает только карточку из чата, не останавливая станцию; полноэкранный экран повторно использует RadioPlaybackState и те же команды управления.
+- Полноэкранные Dialog закрываются вместе с отсоединением ChatAdapter; временные collectors отменяются.
+- Не изменялись main, applicationId, signing config, TimerAlarmService, канал USAGE_ALARM и действие «Остановить сигнал». Требуется CI и затем ручная проверка на Huawei; пока не выдавать APK.
+
+
+### Follow-up — сохранение мелодии Тетриса при открытии полноэкранного режима
+
+- Новый полноэкранный экземпляр карточки заранее читает выбранную мелодию из текущего состояния игрового движка; начальный callback Spinner не перезаписывает пользовательский выбор на «Классика».
+- Проверка сборки выполняется на commit с полноэкранным UI; повторный прогон будет выполнен после этого точечного исправления.
+
+
+### Итог CI — полноэкранный режим игр и радио, 2026-12-23
+
+- Commit с UI: `c66adfa785feeb0e9822fc4a66c0851edc06b34de118a67ead8889a9fe0d0757`; исправление сохранения мелодии: `d764196213b5e244ff9e86c54bb3d2141ca7fd1421e1eec65cd8564469f16e0a`.
+- Plugin Branch Validation #306 / run `51206427105`: SUCCESS на последнем commit `d764196`. Plugin JVM tests — SUCCESS; `:app:assembleDebug` — SUCCESS; artifact `17609764371` (`ivan-ai-plugin-system-png-debug`, 100,632,802 bytes).
+- UI-коммит `c66adfa` также прошёл Plugin Branch Validation #305 / run `51206172443`, artifact `17609798877`.
+- Ручная проверка полноэкранного режима, звука, мелодии, сворачивания и закрытия на Huawei ещё не выполнена.
+
+
+## 2026-12-23 — Переработка офлайн-игр «Игрушки»
+
+- В `feature/plugin-system-png` полностью переработан `ToyGameRuntime.kt`: Canvas-сцена «Волк и яйца» с четырьмя курицами/насестами, четырьмя жёлобами и четырьмя точными позициями корзины; яйца, счёт, разбитые яйца и остаток жизней. Для GAME OVER показывается «Играть заново»; сброс очищает яйца, счёт, потери, игровое поле и таймер цикла.
+- Тетрис получил LCD-экран 10×20, цветные фигуры, превью следующей фигуры, счёт, уровень и линии. Для двух игр используются разные раскладки кнопок; у Тетриса есть влево/вправо/поворот/вниз/drop/pause/restart, выпадающий Spinner удалён, мелодия переключается отдельной кнопкой.
+- Игровой runtime безопасно отменяет оба Handler-цикла, останавливает и освобождает ToneGenerator; старт новой игры больше не публикует промежуточный null state. При отсоединении ChatAdapter сессия останавливается; закрытие карточки удаляет её из ленты.
+- Изменены только `app/src/main/java/com/ivan/ai/plugins/toys/ToyGameRuntime.kt` и две строки жизненного цикла в `app/src/main/java/com/ivan/ai/ui/ChatAdapter.kt`. `main`, applicationId, signing config, TimerAlarmService, USAGE_ALARM и действие «Остановить сигнал» не изменялись.
+- Кодовые коммиты: `03e5417`, `e11b811`, `6719ddd`, `292af24`, `617b1ba`, `5155aee`.
+- CI #310 и #311 обнаружил один compile error: сохранение публичного API `ToyGameRuntime.setMelody(String)` было пропущено при переделке. Публичный метод восстановлен в `5155aee`; Plugin Branch Validation #312 запущен, результат ожидается. APK до зелёного CI не выдавать.
+
+
+## 2026-12-23 — Переработка звука «Игрушек»
+
+- Удалён раздражающий синтез через `ToneGenerator`/DTMF. Звук теперь синтезируется локально в PCM и воспроизводится через `AudioTrack`; внешние аудиофайлы, сеть и платные API не используются.
+- Для Тетриса добавлены три новые оригинальные 8-бит/аркадные мелодические темы с плавной огибающей и паузами между нотами. Основная тема — новая композиция в духе ретро-аркад, не копия конкретной записи.
+- Для «Волка и яиц» добавлены отдельные короткие эффекты движения яйца по жёлобу, поимки, разбивания/промаха, конца игры и победной последовательности при наборе 100 очков (10 пойманных яиц).
+- Звуковой поток останавливается при паузе, отключении звука и закрытии игровой сессии; ошибка аудиоустройства не должна прерывать игровой цикл.
+- Изменён только `ToyGameRuntime.kt` и этот журнал. Коммиты звука: `62f88c4`, `43a5b24`. Ветка: `feature/plugin-system-png`; CI #314 запущен, результат ожидается. APK до зелёного CI не выдавать.
+
+
+## 2026-12-23 — Исправление маршрутизации радио/таймера и CI звука игр
+
+- Причина перехвата «Включи радио»: TimerCommandParser принимал общие глагольные команды «включи/запусти/поставь» за запуск таймера с первым пресетом; ChatPluginRouter проверял таймер раньше радио. Исправлено: явные команды радио маршрутизируются раньше таймера; общий fallback таймера требует явного слова «таймер»; общий fallback радио для любых фраз «включи X» удалён, чтобы не перехватывать свет/музыку и прочие команды.
+- Добавлены регрессионные JVM-тесты на «Включи радио», «Включи радио Авторадио», «Включи музыку» и нерадио-команды.
+- По логу Plugin Branch Validation #314 найдена ошибка Kotlin в PCM-огибающей ToyGameRuntime.kt: coerceIn(0, 1) передавал Int для Double. Исправлено на Double-границы 0.0..1.0.
+- Существующие игровые сцены, правила, управление, три мелодии и эффекты сохранены; никаких изменений в main, applicationId, подписи, TimerAlarmService, USAGE_ALARM, камере, GemmaModelStore или зашифрованной памяти не вносилось.
+- Требуется полный Plugin Branch Validation: тесты и debug APK. До зелёного CI APK не выдавать; звук/игры/радио на Huawei остаются неподтверждёнными до ручной проверки.
+
+
+## 2026-12-23 — Игры: полноэкранный режим, управление и визуальный стиль
+
+В ветке `feature/plugin-system-png` выполнены точечные изменения игрового UI:
+- Полноэкранный диалог игры переведён на прокручиваемый контейнер; убрано принудительное скрытие системной навигации, которое могло конфликтовать с EMUI. Ошибка открытия теперь обрабатывается с возвратом к карточке в чате и записью в Logcat.
+- Кнопка «Играть заново» постоянно видима для обеих игр.
+- «Волк и яйца»: дорожки и позиции перестроены в четыре угла; кнопки имеют правильную схему 2×2 (верх-лево/верх-право, низ-лево/низ-право); яйца идут по диагональным дорожкам к соответствующим позициям волка.
+- Тетрис: упрощена раскладка кнопок — горизонтальное перемещение/шаг вниз отдельно от поворота/сброса фигуры; общий перезапуск вынесен в постоянно видимую кнопку.
+- Палитра игровых карточек и кнопок приведена к стилю Ivan AI: тёмно-синий, бирюзовый, мятный; ярко-красные акценты убраны.
+- Изменения не затрагивают радио, камеру, память/Keystore, таймерный сервис и его канал, applicationId, конфигурацию подписи, main, CI, PR #18 и fix/avatar-motion.
+- Проверка на физическом Huawei ещё не выполнена. До зелёного CI APK не распространять; после CI проверить обе игры, полноэкранный режим, сворачивание, перезапуск и радио на устройстве.
+
+- CI run #320 caught a Kotlin compile error from using the inaccessible `ScrollView.LayoutParams`; corrected to the public `ViewGroup.LayoutParams` in commit `782b6ac`. Run #321 is validating the correction.

@@ -73,6 +73,11 @@
     <string name="settings_short">SET.</string>
     <string name="import_file">Import file</string>
     <string name="import_file_short">FILE</string>
+    <string name="add_attachment_button">+</string>
+    <string name="add_attachment_description">Add photo or file</string>
+    <string name="attachment_chooser_title">Add attachment</string>
+    <string name="attachment_choice_photo">Photo</string>
+    <string name="attachment_choice_file">File</string>
     <string name="camera_button">CAMERA</string>
     <string name="camera_default_prompt">Describe what is shown in the photo.</string>
     <string name="camera_screen_title">Ivan Camera</string>
@@ -161,4 +166,138 @@
     <string name="guide_close">Close</string>
     <string name="agreement_agree">I agree</string>
     <string name="agreement_disagree">I do not agree</string>
+
+    <string name="plugins_manage_button">Plugins and tools</string>
+    <string name="plugins_screen_title">Ivan AI plugins</string>
+    <string name="plugins_screen_intro">Manage installed plugins: install or update from a separate JSON / ZIP package, enable, disable or uninstall. Plugin packages contain data only; no external executable code is loaded.</string>
+    <string name="plugins_install_from_phone">Install / update plugin (JSON or ZIP)</string>
+    <string name="plugins_import_success">Plugin “%1$s” installed in Ivan AI.</string>
+    <string name="plugins_import_error">Could not install plugin package: %1$s</string>
+    <string name="plugins_status_ready">Ready</string>
+    <string name="plugin_installed_version">Installed version: %1$s</string>
+    <string name="plugins_status_disabled">Disabled</string>
+    <string name="plugins_toggle_on">Enable</string>
+    <string name="plugins_toggle_off">Disable</string>
+    <string name="plugins_run">Create diagram</string>
+    <string name="plugins_close">Close</string>
+    <string name="plugin_properties">Properties</string>
+    <string name="plugin_properties_fallback">No description is provided in this plugin manifest.</string>
+    <string name="plugin_png_name">PNG diagram builder</string>
+    <string name="plugin_png_description">Creates flowcharts and technical diagrams locally on the device.</string>
+    <string name="plugin_png_saved">PNG diagram saved.</string>
+    <string name="plugin_png_save_failed">Could not save the PNG diagram.</string>
+    <string name="plugin_png_dialog_title">New diagram</string>
+    <string name="plugin_png_title_hint">Diagram title</string>
+    <string name="plugin_png_nodes_hint">Diagram blocks — one per line</string>
+    <string name="plugin_png_create">Create PNG</string>
+    <string name="plugin_dispatch_disabled">The plugin is disabled. Enable it in plugin management.</string>
+    <string name="plugin_render_failed">Could not create diagram: %1$s</string>
+    <string name="plugins_catalog_button">Browse plugin catalog</string>
+    <string name="plugins_catalog_title">Ready-made plugins</string>
+    <string name="plugins_catalog_loading">Loading plugin catalog…</string>
+    <string name="plugins_catalog_install">Download and install</string>
+    <string name="plugins_catalog_downloading">Downloading…</string>
+    <string name="plugins_catalog_installed">Installed</string>
+    <string name="plugins_catalog_success">Plugin package installed.</string>
+    <string name="plugins_catalog_error">Could not install plugin: %1$s</string>
+
+    <string name="plugins_uninstall">Uninstall plugin</string>
+    <string name="plugins_uninstall_title">Uninstall plugin</string>
+    <string name="plugins_uninstall_confirm">Remove “%1$s” from this device?</string>
+    <string name="plugins_cancel">Cancel</string>
+    <string name="plugins_uninstall_success">Plugin uninstalled.</string>
+    <string name="plugins_uninstall_failed">Could not uninstall plugin.</string>
+    <string name="plugins_catalog_check_update">Check for updates</string>
+    <string name="plugins_catalog_no_update">The latest version is already installed.</string>
+    <string name="plugins_catalog_updated">Plugin updated.</string>
+
+    <string name="image_viewer_title">Image viewer</string>
+    <string name="image_viewer_save">Save to gallery</string>
+    <string name="image_viewer_saved">Image saved to gallery.</string>
+    <string name="image_viewer_save_failed">Could not save image.</string>
+    <string name="image_viewer_zoom_hint">Pinch with two fingers to zoom</string>
+
+    <string name="plugin_notes_name">Notes</string>
+    <string name="plugin_notes_description">A quick local notebook. Notes stay on this device.</string>
+    <string name="plugin_notes_status_enabled">Enabled · notes: %1$d</string>
+    <string name="plugin_notes_status_disabled">Disabled · notes: %1$d</string>
+    <string name="plugin_notes_import_json">Import JSON</string>
+    <string name="plugin_notes_export_json">Export JSON</string>
+    <string name="plugin_notes_imported">Import processed. Notes in package: %1$d.</string>
+    <string name="plugin_notes_import_failed">Could not import notes: %1$s</string>
+    <string name="plugin_notes_export_saved">Notes package saved as JSON.</string>
+    <string name="plugin_notes_export_failed">Could not export notes package.</string>
+
+    <string name="plugin_radio_name">Internet radio</string>
+    <string name="plugin_radio_description">Listen to stations or add your own HTTPS streams.</string>
+    <string name="plugin_radio_open">Open radio</string>
+
+    <string name="plugin_properties_png">PNG Diagram Builder\n\nPurpose: creates flowcharts and simple technical diagrams as PNG images directly on your phone. Use it to visualise processes, explain how a system works, outline task steps, or prepare diagrams to share.\n\nHow to use: open the plugin, enter a diagram title, then add each block or step on a separate line. Ivan arranges the blocks and creates a PNG image. You can review, enlarge and save the result.\n\nProcessing: diagrams are generated locally; no external diagram service is required.</string>
+    <string name="plugin_properties_notes">Notes\n\nPurpose: a built-in notebook for saving information during a conversation with Ivan. Use it for reminders, ideas, addresses, lists, instructions, and other text you may need later.\n\nHow to use: say “Save a note: buy dog food”, “Show my notes”, “Find note dog food”, or “Delete note …”. Ivan can save entries, display the list, search by words, and delete a selected note.\n\nStorage and transfer: notes are stored locally on this device. You can export them as a JSON package and import that package on another installation. Uninstalling the plugin does not erase saved notes.</string>
+    <string name="plugin_properties_radio">Internet Radio\n\nPurpose: plays internet radio stations inside Ivan AI; a separate radio app is not required.\n\nHow to use: open the radio window, choose a station and start playback. You can search for stations, add or import your own station list, and manage stations you no longer need. The station list is stored in a separate data package, so it can be updated without rebuilding the app.\n\nPlayback requires an internet connection and an available audio stream. Individual stations may be temporarily unavailable or may change their stream address.</string>
+    <string name="plugin_properties_timers">Timers\n\nPurpose: runs countdowns while you use other apps. Ivan sends a notification when a timer finishes. Multiple independent timers can run at the same time.\n\nHow to use: type “Set a timer for 5 minutes”, “Show timers”, “Pause timer”, or “Stop timer”. You can also start a preset, pause or resume the countdown, and stop timers from the control window.\n\nBackground operation: the app uses an Android background service and notification channel to keep the countdown running when the chat is not on screen.</string>
+    <string name="plugin_properties_converters">Converters\n\nPurpose: converts values between measurement units without an internet connection. Eight categories are supported: length, mass, temperature, volume, area, speed, time, and digital data size.\n\nExamples: “10 km to miles”, “5 kg to pounds”, “180 °F to °C”, “2 litres to millilitres”, or “1 GB to MB”. Ivan identifies the source and target units and displays the converted value.\n\nTemperature conversion uses both a scale factor and an offset, so Celsius, Fahrenheit and Kelvin are converted correctly. Digital data includes decimal (base 1000) and binary (base 1024) units.</string>
+    <string name="plugin_properties_process_flow">Process Flow Template\n\nPurpose: provides a ready-made example of a typical work process that you can use as a starting point for a flowchart.\n\nHow to use: open the PNG Diagram Builder with this template, review the suggested steps, edit the title and block text to fit your task, and create a PNG diagram.\n\nThe template contains data only. It does not perform tasks or automate the workflow.</string>
+
+    <string name="plugin_timers_name">Timers</string>
+    <string name="plugin_converters_name">Converters</string>
+    <string name="plugin_radio_embedded_notice">Radio playback is built into Ivan AI. No separate radio APK is required.</string>
+    <string name="plugin_png_default_template_nodes">User\nPlugin registry\nTool dispatcher\nPNG diagram builder</string>
+    <string name="plugin_converter_card_status">%1$s · %2$d categories · version %3$s</string>
+    <string name="plugin_timer_active_status">Enabled · Active: %1$s · %2$02d:%3$02d</string>
+    <string name="plugin_timer_idle_status">Enabled · No active timer</string>
+    <string name="plugin_version_suffix">version %1$s</string>
+    <string name="plugin_timer_open">Open</string>
+    <string name="plugin_timer_chat_hint">In chat, type “Set a timer for 5 minutes” or “Show timers”.</string>
+    <string name="plugin_timer_start_preset">Start: %1$s</string>
+    <string name="plugin_timer_pause_resume">Pause / resume</string>
+    <string name="plugin_timer_stop">Stop</string>
+    <string name="plugin_notes_uninstall_confirm">Remove the Notes plugin? Your saved notes will remain on this device and will be available after reinstalling.</string>
+    <string name="plugin_converters_uninstall_confirm">Remove the Converters plugin?</string>
+    <string name="plugin_timers_uninstall_confirm">Remove the Timers plugin?</string>
+    <string name="plugin_notes_card_title">NOTES</string>
+    <string name="plugin_notes_card_count">%1$d entries</string>
+    <string name="plugin_notes_card_count_zero">0 entries</string>
+    <string name="plugin_notes_card_empty">Your notes list is empty.</string>
+    <string name="plugin_error_older_version">A lower plugin version cannot be installed.</string>
+    <string name="plugin_error_reserved_id">This ID is reserved for a system plugin.</string>
+    <string name="plugin_error_duplicate_id">This identifier is already used by a system plugin.</string>
+    <string name="plugin_error_converters_id">Invalid converters plugin ID.</string>
+    <string name="plugin_error_timers_id">Invalid timers plugin ID.</string>
+    <string name="plugin_error_radio_id">Invalid radio plugin ID.</string>
+    <string name="plugin_error_unsupported_type">Unsupported plugin type.</string>
+    <string name="plugin_error_notes_id">Invalid Notes plugin ID.</string>
+    <string name="plugin_error_older_notes_version">A lower Notes plugin version cannot be installed.</string>
+    <string name="plugin_error_notes_package_id">Invalid Notes JSON package ID.</string>
+    <string name="plugin_toys_name">Toys</string>
+    <string name="plugin_toys_sound_on">Sound on</string>
+    <string name="plugin_toys_sound_off">Sound off</string>
+    <string name="plugin_toys_melody_classic">Classic</string>
+    <string name="plugin_toys_melody_calm">Calm</string>
+    <string name="plugin_toys_melody_retro">Retro arcade</string>
+    <string name="plugin_properties_toys">Toys
+
+Purpose: two fully offline games — Wolf and Eggs and Tetris. Game logic and sound run locally on the phone.
+
+Controls: use the on-screen buttons. Each game card provides sound on/off, pause and full close controls. Tetris offers three synthesized melody presets: classic, calm and retro arcade.
+
+Records: each game\'s best score is stored locally on the device. Clearing app data removes these records.
+
+Safety: the package contains only a JSON manifest and settings. It does not load MP3 files, scripts or executable code and does not require internet access.</string>
+    <string name="ui_fullscreen">Full screen</string>
+    <string name="ui_minimize">Minimize</string>
+    <string name="radio_card_title">INTERNET RADIO</string>
+    <string name="radio_status_playing">Playing</string>
+    <string name="radio_status_connecting">Connecting</string>
+    <string name="radio_status_paused">Paused</string>
+    <string name="radio_status_error">Error</string>
+    <string name="radio_status_stopped">Stopped</string>
+    <string name="radio_previous">Previous</string>
+    <string name="radio_start">Play</string>
+    <string name="radio_pause">Pause</string>
+    <string name="radio_stop">Stop</string>
+    <string name="radio_next">Next</string>
+    <string name="radio_open_window">Window</string>
+    <string name="radio_volume_percent">Volume: %1$d%%</string>
+    <string name="radio_close_card">Close</string>
 </resources>

@@ -3,6 +3,7 @@ package com.ivan.ai
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.os.Bundle
 import android.graphics.Color
 import android.widget.ScrollView
@@ -16,20 +17,71 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AppCompatActivity
 import android.widget.Toast
+import java.io.BufferedOutputStream
+import java.io.File
+import java.util.zip.ZipInputStream
 import com.ivan.ai.databinding.ActivityMainBinding
 import com.ivan.ai.service.OverlayForegroundService
 import com.ivan.ai.service.OverlayImportContract
+import com.ivan.ai.plugins.ui.PluginManagerDialog
+import com.ivan.ai.plugins.radio.RadioStationStore
+import com.ivan.ai.plugins.ui.RadioDialog
 
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private var radioFullscreenPending = false
 
     private val documentPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         forwardImportedUri(uri, isActivation = false)
     }
     private val activationPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         forwardImportedUri(uri, isActivation = true)
+    }
+
+    private var onRadioStationsImported: ((Result<Int>) -> Unit)? = null
+    private var onPluginPackageImported: ((com.ivan.ai.plugins.catalog.PluginInstallPayload) -> Unit)? = null
+    private val pluginPackagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val callback = onPluginPackageImported
+        onPluginPackageImported = null
+        if (uri != null && callback != null) {
+            val result = runCatching {
+                val input = contentResolver.openInputStream(uri) ?: error("Не удалось открыть файл плагина.")
+                val bytes = java.io.ByteArrayOutputStream()
+                input.use { stream ->
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = stream.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= 600 * 1024) { "Файл пакета превышает 600 КиБ." }
+                        bytes.write(buffer, 0, count)
+                    }
+                }
+                val data = bytes.toByteArray()
+                require(data.isNotEmpty()) { "Файл плагина пуст." }
+                if (data.size >= 2 && data[0] == 0x50.toByte() && data[1] == 0x4B.toByte()) {
+                    com.ivan.ai.plugins.catalog.PluginPackageArchive.parsePayload(java.io.ByteArrayInputStream(data))
+                } else {
+                    com.ivan.ai.plugins.catalog.PluginInstallPayload.parseJson(String(data, Charsets.UTF_8))
+                }
+            }
+            result.onSuccess(callback).onFailure { error ->
+                Log.e("IvanAI.Plugins", "Plugin ZIP import failed", error)
+                Toast.makeText(this, getString(R.string.plugins_import_error, error.message ?: error.javaClass.simpleName), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    private val radioStationPackPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val callback = onRadioStationsImported
+        onRadioStationsImported = null
+        if (callback != null) {
+            val result = if (uri == null) Result.failure(java.util.concurrent.CancellationException("Импорт отменён пользователем."))
+                else runCatching { importRadioStationPack(uri) }
+            callback(result)
+        }
     }
 
     private val cameraScreen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -44,10 +96,32 @@ class MainActivity : AppCompatActivity() {
         } else if (result.resultCode == RESULT_OK) {
             Log.e("IvanAI.Camera", "CAMERA_RESULT_EMPTY: camera returned RESULT_OK without a photo URI")
             Toast.makeText(this, R.string.camera_capture_failed, Toast.LENGTH_LONG).show()
+            restoreOverlayPanel()
         } else {
             Log.i("IvanAI.Camera", "CAMERA_RESULT_CANCELLED: resultCode=${result.resultCode}")
+            restoreOverlayPanel()
         }
     }
+
+    private var pendingPluginPng: ByteArray? = null
+
+    private val pluginPngSaver =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+            val png = pendingPluginPng
+            pendingPluginPng = null
+            if (uri == null || png == null) return@registerForActivityResult
+            val saved = runCatching {
+                val output = contentResolver.openOutputStream(uri)
+                    ?: error("Unable to open destination file")
+                output.use { it.write(png) }
+            }
+            Toast.makeText(
+                this,
+                if (saved.isSuccess) R.string.plugin_png_saved else R.string.plugin_png_save_failed,
+                Toast.LENGTH_LONG
+            ).show()
+            saved.exceptionOrNull()?.let { Log.e("IvanAI.Plugins", "PNG export failed", it) }
+        }
 
     private val requestAudioPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -55,6 +129,93 @@ class MainActivity : AppCompatActivity() {
                 binding.overlayStatus.text = getString(R.string.microphone_permission_denied)
             }
             startOverlayService()
+        }
+
+    private val radioPluginPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) handleRadioPluginFile(uri)
+    }
+
+    private var pendingRadioPluginApk: File? = null
+    private val extractedRadioPluginSaver =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")) { outputUri ->
+            val apk = pendingRadioPluginApk
+            pendingRadioPluginApk = null
+            if (outputUri == null || apk == null) {
+                apk?.delete()
+                return@registerForActivityResult
+            }
+            val saved = runCatching {
+                val output = contentResolver.openOutputStream(outputUri)
+                    ?: error("Не удалось создать APK-файл")
+                output.use { destination -> apk.inputStream().use { it.copyTo(destination) } }
+                installRadioPlugin(outputUri)
+            }
+            apk.delete()
+            saved.onFailure { error ->
+                Log.e("IvanAI.Plugins", "Could not save extracted plugin APK", error)
+                Toast.makeText(
+                    this,
+                    "Не удалось подготовить APK: ${error.localizedMessage ?: error.javaClass.simpleName}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+
+
+    // Notes import/export launchers are appended after existing launchers to preserve ActivityResultRegistry order.
+    private var onNotesPackageImported: ((com.ivan.ai.plugins.notes.NotesPackage) -> Unit)? = null
+    private val notesPackagePicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val callback = onNotesPackageImported
+            onNotesPackageImported = null
+            if (uri != null && callback != null) {
+                val result = runCatching {
+                    val bytes = java.io.ByteArrayOutputStream()
+                    val input = contentResolver.openInputStream(uri)
+                        ?: error("Не удалось открыть JSON-файл заметок.")
+                    input.use { stream ->
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = stream.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            require(total <= com.ivan.ai.plugins.notes.NotesPackage.MAX_PACKAGE_BYTES) {
+                                "JSON-пакет заметок превышает 512 КиБ."
+                            }
+                            bytes.write(buffer, 0, count)
+                        }
+                    }
+                    com.ivan.ai.plugins.notes.NotesPackage.parse(bytes.toString(Charsets.UTF_8.name()))
+                }
+                result.onSuccess(callback).onFailure { error ->
+                    Log.e("IvanAI.Notes", "NOTES_PACKAGE_IMPORT_FAILED", error)
+                    Toast.makeText(
+                        this,
+                        getString(R.string.plugin_notes_import_failed, error.message ?: error.javaClass.simpleName),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+
+    private var pendingNotesPackageJson: String? = null
+    private val notesPackageSaver =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            val json = pendingNotesPackageJson
+            pendingNotesPackageJson = null
+            if (uri == null || json == null) return@registerForActivityResult
+            val saved = runCatching {
+                val output = contentResolver.openOutputStream(uri)
+                    ?: error("Не удалось создать JSON-файл заметок.")
+                output.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+            }
+            Toast.makeText(
+                this,
+                if (saved.isSuccess) R.string.plugin_notes_export_saved else R.string.plugin_notes_export_failed,
+                Toast.LENGTH_LONG
+            ).show()
+            saved.exceptionOrNull()?.let { Log.e("IvanAI.Notes", "NOTES_PACKAGE_EXPORT_FAILED", it) }
         }
 
     override fun attachBaseContext(newBase: android.content.Context) {
@@ -96,8 +257,96 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnUserGuide.setOnClickListener { showUserGuide() }
 
+        binding.btnPlugins.setOnClickListener { showPluginManager() }
+        if (intent?.getBooleanExtra(EXTRA_OPEN_RADIO_WINDOW, false) == true) {
+            binding.root.post { if (!isFinishing) showRadioWindow() }
+        }
+
         binding.btnLanguageRussian.setOnClickListener { changeLanguage("ru") }
         binding.btnLanguageEnglish.setOnClickListener { changeLanguage("en") }
+    }
+
+    private fun showRadioWindow() {
+        if (radioFullscreenPending) return
+        radioFullscreenPending = true
+        startService(Intent(this, OverlayForegroundService::class.java).apply {
+            action = OverlayForegroundService.ACTION_HIDE_HANDLE_FOR_FULLSCREEN
+        })
+        // Let the overlay service suppress the chat panel and floating handle
+        // before the Activity dialog is attached, preventing a z-order race.
+        window.decorView.postDelayed({
+            if (isFinishing || isDestroyed) {
+                radioFullscreenPending = false
+                startService(Intent(this, OverlayForegroundService::class.java).apply {
+                    action = OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
+                })
+                return@postDelayed
+            }
+            runCatching {
+                RadioDialog(this) { onImported ->
+                    onRadioStationsImported = onImported
+                    runCatching {
+                        radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*"))
+                    }.onFailure { error ->
+                        onRadioStationsImported = null
+                        onImported(Result.failure(error))
+                    }
+                }.show(fullscreen = true, onFullscreenDismiss = {
+                    radioFullscreenPending = false
+                    startService(Intent(this, OverlayForegroundService::class.java).apply {
+                        action = OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
+                    })
+                })
+            }.onFailure { error ->
+                radioFullscreenPending = false
+                Log.e("IvanAI.Radio", "FULLSCREEN_DIALOG_OPEN_FAILED", error)
+                startService(Intent(this, OverlayForegroundService::class.java).apply {
+                    action = OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
+                })
+                Toast.makeText(this, "Не удалось открыть полноэкранное радио: ${error.localizedMessage ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+            }
+        }, 120L)
+    }
+
+    private fun showPluginManager() {
+        PluginManagerDialog(
+            this,
+            onPngReady = { png ->
+                pendingPluginPng = png
+                pluginPngSaver.launch("ivan-schema.png")
+            },
+            onImportPluginPackage = { onImported ->
+                onPluginPackageImported = onImported
+                pluginPackagePicker.launch(arrayOf("application/json", "text/*", "application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*"))
+            },
+            onInstallRadioPlugin = {
+                radioPluginPicker.launch(
+                    arrayOf(
+                        "application/vnd.android.package-archive",
+                        "application/zip",
+                        "application/x-zip-compressed",
+                        "*/*"
+                    )
+                )
+            },
+            onImportRadioStations = { onImported ->
+                onRadioStationsImported = onImported
+                runCatching {
+                    radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+                }.onFailure { error ->
+                    onRadioStationsImported = null
+                    onImported(Result.failure(error))
+                }
+            },
+            onImportNotesPackage = { onImported ->
+                onNotesPackageImported = onImported
+                notesPackagePicker.launch(arrayOf("application/json", "text/*", "application/octet-stream", "*/*"))
+            },
+            onExportNotesPackage = { json ->
+                pendingNotesPackageJson = json
+                notesPackageSaver.launch("ivan-notes.json")
+            }
+        ).show()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -107,6 +356,7 @@ class MainActivity : AppCompatActivity() {
         }
         setIntent(intent)
         handlePickerRequest(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_RADIO_WINDOW, false)) showRadioWindow()
     }
 
     private fun handlePickerRequest(intent: Intent?) {
@@ -122,13 +372,150 @@ class MainActivity : AppCompatActivity() {
         cameraScreen.launch(Intent(this, CameraCaptureActivity::class.java))
     }
 
+    private fun importRadioStationPack(uri: Uri): Int {
+        require(uri.scheme.equals("content", ignoreCase = true) || uri.scheme.equals("file", ignoreCase = true)) {
+            "Выбранный URI не поддерживается."
+        }
+        val bytes = contentResolver.openInputStream(uri)?.use { input ->
+            val output = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= 2 * 1024 * 1024) {
+                    "Файл пакета слишком большой (максимум 2 МиБ)."
+                }
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        } ?: error("Не удалось открыть выбранный файл.")
+        val json = RadioStationStore.decodeImportPayload(bytes)
+        val count = RadioStationStore(this).importJson(json)
+        Toast.makeText(this, "Импортировано станций: $count", Toast.LENGTH_LONG).show()
+        Log.i("IvanAI.Radio", "STATION_PACK_IMPORTED: count=$count; uri=$uri")
+        return count
+    }
+
+    private fun handleRadioPluginFile(uri: Uri) {
+        val displayName = runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0).orEmpty() else ""
+            }.orEmpty()
+        }.getOrDefault("")
+        val mimeType = runCatching { contentResolver.getType(uri) }.getOrNull()
+        when {
+            displayName.endsWith(".apk", ignoreCase = true) ||
+                mimeType == "application/vnd.android.package-archive" -> installRadioPlugin(uri)
+            displayName.endsWith(".zip", ignoreCase = true) ||
+                mimeType == "application/zip" ||
+                mimeType == "application/x-zip-compressed" -> extractRadioPluginArchive(uri)
+            else -> Toast.makeText(
+                this,
+                "Выбери APK или ZIP-архив, внутри которого находится APK плагина.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    /** Reads ZIP entries as a stream; archive paths are never extracted to disk. */
+    private fun extractRadioPluginArchive(uri: Uri) {
+        val extracted = File(cacheDir, "radio-plugin-${System.currentTimeMillis()}.apk")
+        val result = runCatching {
+            val input = contentResolver.openInputStream(uri)
+                ?: error("Не удалось открыть ZIP-архив")
+            var apkFound = false
+            var entryCount = 0
+            input.use { raw ->
+                ZipInputStream(raw).use { zip ->
+                    while (true) {
+                        val entry = zip.nextEntry ?: break
+                        entryCount++
+                        require(entryCount <= 256) { "В архиве слишком много файлов." }
+                        val safeName = entry.name.replace('\\', '/')
+                        require(!safeName.startsWith("/") && !safeName.split('/').any { it == ".." }) {
+                            "В архиве обнаружен небезопасный путь."
+                        }
+                        if (!entry.isDirectory && safeName.substringAfterLast('/').endsWith(".apk", ignoreCase = true)) {
+                            require(!apkFound) { "В архиве найдено несколько APK. Оставь только один файл плагина." }
+                            apkFound = true
+                            var total = 0L
+                            BufferedOutputStream(extracted.outputStream()).use { output ->
+                                val buffer = ByteArray(16 * 1024)
+                                while (true) {
+                                    val count = zip.read(buffer)
+                                    if (count < 0) break
+                                    total += count
+                                    require(total <= 100L * 1024L * 1024L) {
+                                        "APK внутри архива превышает лимит 100 МБ."
+                                    }
+                                    output.write(buffer, 0, count)
+                                }
+                            }
+                        }
+                        zip.closeEntry()
+                    }
+                }
+            }
+            require(apkFound && extracted.isFile && extracted.length() > 0L) {
+                "В ZIP-архиве не найден APK-файл плагина."
+            }
+        }
+        result.onSuccess {
+            pendingRadioPluginApk?.delete()
+            pendingRadioPluginApk = extracted
+            Toast.makeText(this, "APK извлечён. Выбери место сохранения для установки.", Toast.LENGTH_LONG).show()
+            extractedRadioPluginSaver.launch("ivan-radio-plugin.apk")
+        }.onFailure { error ->
+            extracted.delete()
+            Log.e("IvanAI.Plugins", "Radio plugin ZIP import failed", error)
+            Toast.makeText(
+                this,
+                "Не удалось открыть ZIP: ${error.localizedMessage ?: error.javaClass.simpleName}",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun installRadioPlugin(uri: Uri) {
+        runCatching {
+            val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+                data = uri
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(installIntent)
+        }.onFailure { error ->
+            Log.e("IvanAI.Plugins", "Radio plugin APK installer could not be opened", error)
+            Toast.makeText(
+                this,
+                "Не удалось открыть установщик APK: ${error.localizedMessage ?: error.javaClass.simpleName}",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun restoreOverlayPanel() {
+        runCatching {
+            ContextCompat.startForegroundService(
+                this,
+                Intent(this, OverlayForegroundService::class.java).apply {
+                    action = OverlayImportContract.ACTION_RESTORE_PANEL
+                }
+            )
+        }.onFailure { error ->
+            Log.e("IvanAI.Attachments", "OVERLAY_RESTORE_FAILED", error)
+        }
+    }
+
     private fun forwardImportedUri(
         uri: Uri?,
         isActivation: Boolean,
         openChatAfterImport: Boolean = false
     ) {
         if (uri == null) {
-            Log.e("IvanAI.Camera", "CAMERA_IMPORT_SKIPPED: returned URI is null")
+            Log.i("IvanAI.Attachments", "PICKER_CANCELLED: restoring overlay panel")
+            restoreOverlayPanel()
             return
         }
         Log.i("IvanAI.Camera", "CAMERA_IMPORT_FORWARD: uri=$uri; openChat=$openChatAfterImport")
@@ -194,6 +581,10 @@ class MainActivity : AppCompatActivity() {
         )
         binding.btnLanguageRussian.backgroundTintList = null
         binding.btnLanguageEnglish.backgroundTintList = null
+    }
+
+    companion object {
+        const val EXTRA_OPEN_RADIO_WINDOW = "com.ivan.ai.extra.OPEN_RADIO_WINDOW"
     }
 
     private fun startOverlayService() {

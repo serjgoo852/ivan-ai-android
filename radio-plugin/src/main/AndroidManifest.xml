@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <permission
+        android:name="com.ivan.ai.radio.permission.CONTROL"
+        android:protectionLevel="signature" />
+
+    <application
+        android:allowBackup="false"
+        android:label="Ivan Radio Plugin"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <service
+            android:name=".RadioPlaybackService"
+            android:exported="true"
+            android:permission="com.ivan.ai.radio.permission.CONTROL"
+            android:foregroundServiceType="mediaPlayback" />
+    </application>
+</manifest>

@@ -1,0 +1,136 @@
+package com.ivan.ai.plugins.catalog
+
+import android.content.Context
+import java.io.File
+import org.json.JSONObject
+import com.ivan.ai.plugins.notes.NotesPackage
+
+class InstalledPluginStore(context: Context) {
+    private val appContext = context.applicationContext
+    private val directory = File(appContext.filesDir, "ivan_plugins").apply { mkdirs() }
+
+    init {
+        // One-time migration: the previous app version shipped Radio and Notes as
+        // always-registered built-ins. Persist removable manifests so users can
+        // uninstall them; the migration flag prevents reinstalling after removal.
+        val migration = appContext.getSharedPreferences("ivan_plugin_install_migration_v1", Context.MODE_PRIVATE)
+        if (!migration.getBoolean("legacy_plugins_migrated", false)) {
+            if (!isInstalled("builtin.radio")) {
+                install(
+                    PluginPackage(
+                        id = "builtin.radio",
+                        title = "Интернет-радио",
+                        description = "Интернет-радиостанции и пользовательские HTTPS-потоки.",
+                        version = "1.1.0",
+                        engine = PluginPackage.ENGINE_RADIO
+                    )
+                )
+            }
+            if (!isInstalled(NotesPackage.PLUGIN_ID)) {
+                installNotes(NotesPackage.fromNotes(emptyList()))
+            }
+            migration.edit().putBoolean("legacy_plugins_migrated", true).apply()
+        }
+    }
+
+    @Synchronized
+    fun all(): List<PluginPackage> = directory.listFiles()
+        ?.filter { it.isFile && it.extension == "json" }
+        ?.sortedBy { it.name }
+        ?.mapNotNull { file -> runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }.getOrNull() }
+        ?.filter { it.engine == PluginPackage.ENGINE_SCHEMA_PNG }
+        .orEmpty()
+
+    @Synchronized
+    fun timerPackage(): PluginPackage? {
+        val file = File(directory, "ivan.plugin.timers.json")
+        if (!file.isFile) return null
+        return runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }
+            .getOrNull()?.takeIf { it.engine == PluginPackage.ENGINE_TIMERS }
+    }
+
+    @Synchronized
+    fun convertersPackage(): PluginPackage? {
+        val file = File(directory, PluginPackage.CONVERTER_PLUGIN_ID + ".json")
+        if (!file.isFile) return null
+        return runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }
+            .getOrNull()?.takeIf { it.engine == PluginPackage.ENGINE_CONVERTERS }
+    }
+
+    @Synchronized
+    fun toysPackage(): PluginPackage? {
+        val file = File(directory, PluginPackage.TOYS_PLUGIN_ID + ".json")
+        if (!file.isFile) return null
+        return runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }
+            .getOrNull()?.takeIf { it.engine == PluginPackage.ENGINE_TOYS }
+    }
+
+    @Synchronized
+    fun radioPackage(): PluginPackage? {
+        val file = File(directory, "builtin.radio.json")
+        if (!file.isFile) return null
+        return runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }
+            .getOrNull()?.takeIf { it.engine == PluginPackage.ENGINE_RADIO }
+    }
+
+    @Synchronized
+    fun notesPackage(): NotesPackage? {
+        val file = File(directory, "${NotesPackage.PLUGIN_ID}.json")
+        if (!file.isFile) return null
+        return runCatching { NotesPackage.parse(file.readText(Charsets.UTF_8)) }.getOrNull()
+    }
+
+    @Synchronized
+    fun isInstalled(id: String): Boolean = File(directory, "$id.json").isFile
+
+    @Synchronized
+    fun uninstall(id: String): Boolean {
+        require(id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "Invalid plugin id." }
+        val target = File(directory, "$id.json")
+        return !target.exists() || target.delete()
+    }
+
+    @Synchronized
+    fun installedVersion(id: String): String? {
+        require(id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "Invalid plugin id." }
+        val file = File(directory, "$id.json")
+        if (!file.isFile) return null
+        return runCatching {
+            val root = JSONObject(file.readText(Charsets.UTF_8))
+            if (root.has("plugin")) root.getJSONObject("plugin").optString("version").takeIf { it.isNotBlank() }
+            else root.optString("version").takeIf { it.isNotBlank() }
+        }.getOrNull()
+    }
+
+    @Synchronized
+    fun install(plugin: PluginPackage) {
+        require(plugin.id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "Invalid plugin id." }
+        require(plugin.engine in setOf(PluginPackage.ENGINE_SCHEMA_PNG, PluginPackage.ENGINE_RADIO, PluginPackage.ENGINE_TIMERS, PluginPackage.ENGINE_CONVERTERS, PluginPackage.ENGINE_TOYS)) {
+            "Unsupported installed plugin engine."
+        }
+        writeAtomically(plugin.id, plugin.toJson())
+    }
+
+    @Synchronized
+    fun installNotes(plugin: NotesPackage) {
+        require(plugin.plugin.id == NotesPackage.PLUGIN_ID) { "Invalid notes plugin id." }
+        writeAtomically(plugin.plugin.id, plugin.toJson())
+    }
+
+    private fun writeAtomically(id: String, json: String) {
+        val target = File(directory, "$id.json")
+        val temporary = File(directory, "$id.json.tmp")
+        val backup = File(directory, "$id.json.bak")
+        temporary.writeText(json, Charsets.UTF_8)
+        if (target.exists()) {
+            if (backup.exists()) check(backup.delete()) { "Could not prepare plugin backup." }
+            check(target.renameTo(backup)) { "Could not prepare previous plugin version." }
+        }
+        if (!temporary.renameTo(target)) {
+            if (backup.exists()) backup.renameTo(target)
+            temporary.delete()
+            error("Could not save installed plugin.")
+        }
+        if (backup.exists()) backup.delete()
+    }
+}

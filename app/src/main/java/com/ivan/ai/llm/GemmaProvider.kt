@@ -226,6 +226,13 @@ object GemmaProvider {
                 deliver(onComplete, null, context.getString(com.ivan.ai.R.string.assistant_busy_wait))
                 return@execute
             }
+            if (imageBytes.isEmpty() && !hasDocumentAttachmentPrompt(promptWithSessionDocument)) {
+                SheetMetalMassRules.answerFor(promptWithSessionDocument)?.let { directAnswer ->
+                    rememberCompletedTurn(promptWithSessionDocument, directAnswer)
+                    deliver(onComplete, directAnswer, null)
+                    return@execute
+                }
+            }
             try {
                 val nextMemoryContext = isolatePersonalPhoneMemory(
                     additionalContext?.trim().orEmpty(),

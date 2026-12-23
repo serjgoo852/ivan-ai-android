@@ -45,6 +45,17 @@ import com.ivan.ai.llm.AssistantSiteActivity
 import com.ivan.ai.llm.AssistantActivityEvent
 import com.ivan.ai.llm.AssistantResourceActivity
 import com.ivan.ai.llm.AssistantResourceStage
+import com.ivan.ai.plugins.catalog.ChatPluginRouter
+import com.ivan.ai.plugins.catalog.InstalledPluginStore
+import com.ivan.ai.plugins.catalog.PluginPackage
+import com.ivan.ai.plugins.notes.NotesPackage
+import com.ivan.ai.plugins.radio.RadioPlugin
+import com.ivan.ai.plugins.notes.NotesStore
+import com.ivan.ai.plugins.radio.RadioPluginBridge
+import com.ivan.ai.plugins.toys.ToyGameId
+import com.ivan.ai.plugins.toys.ToyGameRuntime
+import com.ivan.ai.plugins.toys.ToysPlugin
+import com.ivan.ai.MainActivity
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.hypot
@@ -113,9 +124,19 @@ class OverlayController(private val context: Context) {
     private var panelView: View? = null
     private var panelAttached = false
     private var handleAttached = false
+    private var handleHiddenForFullscreen = false
+    private var shouldRestoreHandleAfterFullscreen = false
+    private var shouldRestorePanelAfterFullscreen = false
+    private var fullscreenHandleOriginalFlags: Int? = null
+    private var fullscreenHandleOriginalAlpha = 1f
+    private var fullscreenHandleOriginalVisibility = View.VISIBLE
+    private var fullscreenPanelOriginalFlags: Int? = null
+    private var fullscreenPanelOriginalAlpha = 1f
+    private var fullscreenPanelOriginalVisibility = View.VISIBLE
     private var handleIsOnLeft = preferences.getBoolean(KEY_HANDLE_LEFT, false)
     private var handleY = preferences.getInt(KEY_HANDLE_Y, 0)
     private val chatMessages = loadChatMessages()
+    private val notesStore = NotesStore(context.applicationContext)
     private var avatarState = loadAvatarState()
     private var soundEnabled = true
     private var internetMode = preferences.getBoolean(KEY_ONLINE_SEARCH_ENABLED, false)
@@ -159,8 +180,7 @@ class OverlayController(private val context: Context) {
         root.findViewById<Button>(R.id.stopOverlayButton)?.text = localized.getString(R.string.stop_overlay_completely)
         root.findViewById<Button>(R.id.microphoneButton)?.text = localized.getString(R.string.microphone)
         root.findViewById<Button>(R.id.sendButton)?.text = localized.getString(R.string.send)
-        root.findViewById<Button>(R.id.importFileButton)?.text = localized.getString(R.string.import_file_short)
-        root.findViewById<Button>(R.id.cameraButton)?.text = localized.getString(R.string.camera_button)
+        root.findViewById<Button>(R.id.addAttachmentButton)?.contentDescription = localized.getString(R.string.add_attachment_description)
         root.findViewById<Button>(R.id.stopButton)?.text = localized.getString(R.string.chat_stop_response)
         root.findViewById<CharacterAvatarView>(R.id.headerAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
         root.findViewById<CharacterAvatarView>(R.id.speakingAvatar)?.contentDescription = localized.getString(R.string.avatar_description)
@@ -174,6 +194,86 @@ class OverlayController(private val context: Context) {
         updateMicrophoneButtonVisual()
         (root.findViewById<RecyclerView>(R.id.chatRecyclerView)?.adapter as? ChatAdapter)?.refreshLanguage()
         assistantActivityPanel?.refreshLanguage()
+    }
+
+    fun hideHandleForFullscreen() {
+        if (!handleHiddenForFullscreen) {
+            handleHiddenForFullscreen = true
+            // Keep the chat panel attached so its RecyclerView and active game state
+            // survive the fullscreen radio window. Hide both overlay surfaces without
+            // changing their z-order or detaching their views.
+            if (!handleAttached && !panelAttached) showHandle()
+            shouldRestoreHandleAfterFullscreen = handleAttached
+            shouldRestorePanelAfterFullscreen = panelAttached
+            handleView?.takeIf { handleAttached }?.let { view ->
+                (view.layoutParams as? WindowManager.LayoutParams)?.let { params ->
+                    fullscreenHandleOriginalFlags = params.flags
+                    fullscreenHandleOriginalAlpha = params.alpha
+                    fullscreenHandleOriginalVisibility = view.visibility
+                    params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    params.alpha = 0f
+                    view.visibility = View.INVISIBLE
+                    runCatching { windowManager.updateViewLayout(view, params) }
+                        .onFailure { Log.w("IvanAI.Overlay", "HANDLE_FULLSCREEN_HIDE_FAILED", it) }
+                }
+            }
+            panelView?.takeIf { panelAttached }?.let { view ->
+                (view.layoutParams as? WindowManager.LayoutParams)?.let { params ->
+                    fullscreenPanelOriginalFlags = params.flags
+                    fullscreenPanelOriginalAlpha = params.alpha
+                    fullscreenPanelOriginalVisibility = view.visibility
+                    params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    params.alpha = 0f
+                    view.visibility = View.INVISIBLE
+                    runCatching { windowManager.updateViewLayout(view, params) }
+                        .onFailure { Log.w("IvanAI.Overlay", "PANEL_FULLSCREEN_HIDE_FAILED", it) }
+                }
+            }
+        }
+    }
+
+    fun restoreHandleAfterFullscreen() {
+        if (!handleHiddenForFullscreen) {
+            showHandle()
+            return
+        }
+        if (shouldRestoreHandleAfterFullscreen) {
+            handleView?.takeIf { handleAttached }?.let { view ->
+                (view.layoutParams as? WindowManager.LayoutParams)?.let { params ->
+                    params.flags = fullscreenHandleOriginalFlags ?: (params.flags and
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv() and
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv())
+                    params.alpha = fullscreenHandleOriginalAlpha
+                    view.visibility = fullscreenHandleOriginalVisibility
+                    runCatching { windowManager.updateViewLayout(view, params) }
+                        .onFailure { Log.w("IvanAI.Overlay", "HANDLE_FULLSCREEN_RESTORE_FAILED", it) }
+                }
+            }
+        }
+        if (shouldRestorePanelAfterFullscreen) {
+            panelView?.takeIf { panelAttached }?.let { view ->
+                (view.layoutParams as? WindowManager.LayoutParams)?.let { params ->
+                    params.flags = fullscreenPanelOriginalFlags ?: (params.flags and
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv() and
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv())
+                    params.alpha = fullscreenPanelOriginalAlpha
+                    view.visibility = fullscreenPanelOriginalVisibility
+                    runCatching { windowManager.updateViewLayout(view, params) }
+                        .onFailure { Log.w("IvanAI.Overlay", "PANEL_FULLSCREEN_RESTORE_FAILED", it) }
+                }
+            }
+        }
+        handleHiddenForFullscreen = false
+        shouldRestoreHandleAfterFullscreen = false
+        shouldRestorePanelAfterFullscreen = false
+        fullscreenHandleOriginalFlags = null
+        fullscreenPanelOriginalFlags = null
+        fullscreenHandleOriginalAlpha = 1f
+        fullscreenPanelOriginalAlpha = 1f
+        fullscreenHandleOriginalVisibility = View.VISIBLE
+        fullscreenPanelOriginalVisibility = View.VISIBLE
     }
 
     fun showHandle() {
@@ -286,6 +386,12 @@ class OverlayController(private val context: Context) {
             it.update(assistantPhase, assistantActivityEvents.toList())
         }
         val recyclerView = view.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        view.findViewById<Button>(R.id.chatScrollUpButton).setOnClickListener {
+            recyclerView.smoothScrollBy(0, -(recyclerView.height * 0.8f).toInt().coerceAtLeast(dp(240)))
+        }
+        view.findViewById<Button>(R.id.chatScrollDownButton).setOnClickListener {
+            recyclerView.smoothScrollBy(0, (recyclerView.height * 0.8f).toInt().coerceAtLeast(dp(240)))
+        }
         val input = view.findViewById<EditText>(R.id.chatInput)
         input.setText(chatDraft.currentText())
         val sendButton = view.findViewById<Button>(R.id.sendButton)
@@ -302,11 +408,7 @@ class OverlayController(private val context: Context) {
         val modeButton = view.findViewById<Button>(R.id.modeButton)
         val settingsButton = view.findViewById<Button>(R.id.settingsButton)
         val settingsPanel = view.findViewById<View>(R.id.settingsPanel)
-        val importFileButton = view.findViewById<Button>(R.id.importFileButton)
-        val cameraButton = view.findViewById<Button>(R.id.cameraButton).apply {
-            visibility = View.VISIBLE
-            isEnabled = true
-        }
+        val addAttachmentButton = view.findViewById<Button>(R.id.addAttachmentButton)
         val activationFileButton = view.findViewById<Button>(R.id.activationFileButton)
         val activationStatus = view.findViewById<TextView>(R.id.activationStatus)
         val pitchSeekBar = view.findViewById<SeekBar>(R.id.pitchSeekBar)
@@ -314,10 +416,26 @@ class OverlayController(private val context: Context) {
         val pitchResetButton = view.findViewById<Button>(R.id.pitchResetButton)
         val pitchPreviewButton = view.findViewById<Button>(R.id.pitchPreviewButton)
         val stopOverlayButton = view.findViewById<Button>(R.id.stopOverlayButton)
-        val adapter = ChatAdapter(chatMessages, ::openLink, { text -> replaceInputDraft(input, text) }, ::replayAssistantSpeech)
+        val adapter = ChatAdapter(
+            chatMessages,
+            ::openLink,
+            { text -> replaceInputDraft(input, text) },
+            ::replayAssistantSpeech,
+            onRadioAction = { action -> runCatching { RadioPluginBridge.send(context, action) } },
+            onOpenRadioWindow = ::openRadioWindow,
+            onNotesCardRemoved = ::persistChatMessages,
+            onFullscreenVisibilityChanged = { fullscreen ->
+                if (fullscreen) hideHandleForFullscreen() else restoreHandleAfterFullscreen()
+            }
+        )
+        adapter.setOnImageClickListener { imageUri -> ImageViewerDialog(context).show(imageUri) }
 
         recyclerView.layoutManager = LinearLayoutManager(context)
         recyclerView.adapter = adapter
+        if (InstalledPluginStore(context).isInstalled(NotesPackage.PLUGIN_ID) && notesStore.all().isNotEmpty()) {
+            adapter.upsertNotesCard()
+            persistChatMessages()
+        }
         input.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -332,8 +450,7 @@ class OverlayController(private val context: Context) {
         settingsButton.setOnClickListener {
             settingsPanel.visibility = if (settingsPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
-        importFileButton.setOnClickListener { launchFilePicker(isActivation = false) }
-        cameraButton.setOnClickListener { launchCameraCapture() }
+        addAttachmentButton.setOnClickListener { showAttachmentChooser() }
         activationFileButton.setOnClickListener { launchFilePicker(isActivation = true) }
         pitchSeekBar.max = TtsPitch.MAX_PROGRESS - TtsPitch.MIN_PROGRESS
         pitchSeekBar.progress = ((pitchValue * 100f).toInt() - TtsPitch.MIN_PROGRESS).coerceIn(0, pitchSeekBar.max)
@@ -386,17 +503,12 @@ class OverlayController(private val context: Context) {
         }
         collapseButton.setOnClickListener { hidePanel() }
 
-        val screenWidth = context.resources.displayMetrics.widthPixels
-        val screenHeight = context.resources.displayMetrics.heightPixels
-        // The expanded chat is a true full-screen overlay. The floating handle
-        // remains available after the user collapses the panel.
-        val panelWidth = screenWidth
-        val panelHeight = screenHeight
-        val panelY = 0
-
+        // MATCH_PARENT is re-evaluated by WindowManager after rotation.
+        // Capturing display pixel dimensions here leaves a stale portrait-sized
+        // chat window when the device switches to landscape (and vice versa).
         val params = WindowManager.LayoutParams(
-            panelWidth,
-            panelHeight,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
@@ -450,6 +562,40 @@ class OverlayController(private val context: Context) {
         }
     }
 
+    private fun showAttachmentChooser() {
+        val localized = localizedContext()
+        val choices = arrayOf(
+            localized.getString(R.string.attachment_choice_photo),
+            localized.getString(R.string.attachment_choice_file)
+        )
+        val dialog = android.app.AlertDialog.Builder(localized)
+            .setTitle(R.string.attachment_chooser_title)
+            .setItems(choices) { _, which ->
+                when (which) {
+                    0 -> launchCameraCapture()
+                    1 -> launchFilePicker(isActivation = false)
+                }
+            }
+            .setNegativeButton(R.string.guide_close, null)
+            .create()
+
+        // OverlayController is owned by a Service, not an Activity. A default
+        // application dialog has no Activity window token and may crash with
+        // BadTokenException; explicitly use the same overlay window type.
+        runCatching {
+            dialog.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+                ?: error("Attachment chooser dialog has no window")
+            dialog.show()
+        }.onFailure { error ->
+            Log.e("IvanAI.Attachments", "ATTACHMENT_CHOOSER_SHOW_FAILED", error)
+            Toast.makeText(
+                localized,
+                R.string.file_picker_unavailable,
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
     private fun launchCameraCapture() {
         // Remove the full-screen overlay before opening the camera so it cannot
         // cover the camera preview or capture controls.
@@ -476,7 +622,10 @@ class OverlayController(private val context: Context) {
                 else com.ivan.ai.service.OverlayImportContract.ACTION_PICK_DOCUMENT
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
-        runCatching { context.startActivity(intent) }.onFailure {
+        hidePanel()
+        runCatching { context.startActivity(intent) }.onFailure { error ->
+            Log.e("IvanAI.Attachments", "FILE_PICKER_LAUNCH_FAILED", error)
+            restorePanel()
             Toast.makeText(localizedContext(), R.string.file_picker_unavailable, Toast.LENGTH_LONG).show()
         }
     }
@@ -802,6 +951,46 @@ class OverlayController(private val context: Context) {
         val preparationEpoch = requestPreparationEpoch.incrementAndGet()
         memoryPreparationExecutor.execute {
             val preparationStartedAt = SystemClock.elapsedRealtimeNanos()
+            if (imageUris.isEmpty() && documentUris.isEmpty()) {
+                val pluginResult = runCatching { ChatPluginRouter(context).tryHandle(prompt) }.getOrNull()
+                if (pluginResult != null) {
+                    handler.post {
+                        if (preparationEpoch != requestPreparationEpoch.get()) return@post
+                        isGeneratingReply = false
+                        if (pluginResult.isGameCommand) {
+                            ToyGameRuntime.start(context, if (pluginResult.gameId == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS)
+                            upsertGameCard(pluginResult.gameId)
+                            updateAssistantPhase(AssistantPhase.IDLE)
+                            updateAvatarState(AvatarState.IDLE)
+                            updateStopButtonVisibility()
+                        } else if (pluginResult.isTimerCommand) {
+                            upsertTimersCard()
+                            finishAssistantReply(pluginResult.message)
+                        } else if (pluginResult.isRadioCommand) {
+                            upsertRadioCard()
+                            updateAssistantPhase(AssistantPhase.IDLE)
+                            updateAvatarState(AvatarState.IDLE)
+                            updateStopButtonVisibility()
+                        } else {
+                            finishAssistantReply(pluginResult.message)
+                        }
+                        pluginResult.file?.let { file ->
+                            val imageMessage = ChatMessage(
+                                Uri.fromFile(file).toString(),
+                                ChatMessageType.IMAGE,
+                                false
+                            )
+                            val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+                            val adapter = recycler?.adapter as? ChatAdapter
+                            if (adapter != null) adapter.addMessage(imageMessage) else chatMessages.add(imageMessage)
+                            persistChatMessages()
+                            recycler?.let { if ((it.adapter?.itemCount ?: 0) > 0) it.scrollToPosition(it.adapter!!.itemCount - 1) }
+                        }
+                        updateStopButtonVisibility()
+                    }
+                    return@execute
+                }
+            }
             val imageBytes = try {
                 val selectedImages = imageUris.map { uriString ->
                     val uri = Uri.parse(uriString)
@@ -981,6 +1170,97 @@ class OverlayController(private val context: Context) {
         }
     }
 
+    private fun upsertGameCard(gameId: String) {
+        if (!InstalledPluginStore(context).isInstalled(ToysPlugin.PLUGIN_ID)) {
+            chatMessages.removeAll { it.type == ChatMessageType.GAME }
+            persistChatMessages()
+            return
+        }
+        val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        val adapter = recycler?.adapter as? ChatAdapter
+        if (adapter != null) {
+            adapter.upsertGameCard(gameId)
+            if (adapter.itemCount > 0) recycler.scrollToPosition(adapter.itemCount - 1)
+        } else {
+            chatMessages.removeAll { it.type == ChatMessageType.GAME }
+            chatMessages.add(ChatMessage(gameId, ChatMessageType.GAME, false))
+        }
+        persistChatMessages()
+    }
+
+    private fun upsertTimersCard() {
+        if (!InstalledPluginStore(context).isInstalled(PluginPackage.TIMER_PLUGIN_ID)) {
+            chatMessages.removeAll { it.type == ChatMessageType.TIMERS }
+            persistChatMessages()
+            return
+        }
+        val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        val adapter = recycler?.adapter as? ChatAdapter
+        if (adapter != null) {
+            adapter.upsertTimersCard()
+            recycler.scrollToPosition(adapter.itemCount - 1)
+        } else {
+            val card = chatMessages.firstOrNull { it.type == ChatMessageType.TIMERS } ?: ChatMessage("", ChatMessageType.TIMERS, false)
+            chatMessages.removeAll { it.type == ChatMessageType.TIMERS }
+            chatMessages.add(card)
+        }
+        persistChatMessages()
+    }
+    private fun upsertNotesCard() {
+        if (!InstalledPluginStore(context).isInstalled(NotesPackage.PLUGIN_ID)) {
+            chatMessages.removeAll { it.type == ChatMessageType.NOTES }
+            persistChatMessages()
+            return
+        }
+        val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        val adapter = recycler?.adapter as? ChatAdapter
+        if (adapter != null) {
+            adapter.upsertNotesCard()
+            recycler.scrollToPosition(adapter.itemCount - 1)
+        } else {
+            val card = chatMessages.firstOrNull { it.type == ChatMessageType.NOTES }
+                ?: ChatMessage("", ChatMessageType.NOTES, false)
+            chatMessages.removeAll { it.type == ChatMessageType.NOTES }
+            chatMessages.add(card)
+        }
+        persistChatMessages()
+    }
+
+    private fun upsertRadioCard() {
+        if (!InstalledPluginStore(context).isInstalled(RadioPlugin.PLUGIN_ID)) {
+            chatMessages.removeAll { it.type == ChatMessageType.RADIO }
+            persistChatMessages()
+            return
+        }
+        val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        val adapter = recycler?.adapter as? ChatAdapter
+        if (adapter != null) {
+            adapter.upsertRadioCard()
+            recycler.scrollToPosition(adapter.itemCount - 1)
+        } else {
+            val card = chatMessages.firstOrNull { it.type == ChatMessageType.RADIO }
+                ?: ChatMessage("", ChatMessageType.RADIO, false)
+            chatMessages.removeAll { it.type == ChatMessageType.RADIO }
+            chatMessages.add(card)
+        }
+        persistChatMessages()
+    }
+
+    private fun openRadioWindow() {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_OPEN_RADIO_WINDOW, true)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        // Collapse the full-screen chat overlay first; otherwise it stays above
+        // MainActivity and visually covers the radio window launched underneath.
+        hidePanel()
+        runCatching { context.startActivity(intent) }
+            .onFailure {
+                Log.e("IvanAI.Radio", "OPEN_RADIO_WINDOW_FAILED", it)
+                runCatching { restorePanel() }
+            }
+    }
+
     private fun finishAssistantReply(text: String) {
         updateAssistantPhase(AssistantPhase.IDLE)
         val reply = ChatMessage(text)
@@ -1066,6 +1346,11 @@ class OverlayController(private val context: Context) {
 
     private fun loadChatMessages(): MutableList<ChatMessage> {
         val savedJson = preferences.getString(KEY_CHAT_MESSAGES, null)
+        val pluginStore = InstalledPluginStore(context)
+        val notesInstalled = pluginStore.isInstalled(NotesPackage.PLUGIN_ID)
+        val radioInstalled = pluginStore.isInstalled(RadioPlugin.PLUGIN_ID)
+        val timersInstalled = pluginStore.isInstalled(PluginPackage.TIMER_PLUGIN_ID)
+        val toysInstalled = pluginStore.isInstalled(ToysPlugin.PLUGIN_ID)
         if (savedJson.isNullOrBlank()) {
             return mutableListOf(ChatMessage(localizedContext().getString(R.string.welcome_message)))
         }
@@ -1078,6 +1363,10 @@ class OverlayController(private val context: Context) {
                 val type = runCatching {
                     ChatMessageType.valueOf(item.optString(JSON_TYPE, ChatMessageType.TEXT.name))
                 }.getOrDefault(ChatMessageType.TEXT)
+                if ((type == ChatMessageType.NOTES && !notesInstalled) ||
+                    (type == ChatMessageType.RADIO && !radioInstalled) ||
+                    (type == ChatMessageType.TIMERS && !timersInstalled) ||
+                    (type == ChatMessageType.GAME && !toysInstalled)) continue
                 restoredMessages.add(
                     ChatMessage(
                         content = item.optString(JSON_CONTENT),
@@ -1086,11 +1375,19 @@ class OverlayController(private val context: Context) {
                     )
                 )
             }
+            if (restoredMessages.size != jsonArray.length()) {
+                val cleaned = JSONArray()
+                restoredMessages.forEach { message ->
+                    cleaned.put(JSONObject()
+                        .put(JSON_CONTENT, message.content)
+                        .put(JSON_TYPE, message.type.name)
+                        .put(JSON_IS_FROM_USER, message.isFromUser))
+                }
+                preferences.edit().putString(KEY_CHAT_MESSAGES, cleaned.toString()).apply()
+            }
             if (restoredMessages.isEmpty()) {
                 mutableListOf(ChatMessage(localizedContext().getString(R.string.welcome_message)))
-            } else {
-                restoredMessages
-            }
+            } else restoredMessages
         } catch (_: Exception) {
             mutableListOf(ChatMessage(localizedContext().getString(R.string.welcome_message)))
         }
@@ -1210,8 +1507,21 @@ class OverlayController(private val context: Context) {
         speakingLayoutExpanded = expanded
         headerAvatar?.visibility = if (expanded) View.INVISIBLE else View.VISIBLE
         stage.visibility = if (expanded) View.VISIBLE else View.GONE
-        val stageParams = stage.layoutParams as android.widget.LinearLayout.LayoutParams
-        val chatParams = recycler.layoutParams as android.widget.LinearLayout.LayoutParams
+        // RecyclerView is nested inside the chat FrameLayout in view_overlay_panel.xml.
+        // Its own LayoutParams are FrameLayout.LayoutParams, not LinearLayout.LayoutParams.
+        // Resize the FrameLayout child of the root LinearLayout instead.
+        val chatContainer = recycler.parent as? android.view.ViewGroup ?: run {
+            Log.e("IvanAI.Overlay", "SPEAKING_LAYOUT_FAILED: chat RecyclerView has no container")
+            return
+        }
+        val stageParams = stage.layoutParams as? android.widget.LinearLayout.LayoutParams ?: run {
+            Log.e("IvanAI.Overlay", "SPEAKING_LAYOUT_FAILED: avatar stage params are not LinearLayout.LayoutParams")
+            return
+        }
+        val chatParams = chatContainer.layoutParams as? android.widget.LinearLayout.LayoutParams ?: run {
+            Log.e("IvanAI.Overlay", "SPEAKING_LAYOUT_FAILED: chat container params are not LinearLayout.LayoutParams")
+            return
+        }
         if (expanded) {
             stageParams.height = 0
             stageParams.weight = 1f
@@ -1219,12 +1529,12 @@ class OverlayController(private val context: Context) {
             chatParams.weight = 0f
         } else {
             stageParams.height = 0
-            stageParams.weight = 1f
+            stageParams.weight = 0f
             chatParams.height = 0
             chatParams.weight = 1f
         }
         stage.layoutParams = stageParams
-        recycler.layoutParams = chatParams
+        chatContainer.layoutParams = chatParams
         recycler.post {
             val count = recycler.adapter?.itemCount ?: 0
             if (count > 0) recycler.scrollToPosition(count - 1)
@@ -1257,6 +1567,10 @@ class OverlayController(private val context: Context) {
         } catch (_: RuntimeException) {
             if (restorePanel) runCatching { showPanel() }
         }
+    }
+
+    fun restorePanel() {
+        showPanel()
     }
 
     private fun hidePanel() {

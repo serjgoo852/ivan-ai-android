@@ -38,6 +38,7 @@ class OverlayForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        com.ivan.ai.plugins.timers.TimerEngine.initialize(this)
         overlayController = OverlayController(this)
         ContextCompat.registerReceiver(
             this,
@@ -66,15 +67,25 @@ class OverlayForegroundService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
-        overlayController?.showHandle()
-        if (intent?.action == OverlayImportContract.ACTION_IMPORT_URI) {
-            intent.data?.let { uri ->
-                overlayController?.importFile(
-                    uri,
-                    intent.getBooleanExtra(OverlayImportContract.EXTRA_IS_ACTIVATION, false),
-                    intent.getBooleanExtra(OverlayImportContract.EXTRA_OPEN_CHAT_AFTER_IMPORT, false)
-                )
+        val fullscreenVisibilityAction = intent?.action == ACTION_HIDE_HANDLE_FOR_FULLSCREEN ||
+            intent?.action == ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
+        if (!fullscreenVisibilityAction) overlayController?.showHandle()
+        when (intent?.action) {
+            OverlayImportContract.ACTION_IMPORT_URI -> {
+                intent.data?.let { uri ->
+                    overlayController?.importFile(
+                        uri,
+                        intent.getBooleanExtra(OverlayImportContract.EXTRA_IS_ACTIVATION, false),
+                        intent.getBooleanExtra(OverlayImportContract.EXTRA_OPEN_CHAT_AFTER_IMPORT, false)
+                    )
+                }
+                // Restore even for document imports and activation files. The panel may
+                // have been hidden while the system picker was in the foreground.
+                overlayController?.restorePanel()
             }
+            OverlayImportContract.ACTION_RESTORE_PANEL -> overlayController?.restorePanel()
+            ACTION_HIDE_HANDLE_FOR_FULLSCREEN -> overlayController?.hideHandleForFullscreen()
+            ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN -> overlayController?.restoreHandleAfterFullscreen()
         }
         return START_STICKY
     }
@@ -130,6 +141,8 @@ class OverlayForegroundService : Service() {
 
     companion object {
         const val ACTION_LANGUAGE_CHANGED = "com.ivan.ai.action.LANGUAGE_CHANGED"
+        const val ACTION_HIDE_HANDLE_FOR_FULLSCREEN = "com.ivan.ai.action.HIDE_HANDLE_FOR_FULLSCREEN"
+        const val ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN = "com.ivan.ai.action.RESTORE_HANDLE_AFTER_FULLSCREEN"
         private const val CHANNEL_ID = "ivan_ai_overlay"
         private const val NOTIFICATION_ID = 1001
     }
