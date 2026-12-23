@@ -7,23 +7,28 @@
     "description": "Таймеры с фоновым отсчётом, паузой и уведомлением об окончании.",
     "version": "1.0.0",
     "engine": "timers",
-    "cardSchema": "timers.compact.v1"
+    "cardSchema": "timers.compact.v1",
+    "title_en": "Timers",
+    "description_en": "Background timers with pause and completion notifications."
   },
   "presets": [
     {
       "id": "tea",
       "title": "Чай",
-      "durationSeconds": 300
+      "durationSeconds": 300,
+      "title_en": "Tea"
     },
     {
       "id": "coffee",
       "title": "Кофе",
-      "durationSeconds": 240
+      "durationSeconds": 240,
+      "title_en": "Coffee"
     },
     {
       "id": "eggs",
       "title": "Яйца",
-      "durationSeconds": 600
+      "durationSeconds": 600,
+      "title_en": "Eggs"
     }
   ]
 }
