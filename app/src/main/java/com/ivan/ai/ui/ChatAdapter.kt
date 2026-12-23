@@ -518,12 +518,12 @@ class ChatAdapter(
                 } else false
             }
 
-            val realDisplay = android.util.DisplayMetrics()
-            @Suppress("DEPRECATION")
-            windowManager.defaultDisplay.getRealMetrics(realDisplay)
+            // MATCH_PARENT lets WindowManager recalculate the overlay bounds after
+            // every display rotation. Fixed pixel dimensions captured at launch leave
+            // the old portrait window behind when the device turns to landscape.
             val params = WindowManager.LayoutParams(
-                realDisplay.widthPixels.coerceAtLeast(dp(context, 180)),
-                realDisplay.heightPixels.coerceAtLeast(dp(context, 240)),
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 PixelFormat.OPAQUE
