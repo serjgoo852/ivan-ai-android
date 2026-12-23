@@ -3211,3 +3211,10 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 - Removed the previous white-on-dark framed chat arrows and moved the controls from below the message list to directly beneath the «Действия Ивана» panel.
 - Chat arrows are now black glyphs on a transparent background, with no border, frame, or filled button background. Their scroll callbacks and IDs are unchanged.
 - No changes to timer alarm service/channel, radio playback, app identity/signing, camera, or encrypted memory. CI required before APK distribution.
+
+
+### 2026-12-23 — lighten plugin manager interface
+- Replaced the very dark plugin screen background with a light blue-grey surface and changed plugin cards to white/light surfaces.
+- Corrected text contrast: headings remain dark, descriptions use readable slate, and enabled statuses use a darker green. Removed the theme override that was converting dark text to pale text on dark cards.
+- Plugin button styling and plugin actions remain unchanged. No changes to timer alarm service/channel, radio playback, app identity/signing, camera, or encrypted memory.
+- CI validation required before APK distribution.
