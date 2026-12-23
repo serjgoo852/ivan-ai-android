@@ -13,6 +13,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.ivan.ai.AppLanguage
+import com.ivan.ai.plugins.notes.NotesAlarmService
 import com.ivan.ai.plugins.notes.NotesStore
 
 /** Full-screen surface for a ringing Notes reminder. */
