@@ -3218,3 +3218,14 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 - Corrected text contrast: headings remain dark, descriptions use readable slate, and enabled statuses use a darker green. Removed the theme override that was converting dark text to pale text on dark cards.
 - Plugin button styling and plugin actions remain unchanged. No changes to timer alarm service/channel, radio playback, app identity/signing, camera, or encrypted memory.
 - CI validation required before APK distribution.
+
+## 2026-12-23 — Fullscreen rotation behavior
+
+User reported that rotating the phone while Wolf and Eggs was fullscreen left part of the chat visible, as if the game overlay retained portrait dimensions. Requested correct responsive orientation for Wolf and Eggs, Tetris, and radio in portrait and both landscape directions.
+
+Implemented on `feature/plugin-system-png`:
+- Fullscreen game WindowManager bounds now use `MATCH_PARENT` rather than dimensions captured at launch.
+- Game board height now responds to the fullscreen host's measured height and recalculates on size changes after rotation; landscape uses a smaller board.
+- Radio fullscreen dialog was inspected and already uses MATCH_PARENT window sizing plus a fill-viewport content root, so its established behavior was preserved rather than rewritten.
+
+Awaiting CI on the final branch HEAD. Device verification is needed for left/right landscape rotations, portrait return, gameplay controls, radio playback/dialog continuity, and restoration of the chat overlay after closing.
