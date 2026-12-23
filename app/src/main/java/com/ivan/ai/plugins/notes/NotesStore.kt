@@ -128,6 +128,14 @@ class NotesStore(context: Context) {
         return updated
     }
 
+    @Synchronized
+    fun clearReminder(id: String): Boolean {
+        val note = readNotes().firstOrNull { it.id == id } ?: return false
+        if (note.reminderAt == null) return false
+        update(note.id, note.text, note.pinned, null, note.attachments)
+        return true
+    }
+
     /** Copies a SAF-selected file into filesDir/notes_attachments and returns local metadata. */
     @Synchronized
     fun copyAttachment(uri: Uri): NoteAttachment {
