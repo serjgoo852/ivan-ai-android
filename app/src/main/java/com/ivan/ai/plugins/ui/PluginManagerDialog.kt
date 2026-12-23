@@ -317,7 +317,7 @@ class PluginManagerDialog(
                 installedStore.timerPackage(), installedStore.convertersPackage(),
                 installedStore.toysPackage()
             ).size
-            countLabel.text = localizedString(R.string.plugins_loaded_count, count)
+            countLabel.text = AppLanguage.wrap(activity).getString(R.string.plugins_loaded_count, count)
         }
         if (::list.isInitialized) applyIvanPluginTheme(list)
     }
