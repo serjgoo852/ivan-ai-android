@@ -15,7 +15,7 @@
       "title": "Конвертеры",
       "description": "Автономная конвертация единиц: длина, масса, температура, объём, площадь, скорость, время и цифровые данные.",
       "packageFile": "ivan-converters.json",
-      "sha256": "f2e6071e404f53e5f01ebee0e0f9c37092fe4a7b53e90c6701baec2ae6b0b887",
+      "sha256": "2fa2deb82513b3216cf0a693306b2687c6a8b6ef5e6c5bc65af482933f0348e0",
       "title_en": "Converters",
       "description_en": "Offline unit conversion for length, mass, temperature, volume, area, speed, time, and digital data."
     },
@@ -33,7 +33,7 @@
       "title": "Интернет-радио",
       "description": "Управление интернет-радиостанциями и пользовательскими HTTPS-потоками.",
       "packageFile": "ivan-radio.json",
-      "sha256": "a41278b005fab6ffbe7242c5856704d05a1a05d992ab800d8b00b73c7858ffce",
+      "sha256": "20cb6784948eeb894a57406e71207049d3c6b68be64fb94cb97ec8cf235e1def",
       "title_en": "Internet Radio",
       "description_en": "Manage internet radio stations and custom HTTPS audio streams."
     },
@@ -42,7 +42,7 @@
       "title": "Таймеры",
       "description": "Таймеры с фоновым отсчётом, паузой и уведомлением об окончании.",
       "packageFile": "ivan-timers.json",
-      "sha256": "7e43064c011aff12a7629bf674ba7deeeb806b535d0dfe69e3c01230d2b10546",
+      "sha256": "feeddd90c437761306b76d29fb37ffa4bbbf8278638340c34f687bc415222149",
       "title_en": "Timers",
       "description_en": "Background timers with pause and completion notifications."
     }
