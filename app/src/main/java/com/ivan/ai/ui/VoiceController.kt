@@ -533,7 +533,7 @@ class VoiceController(
         voskRecognizer = null
         recognizedSegments.clear()
 
-        if (service != null || recognizer != null || (releaseModel && voskModel != null)) {
+        if (service != null || recognizer != null || releaseModel) {
             runCatching {
                 asrExecutor.execute {
                     if (service != null) {
