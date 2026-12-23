@@ -50,6 +50,18 @@ class RadioPluginTest {
         assertEquals("https://object.example/live", objectPack.single().streamUrl)
     }
 
+    @Test fun parsesRadioBrowserListAndSkipsUnsupportedHttpStreams() {
+        val json = """[
+            {"stationuuid":"one","name":"HTTP only","url":"http://radio.example/live","url_resolved":"http://radio.example/live","tags":"russian,pop"},
+            {"stationuuid":"two","name":"Европа Плюс","url":"http://radio.example/europe","url_resolved":"https://radio.example/europe","tags":"pop,top40"}
+        ]"""
+        val stations = RadioStationStore.parseRadioBrowserJson(json)
+        assertEquals(1, stations.size)
+        assertEquals("Европа Плюс", stations.single().name)
+        assertEquals("https://radio.example/europe", stations.single().streamUrl)
+        assertTrue(stations.single().genre.contains("pop"))
+    }
+
     @Test fun importsUtf8StationPackFromZip() {
         val json = """[{"title":"ZIP Jazz FM","streamUrl":"https://zip.example/live","tags":["Jazz","Chill"]}]"""
         val archive = ByteArrayOutputStream().also { output ->
