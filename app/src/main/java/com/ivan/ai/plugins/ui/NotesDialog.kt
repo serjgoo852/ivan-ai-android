@@ -154,8 +154,6 @@ class NotesDialog(
         }, LinearLayout.LayoutParams(0, -2, 1f))
         actions.addView(button(t("Экспорт", "Export")) { guarded { exportNotes(store.exportPackage()) } },
             LinearLayout.LayoutParams(0, -2, 1f))
-        actions.addView(button(t("Закрыть", "Close")) { listDialog.dismiss() },
-            LinearLayout.LayoutParams(0, -2, 0.9f))
 
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
