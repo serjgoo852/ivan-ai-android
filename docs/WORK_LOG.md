@@ -3584,3 +3584,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Code commits: dc8f5496d896d2148d0286cdbf79a8bd864c09d3eade14b42ad0d6bd2e93236b (responsive game layout), df94ef25f5c6832d6b174e64d6ae0a4ea9b7e6e969306800e1400f8317742763 (expanded chat MATCH_PARENT), d2760c033a9a8285caab2eeb38670a351178fee40c7b5b46ca537f289b7e4af0 (preserve measured board height across reparenting).
 - GitHub Actions for the latest code commit: Plugin Branch Validation #51281983582 and Validate Ivan Radio Integration #51281983599. They were running at the time of this log update. Do not distribute APK until both are successful.
 - CI compilation is not a substitute for handset touch/layout acceptance. After the green build, test Wolf and Eggs and Tetris in chat and fullscreen, including every control and close/minimize, in portrait, landscape-left, landscape-right, and back to portrait on the Huawei device.
+
+
+## 2026-12-23 — wait for Vosk native release before chat handoff
+
+- Read-only audit found a sequencing defect in the prior memory-pressure mitigation: finishRecognition(..., releaseModel = true) queued SpeechService/Recognizer/Model cleanup on Ivan-Vosk-ASR, but onRecognized() was called immediately on the recognition callback thread. Gemma could therefore begin while the Vosk native model was still resident; the earlier comment overstated the ordering guarantee.
+- Corrected VoiceController.kt: the recognized-text callback is now dispatched to the main thread only after the serialized ASR executor has completed SpeechService shutdown, Recognizer close, and (for non-empty results) Vosk Model close. Empty recognition results are also reported after cleanup. The Vosk model remains executor-confined.
+- Runtime code commit: fef1a2f3a23a8ceecf8365fb4b189e9d4d7d83fd039131d519457312335dfc14.
+- This closes the asynchronous handoff gap; it does not prove that the earlier handset crash had only this cause. Huawei retest and both required Actions checks are still required. No APK distribution until checks are green.
+- No changes to camera, GemmaModelStore, encrypted memory, radio, games, timer service/channel, applicationId, signing, CI workflow definitions, or main.
