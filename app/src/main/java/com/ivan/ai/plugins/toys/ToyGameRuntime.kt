@@ -329,8 +329,8 @@ object ToyGameRuntime {
         frequencies.forEachIndexed { noteIndex, frequency ->
             for (i in 0 until samplesPerNote) {
                 val t = i.toDouble() / sampleRate
-                val attack = (i / (sampleRate * 0.012)).coerceIn(0, 1)
-                val release = ((samplesPerNote - i) / (sampleRate * 0.035)).coerceIn(0, 1)
+                val attack = (i.toDouble() / (sampleRate * 0.012)).coerceIn(0.0, 1.0)
+                val release = ((samplesPerNote - i).toDouble() / (sampleRate * 0.035)).coerceIn(0.0, 1.0)
                 val envelope = minOf(attack, release).toDouble()
                 val fundamental = kotlin.math.sin(2.0 * Math.PI * frequency * t)
                 val harmonic = kotlin.math.sin(2.0 * Math.PI * frequency * 2.0 * t) * 0.16

@@ -52,6 +52,34 @@ class ChatPluginRouter(context: Context) {
             if (!preferences.isEnabled(pack.id, true)) return ChatResult("Игрушки", "Плагин «Игрушки» выключен. Включи его в разделе «Плагины».")
             return ChatResult("Игрушки", "Запускаю игру.", isGameCommand = true, gameId = ToysCommandParser.gameId(normalized))
         }
+        val radioCommand = RadioCommandParser.parse(normalized)
+        if (radioCommand != null) {
+            if (!store.isInstalled(RadioPlugin.PLUGIN_ID)) {
+                return ChatResult("Плагины", "Плагин «Интернет-радио» не установлен. Установи его JSON-пакетом в разделе «Плагины».", isRadioCommand = true)
+            }
+            val registry = PluginRegistry().apply { register(RadioPlugin()) }
+            val tool = when (radioCommand) {
+                is RadioCommand.Play -> RadioPlugin.TOOL_PLAY
+                RadioCommand.Pause -> RadioPlugin.TOOL_PAUSE
+                RadioCommand.Stop -> RadioPlugin.TOOL_STOP
+                RadioCommand.Next -> RadioPlugin.TOOL_NEXT
+                RadioCommand.Previous -> RadioPlugin.TOOL_PREVIOUS
+            }
+            val input = if (radioCommand is RadioCommand.Play && !radioCommand.stationQuery.isNullOrBlank()) {
+                mapOf("station" to radioCommand.stationQuery)
+            } else emptyMap()
+            val result = PluginToolDispatcher(
+                registry, preferences, grantedPermissions = setOf(PluginPermission.NETWORK)
+            ).dispatch(appContext, RadioPlugin.PLUGIN_ID, tool, input)
+            return when (result) {
+                is PluginResult.Success -> ChatResult("Интернет-радио", result.message, isRadioCommand = true)
+                is PluginResult.Failure -> ChatResult(
+                    "Интернет-радио",
+                    "Не удалось выполнить команду радио: ${result.message} (код: ${result.code})",
+                    isRadioCommand = true
+                )
+            }
+        }
         val timerPack = store.timerPackage()
         val timerCommand = TimerCommandParser.parse(normalized, timerPack?.timerPresets.orEmpty())
         if (timerCommand != null) {
@@ -121,34 +149,6 @@ class ChatPluginRouter(context: Context) {
         }
 
 
-        val radioCommand = RadioCommandParser.parse(normalized)
-        if (radioCommand != null) {
-            if (!store.isInstalled(RadioPlugin.PLUGIN_ID)) {
-                return ChatResult("Плагины", "Плагин «Интернет-радио» не установлен. Установи его JSON-пакетом в разделе «Плагины».", isRadioCommand = true)
-            }
-            val registry = PluginRegistry().apply { register(RadioPlugin()) }
-            val tool = when (radioCommand) {
-                is RadioCommand.Play -> RadioPlugin.TOOL_PLAY
-                RadioCommand.Pause -> RadioPlugin.TOOL_PAUSE
-                RadioCommand.Stop -> RadioPlugin.TOOL_STOP
-                RadioCommand.Next -> RadioPlugin.TOOL_NEXT
-                RadioCommand.Previous -> RadioPlugin.TOOL_PREVIOUS
-            }
-            val input = if (radioCommand is RadioCommand.Play && !radioCommand.stationQuery.isNullOrBlank()) {
-                mapOf("station" to radioCommand.stationQuery)
-            } else emptyMap()
-            val result = PluginToolDispatcher(
-                registry, preferences, grantedPermissions = setOf(PluginPermission.NETWORK)
-            ).dispatch(appContext, RadioPlugin.PLUGIN_ID, tool, input)
-            return when (result) {
-                is PluginResult.Success -> ChatResult("Интернет-радио", result.message, isRadioCommand = true)
-                is PluginResult.Failure -> ChatResult(
-                    "Интернет-радио",
-                    "Не удалось выполнить команду радио: ${result.message} (код: ${result.code})",
-                    isRadioCommand = true
-                )
-            }
-        }
         if (!DIAGRAM_INTENT.containsMatchIn(normalized)) return null
 
         val registry = PluginRegistry()

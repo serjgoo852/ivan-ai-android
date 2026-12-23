@@ -41,7 +41,7 @@ object TimerCommandParser {
         val start = listOf("запусти таймер","запустить таймер","поставь таймер","поставить таймер","включи таймер","включить таймер","старт таймер","начни таймер").any { value.startsWith(it) }
         val startVerb = listOf("запусти","запустить","поставь","поставить","включи","включить").any { value == it || value.startsWith(it + " ") }
         val match = duration.find(value)
-        if (match != null && (value.contains("таймер") || start || startVerb)) {
+        if (match != null && (value.contains("таймер") || start)) {
             val raw = match.groupValues[1]
             val amount = parseAmount(raw) ?: return null
             val unit = match.groupValues[2]
@@ -52,7 +52,7 @@ object TimerCommandParser {
         }
         val preset = presets.firstOrNull { value.contains(it.title.lowercase()) }
         if (preset != null && (start || startVerb || value.contains("таймер"))) return TimerCommand.Start(preset.durationSeconds * 1000L, preset.title)
-        if (start || startVerb) return if (presets.isEmpty()) TimerCommand.ShowPresets(emptyList()) else TimerCommand.Start(presets.first().durationSeconds * 1000L, presets.first().title)
+        if (start) return if (presets.isEmpty()) TimerCommand.ShowPresets(emptyList()) else TimerCommand.Start(presets.first().durationSeconds * 1000L, presets.first().title)
         return null
     }
 }

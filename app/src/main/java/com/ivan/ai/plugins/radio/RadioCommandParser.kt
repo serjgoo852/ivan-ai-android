@@ -36,13 +36,6 @@ object RadioCommandParser {
             if (query.matches(Regex("\\d+"))) return null
             return if (query.isBlank()) RadioCommand.Play() else RadioCommand.Play(query)
         }
-        Regex("^(?:включи|включай|подключи|подключай|запусти|поставь)\\s+(.+)$").matchEntire(value)?.let {
-            var query = it.groupValues[1].trim()
-            if (query.startsWith("радио ")) query = query.removePrefix("радио ").trim()
-            if (query.isBlank()) return RadioCommand.Play()
-            if (query.matches(Regex("\\d+"))) return null
-            return RadioCommand.Play(query)
-        }
         return null
     }
 }
