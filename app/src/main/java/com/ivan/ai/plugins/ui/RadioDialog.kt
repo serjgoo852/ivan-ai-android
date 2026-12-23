@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.media.AudioManager
 import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
@@ -17,6 +18,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import com.ivan.ai.plugins.radio.RadioPluginBridge
@@ -106,6 +108,37 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
         controls.addView(control("⏭ След") { moveStation(1) },
             LinearLayout.LayoutParams(0, dp(46), 1f))
         root.addView(controls)
+
+        val audioManager = activity.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val volumeRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        val volumeLabel = TextView(activity).apply {
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF526174.toInt())
+        }
+        val volumeMax = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val volumeSeek = SeekBar(activity).apply {
+            max = volumeMax
+            progress = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, volumeMax)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    volumeLabel.text = "Громкость: ${progress * 100 / volumeMax}%"
+                    if (fromUser) runCatching {
+                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0)
+                    }
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+        }
+        volumeLabel.text = "Громкость: ${volumeSeek.progress * 100 / volumeMax}%"
+        volumeRow.addView(volumeLabel, LinearLayout.LayoutParams(dp(100), -2))
+        volumeRow.addView(volumeSeek, LinearLayout.LayoutParams(0, dp(44), 1f))
+        root.addView(volumeRow)
 
         val diagnosticButton = Button(activity).apply {
             text = "Лог / Копировать ошибку"
