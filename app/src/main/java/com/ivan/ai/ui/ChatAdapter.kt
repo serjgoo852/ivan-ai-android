@@ -6,6 +6,7 @@ import android.app.Dialog
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
+import android.graphics.PixelFormat
 import android.net.Uri
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -71,8 +72,8 @@ class ChatAdapter(
     private var timerStateJob: Job? = null
     private var gameStateJob: Job? = null
     private var installedPlugins: InstalledPluginStore? = null
-    private var fullscreenGameDialog: Dialog? = null
-    private var fullscreenRadioDialog: Dialog? = null
+    private var fullscreenGameOverlay: View? = null
+    private var fullscreenGameWindowManager: WindowManager? = null
     private var pluginPreferences: PluginPreferences? = null
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
@@ -89,8 +90,6 @@ class ChatAdapter(
         pruneUninstalledPluginCards(notify = false)
         // Notes remain available through chat commands, but their summary card is hidden.
         removePluginCards(ChatMessageType.NOTES, notify = false)
-        runCatching { fullscreenGameDialog?.dismiss() }; fullscreenGameDialog = null
-        runCatching { fullscreenRadioDialog?.dismiss() }; fullscreenRadioDialog = null
         radioScope?.cancel()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         radioScope = scope
@@ -118,9 +117,9 @@ class ChatAdapter(
         }
         gameStateJob = scope.launch {
             ToyGameRuntime.state.collect { snapshot ->
+                // ToyGameCardView observes the runtime directly. Rebinding the RecyclerView
+                // every 260 ms interrupts touch handling and resets button listeners.
                 if (snapshot == null) removePluginCards(ChatMessageType.GAME)
-                else messages.indexOfLast { it.type == ChatMessageType.GAME }
-                    .takeIf { it >= 0 }?.let(::notifyItemChanged)
             }
         }
         notesStateJob = scope.launch {
@@ -141,10 +140,8 @@ class ChatAdapter(
         timerStateJob = null
         gameStateJob = null
         radioScope = null
-        runCatching { fullscreenGameDialog?.dismiss() }; fullscreenGameDialog = null
-        runCatching { fullscreenRadioDialog?.dismiss() }; fullscreenRadioDialog = null
-        // The adapter owns the active game session. Detaching the chat stops both loops and releases audio.
-        ToyGameRuntime.close()
+        // A temporary RecyclerView detach must not destroy a game shown in its fullscreen host.
+        if (fullscreenGameOverlay == null) ToyGameRuntime.close()
         super.onDetachedFromRecyclerView(recyclerView)
     }
 
@@ -407,7 +404,8 @@ class ChatAdapter(
         }
         holder.radioFullscreen?.text = localized.getString(if (fullscreenDialog == null) R.string.ui_fullscreen else R.string.ui_minimize)
         holder.radioFullscreen?.setOnClickListener {
-            if (fullscreenDialog != null) fullscreenDialog.dismiss() else showRadioFullscreen(context)
+            if (fullscreenDialog != null) fullscreenDialog.dismiss()
+            else onOpenRadioWindow?.invoke() ?: showRadioFullscreen(context)
         }
     }
 
@@ -422,50 +420,102 @@ class ChatAdapter(
     }
 
     private fun showToyFullscreen(context: Context, gameId: String) {
-        if (fullscreenGameDialog?.isShowing == true) return
-        val activity = resolveActivity(context) ?: run {
-            android.util.Log.w("IvanToyFullscreen", "OPEN_ABORTED: no live Activity context")
+        if (fullscreenGameOverlay != null) return
+        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        if (windowManager == null) {
+            Toast.makeText(context, "Не удалось получить оконный менеджер для полноэкранной игры.", Toast.LENGTH_LONG).show()
+            android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED: WindowManager unavailable")
             return
         }
-        var dialog: Dialog? = null
+        var root: LinearLayout? = null
         try {
-            val next = Dialog(activity, android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
-            dialog = next
-            fullscreenGameDialog = next
-            val scroll = android.widget.ScrollView(activity).apply {
+            val host = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(0xFF10263F.toInt())
+                isFocusable = true
+                isFocusableInTouchMode = true
+            }
+            root = host
+            val topBar = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(context, 12), dp(context, 6), dp(context, 12), dp(context, 6))
+            }
+            topBar.addView(TextView(context).apply {
+                text = if (gameId == "tetris") "ТЕТРИС" else "ВОЛК И ЯЙЦА"
+                textSize = 17f
+                setTextColor(0xFFFFFFFF.toInt())
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+            }, LinearLayout.LayoutParams(0, dp(context, 48), 1f))
+            topBar.addView(Button(context).apply {
+                text = "СВЕРНУТЬ"
+                isAllCaps = false
+                setOnClickListener { closeFullscreenGameOverlay(host) }
+            }, LinearLayout.LayoutParams(dp(context, 112), dp(context, 44)))
+            host.addView(topBar, LinearLayout.LayoutParams(-1, -2))
+
+            val scroll = android.widget.ScrollView(context).apply {
                 isFillViewport = true
                 clipToPadding = false
-                setBackgroundColor(0xFF10263F.toInt())
             }
-            val card = ToyGameCardView(activity)
+            val card = ToyGameCardView(context)
             card.bind(gameId, close = {
                 ToyGameRuntime.close()
-                runCatching { next.dismiss() }
                 removePluginCards(ChatMessageType.GAME)
+                closeFullscreenGameOverlay(host)
             }, fullscreen = true, onFullscreen = {
-                // Collapse only the presentation. The shared engine, board and pause state stay alive.
-                runCatching { next.dismiss() }
+                // Minimize presentation only. The game state and audio session remain alive.
+                closeFullscreenGameOverlay(host)
             })
-            scroll.addView(card, ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ))
-            next.setContentView(scroll)
-            next.setOnDismissListener {
-                card.clearAnimation()
-                if (fullscreenGameDialog === next) fullscreenGameDialog = null
+            scroll.addView(card, ViewGroup.LayoutParams(-1, -2))
+            host.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            host.setOnKeyListener { _, keyCode, event ->
+                if (keyCode == android.view.KeyEvent.KEYCODE_BACK && event.action == android.view.KeyEvent.ACTION_UP) {
+                    closeFullscreenGameOverlay(host)
+                    true
+                } else false
             }
-            next.show()
-            next.window?.apply {
-                setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-                decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            } ?: error("Fullscreen game dialog has no Window")
-            android.util.Log.i("IvanToyFullscreen", "OPENED game=$gameId")
+
+            val params = WindowManager.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+                softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            }
+            fullscreenGameOverlay = host
+            fullscreenGameWindowManager = windowManager
+            windowManager.addView(host, params)
+            host.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            host.requestFocus()
+            android.util.Log.i("IvanToyFullscreen", "OPENED game=$gameId type=APPLICATION_OVERLAY")
         } catch (error: Exception) {
-            if (fullscreenGameDialog === dialog) fullscreenGameDialog = null
-            runCatching { dialog?.dismiss() }
-            Toast.makeText(activity, "Не удалось открыть игру на весь экран. Игра осталась в чате.", Toast.LENGTH_LONG).show()
+            val failedRoot = root
+            if (failedRoot != null) runCatching { windowManager.removeViewImmediate(failedRoot) }
+            if (fullscreenGameOverlay === failedRoot) fullscreenGameOverlay = null
+            fullscreenGameWindowManager = null
+            Toast.makeText(context, "Не удалось открыть игру на весь экран: ${error.localizedMessage ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
             android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED game=$gameId", error)
+        }
+    }
+
+    private fun closeFullscreenGameOverlay(view: View) {
+        val manager = fullscreenGameWindowManager
+            ?: (view.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)
+        runCatching { manager?.removeViewImmediate(view) }
+            .onFailure { android.util.Log.w("IvanToyFullscreen", "REMOVE_FAILED", it) }
+        if (fullscreenGameOverlay === view) {
+            fullscreenGameOverlay = null
+            fullscreenGameWindowManager = null
         }
     }
 
@@ -639,6 +689,7 @@ class ChatAdapter(
     }
 
     override fun onViewRecycled(holder: MessageViewHolder) {
+        holder.toyGameCard?.dispose()
         holder.notesTitle?.text = ""
         holder.notesCount?.text = ""
         holder.notesPreview?.text = ""
