@@ -680,8 +680,11 @@ private class ToyBoardView(context: Context) : View(context) {
         if (state.gameId == ToyGameId.WOLF_EGGS) drawWolfScene(canvas, state) else drawTetrisScreen(canvas, state)
         if (state.paused || state.gameOver) {
             p.style = Paint.Style.FILL
-            p.color = 0xD9001010.toInt()
-            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
+            // Game Over remains fully bright; only the temporary pause state dims the board.
+            if (state.paused) {
+                p.color = 0x88001010.toInt()
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
+            }
             p.color = 0xFFFFE58A.toInt()
             p.textAlign = Paint.Align.CENTER
             p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
@@ -716,10 +719,10 @@ private class ToyBoardView(context: Context) : View(context) {
 
         // Stable lane mapping: 0=TL, 1=BL, 2=TR, 3=BR.
         // Short corner chutes replace the long rails that crossed the empty field.
-        val cornerX = floatArrayOf(.13f, .13f, .87f, .87f)
-        val cornerY = floatArrayOf(.15f, .85f, .15f, .85f)
-        val catchX = floatArrayOf(.35f, .35f, .65f, .65f)
-        val catchY = floatArrayOf(.37f, .63f, .37f, .63f)
+        val cornerX = floatArrayOf(.10f, .10f, .90f, .90f)
+        val cornerY = floatArrayOf(.12f, .88f, .12f, .88f)
+        val catchX = floatArrayOf(.34f, .34f, .66f, .66f)
+        val catchY = floatArrayOf(.36f, .64f, .36f, .64f)
         val selectedLane = s.wolfLane.coerceIn(0, 3)
 
         for (lane in 0..3) {
@@ -729,7 +732,7 @@ private class ToyBoardView(context: Context) : View(context) {
             val y2 = h * catchY[lane]
             drawChicken(c, x1, y1, unit * .075f)
             drawChute(
-                c, x1, y1, unit * .23f,
+                c, x1, y1, unit * .19f,
                 if (cornerX[lane] < .5f) 1f else -1f,
                 if (cornerY[lane] < .5f) 1f else -1f
             )
@@ -758,7 +761,12 @@ private class ToyBoardView(context: Context) : View(context) {
         p.textAlign = Paint.Align.CENTER
         p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         p.textSize = minOf(h * .045f, w * .055f)
-        c.drawText("ЯЙЦА: ${s.score / 10}  ·  ПРОМАХИ: ${s.misses}/3", w * .5f, h * .965f, p)
+        val hud = if (AppLanguage.current(context) == "en") {
+            "EGGS: ${s.score / 10}  ·  MISSES: ${s.misses}/3"
+        } else {
+            "ЯЙЦА: ${s.score / 10}  ·  ПРОМАХИ: ${s.misses}/3"
+        }
+        c.drawText(hud, w * .5f, h * .965f, p)
     }
 
     private fun drawChicken(c: Canvas, x: Float, y: Float, r: Float) {
@@ -920,7 +928,7 @@ private class ToyBoardView(context: Context) : View(context) {
 
         // The playfield occupies about 65% of the card width. Slightly wider
         // cells in the compact chat card prevent the stats column splitting the screen.
-        val cellWidth = w * .065f
+        val cellWidth = w * .070f
         val cellHeight = h / 20.5f
         val left = w * .035f
         val top = (h - cellHeight * 20f) / 2f
@@ -952,7 +960,8 @@ private class ToyBoardView(context: Context) : View(context) {
         p.textAlign = Paint.Align.LEFT
         p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         p.textSize = minOf(h * .032f, w * .027f)
-        c.drawText("NEXT", sideX, top + cellHeight * 1.15f, p)
+        val english = AppLanguage.current(context) == "en"
+        c.drawText(if (english) "NEXT" else "СЛЕД.", sideX, top + cellHeight * 1.15f, p)
 
         // Fixed preview viewport. Normalize each piece's origin and center its bounds.
         val previewBox = RectF(sideX, top + cellHeight * 1.45f, sideRight, top + cellHeight * 6.15f)
@@ -993,9 +1002,12 @@ private class ToyBoardView(context: Context) : View(context) {
         p.color = 0xFFB7E5C6.toInt()
         p.textSize = minOf(h * .029f, w * .024f)
         val infoY = top + cellHeight * 7f
-        c.drawText("SCORE", sideX, infoY, p); c.drawText(s.score.toString(), sideX, infoY + cellHeight, p)
-        c.drawText("LEVEL", sideX, infoY + cellHeight * 3f, p); c.drawText(s.level.toString(), sideX, infoY + cellHeight * 4f, p)
-        c.drawText("LINES", sideX, infoY + cellHeight * 6f, p); c.drawText(s.lines.toString(), sideX, infoY + cellHeight * 7f, p)
+        c.drawText(if (english) "SCORE" else "СЧЁТ", sideX, infoY, p)
+        c.drawText(s.score.toString(), sideX, infoY + cellHeight, p)
+        c.drawText(if (english) "LEVEL" else "УРОВ.", sideX, infoY + cellHeight * 3f, p)
+        c.drawText(s.level.toString(), sideX, infoY + cellHeight * 4f, p)
+        c.drawText(if (english) "LINES" else "ЛИНИИ", sideX, infoY + cellHeight * 6f, p)
+        c.drawText(s.lines.toString(), sideX, infoY + cellHeight * 7f, p)
     }
 
     private fun drawBlock(c: Canvas, rect: RectF, shape: Int) {
@@ -1009,7 +1021,7 @@ private class ToyBoardView(context: Context) : View(context) {
 }
 
 
-private fun View.setDebouncedClickListener(intervalMs: Long = 180L, action: () -> Unit) {
+private fun View.setDebouncedClickListener(intervalMs: Long = 100L, action: () -> Unit) {
     var lastClickAt = 0L
     setOnClickListener {
         val now = android.os.SystemClock.elapsedRealtime()
