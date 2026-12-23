@@ -340,6 +340,7 @@ class ChatAdapter(
         val context = holder.itemView.context
         val localized = AppLanguage.wrap(context)
         holder.radioHeader?.text = localized.getString(R.string.radio_card_title)
+        holder.radioHeader?.setTextColor(0xFF8FD9D0.toInt())
         holder.radioStation?.text = snapshot.stationName.ifBlank { localized.getString(R.string.radio_card_title) }
         val label = when (snapshot.state) {
             RadioPluginBridge.STATUS_PLAYING -> localized.getString(R.string.radio_status_playing)
@@ -353,9 +354,9 @@ class ChatAdapter(
             snapshot.detail.ifBlank { "Причина не указана" }
         } else snapshot.detail
         holder.radioStatus?.setTextColor(when (snapshot.state) {
-            RadioPluginBridge.STATUS_PLAYING -> 0xFF167A56.toInt()
-            RadioPluginBridge.STATUS_ERROR -> 0xFFB42318.toInt()
-            else -> 0xFF526174.toInt()
+            RadioPluginBridge.STATUS_PLAYING -> 0xFF8FE3C0.toInt()
+            RadioPluginBridge.STATUS_ERROR -> 0xFFFFC078.toInt()
+            else -> 0xFFB8D7E3.toInt()
         })
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         holder.radioVolume?.let { seek ->
@@ -363,6 +364,8 @@ class ChatAdapter(
                 val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
                 val currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, maxVolume)
                 seek.max = maxVolume
+                seek.progressTintList = android.content.res.ColorStateList.valueOf(0xFF48C9B0.toInt())
+                seek.thumbTintList = android.content.res.ColorStateList.valueOf(0xFFB8F2E6.toInt())
                 if (!seek.isPressed) seek.progress = currentVolume
                 holder.radioVolumeLabel?.text = localized.getString(
                     R.string.radio_volume_percent,
