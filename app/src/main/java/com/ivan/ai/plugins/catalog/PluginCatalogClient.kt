@@ -18,7 +18,7 @@ data class PluginCatalogEntry(
 class PluginCatalogClient {
     companion object {
         private const val BASE_URL =
-            "https://raw.githubusercontent.com/serjgoo852/ivan-ai-android/refs/heads/feature/plugin-system-png/plugins/"
+            "https://raw.githubusercontent.com/serjgoo852/ivan-ai-android/refs/heads/main/plugins/"
         private const val MAX_CATALOG_BYTES = 64 * 1024
     }
 
