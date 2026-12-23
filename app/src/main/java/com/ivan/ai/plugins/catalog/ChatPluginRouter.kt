@@ -72,8 +72,8 @@ class ChatPluginRouter(context: Context) {
             return when (result) {
                 is PluginResult.Success -> ChatResult(s(R.string.router_radio), result.message, isRadioCommand = true)
                 is PluginResult.Failure -> ChatResult(
-                    "Интернет-радио",
-                    "Не удалось выполнить команду радио: ${result.message} (код: ${result.code})",
+                    s(R.string.router_radio),
+                    s(R.string.router_radio_failure, result.message, result.code),
                     isRadioCommand = true
                 )
             }
@@ -82,13 +82,13 @@ class ChatPluginRouter(context: Context) {
         val timerCommand = TimerCommandParser.parse(normalized, timerPack?.timerPresets.orEmpty())
         if (timerCommand != null) {
             if (timerPack == null) return ChatResult(
-                "Таймеры",
-                "Плагин «Таймеры» не установлен. Импортируй ivan-timers-1.0.0.zip в разделе «Плагины».",
+                s(R.string.router_timers),
+                s(R.string.router_timers_missing),
                 isTimerCommand = true
             )
             if (!preferences.isEnabled(timerPack.id, true)) return ChatResult(
-                "Таймеры",
-                "Плагин «Таймеры» выключен. Включи его в разделе «Плагины».",
+                s(R.string.router_timers),
+                s(R.string.router_timers_disabled),
                 isTimerCommand = true
             )
             TimerEngine.initialize(appContext)
