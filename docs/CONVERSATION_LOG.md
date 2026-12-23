@@ -3160,3 +3160,6 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 - Both required Actions are green: Plugin Branch Validation `51250239066`; Validate Ivan Radio Integration `51250239060`. APK build and upload succeeded.
 - Artifact `17627313697`; APK SHA-256 `3da41b45d9a7f456370e712b2db87f97e40a41e3378ff389469709748c7698fe`.
 - `main`, applicationId/signing configuration and timer service/channel were not changed. Physical Huawei acceptance remains pending.
+
+## 2026-12-23 — Radio input contrast and alphabetical station navigation
+- User reported URL text remained dark and requested alphabetical station navigation. Updated RadioDialog.kt on feature/plugin-system-png: white text for search/URL/manual station input fields, high-contrast cursor in URL import field, locale-aware station sorting, horizontally scrollable Все/#/А–Я/A–Z selector filtering by station name initial. Preserved station playback, import, test-stream and delete flows; no timer, camera, memory, applicationId, signing or main-branch changes. Commit 68036f5d5ba9de85bd2d20275e869e2ddb5a17b9ad82cc2889fe31f419afb16b. Both required GitHub checks were queued; do not offer APK until both pass.
