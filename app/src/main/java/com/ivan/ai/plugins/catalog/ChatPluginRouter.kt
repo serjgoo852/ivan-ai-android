@@ -52,7 +52,10 @@ class ChatPluginRouter(context: Context) {
         val normalized = prompt.trim()
         val notesPackage = store.notesPackage()
         if (notesPackage != null && preferences.isEnabled(NotesPackage.PLUGIN_ID, true)) {
+            // Keep app-owned natural-language aliases available even when an installed
+            // older package carries a narrower declarative commandRules list.
             val command = NotesCommandParser.parse(normalized, notesPackage.plugin.commandConfig)
+                ?: NotesCommandParser.parse(normalized)
             if (command != null) {
                 val notes = NotesStore(appContext)
                 val message = when (command) {
