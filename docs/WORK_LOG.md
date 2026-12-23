@@ -3593,3 +3593,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Runtime code commit: fef1a2f3a23a8ceecf8365fb4b189e9d4d7d83fd039131d519457312335dfc14.
 - This closes the asynchronous handoff gap; it does not prove that the earlier handset crash had only this cause. Huawei retest and both required Actions checks are still required. No APK distribution until checks are green.
 - No changes to camera, GemmaModelStore, encrypted memory, radio, games, timer service/channel, applicationId, signing, CI workflow definitions, or main.
+
+
+## 2026-12-23 — compact responsive game controls
+
+- Adjusted the landscape game control column to fit shorter usable heights: reduced the control column width and the vertical footprint of the option buttons, game controls, fullscreen, and restart buttons. This preserves the same action callbacks and game engine behavior.
+- For portrait fullscreen, explicitly measures the controls panel at the available width before calculating the board height, so the board reserves the actual measured controls height rather than relying on a potentially stale measurement from the previous orientation.
+- Code commit: c8f38664477efb2b632dbc35114448be58345bed74f3aab462b9c03f128006cb.
+- This is a layout-only correction; it does not prove touch behavior on the Huawei handset. Plugin validation and radio integration Actions must pass before any APK is offered. No timer service/channel, radio, camera, GemmaModelStore, encrypted memory, app ID, signing, CI workflow definitions, or main changes.
