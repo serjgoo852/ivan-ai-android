@@ -125,7 +125,7 @@ class OverlayController(private val context: Context) {
     private var panelAttached = false
     private var handleAttached = false
     private var handleHiddenForFullscreen = false
-    private var restoreHandleAfterFullscreen = false
+    private var shouldRestoreHandleAfterFullscreen = false
     private var handleIsOnLeft = preferences.getBoolean(KEY_HANDLE_LEFT, false)
     private var handleY = preferences.getInt(KEY_HANDLE_Y, 0)
     private val chatMessages = loadChatMessages()
@@ -190,9 +190,13 @@ class OverlayController(private val context: Context) {
     }
 
     fun hideHandleForFullscreen() {
-        if (handleHiddenForFullscreen) return
-        handleHiddenForFullscreen = true
-        restoreHandleAfterFullscreen = handleAttached
+        if (!handleHiddenForFullscreen) {
+            handleHiddenForFullscreen = true
+            // If the service was just started by the fullscreen request, create
+            // the normal handle first so its visibility can be restored later.
+            if (!handleAttached) showHandle()
+            shouldRestoreHandleAfterFullscreen = handleAttached
+        }
         val view = handleView
         if (view != null && handleAttached) {
             runCatching { windowManager.removeView(view) }
@@ -204,10 +208,13 @@ class OverlayController(private val context: Context) {
     }
 
     fun restoreHandleAfterFullscreen() {
-        if (!handleHiddenForFullscreen) return
-        val shouldRestore = restoreHandleAfterFullscreen
+        if (!handleHiddenForFullscreen) {
+            showHandle()
+            return
+        }
+        val shouldRestore = shouldRestoreHandleAfterFullscreen
         handleHiddenForFullscreen = false
-        restoreHandleAfterFullscreen = false
+        shouldRestoreHandleAfterFullscreen = false
         if (shouldRestore) showHandle()
     }
 
