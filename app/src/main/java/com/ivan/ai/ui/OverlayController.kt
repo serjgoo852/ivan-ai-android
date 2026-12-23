@@ -503,17 +503,12 @@ class OverlayController(private val context: Context) {
         }
         collapseButton.setOnClickListener { hidePanel() }
 
-        val screenWidth = context.resources.displayMetrics.widthPixels
-        val screenHeight = context.resources.displayMetrics.heightPixels
-        // The expanded chat is a true full-screen overlay. The floating handle
-        // remains available after the user collapses the panel.
-        val panelWidth = screenWidth
-        val panelHeight = screenHeight
-        val panelY = 0
-
+        // MATCH_PARENT is re-evaluated by WindowManager after rotation.
+        // Capturing display pixel dimensions here leaves a stale portrait-sized
+        // chat window when the device switches to landscape (and vice versa).
         val params = WindowManager.LayoutParams(
-            panelWidth,
-            panelHeight,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
