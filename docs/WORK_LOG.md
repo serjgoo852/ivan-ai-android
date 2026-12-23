@@ -3535,3 +3535,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Audited the fullscreen radio dialog: its window already uses `MATCH_PARENT` width and height, and its content root is configured to fill the viewport; kept that existing flow unchanged. `MainActivity` can recreate and reopen the radio window through its existing intent flag on configuration changes.
 - No changes to timer alarm service/channel, camera, model store, encrypted memory, CI definitions, package ID, signing, or `main`.
 - Validation: awaiting both branch Actions workflows and artifact build on the final feature-branch HEAD. Physical rotation testing is still required on the Huawei device in portrait, landscape-left, landscape-right, and back to portrait for both games and radio.
+
+
+## 2026-12-23 — Tetris playfield and controls sizing
+- Increased the Tetris board height in the chat card from 380dp to 460dp and increased its fullscreen sizing ratio from 30% to 46% of the measured host height (bounded 190–460dp). Wolf and Eggs sizing remains unchanged.
+- Enlarged the Tetris movement controls to 58dp high, increased arrow glyph size, added wider spacing and rounded high-contrast button surfaces; simplified the hard-drop caption to «СБРОС».
+- Left game rules, scoring, rotation/drop actions, fullscreen routing, radio, timers, camera, encrypted memory, app identity/signing and `main` untouched.
+- GitHub Actions validation is required before distributing an APK; physical layout/touch acceptance remains pending on the Huawei device.
