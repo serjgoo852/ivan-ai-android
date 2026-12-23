@@ -63,6 +63,7 @@ class RadioDialog(
     private var lastDiagnostic = "Радио ещё не запускалось."
     private var filterQuery = ""
     private var letterFilter: String? = null
+    private var favoritesOnly = false
     private var searchRequestId = 0
     private var disposed = false
     private lateinit var importButton: Button
@@ -306,6 +307,38 @@ class RadioDialog(
             setTextColor(0xFF8FD9D0.toInt())
             setPadding(0, dp(7), 0, dp(4))
         })
+        val stationFilters = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(2), 0, dp(5))
+        }
+        fun filterButton(symbol: String, description: String, selected: Boolean, action: () -> Unit) =
+            TextView(activity).apply {
+                text = symbol
+                contentDescription = description
+                gravity = Gravity.CENTER
+                textSize = 17f
+                setTextColor(0xFFFFFFFF.toInt())
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(12).toFloat()
+                    setColor(if (selected) 0xFF168B83.toInt() else 0xFF31566D.toInt())
+                    setStroke(dp(1), if (selected) 0xFF8FE3D0.toInt() else 0x665F9BB0)
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { action() }
+            }
+        val allFilter = filterButton("☷", "Все радиостанции", !favoritesOnly) {
+            favoritesOnly = false
+            renderStations()
+        }
+        val favoritesFilter = filterButton("⚑", "Избранные радиостанции", favoritesOnly) {
+            favoritesOnly = true
+            renderStations()
+        }
+        stationFilters.addView(allFilter, LinearLayout.LayoutParams(dp(48), dp(40)).apply { rightMargin = dp(8) })
+        stationFilters.addView(favoritesFilter, LinearLayout.LayoutParams(dp(48), dp(40)))
+        root.addView(stationFilters)
         alphabetRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -473,7 +506,8 @@ class RadioDialog(
         val russianLetters = ('А'..'Я').map { it.toString() }
         val latinLetters = ('A'..'Z').map { it.toString() }
         val alphabet = listOf("Все", "#") + russianLetters + latinLetters
-        val sortedStations = allStations.sortedWith { first, second ->
+        val sourceStations = if (favoritesOnly) store.favorites() else allStations
+        val sortedStations = sourceStations.sortedWith { first, second ->
             val collator = java.text.Collator.getInstance(Locale("ru")).apply {
                 strength = java.text.Collator.PRIMARY
             }
@@ -543,12 +577,34 @@ class RadioDialog(
                     renderStations()
                 }
             }
-            row.addView(TextView(activity).apply {
+            val stationTitleRow = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            stationTitleRow.addView(TextView(activity).apply {
                 text = station.name
                 textSize = 15f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(0xFFFFFFFF.toInt())
-            })
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            val favorite = store.isFavorite(station)
+            stationTitleRow.addView(TextView(activity).apply {
+                text = if (favorite) "⚑" else "⚐"
+                contentDescription = if (favorite) "Убрать из избранного" else "Добавить в избранное"
+                textSize = 23f
+                gravity = Gravity.CENTER
+                setTextColor(if (favorite) 0xFFFFD166.toInt() else 0xFFB8D7E3.toInt())
+                isClickable = true
+                isFocusable = true
+                setPadding(dp(10), 0, dp(4), 0)
+                setOnClickListener {
+                    store.toggleFavorite(station)
+                    renderStations()
+                }
+            }, LinearLayout.LayoutParams(dp(46), dp(42)))
+            row.addView(stationTitleRow)
             row.addView(TextView(activity).apply {
                 text = station.genre.ifBlank { "Жанр не указан" }
                 textSize = 12f
@@ -623,8 +679,11 @@ class RadioDialog(
         }
         if (visibleStations.isEmpty()) {
             stationsList.addView(TextView(activity).apply {
-                text = if (query.isBlank()) "Список пуст. Открой «Поиск и импорт JSON»."
-                    else "По запросу «$query» в сохранённом списке ничего нет."
+                text = when {
+                    favoritesOnly -> "Пока нет избранных радиостанций. Отметь станцию флажком ⚑."
+                    query.isNotBlank() -> "По запросу «$query» в сохранённом списке ничего нет."
+                    else -> "Список пуст. Открой «Поиск и импорт JSON»."
+                }
                 textSize = 13f
                 setTextColor(0xFFB8D7E3.toInt())
                 setPadding(0, dp(4), 0, dp(8))
