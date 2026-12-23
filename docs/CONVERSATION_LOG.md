@@ -3063,3 +3063,13 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 
 ### Workflow correction
 - Corrected the stale radio workflow: it no longer attempts `:radio-plugin:assembleRelease` (there is no such Gradle project; radio playback/UI are integrated in `:app`). It now validates app compilation and radio JVM tests.
+
+
+## 2026-12-23 — Tetris proportions, radio visual theme, and fullscreen transitions
+- Branch: `feature/plugin-system-png`; package remains `com.ivan.ai.next`.
+- `ToyGameRuntime.kt`: widened the Tetris playfield to approximately 65% of card width using independent cell width/height, reduced the next-piece/stat column, enlarged the Tetris board viewport, and animated board-height changes during expand/collapse. Board state now invalidates only when the snapshot changes and schedules redraw with `postInvalidateOnAnimation()`; the board uses a stable hardware layer.
+- `ChatAdapter.kt`: fullscreen now moves the existing `ToyGameCardView` from its chat parent into the overlay and restores that same instance on minimize/back. The overlay window animates from the card's visible bounds to full display bounds; game runtime/state is not restarted.
+- `RadioDialog.kt`: replaced default red Material button styling with Ivan navy/teal cards and controls; volume/search colors and error-state accent are also in the Ivan palette. Fullscreen uses the same dialog/content tree and animates window size; system bars are hidden only after resize completes to avoid a height jump.
+- `item_chat_radio.xml` and `bg_radio_card.xml`: removed red gradients and button tints; applied navy/teal palette and progress/track colors. Radio error status uses amber, not a red theme.
+- Files changed for this task: `ToyGameRuntime.kt`, `RadioDialog.kt`, `ChatAdapter.kt`, `item_chat_radio.xml`, `bg_radio_card.xml`. No changes to `main`, applicationId/signing configuration, `TimerAlarmService`, `USAGE_ALARM`, timer stop routing, camera/Gemma, or encrypted memory.
+- CI for final code commit `56e5f6830e63a4c6ecbc0ef98bd24dfd323804543a1f222190d15be65b26cc02`: Plugin Branch Validation run `51225609402` and Radio Integration run `51225609450` queued/in progress at time of this log entry. Device validation on Huawei remains pending; do not treat CI as a substitute for checking touch, animation smoothness, and visual proportions on device.
