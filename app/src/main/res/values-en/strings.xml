@@ -458,4 +458,5 @@ Safety: the package contains only a JSON manifest and settings. It does not load
     <string name="router_diagram_title_request">Requested diagram</string>
     <string name="router_diagram_title_new">New diagram</string>
     <string name="router_diagram_created">Done. The “%1$s” plugin created a PNG diagram.</string>
+    <string name="radio_search">Find</string>
 </resources>
