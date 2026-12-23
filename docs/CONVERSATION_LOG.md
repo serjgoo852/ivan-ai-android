@@ -3324,3 +3324,6 @@ Both required GitHub Actions checks must pass before a new APK is shared. Physic
 - Wolf lane selection/tint and control enabled states now update only when their values change, rather than resetting view state on every 260 ms tick. Audited action wiring for fullscreen, close, restart, pause/resume, sound, melody, four Wolf lanes and five Tetris actions.
 - Code commit: `885ebb29846808a15617b301837b1b5efec38925f1ed2a234ff78b85902a598f`.
 - Awaiting both required Actions and Huawei handset verification. No APK until checks are green. No changes to `main`, applicationId/signing, camera, Gemma, encrypted memory, radio or timer service/channel.
+
+
+- Follow-up: guarded status/label text updates and melody-button enabled state so the 260 ms game tick does not repeatedly rewrite unchanged UI values. Commit: `bf55f7bbcbe403ab448cda6d5732e5d832267b96d58b49e093349f9dfdeb3f0d`.
