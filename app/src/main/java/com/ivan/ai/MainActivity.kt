@@ -319,7 +319,7 @@ class MainActivity : AppCompatActivity() {
                 return
             }
 
-            runCatching {
+            try {
                 RadioDialog(this) { onImported ->
                     onRadioStationsImported = onImported
                     runCatching {
@@ -332,7 +332,13 @@ class MainActivity : AppCompatActivity() {
                     radioFullscreenPending = false
                     restoreOverlay()
                 })
-            }.onFailure(::failOpen)
+            } catch (error: android.view.WindowManager.BadTokenException) {
+                // Overlay-originated launches can race Activity window attachment.
+                // Never let a stale/invalid token terminate MainActivity or the chat.
+                failOpen(error)
+            } catch (error: RuntimeException) {
+                failOpen(error)
+            }
         }
 
         // Let the overlay service suppress its surfaces before attaching the Activity dialog.
