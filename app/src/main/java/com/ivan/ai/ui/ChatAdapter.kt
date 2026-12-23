@@ -523,7 +523,7 @@ class ChatAdapter(
             animateFullscreenWindow(root, params, bounds, Rect(
                 0, 0, context.resources.displayMetrics.widthPixels,
                 context.resources.displayMetrics.heightPixels
-            ), opening = true) {
+            )) {
                 root.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
                     View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
@@ -549,7 +549,6 @@ class ChatAdapter(
         params: WindowManager.LayoutParams,
         from: Rect,
         to: Rect,
-        opening: Boolean,
         onEnd: (() -> Unit)? = null
     ) {
         fullscreenGameAnimator?.cancel()
@@ -567,7 +566,13 @@ class ChatAdapter(
                     .onFailure { android.util.Log.w("IvanToyFullscreen", "ANIMATION_FRAME_FAILED", it) }
             }
             if (onEnd != null) addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: android.animation.Animator) { onEnd() }
+                private var cancelled = false
+                override fun onAnimationCancel(animation: android.animation.Animator) {
+                    cancelled = true
+                }
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    if (!cancelled) onEnd()
+                }
             })
         }
         fullscreenGameAnimator = animator
@@ -592,7 +597,7 @@ class ChatAdapter(
         if (animate && target != null && current.width() > 0 && current.height() > 0 && manager != null) {
             val params = view.layoutParams as? WindowManager.LayoutParams
             if (params != null) {
-                animateFullscreenWindow(view, params, current, target, opening = false) {
+                animateFullscreenWindow(view, params, current, target) {
                     removeFullscreenWindow(view, manager, restoreCard)
                 }
                 return
