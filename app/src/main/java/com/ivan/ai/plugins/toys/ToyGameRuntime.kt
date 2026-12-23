@@ -926,7 +926,7 @@ private class ToyBoardView(context: Context) : View(context) {
         c.drawRoundRect(RectF(10f, 10f, w - 10f, h - 10f), 8f, 8f, p)
         p.style = Paint.Style.FILL
 
-        // The playfield occupies about 65% of the card width. Slightly wider
+        // The playfield occupies about 70% of the card width. Slightly wider
         // cells in the compact chat card prevent the stats column splitting the screen.
         val cellWidth = w * .070f
         val cellHeight = h / 20.5f
