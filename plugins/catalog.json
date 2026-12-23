@@ -28,6 +28,13 @@
       "description": "Управление интернет-радиостанциями и пользовательскими HTTPS-потоками.",
       "packageFile": "ivan-radio.json",
       "sha256": "e65ef049fd4ced2f35a80e1e0b4e0e868f176438b3f50bc4e4474aff47396e69"
+    },
+    {
+      "id": "ivan.plugin.timers",
+      "title": "Таймеры",
+      "description": "Таймеры с фоновым отсчётом, паузой и уведомлением об окончании.",
+      "packageFile": "ivan-timers.json",
+      "sha256": "29641d0e2a14e7cdca031164fb0a64d6327132f50bb2e5146de254fe5eff1ce3"
     }
   ]
 }
