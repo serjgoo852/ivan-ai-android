@@ -33,7 +33,7 @@ import com.ivan.ai.plugins.toys.ToyGameCardView
 import com.ivan.ai.plugins.toys.ToyGameRuntime
 import com.ivan.ai.plugins.toys.ToysPlugin
 import com.ivan.ai.plugins.notes.NotesStateFlow
-import com.ivan.ai.plugins.notes.NotesPlugin
+import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.timers.TimerStateFlow
 import com.ivan.ai.plugins.timers.TimerEngine
@@ -701,7 +701,7 @@ class ChatAdapter(
         notifyDataSetChanged()
     }
     private fun isPluginCardInstalled(type: ChatMessageType): Boolean = when (type) {
-        ChatMessageType.NOTES -> installedPlugins?.isInstalled(NotesPlugin.PLUGIN_ID) == true
+        ChatMessageType.NOTES -> installedPlugins?.isInstalled(NotesPackage.PLUGIN_ID) == true
         ChatMessageType.RADIO -> installedPlugins?.isInstalled(RadioPlugin.PLUGIN_ID) == true
         ChatMessageType.TIMERS -> installedPlugins?.isInstalled(PluginPackage.TIMER_PLUGIN_ID) == true
         ChatMessageType.GAME -> installedPlugins?.isInstalled(ToysPlugin.PLUGIN_ID) == true && pluginPreferences?.isEnabled(ToysPlugin.PLUGIN_ID, true) == true
@@ -833,8 +833,8 @@ class ChatAdapter(
                 val parent = placeholder.parent as? ViewGroup ?: return null
                 val index = parent.indexOfChild(placeholder)
                 val params = placeholder.layoutParams.apply {
-                    width = (48f * itemView.resources.displayMetrics.density).toInt()
-                    height = (48f * itemView.resources.displayMetrics.density).toInt()
+                    width = (42f * itemView.resources.displayMetrics.density).toInt()
+                    height = (42f * itemView.resources.displayMetrics.density).toInt()
                 }
                 val avatar = CharacterAvatarView(itemView.context).apply {
                     id = R.id.messageAvatar
