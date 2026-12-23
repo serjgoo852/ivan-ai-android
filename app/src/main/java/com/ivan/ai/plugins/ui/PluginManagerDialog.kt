@@ -434,8 +434,6 @@ class PluginManagerDialog(
                     child.background = pluginButtonBackground(child.text.toString().contains("УСТАНОВИТЬ", true))
                     child.setTextColor(0xFFFFFFFF.toInt())
                     child.isAllCaps = false
-                    child.textSize = child.textSize.coerceIn(12f, 14f)
-                    child.cornerRadiusCompat()
                 }
                 is TextView -> {
                     val color = child.currentTextColor
