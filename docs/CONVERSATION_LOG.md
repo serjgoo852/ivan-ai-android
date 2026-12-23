@@ -3269,3 +3269,18 @@ A targeted change was committed on feature/plugin-system-png: after a non-empty 
 Commits: 94e680d12d57121f7e0646e137e3ad6fd5e9caa688d8d1d4333e930ad1da5ef5 and b3a2bbc501b2f755eecf113a52fa4bfc170976fe9b5075c52502361e09ce9368.
 
 This is a plausible memory-pressure mitigation, not a confirmed root cause. The Huawei device must be retested after both required GitHub Actions checks pass. If the process still exits, capture Android crash/logcat evidence rather than making further speculative changes.
+
+
+## 2026-12-23 — Game controls and expanded interface orientation regression
+
+User reported that game buttons and closing were no longer working reliably and that both portrait and landscape layouts were clipped, distorted, or not filling the display correctly.
+
+Audit identified a concrete layout regression: the recent Tetris update enlarged the board while leaving the control rows stacked beneath it. The game card did not switch to a landscape side-by-side layout, leaving controls outside the visible viewport on shorter screens. The expanded chat overlay also captured display pixel dimensions only when opened, so rotation could leave stale bounds.
+
+Implemented on feature/plugin-system-png:
+- Reflowed ToyGameCardView: portrait board-above-controls; landscape board-and-control-column; compact landscape controls; measured-size recalculation on rotation; hide redundant fullscreen button while fullscreen; preserve board size through view reparenting. Existing action callbacks and game rules were retained.
+- Changed expanded chat overlay bounds to MATCH_PARENT x MATCH_PARENT so WindowManager can recalculate them after orientation changes.
+
+Commits: dc8f5496d896d2148d0286cdbf79a8bd864c09d3eade14b42ad0d6bd2e93236b, df94ef25f5c6832d6b174e64d6ae0a4ea9b7e6e969306800e1400f8317742763, d2760c033a9a8285caab2eeb38670a351178fee40c7b5b46ca537f289b7e4af0.
+
+Required CI checks on the latest code commit: Plugin Branch Validation #51281983582 and Validate Ivan Radio Integration #51281983599 (running at journal update). Physical Huawei acceptance remains required; CI alone cannot confirm touch hit targets or real rotation behavior. Protected areas, main, package ID, signing, camera, memory, Gemma, radio and timer service/channel were not changed.
