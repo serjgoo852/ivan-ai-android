@@ -868,6 +868,10 @@ class ChatAdapter(
     override fun getItemCount(): Int = messages.size
 
     fun addMessage(message: ChatMessage) {
+        if (message.type == ChatMessageType.NOTES) {
+            upsertNotesCard()
+            return
+        }
         if (message.type in PLUGIN_CARD_TYPES && !isPluginCardInstalled(message.type)) return
         messages.add(message)
         notifyItemInserted(messages.lastIndex)
