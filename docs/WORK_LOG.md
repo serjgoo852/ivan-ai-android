@@ -3629,3 +3629,11 @@ No changes to main, app identity/signing, camera, Gemma model, encrypted memory,
 
 
 Follow-up refinement on 2026-12-23: the game state collector now also updates the status text and button labels only when their displayed text actually changes, and changes the melody button enabled state only when required. This removes redundant per-tick view updates across both games. Follow-up code commit: `bf55f7bbcbe403ab448cda6d5732e5d832267b96d58b49e093349f9dfdeb3f0d`.
+
+## 2026-12-23 — embedded game controls and Wolf touch targets
+
+- User reported that Wolf and Eggs controls do not respond in the compact chat card; requested larger directional/lane buttons and a Tetris control check.
+- Added a touch-routing guard to every interactive game control (Wolf lanes, Tetris movement/rotate/drop, sound, pause, melody, restart, fullscreen and close). On touch-down/move it asks ancestor scrolling containers not to intercept the gesture; normal Button click handling remains intact.
+- Increased Wolf lane-button targets from 44 dp to 68 dp in portrait and 31 dp to 48 dp in landscape. Tetris targets keep their existing visual size but receive the same touch-routing protection.
+- Changed only `ToyGameRuntime.kt`; no game rules, runtime state, camera, Gemma, encrypted memory, radio, timer service/channel, applicationId, signing, CI definitions or `main` changes.
+- Build and required GitHub Actions validation pending. Physical Huawei chat-card touch acceptance remains pending; do not distribute an APK until checks are green.
