@@ -15,7 +15,7 @@
       "title": "Конвертеры",
       "description": "Автономная конвертация единиц: длина, масса, температура, объём, площадь, скорость, время и цифровые данные.",
       "packageFile": "ivan-converters.json",
-      "sha256": "ab824af101d0e6e59fd93d42e629c9870596c5d9837eec29202a874c695096f4",
+      "sha256": "f2e6071e404f53e5f01ebee0e0f9c37092fe4a7b53e90c6701baec2ae6b0b887",
       "title_en": "Converters",
       "description_en": "Offline unit conversion for length, mass, temperature, volume, area, speed, time, and digital data."
     },
@@ -42,7 +42,7 @@
       "title": "Таймеры",
       "description": "Таймеры с фоновым отсчётом, паузой и уведомлением об окончании.",
       "packageFile": "ivan-timers.json",
-      "sha256": "29641d0e2a14e7cdca031164fb0a64d6327132f50bb2e5146de254fe5eff1ce3",
+      "sha256": "7e43064c011aff12a7629bf674ba7deeeb806b535d0dfe69e3c01230d2b10546",
       "title_en": "Timers",
       "description_en": "Background timers with pause and completion notifications."
     }
