@@ -536,8 +536,12 @@ class RadioDialog(
     }
 
     private fun searchCatalog(query: String) {
-        val requestId = ++searchRequestId
         val normalized = query.trim()
+        if (normalized.startsWith("https://", ignoreCase = true)) {
+            importStationPackFromUrl(normalized)
+            return
+        }
+        val requestId = ++searchRequestId
         if (normalized.isBlank()) {
             filterQuery = ""
             renderStations()
@@ -592,59 +596,76 @@ class RadioDialog(
 
     private fun promptImportUrl() {
         val urlInput = EditText(activity).apply {
-            hint = "https://example.com/stations.json"
+            hint = "https://…/stations.json"
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
             setSingleLine(true)
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFFB8D7E3.toInt())
+            backgroundTintList = ColorStateList.valueOf(0xFF48C9B0.toInt())
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = GradientDrawable().apply {
+                setColor(0xFF204A62.toInt())
+                setStroke(dp(1), 0xFF48C9B0.toInt())
+                cornerRadius = dp(8).toFloat()
+            }
         }
         val content = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), 0)
-            addView(urlInput)
+            addView(urlInput, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
+            ))
             addView(TextView(activity).apply {
-                text = "Поддерживается HTTPS-ссылка на JSON или ZIP со списком станций."
+                text = "Вставь HTTPS-ссылку на JSON/ZIP-пакет или список станций Radio Browser. Можно также вставить ссылку прямо в строку поиска и нажать «Найти»."
                 textSize = 12f
-                setTextColor(0xFF526F7D.toInt())
-                setPadding(0, dp(6), 0, 0)
+                setTextColor(0xFFB8D7E3.toInt())
+                setPadding(0, dp(8), 0, 0)
             })
         }
         AlertDialog.Builder(activity)
             .setTitle("Импорт списка станций по URL")
             .setView(content)
             .setNegativeButton("Отмена", null)
-            .setPositiveButton("Загрузить") { _, _ ->
-                val source = urlInput.text.toString().trim()
-                val parsed = runCatching { java.net.URI(source).normalize() }
-                val uri = parsed.getOrNull()
-                if (uri == null || uri.scheme?.equals("https", ignoreCase = true) != true || uri.host.isNullOrBlank() ||
-                    !uri.rawUserInfo.isNullOrBlank()
-                ) {
-                    showStatus(RadioPluginBridge.STATUS_ERROR, "Нужна корректная HTTPS-ссылка без логина и пароля.")
-                    return@setPositiveButton
-                }
-                val requestId = ++urlImportRequestId
-                urlImportButton.isEnabled = false
-                showStatus(RadioPluginBridge.STATUS_CONNECTING, "Загружаю список станций по HTTPS…")
-                io.execute {
-                    val result = runCatching { fetchAndImportStationPack(uri.toASCIIString()) }
-                    activity.runOnUiThread {
-                        if (disposed || requestId != urlImportRequestId || activity.isFinishing ||
-                            activity.isDestroyed || !::dialog.isInitialized || !dialog.isShowing
-                        ) return@runOnUiThread
-                        urlImportButton.isEnabled = true
-                        result.onSuccess { count ->
-                            selectedIndex = store.currentIndex()
-                            filterQuery = ""
-                            searchInput.text?.clear()
-                            renderStations()
-                            showStatus(RadioPluginBridge.STATUS_STOPPED, "Импортировано станций: $count")
-                        }.onFailure { error ->
-                            showStatus(RadioPluginBridge.STATUS_ERROR,
-                                error.localizedMessage ?: "Не удалось загрузить список станций.")
-                        }
-                    }
-                }
+            .setPositiveButton("Найти и загрузить") { _, _ ->
+                importStationPackFromUrl(urlInput.text.toString())
             }
             .show()
+    }
+
+    private fun importStationPackFromUrl(sourceText: String) {
+        val source = sourceText.trim()
+        val parsed = runCatching { java.net.URI(source).normalize() }
+        val uri = parsed.getOrNull()
+        if (uri == null || uri.scheme?.equals("https", ignoreCase = true) != true ||
+            uri.host.isNullOrBlank() || !uri.rawUserInfo.isNullOrBlank()
+        ) {
+            showStatus(RadioPluginBridge.STATUS_ERROR, "Нужна корректная HTTPS-ссылка без логина и пароля.")
+            return
+        }
+        val requestId = ++urlImportRequestId
+        urlImportButton.isEnabled = false
+        searchButton.isEnabled = false
+        showStatus(RadioPluginBridge.STATUS_CONNECTING, "Загружаю список станций по HTTPS…")
+        io.execute {
+            val result = runCatching { fetchAndImportStationPack(uri.toASCIIString()) }
+            activity.runOnUiThread {
+                if (disposed || requestId != urlImportRequestId || activity.isFinishing ||
+                    activity.isDestroyed || !::dialog.isInitialized || !dialog.isShowing
+                ) return@runOnUiThread
+                urlImportButton.isEnabled = true
+                searchButton.isEnabled = true
+                result.onSuccess { count ->
+                    selectedIndex = store.currentIndex()
+                    filterQuery = ""
+                    searchInput.text?.clear()
+                    renderStations()
+                    showStatus(RadioPluginBridge.STATUS_STOPPED, "Импортировано станций: $count")
+                }.onFailure { error ->
+                    showStatus(RadioPluginBridge.STATUS_ERROR,
+                        error.localizedMessage ?: "Не удалось загрузить список станций.")
+                }
+            }
+        }
     }
 
     private fun fetchAndImportStationPack(source: String): Int {
@@ -690,6 +711,11 @@ class RadioDialog(
                         output.write(buffer, 0, count)
                     }
                     output.toByteArray()
+                }
+                val host = current.host.orEmpty().lowercase(Locale.ROOT)
+                val path = current.path.orEmpty()
+                if (host.endsWith("api.radio-browser.info") && path.startsWith("/json/stations/")) {
+                    return store.importRadioBrowserJson(String(bytes, Charsets.UTF_8))
                 }
                 val json = RadioStationStore.decodeImportPayload(bytes)
                 return store.importJson(json)
