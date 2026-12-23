@@ -187,8 +187,7 @@ class ChatAdapter(
         holder.itemView.visibility = View.VISIBLE
         if (message.type == ChatMessageType.GAME) {
             holder.toyGameCard?.bind(message.content, close = {
-                ToyGameRuntime.close()
-                removePluginCards(ChatMessageType.GAME)
+                closeGameCard()
             }, fullscreen = false, onFullscreen = {
                 holder.toyGameCard?.let { showToyFullscreen(holder.itemView.context, message.content, it) }
             })
@@ -505,9 +504,7 @@ class ChatAdapter(
             // and made taps appear to be ignored on compact displays.
             fullscreenRoot.addView(card, LinearLayout.LayoutParams(-1, 0, 1f))
             card.bind(gameId, close = {
-                ToyGameRuntime.close()
-                removePluginCards(ChatMessageType.GAME)
-                closeFullscreenGameOverlay(fullscreenRoot, restoreCard = false)
+                closeGameCard()
             }, fullscreen = true, onFullscreen = {
                 closeFullscreenGameOverlay(fullscreenRoot, restoreCard = true)
             })
@@ -579,6 +576,20 @@ class ChatAdapter(
         restoreFullscreenVisibility()
     }
 
+    /**
+     * Tear down the hosted game before publishing the empty runtime state.
+     * The state collector also removes GAME cards when it sees null; removing
+     * the card first makes that observer a harmless no-op instead of allowing
+     * two teardown paths to race while RecyclerView is detaching the view.
+     */
+    private fun closeGameCard() {
+        fullscreenGameOverlay?.let { overlay ->
+            closeFullscreenGameOverlay(overlay, restoreCard = false)
+        }
+        removePluginCards(ChatMessageType.GAME)
+        ToyGameRuntime.close()
+    }
+
     private fun restoreFullscreenVisibility() {
         if (!fullscreenVisibilitySuppressed) return
         fullscreenVisibilitySuppressed = false
@@ -597,8 +608,7 @@ class ChatAdapter(
                 val index = fullscreenGameOriginalIndex.coerceIn(0, parent.childCount)
                 parent.addView(card, index, params)
                 card.bind(gameId ?: "tetris", close = {
-                    ToyGameRuntime.close()
-                    removePluginCards(ChatMessageType.GAME)
+                    closeGameCard()
                 }, fullscreen = false, onFullscreen = {
                     showToyFullscreen(context, gameId ?: "tetris", card)
                 })
