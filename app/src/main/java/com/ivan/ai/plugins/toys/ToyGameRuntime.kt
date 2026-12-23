@@ -536,17 +536,12 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
 
     fun bind(id: String, close: () -> Unit, fullscreen: Boolean = false, onFullscreen: (() -> Unit)? = null) {
         gameId = if (id == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS
-        onClose = close; fullscreenMode = fullscreen; this.onFullscreen = onFullscreen
-        this.fullscreen.text = label(if (fullscreenMode) "Свернуть" else "На весь экран", if (fullscreenMode) "Minimize" else "Full screen")
+        onClose = close; this.onFullscreen = onFullscreen
+        setFullscreenMode(fullscreen)
         title.text = if (gameId == ToyGameId.TETRIS) label("ТЕТРИС · LCD", "TETRIS · LCD") else label("ВОЛК И ЯЙЦА · ЭЛЕКТРОНИКА", "WOLF AND EGGS · ELECTRONIKA")
         wolfControls.visibility = if (gameId == ToyGameId.WOLF_EGGS) VISIBLE else GONE
         tetrisControls.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
         melody.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
-        val targetBoardHeight = if (fullscreenMode) {
-            val ratio = if (gameId == ToyGameId.TETRIS) 0.68f else 0.40f
-            (resources.displayMetrics.heightPixels * ratio).toInt().coerceAtLeast(dp(300))
-        } else if (gameId == ToyGameId.TETRIS) dp(380) else dp(300)
-        animateBoardHeight(targetBoardHeight)
         if (ToyGameRuntime.state.value?.gameId != gameId) ToyGameRuntime.start(context, gameId)
         scope?.cancel()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { collector ->
@@ -573,6 +568,20 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 }
             }
         }
+    }
+
+    /** Keep the board resizing in sync with the fullscreen window transition. */
+    fun setFullscreenMode(fullscreen: Boolean) {
+        fullscreenMode = fullscreen
+        this.fullscreen.text = label(
+            if (fullscreenMode) "Свернуть" else "На весь экран",
+            if (fullscreenMode) "Minimize" else "Full screen"
+        )
+        val targetBoardHeight = if (fullscreenMode) {
+            val ratio = if (gameId == ToyGameId.TETRIS) 0.68f else 0.40f
+            (resources.displayMetrics.heightPixels * ratio).toInt().coerceAtLeast(dp(300))
+        } else if (gameId == ToyGameId.TETRIS) dp(380) else dp(300)
+        animateBoardHeight(targetBoardHeight)
     }
 
     private fun animateBoardHeight(targetHeight: Int) {
