@@ -164,7 +164,7 @@ class RadioDialog(
             minHeight = dp(44)
             minWidth = 0
             setPadding(dp(2), 0, dp(2), 0)
-            styleButton(this, primary = label.contains("Старт") || label.contains(s(R.string.radio_status_paused)))
+            styleButton(this, primary = primary)
             setDebouncedClickListener { onClick() }
         }
         controls.addView(control("⏮ " + s(R.string.radio_previous)) { moveStation(-1) },
@@ -682,7 +682,7 @@ class RadioDialog(
                 text = when {
                     favoritesOnly -> s(R.string.radio_no_favorites)
                     query.isNotBlank() -> s(R.string.radio_no_saved_matches, query)
-                    else -> "Список пуст. Открой «Поиск и импорт JSON»."
+                    else -> s(R.string.radio_empty_open_search)
                 }
                 textSize = 13f
                 setTextColor(0xFFB8D7E3.toInt())
