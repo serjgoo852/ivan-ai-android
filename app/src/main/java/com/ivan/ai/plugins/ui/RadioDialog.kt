@@ -47,7 +47,9 @@ class RadioDialog(
     private val activity: Activity,
     private val onImportStationPack: (((Result<Int>) -> Unit) -> Unit) = {}
 ) {
-    private val uiContext get() = AppLanguage.wrap(activity)
+    // MainActivity already applies the selected locale in attachBaseContext(). Keep the
+    // actual Activity context here so AlertDialog receives its live application window token.
+    private val uiContext: Context get() = activity
     private fun s(resId: Int, vararg args: Any): String = uiContext.getString(resId, *args)
     private val store = RadioStationStore(activity)
     private val io = Executors.newSingleThreadExecutor()
