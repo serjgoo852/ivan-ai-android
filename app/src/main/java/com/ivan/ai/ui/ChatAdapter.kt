@@ -557,10 +557,20 @@ class ChatAdapter(
             }
             android.util.Log.i("IvanToyFullscreen", "OPENED game=$gameId reusedCard=true transition=atomic")
         } catch (error: Exception) {
-            root?.let { failedRoot -> runCatching { windowManager.removeViewImmediate(failedRoot) } }
-            restoreFullscreenGameCard(context)
-            fullscreenGameOverlay = null
-            fullscreenGameWindowManager = null
+            val failedRoot = root
+            val removed = failedRoot?.let { removeFullscreenOverlay(it, windowManager) } ?: true
+            if (removed) {
+                restoreFullscreenGameCard(context)
+                fullscreenGameOverlay = null
+                fullscreenGameWindowManager = null
+            } else {
+                // Even a failed open must not leave a full-screen touchable window behind.
+                fullscreenGameOverlay = failedRoot
+                fullscreenGameWindowManager = windowManager
+                fullscreenGameCard?.dispose()
+                ToyGameRuntime.close()
+                gameAttachmentState.onFullscreenClosed()
+            }
             restoreFullscreenVisibility()
             android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED game=$gameId", error)
             Toast.makeText(context, AppLanguage.wrap(context).getString(R.string.ui_game_fullscreen_open_failed, error.localizedMessage ?: error.javaClass.simpleName), Toast.LENGTH_LONG).show()
@@ -571,32 +581,7 @@ class ChatAdapter(
         if (restoreCard) fullscreenGameCard?.setFullscreenMode(false)
         val manager = fullscreenGameWindowManager
             ?: (view.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)
-        var removed = !view.isAttachedToWindow
-        if (!removed && manager != null) {
-            try {
-                manager.removeViewImmediate(view)
-                removed = !view.isAttachedToWindow
-            } catch (error: RuntimeException) {
-                android.util.Log.w("IvanToyFullscreen", "REMOVE_IMMEDIATE_FAILED", error)
-                // A failed WindowManager removal must never leave an invisible full-screen
-                // window consuming every touch over the chat. Make it non-touchable first,
-                // then try the asynchronous removal API as a fallback.
-                val params = view.layoutParams as? WindowManager.LayoutParams
-                if (params != null) {
-                    params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                    params.alpha = 0f
-                    view.visibility = View.INVISIBLE
-                    runCatching { manager.updateViewLayout(view, params) }
-                        .onFailure { android.util.Log.w("IvanToyFullscreen", "DISABLE_STALE_OVERLAY_FAILED", it) }
-                } else {
-                    view.visibility = View.INVISIBLE
-                }
-                runCatching { manager.removeView(view) }
-                    .onFailure { android.util.Log.w("IvanToyFullscreen", "REMOVE_FALLBACK_FAILED", it) }
-                removed = !view.isAttachedToWindow
-            }
-        }
+        val removed = removeFullscreenOverlay(view, manager)
 
         if (!removed) {
             // Keep the reference so a later close/detach can retry removal. The fallback
@@ -624,6 +609,38 @@ class ChatAdapter(
             ToyGameRuntime.close()
         }
         restoreFullscreenVisibility()
+    }
+
+    /**
+     * Remove the full-screen application overlay without ever leaving a touchable
+     * transparent window above the chat if WindowManager rejects the first removal.
+     */
+    private fun removeFullscreenOverlay(view: View, manager: WindowManager?): Boolean {
+        if (!view.isAttachedToWindow) return true
+        if (manager == null) {
+            view.visibility = View.INVISIBLE
+            return false
+        }
+        return try {
+            manager.removeViewImmediate(view)
+            !view.isAttachedToWindow
+        } catch (error: RuntimeException) {
+            android.util.Log.w("IvanToyFullscreen", "REMOVE_IMMEDIATE_FAILED", error)
+            val params = view.layoutParams as? WindowManager.LayoutParams
+            if (params != null) {
+                params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                params.alpha = 0f
+                view.visibility = View.INVISIBLE
+                runCatching { manager.updateViewLayout(view, params) }
+                    .onFailure { android.util.Log.w("IvanToyFullscreen", "DISABLE_STALE_OVERLAY_FAILED", it) }
+            } else {
+                view.visibility = View.INVISIBLE
+            }
+            runCatching { manager.removeView(view) }
+                .onFailure { android.util.Log.w("IvanToyFullscreen", "REMOVE_FALLBACK_FAILED", it) }
+            !view.isAttachedToWindow
+        }
     }
 
     /**
