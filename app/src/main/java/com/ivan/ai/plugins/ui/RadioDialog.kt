@@ -7,6 +7,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.media.AudioManager
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.content.res.ColorStateList
+import android.animation.ValueAnimator
+import android.view.animation.DecelerateInterpolator
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
@@ -61,19 +65,25 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             clipChildren = false
             clipToPadding = false
             setPadding(dp(14), dp(12), dp(14), dp(18))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF10263F.toInt(), 0xFF173B55.toInt(), 0xFF102B43.toInt())
+            ).apply { cornerRadius = dp(18).toFloat() }
         }
 
         root.addView(TextView(activity).apply {
             text = "Сейчас играет"
             textSize = 13f
-            setTextColor(0xFF64748B.toInt())
+            setTextColor(0xFFB8D7E3.toInt())
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         })
         currentStation = TextView(activity).apply {
             text = "Станция не выбрана"
             textSize = 19f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(0xFF17243A.toInt())
-            setPadding(0, dp(2), 0, dp(4))
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = cardBackground(0xFF204A62.toInt())
         }
         root.addView(currentStation)
 
@@ -81,8 +91,8 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             text = "Готово"
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(0xFF526174.toInt())
-            setPadding(0, 0, 0, dp(8))
+            setTextColor(0xFFB8D7E3.toInt())
+            setPadding(dp(10), dp(4), dp(10), dp(8))
         }
         root.addView(status)
 
@@ -97,6 +107,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             minHeight = dp(44)
             minWidth = 0
             setPadding(dp(2), 0, dp(2), 0)
+            styleButton(this, primary = label.contains("Старт") || label.contains("Пауза"))
             setOnClickListener { onClick() }
         }
         controls.addView(control("⏮ Пред") { moveStation(-1) },
@@ -118,11 +129,13 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
         val volumeLabel = TextView(activity).apply {
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(0xFF526174.toInt())
+            setTextColor(0xFFB8D7E3.toInt())
         }
         val volumeMax = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val volumeSeek = SeekBar(activity).apply {
             max = volumeMax
+            progressTintList = ColorStateList.valueOf(0xFF48C9B0.toInt())
+            thumbTintList = ColorStateList.valueOf(0xFFB8F2E6.toInt())
             progress = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, volumeMax)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
@@ -145,6 +158,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             isAllCaps = false
             textSize = 12f
             minHeight = dp(40)
+            styleButton(this)
             setOnClickListener { showDiagnostic() }
         }
         root.addView(diagnosticButton)
@@ -154,6 +168,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             isAllCaps = false
             textSize = 12f
             minHeight = dp(40)
+            styleButton(this)
         }
         root.addView(toolsToggle)
         toolsPanel = LinearLayout(activity).apply {
@@ -166,6 +181,9 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setTextSize(14f)
+            setTextColor(0xFF173B55.toInt())
+            setHintTextColor(0xFF7895A5.toInt())
+            backgroundTintList = ColorStateList.valueOf(0xFF48C9B0.toInt())
             setOnEditorActionListener { view, actionId, event ->
                 val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
                 if (actionId == EditorInfo.IME_ACTION_SEARCH || enter) {
@@ -183,6 +201,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             minHeight = dp(54)
             minimumHeight = dp(54)
             setPadding(dp(6), dp(8), dp(6), dp(8))
+            styleButton(this)
             setOnClickListener { action() }
         }
         val searchActions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
@@ -228,16 +247,34 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             io.shutdownNow()
         }
         dialog.show()
-        if (fullscreen) {
-            dialog.window?.apply {
-                setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            if (fullscreen) {
+                val decor = decorView
+                val metrics = activity.resources.displayMetrics
+                val startWidth = (metrics.widthPixels - dp(28)).coerceAtLeast(dp(280))
+                val startHeight = decor.height.takeIf { it > dp(120) } ?: (metrics.heightPixels * 0.62f).toInt()
+                setLayout(startWidth, startHeight)
                 addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
-                decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+                decor.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
                     View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
                     View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                     View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                     View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+                    duration = 240L
+                    interpolator = DecelerateInterpolator()
+                    addUpdateListener { frame ->
+                        val fraction = frame.animatedValue as Float
+                        val width = (startWidth + (metrics.widthPixels - startWidth) * fraction).toInt()
+                        val height = (startHeight + (metrics.heightPixels - startHeight) * fraction).toInt()
+                        runCatching { setLayout(width, height) }
+                    }
+                }
+                decor.post { animator.start() }
+            } else {
+                setLayout((activity.resources.displayMetrics.widthPixels - dp(28)).coerceAtLeast(dp(280)), ViewGroup.LayoutParams.WRAP_CONTENT)
             }
         }
         stateSubscription?.cancel()
@@ -267,9 +304,9 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
         } else if (detail.isBlank() || state == RadioPluginBridge.STATUS_STOPPED) label else "$label\n$detail"
         status.setTextColor(when (state) {
             RadioPluginBridge.STATUS_PLAYING -> 0xFF167A56.toInt()
-            RadioPluginBridge.STATUS_ERROR -> 0xFFB42318.toInt()
-            RadioPluginBridge.STATUS_PAUSED, RadioPluginBridge.STATUS_STOPPED -> 0xFF526174.toInt()
-            else -> 0xFF315A85.toInt()
+            RadioPluginBridge.STATUS_ERROR -> 0xFFFFC078.toInt()
+            RadioPluginBridge.STATUS_PAUSED, RadioPluginBridge.STATUS_STOPPED -> 0xFFB8D7E3.toInt()
+            else -> 0xFF8FD9D0.toInt()
         })
         playPauseButton.text = if (state == RadioPluginBridge.STATUS_PLAYING) "⏸ Пауза" else "▶ Старт"
         lastDiagnostic = buildString {
@@ -294,7 +331,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                 isClickable = true
                 isFocusable = true
                 setPadding(dp(10), dp(10), dp(10), dp(10))
-                setBackgroundColor(if (index == selectedIndex) 0xFFE2ECF8.toInt() else 0xFFF3F6F9.toInt())
+                background = cardBackground(if (index == selectedIndex) 0xFF28566B.toInt() else 0xFF1A3B53.toInt())
                 setOnClickListener {
                     selectedIndex = index
                     store.setCurrentIndex(index)
@@ -306,12 +343,12 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                 text = station.name
                 textSize = 15f
                 typeface = Typeface.DEFAULT_BOLD
-                setTextColor(0xFF17243A.toInt())
+                setTextColor(0xFFFFFFFF.toInt())
             })
             row.addView(TextView(activity).apply {
                 text = station.genre.ifBlank { "Жанр не указан" }
                 textSize = 12f
-                setTextColor(0xFF64748B.toInt())
+                setTextColor(0xFFB8D7E3.toInt())
             })
             row.addView(Button(activity).apply {
                 text = "Удалить"
@@ -320,6 +357,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                 minHeight = dp(44)
                 minimumHeight = dp(44)
                 setPadding(dp(10), dp(7), dp(10), dp(7))
+                styleButton(this)
                 setOnClickListener { confirmRemoveStation(station) }
             }, LinearLayout.LayoutParams(-2, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(6)
@@ -480,6 +518,22 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
         } catch (e: Exception) {
             showStatus(RadioPluginBridge.STATUS_ERROR, "Команда плагина: ${e.localizedMessage ?: e.javaClass.simpleName}")
         }
+    }
+
+    private fun styleButton(button: Button, primary: Boolean = false) {
+        button.isAllCaps = false
+        button.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        button.setTextColor(0xFFFFFFFF.toInt())
+        button.backgroundTintList = null
+        button.background = GradientDrawable().apply {
+            setColor(if (primary) 0xFF168B83.toInt() else 0xFF31566D.toInt())
+            cornerRadius = dp(12).toFloat()
+        }
+    }
+
+    private fun cardBackground(color: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(14).toFloat()
     }
 
     private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
