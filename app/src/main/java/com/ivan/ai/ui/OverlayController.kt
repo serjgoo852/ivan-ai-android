@@ -1508,8 +1508,21 @@ class OverlayController(private val context: Context) {
         speakingLayoutExpanded = expanded
         headerAvatar?.visibility = if (expanded) View.INVISIBLE else View.VISIBLE
         stage.visibility = if (expanded) View.VISIBLE else View.GONE
-        val stageParams = stage.layoutParams as android.widget.LinearLayout.LayoutParams
-        val chatParams = recycler.layoutParams as android.widget.LinearLayout.LayoutParams
+        // RecyclerView is nested inside the chat FrameLayout in view_overlay_panel.xml.
+        // Its own LayoutParams are FrameLayout.LayoutParams, not LinearLayout.LayoutParams.
+        // Resize the FrameLayout child of the root LinearLayout instead.
+        val chatContainer = recycler.parent as? android.view.ViewGroup ?: run {
+            Log.e("IvanAI.Overlay", "SPEAKING_LAYOUT_FAILED: chat RecyclerView has no container")
+            return
+        }
+        val stageParams = stage.layoutParams as? android.widget.LinearLayout.LayoutParams ?: run {
+            Log.e("IvanAI.Overlay", "SPEAKING_LAYOUT_FAILED: avatar stage params are not LinearLayout.LayoutParams")
+            return
+        }
+        val chatParams = chatContainer.layoutParams as? android.widget.LinearLayout.LayoutParams ?: run {
+            Log.e("IvanAI.Overlay", "SPEAKING_LAYOUT_FAILED: chat container params are not LinearLayout.LayoutParams")
+            return
+        }
         if (expanded) {
             stageParams.height = 0
             stageParams.weight = 1f
@@ -1517,12 +1530,12 @@ class OverlayController(private val context: Context) {
             chatParams.weight = 0f
         } else {
             stageParams.height = 0
-            stageParams.weight = 1f
+            stageParams.weight = 0f
             chatParams.height = 0
             chatParams.weight = 1f
         }
         stage.layoutParams = stageParams
-        recycler.layoutParams = chatParams
+        chatContainer.layoutParams = chatParams
         recycler.post {
             val count = recycler.adapter?.itemCount ?: 0
             if (count > 0) recycler.scrollToPosition(count - 1)
