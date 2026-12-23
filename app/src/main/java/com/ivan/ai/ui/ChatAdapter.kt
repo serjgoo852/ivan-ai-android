@@ -548,7 +548,7 @@ class ChatAdapter(
         fullscreenGameAnimator?.cancel()
         val manager = fullscreenGameWindowManager ?: return
         val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = if (opening) 240L else 190L
+            duration = 220L
             interpolator = DecelerateInterpolator()
             addUpdateListener { frame ->
                 val t = frame.animatedValue as Float
@@ -568,6 +568,10 @@ class ChatAdapter(
     }
 
     private fun closeFullscreenGameOverlay(view: View, restoreCard: Boolean, animate: Boolean) {
+        // Shrink the board at the same time as the overlay window. Previously the
+        // board stayed at fullscreen height until after the window had collapsed,
+        // then visibly jumped back to chat-card size.
+        if (restoreCard) fullscreenGameCard?.setFullscreenMode(false)
         val manager = fullscreenGameWindowManager
             ?: (view.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)
         val target = fullscreenGameOriginalBounds
