@@ -477,6 +477,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             setTextColor(0xFFFFFFFF.toInt())
             setOnClickListener { onClose?.invoke() ?: ToyGameRuntime.close() }
         }
+        installGameTouchGuard(close)
         options.addView(close, LayoutParams(dp(88), dp(46)).apply { marginStart = dp(5) })
         controlsPanel.addView(options, LayoutParams(-1, -2))
 
@@ -486,6 +487,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF168B83.toInt()); setTextColor(0xFFFFFFFF.toInt())
             setOnClickListener { onFullscreen?.invoke() }
         }
+        installGameTouchGuard(fullscreen)
         controlsPanel.addView(fullscreen, LayoutParams(-1, dp(40)).apply { topMargin = dp(4) })
 
         buildWolfControls()
@@ -497,6 +499,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         restart.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF159A87.toInt())
         restart.setTextColor(0xFFFFFFFF.toInt())
         restart.setOnClickListener { ToyGameRuntime.restart() }
+        installGameTouchGuard(restart)
         controlsPanel.addView(restart, LayoutParams(-1, dp(46)).apply { topMargin = dp(5) })
         restart.visibility = VISIBLE
 
@@ -507,6 +510,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         sound.setOnClickListener { ToyGameRuntime.setSound(!(ToyGameRuntime.state.value?.soundEnabled ?: true)) }
         pause.setOnClickListener { ToyGameRuntime.togglePause() }
         melody.setOnClickListener { ToyGameRuntime.cycleMelody() }
+        listOf(sound, pause, melody).forEach(::installGameTouchGuard)
     }
 
     private fun buildWolfControls() {
@@ -535,6 +539,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                     setTextColor(0xFFFFFFFF.toInt())
                     setOnClickListener { ToyGameRuntime.move("lane:$lane") }
                 }
+                installGameTouchGuard(button)
                 line.addView(button, LayoutParams(0, dp(48), 1f).apply { if (col > 0) marginStart = dp(6) })
             }
             wolfControls.addView(line, LayoutParams(-1, -2).apply { topMargin = dp(3) })
@@ -564,6 +569,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 setTextColor(0xFFFFFFFF.toInt())
                 setOnClickListener { if (action == "restart") ToyGameRuntime.restart() else ToyGameRuntime.move(action) }
             }
+            installGameTouchGuard(button)
             parent.addView(button, LayoutParams(0, dp(58), 1f).apply { if (parent.childCount > 0) marginStart = dp(8) })
         }
         control(first, "◀", "left", textSizeSp = 25f)
@@ -690,7 +696,10 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 }
             }
 
-            val wolfButtonHeight = if (landscape) dp(31) else dp(44)
+            // The compact chat card is operated by touch, so lane targets must be
+            // comfortably larger than the Android minimum. Landscape keeps a
+            // shorter target only where horizontal space is limited.
+            val wolfButtonHeight = if (landscape) dp(48) else dp(68)
             for (rowIndex in 0 until wolfControls.childCount) {
                 val row = wolfControls.getChildAt(rowIndex) as? LinearLayout ?: continue
                 row.layoutParams = (row.layoutParams as LayoutParams).apply {
@@ -699,7 +708,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 }
                 for (buttonIndex in 0 until row.childCount) {
                     val button = row.getChildAt(buttonIndex)
-                    button.minimumHeight = 0
+                    button.minimumHeight = wolfButtonHeight
                     button.layoutParams = (button.layoutParams as LayoutParams).apply { height = wolfButtonHeight }
                 }
             }
@@ -780,6 +789,26 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         dispose()
         super.onDetachedFromWindow()
     }
+    /**
+     * Game cards live inside a scrolling RecyclerView. Keep the parent from
+     * stealing a control gesture after ACTION_DOWN (small finger movement can
+     * otherwise turn a button tap into a chat-list scroll and cancel the click).
+     * Returning false preserves the normal Button click/pressed-state handling.
+     */
+    private fun installGameTouchGuard(view: View) {
+        view.isClickable = true
+        view.isFocusable = true
+        view.setOnTouchListener { touched, event ->
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN,
+                android.view.MotionEvent.ACTION_MOVE -> touched.parent?.requestDisallowInterceptTouchEvent(true)
+                android.view.MotionEvent.ACTION_UP,
+                android.view.MotionEvent.ACTION_CANCEL -> touched.parent?.requestDisallowInterceptTouchEvent(false)
+            }
+            false
+        }
+    }
+
     private fun setEnabledIfChanged(view: View, enabled: Boolean) {
         if (view.isEnabled != enabled) view.isEnabled = enabled
     }
