@@ -3186,3 +3186,10 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 - Пользователь запросил привести список установленных плагинов к стилю Ивана; обновлены фон, карточки, кнопки, текст и добавлен счётчик загруженных плагинов.
 - Предыдущие проверки прокрутки: Plugin Branch Validation и Validate Ivan Radio Integration — SUCCESS для SHA 9345ccd0.
 - Для новой доработки внесены изменения в RadioStationStore.kt, RadioDialog.kt и PluginManagerDialog.kt. APK/ссылку не выдавать: пользователь попросил сначала продолжить доработку.
+
+
+### 2026-12-23 — scroll arrows moved to bottom rows
+- Chat and radio scroll controls no longer float over message bubbles or station cards; each pair now sits in a dedicated row below its scrollable content.
+- Both pairs use compact monochrome black controls with white arrows and a subtle grey outline.
+- Scroll actions are unchanged. Timer alarm channel/service, app identity/signing, camera and encrypted memory remain untouched.
+- Awaiting Plugin Branch Validation and Validate Ivan Radio Integration on the updated branch before distributing an APK.
