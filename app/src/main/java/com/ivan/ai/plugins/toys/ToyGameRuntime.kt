@@ -428,6 +428,10 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
     private var boardTargetHeight = (300 * resources.displayMetrics.density).toInt()
     private val wolfControls = LinearLayout(context)
     private val tetrisControls = LinearLayout(context)
+    private val contentRow = LinearLayout(context)
+    private val controlsPanel = LinearLayout(context)
+    private val options = LinearLayout(context).apply { gravity = Gravity.CENTER }
+    private var responsiveLandscape: Boolean? = null
 
     init {
         orientation = VERTICAL
@@ -437,10 +441,11 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         addView(title, LayoutParams(-1, -2))
         status.textSize = 13f; status.setTextColor(0xFFE3F2F7.toInt())
         addView(status, LayoutParams(-1, -2))
-        board.minimumHeight = dp(280)
-        addView(board, LayoutParams(-1, dp(300)))
-
-        val options = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
+        board.minimumHeight = 0
+        contentRow.orientation = VERTICAL
+        controlsPanel.orientation = VERTICAL
+        options.orientation = HORIZONTAL
+        options.gravity = Gravity.CENTER
         listOf(sound, pause, melody).forEach {
             it.isAllCaps = false
             it.isSingleLine = true
@@ -473,26 +478,31 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             setDebouncedClickListener { ToyGameRuntime.close(); onClose?.invoke() }
         }
         options.addView(close, LayoutParams(dp(88), dp(46)).apply { marginStart = dp(5) })
-        addView(options, LayoutParams(-1, -2))
+        controlsPanel.addView(options, LayoutParams(-1, -2))
 
         fullscreen.apply {
             isAllCaps = false; textSize = 12f
+            minHeight = 0
             backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF168B83.toInt()); setTextColor(0xFFFFFFFF.toInt())
             setDebouncedClickListener { onFullscreen?.invoke() }
         }
-        addView(fullscreen, LayoutParams(-1, dp(44)).apply { topMargin = dp(5) })
+        controlsPanel.addView(fullscreen, LayoutParams(-1, dp(40)).apply { topMargin = dp(4) })
 
         buildWolfControls()
         buildTetrisControls()
-        addView(wolfControls, LayoutParams(-1, -2))
-        addView(tetrisControls, LayoutParams(-1, -2))
+        controlsPanel.addView(wolfControls, LayoutParams(-1, -2))
+        controlsPanel.addView(tetrisControls, LayoutParams(-1, -2))
         restart.text = label("Играть заново", "Play again")
         restart.isAllCaps = false
         restart.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF159A87.toInt())
         restart.setTextColor(0xFFFFFFFF.toInt())
         restart.setDebouncedClickListener { ToyGameRuntime.restart() }
-        addView(restart, LayoutParams(-1, dp(50)).apply { topMargin = dp(6) })
+        controlsPanel.addView(restart, LayoutParams(-1, dp(46)).apply { topMargin = dp(5) })
         restart.visibility = VISIBLE
+
+        contentRow.addView(board, LayoutParams(-1, dp(300)))
+        contentRow.addView(controlsPanel, LayoutParams(-1, -2))
+        addView(contentRow, LayoutParams(-1, -2))
 
         sound.setDebouncedClickListener { ToyGameRuntime.setSound(!(ToyGameRuntime.state.value?.soundEnabled ?: true)) }
         pause.setDebouncedClickListener { ToyGameRuntime.togglePause() }
@@ -573,6 +583,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         wolfControls.visibility = if (gameId == ToyGameId.WOLF_EGGS) VISIBLE else GONE
         tetrisControls.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
         melody.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
+        post { if (width > 0 && height > 0) updateResponsiveLayout(width, height) }
         if (ToyGameRuntime.state.value?.gameId != gameId) ToyGameRuntime.start(context, gameId)
         scope?.cancel()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { collector ->
@@ -628,45 +639,119 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         }
     }
 
-    /** Recalculate the playfield from the actual host size, not the launch orientation. */
+    /** Reflow the board and every control when the actual host changes orientation or size. */
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        if (fullscreenMode && w > 0 && h > 0 && (w != oldw || h != oldh)) {
-            updateFullscreenBoardHeight(h)
-        }
+        if (w > 0 && h > 0 && (w != oldw || h != oldh)) updateResponsiveLayout(w, h)
     }
 
-    /** Keep the board resizing in sync with fullscreen entry and every device rotation. */
     fun setFullscreenMode(fullscreen: Boolean) {
         fullscreenMode = fullscreen
         this.fullscreen.text = label(
             if (fullscreenMode) "Свернуть" else "На весь экран",
             if (fullscreenMode) "Minimize" else "Full screen"
         )
-        if (fullscreenMode) {
-            val availableHeight = height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
-            updateFullscreenBoardHeight(availableHeight)
+        this.fullscreen.visibility = if (fullscreenMode) GONE else VISIBLE
+        contentRow.layoutParams = LayoutParams(-1, if (fullscreenMode) 0 else -2, if (fullscreenMode) 1f else 0f)
+        requestLayout()
+        updateResponsiveLayout(width, height)
+    }
+
+    private fun updateResponsiveLayout(hostWidth: Int, hostHeight: Int) {
+        val landscape = if (hostWidth > 0 && hostHeight > 0) {
+            hostWidth > hostHeight
         } else {
-            updateBoardHeight(if (gameId == ToyGameId.TETRIS) dp(460) else dp(300))
+            resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
         }
-    }
+        if (responsiveLandscape != landscape) {
+            responsiveLandscape = landscape
+            contentRow.orientation = if (landscape) HORIZONTAL else VERTICAL
+            options.orientation = if (landscape) VERTICAL else HORIZONTAL
+            options.gravity = if (landscape) Gravity.CENTER_HORIZONTAL else Gravity.CENTER
+            title.textSize = if (landscape) 15f else 19f
+            status.textSize = if (landscape) 11f else 13f
+            status.maxLines = 2
+            status.ellipsize = android.text.TextUtils.TruncateAt.END
 
-    private fun updateFullscreenBoardHeight(availableHeight: Int) {
-        // Give Tetris a taller playfield: the 20-row well should use the available
-        // vertical space instead of looking compressed above an oversized empty gap.
-        // Wolf keeps its established compact layout so its lane controls remain visible.
-        val ratio = if (gameId == ToyGameId.TETRIS) 0.46f else 0.30f
-        val minimum = if (gameId == ToyGameId.TETRIS) dp(190) else dp(120)
-        val maximum = if (gameId == ToyGameId.TETRIS) dp(460) else dp(320)
-        val target = (availableHeight * ratio).toInt().coerceIn(minimum, maximum)
-        updateBoardHeight(target)
-    }
+            for (index in 0 until options.childCount) {
+                val child = options.getChildAt(index)
+                child.minimumWidth = 0
+                child.minimumHeight = 0
+                child.layoutParams = if (landscape) {
+                    LayoutParams(-1, dp(29)).apply { topMargin = if (index == 0) 0 else dp(2) }
+                } else if (index == options.childCount - 1) {
+                    LayoutParams(dp(82), dp(44)).apply { marginStart = dp(4) }
+                } else {
+                    LayoutParams(0, dp(44), 1f).apply { marginStart = if (index == 0) 0 else dp(4) }
+                }
+            }
 
-    private fun updateBoardHeight(targetBoardHeight: Int) {
-        if (targetBoardHeight == boardTargetHeight) return
-        boardTargetHeight = targetBoardHeight
-        board.layoutParams = board.layoutParams.apply { height = targetBoardHeight }
-        board.requestLayout()
+            val wolfButtonHeight = if (landscape) dp(36) else dp(44)
+            for (rowIndex in 0 until wolfControls.childCount) {
+                val row = wolfControls.getChildAt(rowIndex) as? LinearLayout ?: continue
+                row.layoutParams = (row.layoutParams as LayoutParams).apply {
+                    height = -2
+                    topMargin = if (landscape) dp(2) else dp(3)
+                }
+                for (buttonIndex in 0 until row.childCount) {
+                    val button = row.getChildAt(buttonIndex)
+                    button.minimumHeight = 0
+                    button.layoutParams = (button.layoutParams as LayoutParams).apply { height = wolfButtonHeight }
+                }
+            }
+
+            val tetrisButtonHeight = if (landscape) dp(40) else dp(54)
+            for (rowIndex in 0 until tetrisControls.childCount) {
+                val row = tetrisControls.getChildAt(rowIndex) as? LinearLayout ?: continue
+                row.layoutParams = (row.layoutParams as LayoutParams).apply {
+                    height = -2
+                    topMargin = if (rowIndex == 0) 0 else dp(if (landscape) 3 else 5)
+                }
+                for (buttonIndex in 0 until row.childCount) {
+                    val button = row.getChildAt(buttonIndex)
+                    button.minimumHeight = 0
+                    button.layoutParams = (button.layoutParams as LayoutParams).apply { height = tetrisButtonHeight }
+                }
+            }
+
+            fullscreen.minimumHeight = 0
+            fullscreen.layoutParams = LayoutParams(-1, dp(if (landscape) 34 else 40)).apply {
+                topMargin = dp(if (landscape) 2 else 4)
+            }
+            restart.minimumHeight = 0
+            restart.layoutParams = LayoutParams(-1, dp(if (landscape) 36 else 46)).apply {
+                topMargin = dp(if (landscape) 3 else 5)
+            }
+        }
+
+        contentRow.layoutParams = LayoutParams(-1, if (fullscreenMode) 0 else -2, if (fullscreenMode) 1f else 0f)
+        controlsPanel.layoutParams = if (landscape) {
+            LayoutParams(dp(178), if (fullscreenMode) -1 else -2).apply { marginStart = dp(6) }
+        } else {
+            LayoutParams(-1, -2)
+        }
+
+        val boardParams = board.layoutParams as LayoutParams
+        if (landscape) {
+            boardParams.width = 0
+            boardParams.height = if (fullscreenMode) -1 else dp(250)
+            boardParams.weight = 1f
+        } else {
+            boardParams.width = -1
+            boardParams.weight = 0f
+            val target = if (fullscreenMode && hostHeight > 0) {
+                val fixedUi = title.measuredHeight + status.measuredHeight +
+                    controlsPanel.measuredHeight + paddingTop + paddingBottom
+                (hostHeight - fixedUi).coerceAtLeast(dp(190))
+                    .coerceAtMost((hostWidth * 0.92f).toInt())
+            } else {
+                (hostWidth * if (gameId == ToyGameId.TETRIS) 0.88f else 0.80f)
+                    .toInt().coerceIn(dp(230), dp(390))
+            }
+            boardParams.height = target
+        }
+        board.layoutParams = boardParams
+        contentRow.requestLayout()
     }
 
     fun dispose() {
