@@ -1,8 +1,10 @@
 package com.ivan.ai.plugins.radio
 
 import org.json.JSONArray
+import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URLEncoder
+import java.net.URL
 
 object RadioStationCatalog {
     fun search(query: String, limit: Int = 12): List<RadioStation> {
