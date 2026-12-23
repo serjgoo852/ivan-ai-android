@@ -211,7 +211,7 @@ class RadioDialog(
         root.addView(diagnosticButton)
 
         val toolsToggle = Button(activity).apply {
-            text = "Поиск и импорт JSON  ▾"
+            text = "Поиск и импорт JSON/ZIP  ▾"
             isAllCaps = false
             textSize = 12f
             minHeight = dp(40)
@@ -254,7 +254,7 @@ class RadioDialog(
         val searchActions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
         searchButton = toolAction("Найти") { searchCatalog(searchInput.text.toString()) }
         searchActions.addView(searchButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        importButton = toolAction("Импорт JSON") {
+        importButton = toolAction("Импорт JSON/ZIP") {
             importButton.isEnabled = false
             showStatus(RadioPluginBridge.STATUS_CONNECTING, "Ожидаю выбор JSON-файла…")
             runCatching {
@@ -292,7 +292,7 @@ class RadioDialog(
         toolsToggle.setDebouncedClickListener {
             val expanded = toolsPanel.visibility != View.VISIBLE
             toolsPanel.visibility = if (expanded) View.VISIBLE else View.GONE
-            toolsToggle.text = if (expanded) "Поиск и импорт JSON  ▴" else "Поиск и импорт JSON  ▾"
+            toolsToggle.text = if (expanded) "Поиск и импорт JSON/ZIP  ▴" else "Поиск и импорт JSON/ZIP  ▾"
         }
 
         stationsList = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -668,8 +668,8 @@ class RadioDialog(
                         ?: error("Сервер вернул перенаправление без адреса.")
                     require(redirects < 5) { "Слишком много перенаправлений." }
                     val next = java.net.URL(current, location)
-                    require(next.protocol.equals("https", ignoreCase = true)) {
-                        "Перенаправление на незащищённый HTTP запрещено."
+                    require(next.protocol.equals("https", ignoreCase = true) && next.toURI().rawUserInfo.isNullOrBlank()) {
+                        "Перенаправление на незащищённый HTTP или URL с логином запрещено."
                     }
                     current = next
                     redirects++
