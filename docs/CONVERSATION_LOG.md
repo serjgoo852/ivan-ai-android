@@ -3059,3 +3059,7 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 - Radio "open window" was incorrectly wired to Plugin Manager. It now opens the RadioDialog manager in fullscreen from MainActivity; the compact agreed controls/list/search/import/diagnostic flow is retained.
 - Stopped per-tick RecyclerView item rebinding for games; game views observe runtime state directly. Added explicit card view disposal and restored the wolf sprite plus corner layout.
 - Do not install/accept this revision until GitHub checks are green and device tests pass. No timer alarm/signal code, package id, signing, or main branch changes.
+
+
+### Workflow correction
+- Corrected the stale radio workflow: it no longer attempts `:radio-plugin:assembleRelease` (there is no such Gradle project; radio playback/UI are integrated in `:app`). It now validates app compilation and radio JVM tests.
