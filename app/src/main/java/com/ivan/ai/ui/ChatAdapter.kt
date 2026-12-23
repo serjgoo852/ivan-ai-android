@@ -502,7 +502,9 @@ class ChatAdapter(
 
             val scroll = android.widget.ScrollView(context).apply {
                 isFillViewport = true
-                clipToPadding = false
+                clipChildren = true
+                clipToPadding = true
+                setBackgroundColor(0xFF10263F.toInt())
             }
             scroll.addView(card, ViewGroup.LayoutParams(-1, -2))
             fullscreenRoot.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -528,7 +530,7 @@ class ChatAdapter(
                 realDisplay.heightPixels.coerceAtLeast(dp(context, 240)),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_FULLSCREEN,
-                PixelFormat.TRANSLUCENT
+                PixelFormat.OPAQUE
             ).apply {
                 gravity = Gravity.TOP or Gravity.START
                 x = 0

@@ -33,6 +33,20 @@ class RadioPluginTest {
         assertEquals("Object FM", objectPack.single().name)
     }
 
+    @Test fun importsUtf8BomAndStreamUrlInBothPackShapes() {
+        val arrayPack = RadioStationStore.parseJson(
+            "\uFEFF  \n[{\"name\":\"BOM Array\",\"stream_url\":\"https://array.example/live\"}]"
+        )
+        assertEquals("BOM Array", arrayPack.single().name)
+        assertEquals("https://array.example/live", arrayPack.single().streamUrl)
+
+        val objectPack = RadioStationStore.parseJson(
+            "\uFEFF{\"stations\":[{\"name\":\"BOM Object\",\"stream_url\":\"https://object.example/live\"}]}"
+        )
+        assertEquals("BOM Object", objectPack.single().name)
+        assertEquals("https://object.example/live", objectPack.single().streamUrl)
+    }
+
     @Test fun rejectsEmptyOrUnsafeJsonStationPacks() {
         try {
             RadioStationStore.parseJson("""[{"name":"Unsafe","url":"http://example.com/live"}]""")

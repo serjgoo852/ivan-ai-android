@@ -80,7 +80,8 @@ class RadioStationStore(context: Context) {
             require(jsonText.toByteArray(Charsets.UTF_8).size <= MAX_JSON_BYTES) {
                 "JSON-пакет слишком большой (максимум 512 КБ)."
             }
-            val trimmed = jsonText.trim().removePrefix("\uFEFF")
+            // Strip a UTF-8 BOM even when a provider prepends whitespace.
+            val trimmed = jsonText.trimStart('\uFEFF', '\u0000', ' ', '\t', '\r', '\n').trimEnd()
             val array = when {
                 trimmed.startsWith("[") -> JSONArray(trimmed)
                 trimmed.startsWith("{") -> {
@@ -99,9 +100,10 @@ class RadioStationStore(context: Context) {
                 val item = array.optJSONObject(index)
                     ?: throw IllegalArgumentException("Запись станции №${index + 1} должна быть объектом JSON.")
                 val name = item.optString("name").trim()
-                val url = item.optString("url").ifBlank {
-                    item.optString("streamUrl").ifBlank { item.optString("url_resolved") }
-                }.trim()
+                val url = sequenceOf("url", "stream_url", "streamUrl", "url_resolved")
+                    .map { key -> item.optString(key).trim() }
+                    .firstOrNull { it.isNotBlank() && !it.equals("null", ignoreCase = true) }
+                    .orEmpty()
                 val genre = item.optString("genre", "Импортированный пресет").trim().ifBlank { "Импортированный пресет" }
                 require(name.isNotBlank()) { "У станции №${index + 1} не указано название." }
                 require(RadioStation.isValidStreamUrl(url)) {

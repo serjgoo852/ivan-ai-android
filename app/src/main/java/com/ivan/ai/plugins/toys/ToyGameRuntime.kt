@@ -442,7 +442,14 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
 
         val options = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
         listOf(sound, pause, melody).forEach {
-            it.isAllCaps = false; it.textSize = 12f
+            it.isAllCaps = false
+            it.isSingleLine = true
+            it.maxLines = 1
+            it.ellipsize = android.text.TextUtils.TruncateAt.END
+            it.gravity = Gravity.CENTER
+            it.minWidth = 0
+            it.setPadding(dp(2), 0, dp(2), 0)
+            it.textSize = 10f
             it.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF267D91.toInt())
             it.setTextColor(0xFFFFFFFF.toInt())
         }
@@ -566,10 +573,14 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                         } else {
                             label("Счёт: ${snapshot.score} · Уровень: ${snapshot.level} · Линии: ${snapshot.lines} · Рекорд: ${snapshot.highScore}",
                                 "Score: ${snapshot.score} · Level: ${snapshot.level} · Lines: ${snapshot.lines} · Best: ${snapshot.highScore}")
-                        } + if (snapshot.gameOver) label(" · КОНЕЦ ИГРЫ", " · GAME OVER") else if (snapshot.paused) label(" · ПАУЗА", " · PAUSED") else ""
-                        sound.text = label(if (snapshot.soundEnabled) "Звук ВКЛ" else "Звук ВЫКЛ", if (snapshot.soundEnabled) "Sound ON" else "Sound OFF")
-                        pause.text = label(if (snapshot.paused) "Продолжить" else "Пауза", if (snapshot.paused) "Resume" else "Pause")
-                        melody.text = label("Мелодия: ${melodyName(snapshot.melody)}", "Tune: ${melodyName(snapshot.melody)}")
+                        } + if (snapshot.gameOver) "\n" + label("КОНЕЦ ИГРЫ", "GAME OVER")
+                            else if (snapshot.paused) "\n" + label("ПАУЗА", "PAUSED") else ""
+                        sound.text = label(
+                            if (snapshot.soundEnabled) "ЗВУК: ВКЛ" else "ЗВУК: ВЫКЛ",
+                            if (snapshot.soundEnabled) "SOUND: ON" else "SOUND: OFF"
+                        )
+                        pause.text = label(if (snapshot.paused) "ПУСК" else "ПАУЗА", if (snapshot.paused) "RESUME" else "PAUSE")
+                        melody.text = label("ТЕМА: ${melodyShortName(snapshot.melody)}", "TUNE: ${melodyShortName(snapshot.melody)}")
                         melody.isEnabled = snapshot.soundEnabled && !snapshot.paused && !snapshot.gameOver
                         pause.isEnabled = !snapshot.gameOver
                         restart.visibility = VISIBLE
@@ -639,10 +650,10 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         dispose()
         super.onDetachedFromWindow()
     }
-    private fun melodyName(id: String) = when (id) {
-        "calm" -> label("Мягкая", "Soft")
-        "retro" -> label("8-бит", "8-bit")
-        else -> label("Аркадная", "Arcade")
+    private fun melodyShortName(id: String) = when (id) {
+        "calm" -> label("МЯГК.", "SOFT")
+        "retro" -> "8-BIT"
+        else -> label("АРК.", "ARCADE")
     }
     private fun label(ru: String, en: String) = if (AppLanguage.current(context) == "en") en else ru
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
@@ -666,68 +677,85 @@ private class ToyBoardView(context: Context) : View(context) {
         val state = snapshot ?: return
         if (state.gameId == ToyGameId.WOLF_EGGS) drawWolfScene(canvas, state) else drawTetrisScreen(canvas, state)
         if (state.paused || state.gameOver) {
+            p.style = Paint.Style.FILL
             p.color = 0xD9001010.toInt()
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
-            p.color = 0xFFFFE58A.toInt(); p.textAlign = Paint.Align.CENTER
+            p.color = 0xFFFFE58A.toInt()
+            p.textAlign = Paint.Align.CENTER
             p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-            p.textSize = width * 0.075f
-            canvas.drawText(if (state.gameOver) "GAME OVER" else "PAUSE", width / 2f, height * .48f, p)
+            val english = AppLanguage.current(context) == "en"
+            val headline = when {
+                state.gameOver && english -> "GAME OVER"
+                state.gameOver -> "КОНЕЦ ИГРЫ"
+                english -> "PAUSED"
+                else -> "ПАУЗА"
+            }
+            p.textSize = minOf(width * .075f, height * .13f)
+            val maxTextWidth = width * .90f
+            if (p.measureText(headline) > maxTextWidth) p.textSize *= maxTextWidth / p.measureText(headline)
+            canvas.drawText(headline, width / 2f, height * .47f, p)
             if (state.gameOver) {
-                p.textSize = width * .035f
-                canvas.drawText("PRESS PLAY AGAIN", width / 2f, height * .58f, p)
+                val prompt = if (english) "PRESS PLAY AGAIN" else "НАЖМИТЕ «ИГРАТЬ ЗАНОВО»"
+                p.textSize = minOf(width * .034f, height * .065f)
+                if (p.measureText(prompt) > maxTextWidth) p.textSize *= maxTextWidth / p.measureText(prompt)
+                canvas.drawText(prompt, width / 2f, height * .58f, p)
             }
         }
     }
 
     private fun drawWolfScene(c: Canvas, s: ToyGameSnapshot) {
-        val w = width.toFloat(); val h = height.toFloat()
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val unit = minOf(w, h)
         c.drawColor(0xFFEAF7F5.toInt())
+        p.style = Paint.Style.FILL
         p.color = 0xFFD5EAE7.toInt()
         c.drawRoundRect(RectF(w * .025f, h * .025f, w * .975f, h * .975f), 18f, 18f, p)
 
-        // Four hens and their trays occupy the four screen corners in the
-        // same lane order as the control buttons: TL, BL, TR, BR.
-        val cornerX = floatArrayOf(.14f, .14f, .86f, .86f)
+        // Stable lane mapping: 0=TL, 1=BL, 2=TR, 3=BR.
+        // Short corner chutes replace the long rails that crossed the empty field.
+        val cornerX = floatArrayOf(.13f, .13f, .87f, .87f)
         val cornerY = floatArrayOf(.15f, .85f, .15f, .85f)
-        val catchX = floatArrayOf(.39f, .39f, .61f, .61f)
-        val catchY = floatArrayOf(.39f, .61f, .39f, .61f)
+        val catchX = floatArrayOf(.35f, .35f, .65f, .65f)
+        val catchY = floatArrayOf(.37f, .63f, .37f, .63f)
+        val selectedLane = s.wolfLane.coerceIn(0, 3)
 
         for (lane in 0..3) {
             val x1 = w * cornerX[lane]
             val y1 = h * cornerY[lane]
             val x2 = w * catchX[lane]
             val y2 = h * catchY[lane]
-            p.color = if (lane == s.wolfLane) 0xFF4F9B8C.toInt() else 0xFF9ABCB7.toInt()
-            p.strokeWidth = minOf(w, h) * if (lane == s.wolfLane) .065f else .045f
-            p.strokeCap = Paint.Cap.ROUND
-            c.drawLine(x1, y1, x2, y2, p)
-            p.color = 0xFF6D9F9A.toInt()
-            p.strokeWidth = minOf(w, h) * .010f
-            c.drawLine(x1, y1, x2, y2, p)
-            p.strokeCap = Paint.Cap.BUTT
-
-            drawChicken(c, x1, y1, minOf(w, h) * .072f)
+            drawChicken(c, x1, y1, unit * .075f)
             drawChute(
-                c, x1, y1, w * .12f,
+                c, x1, y1, unit * .23f,
                 if (cornerX[lane] < .5f) 1f else -1f,
                 if (cornerY[lane] < .5f) 1f else -1f
             )
-            // Corner stations contain hens and wooden chutes only. The single
-            // catching basket belongs to the moving wolf sprite below.
             s.eggs.filter { it.lane == lane }.forEach { egg ->
                 val progress = (egg.row / 10f).coerceIn(0f, 1f)
-                drawEgg(c, x1 + (x2 - x1) * progress, y1 + (y2 - y1) * progress, minOf(w, h) * .025f)
+                drawEgg(c, x1 + (x2 - x1) * progress, y1 + (y2 - y1) * progress, unit * .028f)
             }
         }
 
-        // The wolf moves to the catch point belonging to the selected hen.
-        // Its basket is part of the wolf sprite and is held by both front paws.
-        val wolfX = catchX[s.wolfLane.coerceIn(0, 3)]
-        val wolfY = catchY[s.wolfLane.coerceIn(0, 3)] + h * .025f
-        drawWolf(c, w * wolfX, h * wolfY, minOf(w, h) * .135f)
-        p.color = 0xFF173B4B.toInt(); p.textAlign = Paint.Align.CENTER
+        // A visible target pad anchors the wolf to the selected catch position.
+        val wolfX = w * catchX[selectedLane]
+        val wolfY = h * catchY[selectedLane]
+        p.color = 0xFF9BCFC3.toInt()
+        c.drawCircle(wolfX, wolfY, unit * .105f, p)
+        p.color = 0xFF5A8E83.toInt()
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = unit * .009f
+        c.drawCircle(wolfX, wolfY, unit * .105f, p)
+        p.style = Paint.Style.FILL
+
+        // Draw the complete wolf last so eggs and chutes cannot cover it.
+        // Basket and both forepaws are one sprite and move with the selected lane.
+        drawWolf(c, wolfX, wolfY + h * .018f, unit * .16f)
+
+        p.color = 0xFF173B4B.toInt()
+        p.textAlign = Paint.Align.CENTER
         p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        p.textSize = h * .045f
+        p.textSize = minOf(h * .045f, w * .055f)
         c.drawText("ЯЙЦА: ${s.score / 10}  ·  ПРОМАХИ: ${s.misses}/3", w * .5f, h * .965f, p)
     }
 
@@ -917,17 +945,51 @@ private class ToyBoardView(context: Context) : View(context) {
         p.style = Paint.Style.FILL
 
         val sideX = boardRight + w * .025f
-        p.color = 0xFFB7E5C6.toInt(); p.textAlign = Paint.Align.LEFT
+        val sideRight = w - w * .035f
+        p.color = 0xFFB7E5C6.toInt()
+        p.textAlign = Paint.Align.LEFT
         p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         p.textSize = minOf(h * .032f, w * .027f)
         c.drawText("NEXT", sideX, top + cellHeight * 1.15f, p)
-        val previewCell = minOf(cellWidth, cellHeight) * .56f
-        ToyGameEngine.SHAPES[s.nextShape].forEach { (sx, sy) ->
-            val rect = RectF(sideX + sx * previewCell, top + cellHeight * 2f + sy * previewCell,
-                sideX + (sx + 1) * previewCell - 2f, top + cellHeight * 2f + (sy + 1) * previewCell - 2f)
-            drawBlock(c, rect, s.nextShape)
+
+        // Fixed preview viewport. Normalize each piece's origin and center its bounds.
+        val previewBox = RectF(sideX, top + cellHeight * 1.45f, sideRight, top + cellHeight * 6.15f)
+        p.color = 0xFF0D252B.toInt()
+        c.drawRoundRect(previewBox, 8f, 8f, p)
+        p.color = 0xFF5C9B83.toInt()
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 2f
+        c.drawRoundRect(previewBox, 8f, 8f, p)
+        p.style = Paint.Style.FILL
+
+        val nextCells = ToyGameEngine.SHAPES[s.nextShape]
+        val minCellX = nextCells.minOf { it.first }
+        val maxCellX = nextCells.maxOf { it.first }
+        val minCellY = nextCells.minOf { it.second }
+        val maxCellY = nextCells.maxOf { it.second }
+        val shapeColumns = maxCellX - minCellX + 1
+        val shapeRows = maxCellY - minCellY + 1
+        val previewPadding = minOf(w, h) * .018f
+        val previewCell = minOf(
+            (previewBox.width() - previewPadding * 2f) / shapeColumns,
+            (previewBox.height() - previewPadding * 2f) / shapeRows
+        ).coerceAtLeast(1f)
+        val shapeWidth = shapeColumns * previewCell
+        val shapeHeight = shapeRows * previewCell
+        val previewLeft = previewBox.centerX() - shapeWidth / 2f
+        val previewTop = previewBox.centerY() - shapeHeight / 2f
+        c.save()
+        c.clipRect(previewBox)
+        nextCells.forEach { (sx, sy) ->
+            val cellLeft = previewLeft + (sx - minCellX) * previewCell
+            val cellTop = previewTop + (sy - minCellY) * previewCell
+            drawBlock(c, RectF(cellLeft + 1f, cellTop + 1f,
+                cellLeft + previewCell - 2f, cellTop + previewCell - 2f), s.nextShape)
         }
-        p.color = 0xFFB7E5C6.toInt(); p.textSize = minOf(h * .029f, w * .024f)
+        c.restore()
+
+        p.color = 0xFFB7E5C6.toInt()
+        p.textSize = minOf(h * .029f, w * .024f)
         val infoY = top + cellHeight * 7f
         c.drawText("SCORE", sideX, infoY, p); c.drawText(s.score.toString(), sideX, infoY + cellHeight, p)
         c.drawText("LEVEL", sideX, infoY + cellHeight * 3f, p); c.drawText(s.level.toString(), sideX, infoY + cellHeight * 4f, p)
