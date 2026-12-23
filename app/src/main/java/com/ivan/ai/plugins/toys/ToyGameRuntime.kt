@@ -700,8 +700,8 @@ private class ToyBoardView(context: Context) : View(context) {
         c.drawRoundRect(RectF(10f, 10f, w - 10f, h - 10f), 8f, 8f, p)
         p.style = Paint.Style.FILL
 
-        val cell = minOf(w * .067f, h / 21f)
-        val left = w * .07f
+        val cell = minOf(w * .055f, h / 21f)
+        val left = w * .05f
         val top = (h - cell * 20f) / 2f
         val boardRight = left + cell * 10f
         p.color = 0xFF0A2025.toInt()
@@ -725,10 +725,10 @@ private class ToyBoardView(context: Context) : View(context) {
         c.drawRect(left - 2f, top - 2f, boardRight + 2f, top + cell * 20f + 2f, p)
         p.style = Paint.Style.FILL
 
-        val sideX = boardRight + w * .055f
+        val sideX = boardRight + w * .05f
         p.color = 0xFFB7E5C6.toInt(); p.textAlign = Paint.Align.LEFT
         p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        p.textSize = h * .045f
+        p.textSize = minOf(h * .045f, w * .04f)
         c.drawText("NEXT", sideX, top + cell * 1.2f, p)
         val previewCell = cell * .72f
         ToyGameEngine.SHAPES[s.nextShape].forEach { (sx, sy) ->
@@ -736,7 +736,7 @@ private class ToyBoardView(context: Context) : View(context) {
                 sideX + (sx + 1) * previewCell - 2f, top + cell * 2f + (sy + 1) * previewCell - 2f)
             drawBlock(c, rect, s.nextShape)
         }
-        p.color = 0xFFB7E5C6.toInt(); p.textSize = h * .04f
+        p.color = 0xFFB7E5C6.toInt(); p.textSize = minOf(h * .04f, w * .036f)
         val infoY = top + cell * 7f
         c.drawText("SCORE", sideX, infoY, p); c.drawText(s.score.toString(), sideX, infoY + cell, p)
         c.drawText("LEVEL", sideX, infoY + cell * 3f, p); c.drawText(s.level.toString(), sideX, infoY + cell * 4f, p)
