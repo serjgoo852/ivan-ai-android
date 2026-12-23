@@ -263,7 +263,7 @@ object ToyGameRuntime {
         val keys = listOf("classic", "calm", "retro")
         setMelody(keys[(keys.indexOf(melody).coerceAtLeast(0) + 1) % keys.size])
     }
-    private fun setMelody(id: String) {
+    fun setMelody(id: String) {
         melody = id.takeIf { it in MELODIES } ?: "classic"
         context?.getSharedPreferences("ivan_toys_records_v1", Context.MODE_PRIVATE)?.edit()?.putString("tetris_melody", melody)?.apply()
         handler.removeCallbacks(melodyRunnable)
