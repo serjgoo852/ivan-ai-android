@@ -300,5 +300,6 @@
     <string name="radio_stop">Стоп</string>
     <string name="radio_next">След.</string>
     <string name="radio_open_window">Окно</string>
+    <string name="radio_volume_percent">Громкость: %1$d%%</string>
     <string name="radio_close_card">Закрыть</string>
 </resources>
