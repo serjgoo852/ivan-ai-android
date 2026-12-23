@@ -1,6 +1,8 @@
 package com.ivan.ai.plugins.notes
 
 import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -13,7 +15,7 @@ data class NotesSnapshot(val notes: List<NoteRecord> = emptyList(), val installe
     val count: Int get() = notes.size
     val preview: String get() = notes.take(3).joinToString("\n") {
         val excerpt = it.text.lineSequence().first().take(52)
-        "• ${it.title}: ${excerpt}"
+        "• ${it.title}: ${excerpt}" + if (it.attachments.isNotEmpty()) "  📎 ${it.attachments.size}" else ""
     }
 }
 
@@ -36,6 +38,7 @@ sealed class NoteDeleteResult {
 class NotesStore(context: Context) {
     private val appContext = context.applicationContext
     private val file = File(appContext.filesDir, "ivan_notes.json")
+    private val attachmentsDirectory = File(appContext.filesDir, ATTACHMENTS_DIRECTORY)
     private val installedMarker = File(appContext.filesDir, "ivan_plugins/" + NotesPackage.PLUGIN_ID + ".json")
 
     init {
@@ -54,11 +57,17 @@ class NotesStore(context: Context) {
     }
 
     @Synchronized
-    fun save(text: String, pinned: Boolean = false, reminderAt: Long? = null): NoteRecord {
+    fun save(
+        text: String,
+        pinned: Boolean = false,
+        reminderAt: Long? = null,
+        attachments: List<NoteAttachment> = emptyList()
+    ): NoteRecord {
         val body = text.trim()
         require(body.isNotBlank()) { "Нельзя сохранить пустую заметку." }
         require(body.length <= 10000) { "Заметка слишком длинная (максимум 10 000 символов)." }
         require(reminderAt == null || reminderAt > System.currentTimeMillis()) { "Время напоминания должно быть в будущем." }
+        require(attachments.size <= MAX_ATTACHMENTS_PER_NOTE) { "В заметке может быть не более 20 вложений." }
         val current = readNotes()
         require(current.size < NotesPackage.MAX_NOTES) { "Достигнут лимит в 2 000 заметок." }
         val now = System.currentTimeMillis()
@@ -69,7 +78,8 @@ class NotesStore(context: Context) {
             createdAt = now,
             updatedAt = now,
             pinned = pinned,
-            reminderAt = reminderAt
+            reminderAt = reminderAt,
+            attachments = attachments.toList()
         )
         persist(mergeNotesById(current, listOf(note)))
         return note
@@ -82,22 +92,100 @@ class NotesStore(context: Context) {
     fun update(id: String, text: String, pinned: Boolean): NoteRecord {
         val current = readNotes()
         val old = current.firstOrNull { it.id == id } ?: error("Заметка не найдена.")
-        return update(id, text, pinned, old.reminderAt)
+        return update(id, text, pinned, old.reminderAt, old.attachments)
     }
 
     @Synchronized
     fun update(id: String, text: String, pinned: Boolean, reminderAt: Long?): NoteRecord {
+        val current = readNotes()
+        val old = current.firstOrNull { it.id == id } ?: error("Заметка не найдена.")
+        return update(id, text, pinned, reminderAt, old.attachments)
+    }
+
+    @Synchronized
+    fun update(
+        id: String,
+        text: String,
+        pinned: Boolean,
+        reminderAt: Long?,
+        attachments: List<NoteAttachment>
+    ): NoteRecord {
         val body = text.trim()
         require(body.isNotBlank() && body.length <= 10000) { "Текст должен содержать от 1 до 10 000 символов." }
+        require(attachments.size <= MAX_ATTACHMENTS_PER_NOTE) { "В заметке может быть не более 20 вложений." }
         val current = readNotes()
         val old = current.firstOrNull { it.id == id } ?: error("Заметка не найдена.")
         require(reminderAt == null || reminderAt > System.currentTimeMillis() || reminderAt == old.reminderAt) {
             "Новое время напоминания должно быть в будущем."
         }
-        val updated = old.copy(text = body, title = body.lineSequence().first().trim().take(80).ifBlank { "Заметка" },
-            pinned = pinned, reminderAt = reminderAt, updatedAt = System.currentTimeMillis())
+        val updated = old.copy(
+            text = body,
+            title = body.lineSequence().first().trim().take(80).ifBlank { "Заметка" },
+            pinned = pinned,
+            reminderAt = reminderAt,
+            updatedAt = System.currentTimeMillis(),
+            attachments = attachments.toList()
+        )
         persist(mergeNotesById(current, listOf(updated)))
         return updated
+    }
+
+    /** Copies a SAF-selected file into filesDir/notes_attachments and returns local metadata. */
+    @Synchronized
+    fun copyAttachment(uri: Uri): NoteAttachment {
+        require(uri.scheme.equals("content", ignoreCase = true)) { "Неподдерживаемый источник вложения." }
+        val resolver = appContext.contentResolver
+        val displayName = runCatching {
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "attachment"
+        val mimeType = resolver.getType(uri)?.takeIf { it.isNotBlank() } ?: "application/octet-stream"
+        val extension = displayName.substringAfterLast('.', "").lowercase()
+            .filter { it.isLetterOrDigit() }.take(10)
+            .ifBlank { extensionForMime(mimeType) }
+        val id = UUID.randomUUID().toString()
+        val safeExtension = extension.ifBlank { "bin" }
+        val destination = File(attachmentsDirectory, "$id.$safeExtension")
+        attachmentsDirectory.mkdirs()
+        var copied = 0L
+        try {
+            val input = resolver.openInputStream(uri) ?: error("Не удалось открыть выбранный файл.")
+            input.use { source ->
+                destination.outputStream().buffered().use { output ->
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        val count = source.read(buffer)
+                        if (count < 0) break
+                        copied += count
+                        require(copied <= MAX_ATTACHMENT_BYTES) { "Вложение превышает лимит 25 МБ." }
+                        output.write(buffer, 0, count)
+                    }
+                }
+            }
+            require(copied > 0L) { "Выбранный файл пуст." }
+            return NoteAttachment(
+                id = id,
+                name = displayName.take(240),
+                mimeType = mimeType.take(120),
+                size = copied,
+                relativePath = "$ATTACHMENTS_DIRECTORY/$id.$safeExtension",
+                addedAt = System.currentTimeMillis()
+            )
+        } catch (error: Throwable) {
+            destination.delete()
+            throw error
+        }
+    }
+
+    @Synchronized
+    fun deleteAttachmentFile(attachment: NoteAttachment) {
+        resolveAttachmentFile(attachment.relativePath).delete()
+    }
+
+    fun attachmentFile(attachment: NoteAttachment): File? {
+        val candidate = resolveAttachmentFile(attachment.relativePath)
+        return candidate.takeIf { it.isFile }
     }
 
     @Synchronized
@@ -180,6 +268,35 @@ class NotesStore(context: Context) {
         notes.filter { current ->
             current.reminderAt != null && oldById[current.id]?.reminderAt != current.reminderAt
         }.forEach { NotesReminderScheduler.schedule(appContext, it) }
+        val retainedAttachmentIds = notes.flatMap { it.attachments }.map { it.id }.toSet()
+        previous.flatMap { it.attachments }.filterNot { it.id in retainedAttachmentIds }.forEach { deleteAttachmentFile(it) }
         publishSnapshot(notes)
+    }
+
+    private fun resolveAttachmentFile(relativePath: String): File {
+        require(relativePath.startsWith("$ATTACHMENTS_DIRECTORY/") && !relativePath.contains("..")) {
+            "Недопустимый путь вложения."
+        }
+        val name = relativePath.substringAfter('/')
+        require(name.matches(Regex("[A-Za-z0-9-]{1,64}\\.[A-Za-z0-9]{1,10}"))) {
+            "Недопустимое имя файла вложения."
+        }
+        return File(attachmentsDirectory, name)
+    }
+
+    private fun extensionForMime(mimeType: String): String = when (mimeType.lowercase()) {
+        "image/jpeg" -> "jpg"
+        "image/png" -> "png"
+        "image/webp" -> "webp"
+        "image/gif" -> "gif"
+        "application/pdf" -> "pdf"
+        "text/plain" -> "txt"
+        else -> "bin"
+    }
+
+    companion object {
+        const val ATTACHMENTS_DIRECTORY = "notes_attachments"
+        const val MAX_ATTACHMENTS_PER_NOTE = 20
+        const val MAX_ATTACHMENT_BYTES = 25L * 1024L * 1024L
     }
 }
