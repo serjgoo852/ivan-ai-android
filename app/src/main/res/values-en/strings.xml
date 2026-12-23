@@ -281,7 +281,7 @@ Purpose: two fully offline games — Wolf and Eggs and Tetris. Game logic and so
 
 Controls: use the on-screen buttons. Each game card provides sound on/off, pause and full close controls. Tetris offers three synthesized melody presets: classic, calm and retro arcade.
 
-Records: each game's best score is stored locally on the device. Clearing app data removes these records.
+Records: each game\'s best score is stored locally on the device. Clearing app data removes these records.
 
 Safety: the package contains only a JSON manifest and settings. It does not load MP3 files, scripts or executable code and does not require internet access.</string>
 </resources>

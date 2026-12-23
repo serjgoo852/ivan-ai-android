@@ -340,7 +340,7 @@ class PluginManagerDialog(
         val melodyPicker = Spinner(activity)
         melodyPicker.adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item,
             listOf(activity.getString(R.string.plugin_toys_melody_classic), activity.getString(R.string.plugin_toys_melody_calm), activity.getString(R.string.plugin_toys_melody_retro)))
-        val selected = listOf("classic", "calm", "retro").indexOf(prefs.getString("tetris_melody", "classic")).coerceAtLeast(0)
+        val selected = listOf("classic", "calm", "retro").indexOf(prefs.getString("tetris_melody", "classic").orEmpty()).coerceAtLeast(0)
         melodyPicker.setSelection(selected)
         melodyPicker.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
