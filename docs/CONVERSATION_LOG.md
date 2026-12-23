@@ -3163,3 +3163,10 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 
 ## 2026-12-23 — Radio input contrast and alphabetical station navigation
 - User reported URL text remained dark and requested alphabetical station navigation. Updated RadioDialog.kt on feature/plugin-system-png: white text for search/URL/manual station input fields, high-contrast cursor in URL import field, locale-aware station sorting, horizontally scrollable Все/#/А–Я/A–Z selector filtering by station name initial. Preserved station playback, import, test-stream and delete flows; no timer, camera, memory, applicationId, signing or main-branch changes. Commit 68036f5d5ba9de85bd2d20275e869e2ddb5a17b9ad82cc2889fe31f419afb16b. Both required GitHub checks were queued; do not offer APK until both pass.
+
+
+## 2026-12-23 — Исправление отображения алфавита радиостанций
+- Найдена причина: локальная переменная `val alphabetRow` затеняла свойство класса `alphabetRow`, которое использует `renderStations()`. Из-за этого созданная на экране строка букв не получала кнопки алфавита.
+- Исправлено присваивание UI-строки свойству класса; теперь `renderStations()` наполняет именно видимую панель букв, а нажатие буквы фильтрует отсортированный список по первой букве названия.
+- Изменение ограничено `RadioDialog.kt`; воспроизведение, импорт/экспорт станций, поиск, таймеры, камера, память, `main`, `applicationId` и подпись не менялись.
+- Сборка и проверки GitHub Actions после исправления ожидаются; APK до зелёных проверок не устанавливать.
