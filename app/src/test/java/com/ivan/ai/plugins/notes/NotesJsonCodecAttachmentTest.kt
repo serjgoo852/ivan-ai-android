@@ -44,6 +44,25 @@ class NotesJsonCodecAttachmentTest {
         assertTrue(!json.contains("base64"))
     }
 
+    @Test
+    fun packageMergeKeepsLocalAttachmentsWhenImportedJsonHasNone() {
+        val localAttachment = NoteAttachment(
+            id = "local-123",
+            name = "local.pdf",
+            mimeType = "application/pdf",
+            size = 100L,
+            relativePath = "notes_attachments/local-123.pdf",
+            addedAt = 20L
+        )
+        val existing = NoteRecord("note-1", "Before", "Body", 1L, 2L, attachments = listOf(localAttachment))
+        val imported = NoteRecord("note-1", "After", "Updated body", 1L, 3L)
+
+        val merged = mergeNotesById(listOf(existing), listOf(imported)).single()
+
+        assertEquals("After", merged.title)
+        assertEquals(listOf(localAttachment), merged.attachments)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsAttachmentPathTraversal() {
         val invalid = """[{"id":"note-1","title":"Bad","text":"Body","createdAt":1,"updatedAt":1,"attachments":[{"id":"file-1","name":"bad.txt","mimeType":"text/plain","size":1,"relativePath":"notes_attachments/../secret.txt","addedAt":1}]}]"""
