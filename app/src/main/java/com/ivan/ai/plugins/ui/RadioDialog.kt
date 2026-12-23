@@ -615,7 +615,7 @@ class RadioDialog(
                 val source = urlInput.text.toString().trim()
                 val parsed = runCatching { java.net.URI(source).normalize() }
                 val uri = parsed.getOrNull()
-                if (uri == null || !uri.scheme.equals("https", true) || uri.host.isNullOrBlank() ||
+                if (uri == null || uri.scheme?.equals("https", ignoreCase = true) != true || uri.host.isNullOrBlank() ||
                     !uri.rawUserInfo.isNullOrBlank()
                 ) {
                     showStatus(RadioPluginBridge.STATUS_ERROR, "Нужна корректная HTTPS-ссылка без логина и пароля.")
