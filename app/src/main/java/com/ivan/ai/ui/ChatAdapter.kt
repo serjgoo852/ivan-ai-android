@@ -782,7 +782,8 @@ class ChatAdapter(
         notifyDataSetChanged()
     }
     private fun isPluginCardInstalled(type: ChatMessageType): Boolean = when (type) {
-        ChatMessageType.NOTES -> installedPlugins?.isInstalled(NotesPackage.PLUGIN_ID) == true
+        ChatMessageType.NOTES -> installedPlugins?.isInstalled(NotesPackage.PLUGIN_ID) == true &&
+            pluginPreferences?.isEnabled(NotesPackage.PLUGIN_ID, true) == true
         ChatMessageType.RADIO -> installedPlugins?.isInstalled(RadioPlugin.PLUGIN_ID) == true
         ChatMessageType.TIMERS -> installedPlugins?.isInstalled(PluginPackage.TIMER_PLUGIN_ID) == true
         ChatMessageType.GAME -> installedPlugins?.isInstalled(ToysPlugin.PLUGIN_ID) == true && pluginPreferences?.isEnabled(ToysPlugin.PLUGIN_ID, true) == true
