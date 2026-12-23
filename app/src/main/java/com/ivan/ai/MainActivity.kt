@@ -258,8 +258,8 @@ class MainActivity : AppCompatActivity() {
         binding.btnUserGuide.setOnClickListener { showUserGuide() }
 
         binding.btnPlugins.setOnClickListener { showPluginManager() }
-        if (intent?.getBooleanExtra(EXTRA_OPEN_RADIO_WINDOW, false) == true) {
-            binding.root.post { if (!isFinishing) showRadioWindow() }
+        if (consumeRadioWindowLaunchRequest()) {
+            binding.root.post { if (!isFinishing && !isDestroyed) showRadioWindow() }
         }
 
         binding.btnLanguageRussian.setOnClickListener { changeLanguage("ru") }
@@ -351,12 +351,24 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        val openRadioWindow = intent.getBooleanExtra(EXTRA_OPEN_RADIO_WINDOW, false)
+        if (openRadioWindow) intent.removeExtra(EXTRA_OPEN_RADIO_WINDOW)
         if (intent.action == OverlayImportContract.ACTION_CAPTURE_IMAGE) {
             Log.i("IvanAI.Camera", "onNewIntent received ACTION_CAPTURE_IMAGE; action=${intent.action}")
         }
         setIntent(intent)
         handlePickerRequest(intent)
-        if (intent.getBooleanExtra(EXTRA_OPEN_RADIO_WINDOW, false)) showRadioWindow()
+        if (openRadioWindow) showRadioWindow()
+    }
+
+    /**
+     * The radio-window extra is a one-shot navigation request, not persistent Activity state.
+     * Consume it before opening the dialog so recreate() cannot reopen a dialog the user closed.
+     */
+    private fun consumeRadioWindowLaunchRequest(): Boolean {
+        val shouldOpen = intent?.getBooleanExtra(EXTRA_OPEN_RADIO_WINDOW, false) == true
+        if (shouldOpen) intent?.removeExtra(EXTRA_OPEN_RADIO_WINDOW)
+        return shouldOpen
     }
 
     private fun handlePickerRequest(intent: Intent?) {
@@ -566,7 +578,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun changeLanguage(language: String) {
         if (AppLanguage.setLanguage(this, language)) {
+            // A language recreation destroys any Activity-owned fullscreen dialog.
+            // Clear any stale launch request and restore the overlay before recreating.
+            intent?.removeExtra(EXTRA_OPEN_RADIO_WINDOW)
+            radioFullscreenPending = false
             sendBroadcast(Intent(OverlayForegroundService.ACTION_LANGUAGE_CHANGED).setPackage(packageName))
+            startService(Intent(this, OverlayForegroundService::class.java).apply {
+                action = OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
+            })
             recreate()
         }
     }
