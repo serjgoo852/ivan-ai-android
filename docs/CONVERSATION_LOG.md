@@ -3050,3 +3050,5 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 - Сравнение от исходного HEAD показало только шесть ожидаемых файлов; таймерные файлы и workflow не затронуты.
 - GitHub Actions для HEAD `7f68dde79adf528d543252d7152986469a5dec99fa442032714a19828183bfd5`: Plugin Branch Validation run `51218774743` и Build Ivan Radio Plugin APK run `51218774838` — выполнялись на момент записи. APK не объявлять готовым до завершения проверок.
 - Краш не воспроизводился на устройстве в этой сессии, пользовательский Logcat/tombstone не предоставлен. Поэтому подтверждённого стектрейса для трёх экранов пока нет; добавлены `IvanToyFullscreen` и `IvanRadioFullscreen` сообщения об ошибках открытия с исключением. Реальная проверка на Huawei и сбор crash log после воспроизведения остаются обязательными.
+
+- Дополнительная lifecycle-защита: dismiss полноэкранных game/radio Dialog при attach/detach RecyclerView и при закрытии radio-card выполняется через `runCatching`, чтобы teardown окна после уничтожения Activity не выбрасывал вторичное исключение.
