@@ -2,6 +2,7 @@ package com.ivan.ai.plugins.timers
 
 import com.ivan.ai.plugins.catalog.TimerPreset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -54,9 +55,9 @@ class TimerCommandParserTest {
 
     @Test
     fun doesNotTreatRadioRequestsAsTimerCommands() {
-        assertEquals(null, TimerCommandParser.parse("Включи радио", presets))
-        assertEquals(null, TimerCommandParser.parse("Включи радио Авторадио", presets))
-        assertEquals(null, TimerCommandParser.parse("Включи музыку", presets))
+        assertNull(TimerCommandParser.parse("Включи радио", presets))
+        assertNull(TimerCommandParser.parse("Включи радио Авторадио", presets))
+        assertNull(TimerCommandParser.parse("Включи музыку", presets))
     }
 
     @Test
