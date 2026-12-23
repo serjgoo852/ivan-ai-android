@@ -16,6 +16,37 @@ class PluginPackageTest {
         assertEquals(requiredCategories.toSet(), parsed.converterCategories.map { it.id }.toSet())
     }
 
+    @Test fun parsesAndSerializesEnglishConverterLabelsWithoutChangingRussianFallbacks() {
+        val source = JSONObject(packageJson(requiredCategories)).apply {
+            getJSONObject("plugin").put("title_en", "Converters").put("description_en", "Offline unit conversion.")
+            val firstCategory = getJSONArray("categories").getJSONObject(0)
+            firstCategory.put("title_en", "Length")
+            firstCategory.getJSONArray("units").getJSONObject(0).put("title_en", "Millimeter")
+        }.toString()
+        val parsed = PluginPackage.parse(source)
+        assertEquals("Конвертеры", parsed.title)
+        assertEquals("Converters", parsed.titleEn)
+        assertEquals("Offline unit conversion.", parsed.descriptionEn)
+        assertEquals("Length", parsed.converterCategories.first { it.id == "length" }.titleEn)
+        assertEquals("Millimeter", parsed.converterCategories.first { it.id == "length" }.units.first().titleEn)
+        val serialized = JSONObject(parsed.toJson())
+        assertEquals("Length", serialized.getJSONArray("categories").getJSONObject(0).getString("title_en"))
+        assertEquals("Millimeter", serialized.getJSONArray("categories").getJSONObject(0)
+            .getJSONArray("units").getJSONObject(0).getString("title_en"))
+    }
+
+    @Test fun parsesEnglishTimerPresetLabelsAndKeepsBlankFallback() {
+        val source = """{"format":"ivan-plugin-pack","plugin":{"id":"ivan.plugin.timers","title":"Таймеры","title_en":"Timers","description":"Описание","description_en":"Background timers","version":"1.0.0","engine":"timers"},"presets":[{"id":"tea","title":"Чай","title_en":"Tea","durationSeconds":300},{"id":"coffee","title":"Кофе","durationSeconds":240}]}"""
+        val parsed = PluginPackage.parse(source)
+        assertEquals("Timers", parsed.titleEn)
+        assertEquals("Background timers", parsed.descriptionEn)
+        assertEquals("Tea", parsed.timerPresets.first { it.id == "tea" }.titleEn)
+        assertEquals("", parsed.timerPresets.first { it.id == "coffee" }.titleEn)
+        val serialized = JSONObject(parsed.toJson()).getJSONArray("presets")
+        assertEquals("Tea", serialized.getJSONObject(0).getString("title_en"))
+        org.junit.Assert.assertFalse(serialized.getJSONObject(1).has("title_en"))
+    }
+
     @Test fun rejectsMissingConverterCategory() {
         assertThrows(IllegalArgumentException::class.java) {
             PluginPackage.parse(packageJson(requiredCategories.dropLast(1)))
