@@ -5,6 +5,9 @@ import com.ivan.ai.plugins.radio.RadioStation
 import com.ivan.ai.plugins.radio.RadioStationStore
 import org.junit.Assert.*
 import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class RadioPluginTest {
     @Test fun exposesExpectedControlTools() {
@@ -45,6 +48,37 @@ class RadioPluginTest {
         )
         assertEquals("BOM Object", objectPack.single().name)
         assertEquals("https://object.example/live", objectPack.single().streamUrl)
+    }
+
+    @Test fun importsUtf8StationPackFromZip() {
+        val json = """[{"title":"ZIP Jazz FM","streamUrl":"https://zip.example/live","tags":["Jazz","Chill"]}]"""
+        val archive = ByteArrayOutputStream().also { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("stations.json"))
+                zip.write(("\uFEFF" + json).toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+        }.toByteArray()
+
+        val decoded = RadioStationStore.decodeImportPayload(archive)
+        val stations = RadioStationStore.parseJson(decoded)
+        assertEquals("ZIP Jazz FM", stations.single().name)
+        assertTrue(stations.single().genre.contains("Jazz"))
+        assertTrue(stations.single().genre.contains("Chill"))
+    }
+
+    @Test fun rejectsZipWithoutStationJson() {
+        val archive = ByteArrayOutputStream().also { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("README.txt"))
+                zip.write("not a station pack".toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+        }.toByteArray()
+        try {
+            RadioStationStore.decodeImportPayload(archive)
+            fail("ZIP without a JSON station list must be rejected")
+        } catch (_: IllegalArgumentException) { }
     }
 
     @Test fun importsTitleAliasAndSearchableTags() {
