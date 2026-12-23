@@ -9,5 +9,9 @@ data class ChatMessage(
 enum class ChatMessageType {
     TEXT,
     IMAGE,
-    WEB
+    WEB,
+    RADIO,
+    NOTES,
+    TIMERS,
+    GAME
 }

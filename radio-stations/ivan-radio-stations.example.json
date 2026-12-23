@@ -1,0 +1,24 @@
+{
+  "format": "ivan-radio-stations",
+  "version": 1,
+  "stations": [
+    {
+      "id": "paradise",
+      "name": "Radio Paradise",
+      "url": "https://stream.radioparadise.com/mp3-128",
+      "genre": "Разная музыка"
+    },
+    {
+      "id": "groovesalad",
+      "name": "SomaFM Groove Salad",
+      "url": "https://ice.somafm.com/groovesalad",
+      "genre": "Chill / Ambient"
+    },
+    {
+      "id": "indiepop",
+      "name": "SomaFM Indie Pop Rocks!",
+      "url": "https://ice.somafm.com/indiepop",
+      "genre": "Indie Pop"
+    }
+  ]
+}

@@ -74,6 +74,11 @@
     <string name="settings_short">НАСТР.</string>
     <string name="import_file">Загрузить файл</string>
     <string name="import_file_short">ФАЙЛ</string>
+    <string name="add_attachment_button">+</string>
+    <string name="add_attachment_description">Добавить фото или файл</string>
+    <string name="attachment_chooser_title">Добавить вложение</string>
+    <string name="attachment_choice_photo">Фото</string>
+    <string name="attachment_choice_file">Файл</string>
     <string name="camera_button">КАМЕРА</string>
     <string name="camera_default_prompt">Опиши, что изображено на фото.</string>
     <string name="camera_screen_title">Камера Ивана</string>
@@ -163,4 +168,138 @@
     <string name="guide_close">Закрыть</string>
     <string name="agreement_agree">Соглашаюсь</string>
     <string name="agreement_disagree">Не соглашаюсь</string>
+
+    <string name="plugins_manage_button">Плагины и инструменты</string>
+    <string name="plugins_screen_title">Плагины Ивана</string>
+    <string name="plugins_screen_intro">Управление установленными плагинами: установка и обновление отдельным JSON / ZIP-пакетом, включение, выключение и удаление. Пакеты содержат только данные, внешний исполняемый код не загружается.</string>
+    <string name="plugins_status_ready">Готов</string>
+    <string name="plugin_installed_version">Установленная версия: %1$s</string>
+    <string name="plugins_status_disabled">Отключён</string>
+    <string name="plugins_toggle_on">Включить</string>
+    <string name="plugins_toggle_off">Выключить</string>
+    <string name="plugins_run">Создать схему</string>
+    <string name="plugins_close">Закрыть</string>
+    <string name="plugin_properties">Свойства</string>
+    <string name="plugin_properties_fallback">Описание для этого плагина не указано в манифесте.</string>
+    <string name="plugin_png_name">PNG-конструктор схем</string>
+    <string name="plugin_png_description">Создаёт блок-схемы и технические диаграммы локально на устройстве.</string>
+    <string name="plugin_png_saved">PNG-схема сохранена.</string>
+    <string name="plugin_png_save_failed">Не удалось сохранить PNG-схему.</string>
+    <string name="plugin_png_dialog_title">Новая схема</string>
+    <string name="plugin_png_title_hint">Название схемы</string>
+    <string name="plugin_png_nodes_hint">Блоки схемы — по одному на строку</string>
+    <string name="plugin_png_create">Создать PNG</string>
+    <string name="plugin_dispatch_disabled">Плагин выключен. Включите его в управлении плагинами.</string>
+    <string name="plugin_render_failed">Не удалось создать схему: %1$s</string>
+    <string name="plugins_install_from_phone">Установить / обновить плагин (JSON или ZIP)</string>
+    <string name="plugins_import_success">Плагин «%1$s» установлен в Ivan AI.</string>
+    <string name="plugins_import_error">Не удалось установить пакет плагина: %1$s</string>
+    <string name="plugins_catalog_button">Каталог готовых плагинов</string>
+    <string name="plugins_catalog_title">Готовые плагины</string>
+    <string name="plugins_catalog_loading">Загружаю каталог плагинов…</string>
+    <string name="plugins_catalog_install">Загрузить и установить</string>
+    <string name="plugins_catalog_downloading">Загрузка…</string>
+    <string name="plugins_catalog_installed">Установлен</string>
+    <string name="plugins_catalog_success">Пакет плагина установлен.</string>
+    <string name="plugins_catalog_error">Не удалось установить плагин: %1$s</string>
+
+    <string name="plugins_uninstall">Удалить плагин</string>
+    <string name="plugins_uninstall_title">Удаление плагина</string>
+    <string name="plugins_uninstall_confirm">Удалить «%1$s» с устройства?</string>
+    <string name="plugins_cancel">Отмена</string>
+    <string name="plugins_uninstall_success">Плагин удалён.</string>
+    <string name="plugins_uninstall_failed">Не удалось удалить плагин.</string>
+    <string name="plugins_catalog_check_update">Проверить обновление</string>
+    <string name="plugins_catalog_no_update">Установлена последняя версия.</string>
+    <string name="plugins_catalog_updated">Плагин обновлён.</string>
+
+    <string name="image_viewer_title">Просмотр изображения</string>
+    <string name="image_viewer_save">Сохранить в галерею</string>
+    <string name="image_viewer_saved">Изображение сохранено в галерею.</string>
+    <string name="image_viewer_save_failed">Не удалось сохранить изображение.</string>
+    <string name="image_viewer_zoom_hint">Разведите два пальца, чтобы увеличить изображение</string>
+
+    <string name="plugin_notes_name">Заметки</string>
+    <string name="plugin_notes_description">Быстрый локальный блокнот. Записи хранятся на устройстве.</string>
+    <string name="plugin_notes_status_enabled">Включены · записей: %1$d</string>
+    <string name="plugin_notes_status_disabled">Выключены · записей: %1$d</string>
+    <string name="plugin_notes_import_json">Импорт JSON</string>
+    <string name="plugin_notes_export_json">Экспорт JSON</string>
+    <string name="plugin_notes_imported">Импорт обработан. Записей в пакете: %1$d.</string>
+    <string name="plugin_notes_import_failed">Не удалось импортировать заметки: %1$s</string>
+    <string name="plugin_notes_export_saved">Пакет заметок сохранён в JSON.</string>
+    <string name="plugin_notes_export_failed">Не удалось экспортировать пакет заметок.</string>
+
+    <string name="plugin_radio_name">Интернет-радио</string>
+    <string name="plugin_radio_description">Слушай станции из списка или добавляй собственные HTTPS-потоки.</string>
+    <string name="plugin_radio_open">Открыть радио</string>
+
+    <string name="plugin_properties_png">PNG-конструктор схем\n\nНазначение: создаёт блок-схемы и простые технические диаграммы в формате PNG прямо на телефоне. Подходит для наглядного представления процессов, объяснения устройства системы, описания этапов задачи и подготовки схем для отправки другим людям.\n\nКак пользоваться: откройте плагин, укажите название схемы и добавьте каждый блок или этап с новой строки. Иван расположит блоки и создаст PNG-изображение. Результат можно просмотреть, увеличить и сохранить.\n\nОбработка: схема создаётся локально, внешний сервис для построения диаграмм не требуется.</string>
+    <string name="plugin_properties_notes">Заметки\n\nНазначение: встроенный блокнот для сохранения информации прямо во время общения с Иваном. В нём удобно хранить напоминания, идеи, адреса, списки, инструкции и другие тексты, которые нужно найти позднее.\n\nКак пользоваться: скажите «Запиши заметку купить корм», «Покажи заметки», «Найди заметку корм» или «Удали заметку …». Иван умеет сохранять записи, показывать список, искать по словам и удалять выбранные заметки.\n\nХранение и перенос: записи хранятся локально на этом устройстве. Их можно экспортировать в JSON-пакет и импортировать на другой установке. Удаление плагина не стирает сохранённые заметки.</string>
+    <string name="plugin_properties_radio">Интернет-радио\n\nНазначение: воспроизводит интернет-радиостанции внутри Ивана AI — отдельное приложение для радио не требуется.\n\nКак пользоваться: откройте окно радио, выберите станцию и запустите воспроизведение. Можно искать станции, добавлять или импортировать собственный список, а также управлять станциями, которые больше не нужны. Список станций хранится в отдельном пакете данных, поэтому его можно обновлять без пересборки приложения.\n\nДля работы требуется интернет и доступный аудиопоток. Отдельные станции могут быть временно недоступны или менять адрес потока.</string>
+    <string name="plugin_properties_timers">Таймеры\n\nНазначение: запускают обратный отсчёт, пока вы пользуетесь другими приложениями. По завершении Иван отправляет уведомление. Можно одновременно использовать несколько независимых таймеров.\n\nКак пользоваться: напишите «Поставь таймер на 5 минут», «Покажи таймеры», «Пауза» или «Останови таймер». Также можно запускать готовые пресеты, приостанавливать и возобновлять отсчёт, а также останавливать таймеры в окне управления.\n\nРабота в фоне: для продолжения отсчёта, когда чат не открыт на экране, используется фоновая служба Android и канал уведомлений приложения.</string>
+    <string name="plugin_properties_converters">Конвертеры\n\nНазначение: переводят значения из одних единиц измерения в другие без подключения к интернету. Поддерживаются восемь категорий: длина, масса, температура, объём, площадь, скорость, время и объём цифровых данных.\n\nПримеры запросов: «10 км в мили», «5 кг в фунты», «180 °F в °C», «2 литра в миллилитры» или «1 ГБ в МБ». Иван определяет исходную и целевую единицы и показывает результат.\n\nДля температуры учитываются не только коэффициент, но и смещение шкалы, поэтому корректно выполняется перевод между Цельсием, Фаренгейтом и Кельвином. Для цифровых данных доступны десятичные единицы (основание 1000) и двоичные (основание 1024).</string>
+    <string name="plugin_properties_process_flow">Шаблон рабочего процесса\n\nНазначение: содержит готовый пример типового рабочего процесса, который можно использовать как основу для блок-схемы.\n\nКак пользоваться: откройте PNG-конструктор с этим шаблоном, просмотрите предложенные этапы, измените заголовок и текст блоков под свою задачу, затем создайте PNG-схему.\n\nШаблон содержит только данные. Он не выполняет задачи и не автоматизирует сам рабочий процесс.</string>
+
+    <string name="plugin_timers_name">Таймеры</string>
+    <string name="plugin_converters_name">Конвертеры</string>
+    <string name="plugin_radio_embedded_notice">Воспроизведение встроено в Иван AI. Отдельный APK радио не требуется.</string>
+    <string name="plugin_png_default_template_nodes">Пользователь\nРеестр плагинов\nДиспетчер инструментов\nPNG-конструктор</string>
+    <string name="plugin_converter_card_status">%1$s · %2$d категорий · версия %3$s</string>
+    <string name="plugin_timer_active_status">Включён · Активен: %1$s · %2$02d:%3$02d</string>
+    <string name="plugin_timer_idle_status">Включён · Нет активного таймера</string>
+    <string name="plugin_version_suffix">версия %1$s</string>
+    <string name="plugin_timer_open">Открыть</string>
+    <string name="plugin_timer_chat_hint">В чате можно написать: «Поставь таймер на 5 минут» или «Покажи таймеры».</string>
+    <string name="plugin_timer_start_preset">Запустить: %1$s</string>
+    <string name="plugin_timer_pause_resume">Пауза / продолжить</string>
+    <string name="plugin_timer_stop">Стоп</string>
+    <string name="plugin_notes_uninstall_confirm">Удалить плагин «Заметки»? Сами записи останутся на устройстве и будут доступны после повторной установки.</string>
+    <string name="plugin_converters_uninstall_confirm">Удалить плагин «Конвертеры»?</string>
+    <string name="plugin_timers_uninstall_confirm">Удалить плагин «Таймеры»?</string>
+    <string name="plugin_notes_card_title">ЗАМЕТКИ</string>
+    <string name="plugin_notes_card_count">%1$d записей</string>
+    <string name="plugin_notes_card_count_zero">0 записей</string>
+    <string name="plugin_notes_card_empty">Список заметок пуст.</string>
+    <string name="plugin_error_older_version">Нельзя установить более старую версию плагина.</string>
+    <string name="plugin_error_reserved_id">Этот ID зарезервирован для системного плагина.</string>
+    <string name="plugin_error_duplicate_id">Этот идентификатор уже занят системным плагином.</string>
+    <string name="plugin_error_converters_id">Неверный ID плагина конвертеров.</string>
+    <string name="plugin_error_timers_id">Неверный ID плагина таймеров.</string>
+    <string name="plugin_error_radio_id">Неверный ID плагина радио.</string>
+    <string name="plugin_error_unsupported_type">Неподдерживаемый тип плагина.</string>
+    <string name="plugin_error_notes_id">Неверный ID плагина заметок.</string>
+    <string name="plugin_error_older_notes_version">Нельзя установить более старую версию заметок.</string>
+    <string name="plugin_error_notes_package_id">Неверный ID JSON-пакета заметок.</string>
+    <string name="plugin_toys_name">Игрушки</string>
+    <string name="plugin_toys_sound_on">Звук вкл.</string>
+    <string name="plugin_toys_sound_off">Звук выкл.</string>
+    <string name="plugin_toys_melody_classic">Классика</string>
+    <string name="plugin_toys_melody_calm">Спокойная</string>
+    <string name="plugin_toys_melody_retro">Ретро-аркада</string>
+    <string name="plugin_properties_toys">Игрушки
+
+Назначение: две полностью автономные игры — «Волк и яйца» и «Тетрис». Игровая логика и звуки работают локально на телефоне.
+
+Управление: используйте экранные кнопки. В карточке игры доступны включение и выключение звука, пауза и полное закрытие игры. Для Тетриса можно выбрать одну из трёх синтезируемых мелодий: классика, спокойная или ретро-аркада.
+
+Рекорды: лучший результат каждой игры хранится локально на устройстве. Сброс данных приложения удалит эти рекорды.
+
+Безопасность: пакет содержит только JSON-манифест и настройки. Он не загружает MP3, скрипты или исполняемый код и не требует интернета.</string>
+    <string name="ui_fullscreen">На весь экран</string>
+    <string name="ui_minimize">Свернуть</string>
+    <string name="radio_card_title">ИНТЕРНЕТ-РАДИО</string>
+    <string name="radio_status_playing">Играет</string>
+    <string name="radio_status_connecting">Подключаюсь</string>
+    <string name="radio_status_paused">Пауза</string>
+    <string name="radio_status_error">Ошибка</string>
+    <string name="radio_status_stopped">Остановлено</string>
+    <string name="radio_previous">Пред.</string>
+    <string name="radio_start">Старт</string>
+    <string name="radio_pause">Пауза</string>
+    <string name="radio_stop">Стоп</string>
+    <string name="radio_next">След.</string>
+    <string name="radio_open_window">Окно</string>
+    <string name="radio_volume_percent">Громкость: %1$d%%</string>
+    <string name="radio_close_card">Закрыть</string>
 </resources>

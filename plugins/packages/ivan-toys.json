@@ -1,0 +1,13 @@
+{
+  "format": "ivan-plugin-pack",
+  "id": "ivan.plugin.toys",
+  "title": "Игрушки",
+  "title_en": "Toys",
+  "description": "Офлайн-игры «Волк и яйца» и «Тетрис» с локальными рекордами и синтезируемым звуком.",
+  "description_en": "Offline Wolf and Eggs and Tetris games with local high scores and synthesized sound.",
+  "version": "1.0.0",
+  "engine": "toys",
+  "games": ["wolf_eggs", "tetris"],
+  "sound_enabled": true,
+  "tetris_melodies": ["classic", "calm", "retro"]
+}

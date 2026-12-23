@@ -135,6 +135,17 @@ class VoiceController(
     }
 
     fun toggleListening() {
+        try {
+            toggleListeningInternal()
+        } catch (failure: Throwable) {
+            val id = activeSessionId
+            Log.e(TAG, "MIC_START_FATAL_GUARD: sessionId=$id; stage=$currentStage; ${failure.javaClass.simpleName}: ${failure.message}", failure)
+            if (id != null) runCatching { finishRecognition(id) }
+            runCatching { showMessage("Не удалось запустить микрофон. Сеанс остановлен; подробности записаны в журнал.") }
+        }
+    }
+
+    private fun toggleListeningInternal() {
         if (destroyed) return
         Log.i(TAG, "MIC_TAP: local Vosk toggle; activeSessionId=$activeSessionId")
 
@@ -162,7 +173,7 @@ class VoiceController(
             "engine=Vosk; mode=offline; language=ru-RU; model=$MODEL_DIRECTORY_NAME; " +
                 "recordAudioGranted=$recordAudioGranted; modelState=$modelState"
         currentStage = "tap accepted; checking RECORD_AUDIO"
-        onVoiceStateChanged(VoiceUiState.STARTING)
+        notifyVoiceStateChanged(VoiceUiState.STARTING)
         Log.i(TAG, diagnostic(id, currentStage))
 
         if (!recordAudioGranted) {
@@ -211,29 +222,62 @@ class VoiceController(
 
                     voskRecognizer = recognizerForSession
                     speechService = serviceForSession
+                    currentStage = "queuing SpeechService startup on serialized ASR worker"
+                    Log.i(TAG, "VOSK_AUDIO_START_QUEUED: sessionId=$id; thread=Ivan-Vosk-ASR")
+
+                    // Do not construct/start the microphone capture pipeline from the
+                    // overlay's main thread. Some vendor AudioRecord implementations
+                    // block or fail during initialization; keep that work off the UI
+                    // thread and serialize it with Vosk model/recognizer operations.
                     try {
-                        val started = serviceForSession.startListening(createVoskListener(id))
-                        if (!started) {
-                            val details = diagnostic(id, "Vosk SpeechService refused to start")
-                            finishRecognition(id)
-                            showDiagnostic("Не удалось запустить локальный захват микрофона. $details")
-                            return@post
+                        asrExecutor.execute {
+                            try {
+                                if (destroyed || activeSessionId != id) {
+                                    runCatching { serviceForSession.cancel() }
+                                    runCatching { serviceForSession.shutdown() }
+                                    runCatching { recognizerForSession.close() }
+                                    return@execute
+                                }
+                                currentStage = "starting Vosk SpeechService on ASR worker"
+                                Log.i(TAG, "VOSK_AUDIO_START_BEGIN: sessionId=$id; thread=${Thread.currentThread().name}")
+                                val started = serviceForSession.startListening(createVoskListener(id))
+                                handler.post {
+                                    if (!isActive(id)) return@post
+                                    if (!started) {
+                                        val details = diagnostic(id, "Vosk SpeechService refused to start")
+                                        finishRecognition(id)
+                                        showDiagnostic("Не удалось запустить локальный захват микрофона. $details")
+                                        return@post
+                                    }
+                                    currentStage = "Vosk SpeechService accepted recording request"
+                                    providerDescription =
+                                        "engine=Vosk; mode=offline; language=ru-RU; model=$MODEL_DIRECTORY_NAME; " +
+                                            "modelState=loaded; sampleRate=${SAMPLE_RATE_HZ}Hz; source=AudioRecord/VOICE_RECOGNITION"
+                                    Log.i(TAG, "VOSK_AUDIO_START_ACCEPTED: sessionId=$id")
+                                    publishDiagnostic("Локальное распознавание запускается. Говорите после появления статуса прослушивания.")
+                                    notifyVoiceStateChanged(VoiceUiState.LISTENING)
+                                    scheduleWatchdog(id, SESSION_TIMEOUT_MS, "превышено время одной голосовой сессии")
+                                }
+                            } catch (failure: Throwable) {
+                                Log.e(TAG, "VOSK_AUDIO_START_FAILED: sessionId=$id; thread=${Thread.currentThread().name}", failure)
+                                handler.post {
+                                    if (isActive(id)) {
+                                        val details = diagnostic(id, "Vosk AudioRecord service startup failed", exception = failure)
+                                        finishRecognition(id)
+                                        showDiagnostic("Не удалось запустить микрофон. $details")
+                                    }
+                                }
+                            }
                         }
-                        currentStage = "Vosk AudioRecord active; local Russian decoding started"
-                        providerDescription =
-                            "engine=Vosk; mode=offline; language=ru-RU; model=$MODEL_DIRECTORY_NAME; " +
-                                "modelState=loaded; sampleRate=${SAMPLE_RATE_HZ}Hz; source=AudioRecord/VOICE_RECOGNITION"
-                        Log.i(TAG, diagnostic(id, currentStage))
-                        publishDiagnostic("Локальное распознавание активно. Говорите и нажмите микрофон для завершения.")
-                        onVoiceStateChanged(VoiceUiState.LISTENING)
-                        scheduleWatchdog(id, SESSION_TIMEOUT_MS, "превышено время одной голосовой сессии")
-                    } catch (e: Exception) {
-                        val details = diagnostic(id, "Vosk startListening failed", exception = e)
+                    } catch (failure: Throwable) {
+                        Log.e(TAG, "VOSK_AUDIO_START_QUEUE_FAILED: sessionId=$id", failure)
+                        val details = diagnostic(id, "could not queue Vosk audio startup", exception = failure)
                         finishRecognition(id)
-                        showDiagnostic("Ошибка запуска локального STT. $details")
+                        showDiagnostic("Не удалось запустить локальный микрофон. $details")
                     }
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                Log.e(TAG, "VOSK_INITIALIZATION_FATAL: sessionId=$id; stage=$currentStage", e)
                 runCatching { createdService?.cancel() }
                 runCatching { createdService?.shutdown() }
                 runCatching { createdRecognizer?.close() }
@@ -252,7 +296,7 @@ class VoiceController(
         if (!isActive(id)) return
         stopRequestedSessionId = id
         currentStage = "user requested stop; waiting for local Vosk final result"
-        onVoiceStateChanged(VoiceUiState.STOPPING)
+        notifyVoiceStateChanged(VoiceUiState.STOPPING)
         publishDiagnostic("Завершаем распознавание и формируем текст…")
         Log.i(TAG, diagnostic(id, currentStage))
         scheduleWatchdog(id, STOP_TIMEOUT_MS, "локальный движок не завершил выдачу текста")
@@ -316,12 +360,20 @@ class VoiceController(
             val recognizedText = recognizedSegments.joinToString(" ").trim()
             currentStage = "Vosk final result received"
             Log.i(TAG, diagnostic(id, currentStage))
-            finishRecognition(id)
-            if (recognizedText.isNotBlank()) {
-                Log.i(TAG, "VOSK_TEXT_ACCEPTED: sessionId=$id; chars=${recognizedText.length}")
-                onRecognized(recognizedText)
-            } else {
-                showDiagnostic("Vosk завершил локальную обработку, но речь не распознана. Попробуйте говорить ближе к микрофону.")
+            // The chat model needs substantially more RAM than the microphone capture path.
+            // Deliver the recognized text only after the ASR worker has released Vosk's
+            // native recognizer and model. finishRecognition completes on the main thread.
+            finishRecognition(id, releaseModel = recognizedText.isNotBlank()) {
+                if (recognizedText.isNotBlank()) {
+                    Log.i(TAG, "VOSK_TEXT_ACCEPTED: sessionId=$id; chars=${recognizedText.length}")
+                    runCatching { onRecognized(recognizedText) }
+                        .onFailure { failure ->
+                            Log.e(TAG, "VOSK_RECOGNIZED_CALLBACK_FAILED: sessionId=$id", failure)
+                            showDiagnostic("Речь распознана, но не удалось передать текст в чат.")
+                        }
+                } else {
+                    showDiagnostic("Vosk завершил локальную обработку, но речь не распознана. Попробуйте говорить ближе к микрофону.")
+                }
             }
         }
 
@@ -418,7 +470,7 @@ class VoiceController(
     private fun diagnostic(
         id: Int,
         stage: String,
-        exception: Exception? = null
+        exception: Throwable? = null
     ): String {
         val exceptionInfo = exception?.let {
             "; exception=${it.javaClass.simpleName}: ${it.message ?: "no message"}"
@@ -426,8 +478,20 @@ class VoiceController(
         return "sessionId=$id; stage=$stage; $providerDescription$exceptionInfo"
     }
 
+    private fun notifyVoiceStateChanged(state: VoiceUiState) {
+        try {
+            onVoiceStateChanged(state)
+        } catch (failure: Throwable) {
+            Log.e(TAG, "VOICE_UI_CALLBACK_FAILED: state=$state", failure)
+        }
+    }
+
     private fun publishDiagnostic(status: String) {
-        onDiagnosticChanged("$status\n$providerDescription")
+        try {
+            onDiagnosticChanged("$status\n$providerDescription")
+        } catch (failure: Throwable) {
+            Log.e(TAG, "VOICE_DIAGNOSTIC_CALLBACK_FAILED", failure)
+        }
     }
 
     private fun showDiagnostic(message: String) {
@@ -454,7 +518,11 @@ class VoiceController(
      * Invalidates the session first, then releases AudioRecord/Recognizer off the UI thread.
      * Model stays loaded between sessions and is released only when the controller is destroyed.
      */
-    private fun finishRecognition(expectedId: Int? = activeSessionId) {
+    private fun finishRecognition(
+        expectedId: Int? = activeSessionId,
+        releaseModel: Boolean = false,
+        afterRelease: (() -> Unit)? = null
+    ) {
         if (expectedId != null && activeSessionId != expectedId) return
         watchdog?.let(handler::removeCallbacks)
         watchdog = null
@@ -468,7 +536,7 @@ class VoiceController(
         voskRecognizer = null
         recognizedSegments.clear()
 
-        if (service != null || recognizer != null) {
+        if (service != null || recognizer != null || releaseModel || afterRelease != null) {
             runCatching {
                 asrExecutor.execute {
                     if (service != null) {
@@ -476,18 +544,41 @@ class VoiceController(
                         runCatching { service.shutdown() }
                     }
                     runCatching { recognizer?.close() }
+                    if (releaseModel) {
+                        runCatching { voskModel?.close() }
+                            .onFailure { failure ->
+                                Log.w(TAG, "VOSK_MODEL_RELEASE_FAILED: ${failure.javaClass.simpleName}: ${failure.message}")
+                            }
+                        voskModel = null
+                        modelState = "released"
+                        providerDescription =
+                            "engine=Vosk; mode=offline; language=ru-RU; model=$MODEL_DIRECTORY_NAME; modelState=released"
+                        Log.i(TAG, "VOSK_MODEL_RELEASED_AFTER_RECOGNITION")
+                    }
+                    if (afterRelease != null) {
+                        handler.post {
+                            runCatching { afterRelease.invoke() }
+                                .onFailure { failure ->
+                                    Log.e(TAG, "VOSK_AFTER_RELEASE_CALLBACK_FAILED", failure)
+                                }
+                        }
+                    }
                 }
             }.onFailure {
                 Log.w(TAG, "VOSK_RESOURCE_RELEASE_SKIPPED: ${it.javaClass.simpleName}: ${it.message}")
+                if (afterRelease != null) handler.post { runCatching { afterRelease.invoke() } }
             }
+        } else {
+            if (afterRelease != null) handler.post { runCatching { afterRelease.invoke() } }
         }
 
-        onVoiceStateChanged(VoiceUiState.IDLE)
+        notifyVoiceStateChanged(VoiceUiState.IDLE)
         Log.i(TAG, "VOSK_SESSION_INVALIDATED: completedSessionId=$completedId")
     }
 
     private fun showMessage(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        runCatching { Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
+            .onFailure { Log.w(TAG, "VOICE_TOAST_FAILED: ${it.javaClass.simpleName}: ${it.message}") }
     }
 
     fun destroy() {
