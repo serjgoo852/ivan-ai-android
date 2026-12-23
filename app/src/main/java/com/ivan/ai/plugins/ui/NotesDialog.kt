@@ -8,6 +8,10 @@ import android.os.Build
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
 import android.graphics.Typeface
 import android.net.Uri
 import android.text.Editable
@@ -36,7 +40,31 @@ class NotesDialog(
     private fun button(label: String, action: () -> Unit) = Button(activity).apply {
         text = label
         isAllCaps = false
+        isSingleLine = true
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+        textSize = 12f
+        minWidth = 0
+        minimumWidth = 0
+        minHeight = dp(40)
+        setPadding(dp(4), 0, dp(4), 0)
+        setTextColor(Color.WHITE)
+        background = GradientDrawable().apply {
+            cornerRadius = dp(10).toFloat()
+            setColor(Color.rgb(23, 105, 194))
+            setStroke(dp(1), Color.rgb(18, 191, 174))
+        }
+        backgroundTintList = null
         setOnClickListener { action() }
+    }
+
+    private fun styleDialogWindow(dialog: AlertDialog) {
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.WHITE))
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            attributes = attributes.apply { dimAmount = 0.72f }
+            setLayout((activity.resources.displayMetrics.widthPixels * 0.92f).toInt(), WindowManager.LayoutParams.WRAP_CONTENT)
+        }
     }
     private fun guarded(action: () -> Unit) {
         runCatching(action).onFailure {
@@ -49,6 +77,7 @@ class NotesDialog(
         val root = column().apply { setPadding(dp(14), dp(10), dp(14), dp(8)) }
         val search = EditText(activity).apply { hint = t("Поиск заметок", "Search notes"); isSingleLine = true }
         root.addView(search)
+        lateinit var listDialog: AlertDialog
         val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
         root.addView(actions)
         val list = column()
@@ -125,6 +154,8 @@ class NotesDialog(
         }, LinearLayout.LayoutParams(0, -2, 1f))
         actions.addView(button(t("Экспорт", "Export")) { guarded { exportNotes(store.exportPackage()) } },
             LinearLayout.LayoutParams(0, -2, 1f))
+        actions.addView(button(t("Закрыть", "Close")) { listDialog.dismiss() },
+            LinearLayout.LayoutParams(0, -2, 0.9f))
 
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -132,10 +163,10 @@ class NotesDialog(
             override fun afterTextChanged(s: Editable?) = Unit
         })
         guarded { refresh() }
-        val listDialog = AlertDialog.Builder(activity).setTitle(t("Заметки", "Notes")).setView(root)
-            .setPositiveButton(t("Закрыть", "Close"), null).create()
+        listDialog = AlertDialog.Builder(activity).setTitle(t("Заметки", "Notes")).setView(root).create()
         listDialog.setOnDismissListener { onDismiss?.invoke() }
         listDialog.show()
+        styleDialogWindow(listDialog)
         if (!openNoteId.isNullOrBlank()) {
             store.loadForUi().firstOrNull { it.id == openNoteId }?.let { note ->
                 listDialog.window?.decorView?.post { edit(note) { guarded { refresh() } } }
@@ -314,6 +345,7 @@ class NotesDialog(
             if (!saved) newlyCopied.forEach { store.deleteAttachmentFile(it) }
         }
         editor.show()
+        styleDialogWindow(editor)
         editor.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         renderReminder()
     }
