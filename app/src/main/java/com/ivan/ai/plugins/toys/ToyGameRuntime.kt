@@ -515,8 +515,13 @@ private class ToyBoardView(context: Context) : View(context) {
             c.drawRoundRect(RectF(w * (x - .045f), h * .18f, w * (x + .045f), h * .78f), 9f, 9f, p)
             p.color = 0xFFFFE0A0.toInt()
             c.drawRoundRect(RectF(w * (x - .026f), h * .19f, w * (x + .026f), h * .77f), 6f, 6f, p)
-            if (lane == 0 || lane == 2) drawChicken(c, w * x, h * .17f, minOf(w, h) * .075f)
-            else drawChicken(c, w * x, h * .70f, minOf(w, h) * .065f)
+            if (lane == 0 || lane == 2) {
+                drawChicken(c, w * x, h * .17f, minOf(w, h) * .075f)
+                drawPerch(c, w * x, h * .235f, w * .14f)
+            } else {
+                drawChicken(c, w * x, h * .70f, minOf(w, h) * .065f)
+                drawPerch(c, w * x, h * .765f, w * .14f)
+            }
         }
         s.eggs.forEach { egg ->
             val x = w * laneX[egg.lane]
@@ -540,6 +545,16 @@ private class ToyBoardView(context: Context) : View(context) {
         c.drawPath(beak,p)
         p.color = 0xFF202020.toInt(); c.drawCircle(x+r*.27f,y-r*.1f,r*.055f,p)
         p.color = 0xFFB9782F.toInt(); c.drawLine(x-r*.18f,y+r*.42f,x-r*.22f,y+r*.68f,p); c.drawLine(x+r*.18f,y+r*.42f,x+r*.22f,y+r*.68f,p)
+    }
+
+    private fun drawPerch(c: Canvas, x: Float, y: Float, span: Float) {
+        p.color = 0xFF754323.toInt()
+        c.drawRoundRect(RectF(x - span * .5f, y, x + span * .5f, y + span * .11f), 5f, 5f, p)
+        p.color = 0xFFE0A45D.toInt()
+        c.drawLine(x - span * .42f, y + span * .035f, x + span * .42f, y + span * .035f, p)
+        p.color = 0xFF57351F.toInt()
+        c.drawLine(x - span * .35f, y + span * .1f, x - span * .35f, y + span * .2f, p)
+        c.drawLine(x + span * .35f, y + span * .1f, x + span * .35f, y + span * .2f, p)
     }
 
     private fun drawEgg(c: Canvas, x: Float, y: Float, r: Float) {
