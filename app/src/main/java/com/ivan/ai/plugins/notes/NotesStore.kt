@@ -89,9 +89,11 @@ class NotesStore(context: Context) {
     fun update(id: String, text: String, pinned: Boolean, reminderAt: Long?): NoteRecord {
         val body = text.trim()
         require(body.isNotBlank() && body.length <= 10000) { "Текст должен содержать от 1 до 10 000 символов." }
-        require(reminderAt == null || reminderAt > System.currentTimeMillis()) { "Время напоминания должно быть в будущем." }
         val current = readNotes()
         val old = current.firstOrNull { it.id == id } ?: error("Заметка не найдена.")
+        require(reminderAt == null || reminderAt > System.currentTimeMillis() || reminderAt == old.reminderAt) {
+            "Новое время напоминания должно быть в будущем."
+        }
         val updated = old.copy(text = body, title = body.lineSequence().first().trim().take(80).ifBlank { "Заметка" },
             pinned = pinned, reminderAt = reminderAt, updatedAt = System.currentTimeMillis())
         persist(mergeNotesById(current, listOf(updated)))
