@@ -51,10 +51,14 @@ class RadioPluginTest {
         assertEquals("https://object.example/live", objectPack.single().streamUrl)
     }
 
-    @Test fun preflightRejectsNonHttpsBeforeNetworkAccess() {
-        val error = RadioStationCatalog.checkStream("http://radio.example/live")
-        assertNotNull(error)
-        assertTrue(error!!.contains("HTTPS"))
+    @Test fun preflightRejectsUnsafeUrlsBeforeNetworkAccess() {
+        val httpError = RadioStationCatalog.checkStream("http://radio.example/live")
+        assertNotNull(httpError)
+        assertTrue(httpError!!.contains("HTTPS"))
+
+        val credentialError = RadioStationCatalog.checkStream("https://user:pass@radio.example/live")
+        assertNotNull(credentialError)
+        assertTrue(credentialError!!.contains("HTTPS"))
     }
 
     @Test fun parsesRadioBrowserListAndSkipsUnsupportedHttpStreams() {
