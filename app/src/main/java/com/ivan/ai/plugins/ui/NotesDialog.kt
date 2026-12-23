@@ -220,7 +220,7 @@ class NotesDialog(
                     }
                 }
                 val details = TextView(activity).apply {
-                    text = "${attachment.name}\n${attachment.mimeType} · ${formatBytes(attachment.size)}"
+                    this.text = "${attachment.name}\n${attachment.mimeType} · ${formatBytes(attachment.size)}"
                     textSize = 12f
                     maxLines = 3
                     setPadding(dp(8), 0, dp(4), 0)
@@ -237,7 +237,7 @@ class NotesDialog(
                 attachmentList.addView(line)
             }
             if (attachments.isEmpty()) attachmentList.addView(TextView(activity).apply {
-                text = t("Вложений пока нет", "No attachments")
+                this.text = t("Вложений пока нет", "No attachments")
                 textSize = 12f
                 setTextColor(0xFF718096.toInt())
             })
