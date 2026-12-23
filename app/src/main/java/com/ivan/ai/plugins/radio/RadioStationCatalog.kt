@@ -1,10 +1,8 @@
 package com.ivan.ai.plugins.radio
 
 import org.json.JSONArray
-import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URLEncoder
-import java.net.URL
 
 object RadioStationCatalog {
     fun search(query: String, limit: Int = 12): List<RadioStation> {
@@ -71,40 +69,23 @@ object RadioStationCatalog {
         }
     }
 
-    /** Returns null when a stream responds with audio/playlist data, otherwise a short diagnostic. */
+    /**
+     * Uses the same HTTPS redirect and playlist resolver as playback. This verifies that
+     * the endpoint exposes a supported audio source; actual audio output is confirmed only
+     * when MediaPlayer prepares and starts the station.
+     */
     fun checkStream(streamUrl: String): String? {
         if (!RadioStation.isValidStreamUrl(streamUrl)) return "Нужна корректная HTTPS-ссылка на поток"
-        val connection = try {
-            URL(streamUrl).openConnection() as HttpURLConnection
-        } catch (e: Exception) {
-            return "Не удалось открыть URL: ${e.localizedMessage ?: e.javaClass.simpleName}"
-        }
-        return try {
-            connection.connectTimeout = 4_000
-            connection.readTimeout = 4_000
-            connection.instanceFollowRedirects = true
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("Range", "bytes=0-0")
-            connection.setRequestProperty("Icy-MetaData", "0")
-            connection.setRequestProperty("User-Agent", "IvanAI-Radio/1.2")
-            connection.connect()
-            val code = connection.responseCode
-            if (code !in 200..299 && code != 206) return "Сервер ответил HTTP $code"
-            val type = connection.contentType.orEmpty().substringBefore(';').trim().lowercase()
-            val allowed = type.isBlank() || type.startsWith("audio/") ||
-                type == "application/octet-stream" || type.contains("mpegurl") ||
-                type.contains("scpls") || type.contains("xspf") || type.contains("asx") ||
-                type == "text/plain" || type == "video/mp2t"
-            if (!allowed) return "Ссылка вернула не аудио (Content-Type: $type)"
-            val firstByte = connection.inputStream.use { it.read() }
-            if (firstByte < 0) "Сервер вернул пустой поток" else null
-        } catch (e: SocketTimeoutException) {
-            "Таймаут проверки потока"
-        } catch (e: Exception) {
-            "Поток недоступен: ${e.localizedMessage ?: e.javaClass.simpleName}"
-        } finally {
-            connection.disconnect()
-        }
+        return runCatching { RadioStreamResolver.resolve(streamUrl) }
+            .fold(
+                onSuccess = { null },
+                onFailure = { error ->
+                    when (error) {
+                        is SocketTimeoutException -> "Таймаут проверки: сервер не ответил вовремя"
+                        else -> error.localizedMessage ?: "Поток недоступен: ${error.javaClass.simpleName}"
+                    }
+                }
+            )
     }
 
     fun isStreamReachable(streamUrl: String): Boolean = checkStream(streamUrl) == null
