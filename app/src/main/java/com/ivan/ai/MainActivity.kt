@@ -25,6 +25,7 @@ import com.ivan.ai.service.OverlayForegroundService
 import com.ivan.ai.service.OverlayImportContract
 import com.ivan.ai.plugins.ui.PluginManagerDialog
 import com.ivan.ai.plugins.radio.RadioStationStore
+import com.ivan.ai.plugins.ui.RadioDialog
 
 
 class MainActivity : AppCompatActivity() {
@@ -253,11 +254,18 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnPlugins.setOnClickListener { showPluginManager() }
         if (intent?.getBooleanExtra(EXTRA_OPEN_RADIO_WINDOW, false) == true) {
-            binding.btnPlugins.post { if (!isFinishing) showPluginManager() }
+            binding.root.post { if (!isFinishing) showRadioWindow() }
         }
 
         binding.btnLanguageRussian.setOnClickListener { changeLanguage("ru") }
         binding.btnLanguageEnglish.setOnClickListener { changeLanguage("en") }
+    }
+
+    private fun showRadioWindow() {
+        RadioDialog(this) { onImported ->
+            onRadioStationsImported = onImported
+            radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+        }.show(fullscreen = true)
     }
 
     private fun showPluginManager() {
@@ -303,7 +311,7 @@ class MainActivity : AppCompatActivity() {
         }
         setIntent(intent)
         handlePickerRequest(intent)
-        if (intent.getBooleanExtra(EXTRA_OPEN_RADIO_WINDOW, false)) showPluginManager()
+        if (intent.getBooleanExtra(EXTRA_OPEN_RADIO_WINDOW, false)) showRadioWindow()
     }
 
     private fun handlePickerRequest(intent: Intent?) {
