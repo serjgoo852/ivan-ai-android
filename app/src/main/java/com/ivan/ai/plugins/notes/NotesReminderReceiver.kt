@@ -28,7 +28,7 @@ class NotesReminderReceiver : BroadcastReceiver() {
         runCatching {
             NotesStore(context).loadForUi().forEach { note ->
                 val at = note.reminderAt
-                if (at != null && at > System.currentTimeMillis()) NotesReminderScheduler.schedule(context, note)
+                if (NotesReminderRules.shouldRestore(at, System.currentTimeMillis())) NotesReminderScheduler.schedule(context, note)
             }
         }
     }
@@ -36,7 +36,7 @@ class NotesReminderReceiver : BroadcastReceiver() {
     private fun startReminder(context: Context, noteId: String) {
         val note = runCatching { NotesStore(context).loadForUi().firstOrNull { it.id == noteId } }.getOrNull() ?: return
         val dueAt = note.reminderAt ?: return
-        if (dueAt > System.currentTimeMillis()) {
+        if (!NotesReminderRules.isDue(dueAt, System.currentTimeMillis())) {
             runCatching { NotesReminderScheduler.schedule(context, note) }
             return
         }
