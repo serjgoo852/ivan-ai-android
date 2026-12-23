@@ -354,7 +354,7 @@ class MainActivity : AppCompatActivity() {
         NotesDialog(
             this,
             NotesStore(this),
-            onImportNotesPackage = { onImported ->
+            { onImported ->
                 onNotesPackageImported = onImported
                 runCatching {
                     notesPackagePicker.launch(arrayOf("application/json", "text/*", "application/octet-stream", "*/*"))
@@ -363,7 +363,7 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this, error.localizedMessage ?: getString(R.string.ui_error_open_notes_json), Toast.LENGTH_LONG).show()
                 }
             },
-            onExportNotesPackage = { json ->
+            { json ->
                 pendingNotesPackageJson = json
                 notesPackageSaver.launch("ivan-notes.json")
             }
