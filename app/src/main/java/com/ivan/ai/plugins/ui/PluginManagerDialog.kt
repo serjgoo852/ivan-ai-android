@@ -338,7 +338,7 @@ class PluginManagerDialog(
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            setBackgroundColor(0xFFF0F4F8.toInt())
+            background = pluginCardBackground()
         }
         card.addView(TextView(activity).apply {
             text = localizedPackTitle(pack); textSize = 17f
@@ -469,7 +469,7 @@ class PluginManagerDialog(
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            setBackgroundColor(0xFFF0F4F8.toInt())
+            background = pluginCardBackground()
         }
         card.addView(TextView(activity).apply {
             text = localizedPackTitle(pack)
@@ -529,7 +529,7 @@ class PluginManagerDialog(
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            setBackgroundColor(0xFFF0F4F8.toInt())
+            background = pluginCardBackground()
         }
         card.addView(TextView(activity).apply {
             text = localizedPackTitle(pack)
@@ -742,7 +742,7 @@ class PluginManagerDialog(
             val card = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), dp(10), dp(12), dp(10))
-                setBackgroundColor(0xFFF0F4F8.toInt())
+                background = pluginCardBackground()
             }
             card.addView(TextView(activity).apply {
                 text = if (isEnglish()) entry.titleEn.ifBlank { entry.title } else entry.title
