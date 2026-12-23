@@ -3125,3 +3125,5 @@ Plugin Branch Validation #51046560818 завершился SUCCESS: провер
 - Radio import callback contract was propagated through PluginManagerDialog as well as the fullscreen RadioDialog entry point, so both launch paths receive explicit import success/cancel/failure and cannot leave the import control disabled.
 
 - Follow-up visual consistency: the chat radio card now applies the same Markdown-link/URL error sanitization as the fullscreen radio screen. Wolf basket rim has been aligned with the front-paw grip point (not merely drawn near the hands).
+
+- Radio error/status text is configured for natural line wrapping with the fullscreen ScrollView carrying long messages; the right inset/padding remains reserved so text does not touch the screen edge.
