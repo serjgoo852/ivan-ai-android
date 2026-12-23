@@ -3284,3 +3284,14 @@ Implemented on feature/plugin-system-png:
 Commits: dc8f5496d896d2148d0286cdbf79a8bd864c09d3eade14b42ad0d6bd2e93236b, df94ef25f5c6832d6b174e64d6ae0a4ea9b7e6e969306800e1400f8317742763, d2760c033a9a8285caab2eeb38670a351178fee40c7b5b46ca537f289b7e4af0.
 
 Required CI checks on the latest code commit: Plugin Branch Validation #51281983582 and Validate Ivan Radio Integration #51281983599 (running at journal update). Physical Huawei acceptance remains required; CI alone cannot confirm touch hit targets or real rotation behavior. Protected areas, main, package ID, signing, camera, memory, Gemma, radio and timer service/channel were not changed.
+
+
+## 2026-12-23 — correct Vosk release / Gemma handoff ordering
+
+A source audit found that the previous fix queued Vosk native cleanup asynchronously but handed recognized text to chat immediately. This meant Gemma could start before the Vosk model had actually been closed, despite the intended release-before-generation design.
+
+Updated VoiceController.finishRecognition to accept a post-release callback. The ASR executor now shuts down SpeechService, closes Recognizer and (for a non-empty result) closes the Vosk Model, then posts the recognized-text handoff to the main thread. The empty-result diagnostic also waits until cleanup. This preserves serialized ownership of Vosk native resources.
+
+Code commit: fef1a2f3a23a8ceecf8365fb4b189e9d4d7d83fd039131d519457312335dfc14.
+
+The change removes the identified race in sequencing but is not a substitute for testing on the Huawei device. Await both required GitHub Actions checks before any APK distribution. No protected files, game/radio code, timer service/channel, application ID, signing configuration, CI workflow definitions, or main were changed.
