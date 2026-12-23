@@ -3471,3 +3471,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 ## 2026-12-23 — Radio input contrast and alphabetical station navigation
 - Radio UI: forced white text and hint colors for station search and URL-entry fields, including manual station URL entry. Added a horizontally scrollable alphabet selector (Все, #, А–Я, A–Z); station cards are displayed in locale-aware alphabetical order and letter selection filters by the station name's first character. Existing playback, stream checking, import and deletion handlers remain unchanged. CI started for commit 68036f5d5ba9de85bd2d20275e869e2ddb5a17b9ad82cc2889fe31f419afb16b; device visual validation is pending.
+
+
+## 2026-12-23 — Исправление отображения алфавита радиостанций
+- Найдена причина: локальная переменная `val alphabetRow` затеняла свойство класса `alphabetRow`, которое использует `renderStations()`. Из-за этого созданная на экране строка букв не получала кнопки алфавита.
+- Исправлено присваивание UI-строки свойству класса; теперь `renderStations()` наполняет именно видимую панель букв, а нажатие буквы фильтрует отсортированный список по первой букве названия.
+- Изменение ограничено `RadioDialog.kt`; воспроизведение, импорт/экспорт станций, поиск, таймеры, камера, память, `main`, `applicationId` и подпись не менялись.
+- Сборка и проверки GitHub Actions после исправления ожидаются; APK до зелёных проверок не устанавливать.
