@@ -25,7 +25,7 @@ class OverlayForegroundService : Service() {
 
     private val languageChangedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: Intent?) {
-            overlayController?.refreshLanguage()
+            overlayController?.onLanguageChanged()
             createNotificationChannel()
             getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, createNotification())
         }

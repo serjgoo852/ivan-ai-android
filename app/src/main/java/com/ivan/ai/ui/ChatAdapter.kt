@@ -228,9 +228,9 @@ class ChatAdapter(
             ChatMessageType.TEXT -> ""
             ChatMessageType.IMAGE -> localized.getString(R.string.image_message_label)
             ChatMessageType.WEB -> localized.getString(R.string.web_message_label)
-            ChatMessageType.RADIO -> "Радио"
-            ChatMessageType.NOTES -> "Заметки"
-            ChatMessageType.TIMERS -> "Таймеры"
+            ChatMessageType.RADIO -> localized.getString(R.string.plugin_radio_name)
+            ChatMessageType.NOTES -> localized.getString(R.string.plugin_notes_card_title)
+            ChatMessageType.TIMERS -> localized.getString(R.string.plugin_timers_name)
             ChatMessageType.GAME -> localized.getString(R.string.plugin_toys_name)
         }
         holder.imagePreview?.apply {
@@ -348,7 +348,7 @@ class ChatAdapter(
         }
         holder.radioStatus?.text = label
         holder.radioDetail?.text = if (snapshot.state == RadioPluginBridge.STATUS_ERROR) {
-            sanitizeRadioError(snapshot.detail.ifBlank { "Причина не указана" })
+            sanitizeRadioError(snapshot.detail.ifBlank { localized.getString(R.string.ui_reason_unspecified) }, localized.getString(R.string.ui_radio_stream_link_label))
         } else snapshot.detail
         holder.radioStatus?.setTextColor(when (snapshot.state) {
             RadioPluginBridge.STATUS_PLAYING -> 0xFF8FE3C0.toInt()
@@ -417,7 +417,7 @@ class ChatAdapter(
         holder.radioFullscreen?.text = localized.getString(R.string.ui_fullscreen)
         holder.radioFullscreen?.setDebouncedClickListener {
             if (onOpenRadioWindow != null) onOpenRadioWindow.invoke()
-            else Toast.makeText(context, "Окно радио недоступно: нет обработчика открытия.", Toast.LENGTH_LONG).show()
+            else Toast.makeText(context, AppLanguage.wrap(context).getString(R.string.ui_radio_window_unavailable), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -425,13 +425,13 @@ class ChatAdapter(
         if (fullscreenGameOverlay != null) return
         val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
         if (windowManager == null) {
-            Toast.makeText(context, "Не удалось получить оконный менеджер для полноэкранной игры.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, AppLanguage.wrap(context).getString(R.string.ui_game_window_manager_unavailable), Toast.LENGTH_LONG).show()
             android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED: WindowManager unavailable")
             return
         }
         val parent = card.parent as? ViewGroup
         if (parent == null) {
-            Toast.makeText(context, "Не удалось перенести игровое поле в полноэкранный режим.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, AppLanguage.wrap(context).getString(R.string.ui_game_reparent_failed), Toast.LENGTH_LONG).show()
             android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED: game card has no parent")
             return
         }
@@ -486,13 +486,13 @@ class ChatAdapter(
                 setPadding(dp(context, 12), dp(context, 6), dp(context, 12), dp(context, 6))
             }
             topBar.addView(TextView(context).apply {
-                text = if (gameId == "tetris") "ТЕТРИС" else "ВОЛК И ЯЙЦА"
+                text = AppLanguage.wrap(context).getString(if (gameId == "tetris") R.string.ui_toys_tetris else R.string.ui_toys_wolf_eggs)
                 textSize = 17f
                 setTextColor(0xFFFFFFFF.toInt())
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
             }, LinearLayout.LayoutParams(0, dp(context, 48), 1f))
             topBar.addView(Button(context).apply {
-                text = "СВЕРНУТЬ"
+                text = AppLanguage.wrap(context).getString(R.string.ui_collapse)
                 isAllCaps = false
                 setSingleLine(true)
                 setOnClickListener { closeFullscreenGameOverlay(fullscreenRoot, restoreCard = true) }
@@ -557,7 +557,7 @@ class ChatAdapter(
             fullscreenGameWindowManager = null
             restoreFullscreenVisibility()
             android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED game=$gameId", error)
-            Toast.makeText(context, "Не удалось открыть игру на весь экран: ${error.localizedMessage ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, AppLanguage.wrap(context).getString(R.string.ui_game_fullscreen_open_failed, error.localizedMessage ?: error.javaClass.simpleName), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -629,7 +629,8 @@ class ChatAdapter(
         val context = holder.itemView.context
         val snapshots = TimerStateFlow.timers.value
         val active = snapshots.isNotEmpty()
-        holder.timerStatus?.text = if (!active) "Нет активных таймеров" else "Активных таймеров: ${snapshots.size}/5"
+        val localized = AppLanguage.wrap(context)
+        holder.timerStatus?.text = if (!active) localized.getString(R.string.ui_timer_none_active) else localized.getString(R.string.ui_timer_active_count, snapshots.size)
         holder.timerControlsRow?.visibility = View.GONE
         holder.timerPause?.visibility = View.GONE
         holder.timerStop?.visibility = View.GONE
@@ -639,16 +640,16 @@ class ChatAdapter(
             val seconds = (left + 999L) / 1000L
             val row = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(context, 5), 0, dp(context, 5)) }
             row.addView(TextView(context).apply {
-                text = "#${timer.id} · ${timer.label} · %02d:%02d".format(seconds / 60, seconds % 60) + if (timer.isPaused) " · пауза" else ""
+                text = localized.getString(R.string.ui_timer_row, timer.id, timer.label, seconds / 60, seconds % 60, if (timer.isPaused) localized.getString(R.string.ui_timer_paused_suffix) else "")
                 textSize = 15f; setTextColor(0xFF17243A.toInt())
             })
             val actions = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
             actions.addView(Button(context).apply {
-                text = if (timer.isPaused) "Продолжить" else "Пауза"; isAllCaps = false
+                text = if (timer.isPaused) localized.getString(R.string.ui_timer_resume) else localized.getString(R.string.ui_timer_pause); isAllCaps = false
                 setOnClickListener { TimerEngine.execute(if (timer.isPaused) TimerCommand.Resume(timer.id) else TimerCommand.Pause(timer.id)); bindTimersCard(holder) }
             }, LinearLayout.LayoutParams(0, dp(context, 42), 1f))
             actions.addView(Button(context).apply {
-                text = "Стоп"; isAllCaps = false
+                text = localized.getString(R.string.ui_timer_stop); isAllCaps = false
                 setOnClickListener { TimerEngine.execute(TimerCommand.Stop(timer.id)); bindTimersCard(holder) }
             }, LinearLayout.LayoutParams(0, dp(context, 42), 1f).apply { marginStart = dp(context, 6) })
             row.addView(actions); holder.timerList?.addView(row)
@@ -661,14 +662,14 @@ class ChatAdapter(
         if (!active && enabled && pack != null && pack.timerPresets.isNotEmpty()) {
             presetContainer?.visibility = View.VISIBLE
             presetContainer?.addView(TextView(context).apply {
-                text = "Быстрый запуск"
+                text = localized.getString(R.string.ui_timer_quick_start)
                 textSize = 13f
                 setTextColor(0xFF526174.toInt())
                 setPadding(0, 0, 0, dp(context, 4))
             })
             pack.timerPresets.forEach { preset ->
                 presetContainer?.addView(Button(context).apply {
-                    text = "Запустить: ${preset.title}"
+                    text = localized.getString(R.string.plugin_timer_start_preset, preset.title)
                     isAllCaps = false
                     setOnClickListener {
                         TimerEngine.initialize(context)
@@ -870,9 +871,9 @@ class ChatAdapter(
 }
 
 
-private fun sanitizeRadioError(value: String): String =
+private fun sanitizeRadioError(value: String, streamLinkLabel: String): String =
     value.replace(Regex("""\[([^\]]+)]\([^)]+\)"""), "$1")
-        .replace(Regex("""https?://\S+"""), "ссылка на поток")
+        .replace(Regex("""https?://\S+"""), streamLinkLabel)
         .replace(Regex("""\s+"""), " ")
         .trim()
         .take(320)
