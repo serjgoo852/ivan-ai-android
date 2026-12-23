@@ -43,7 +43,7 @@ class PluginManagerDialog(
     private val onPngReady: (ByteArray) -> Unit,
     private val onInstallRadioPlugin: () -> Unit = {},
     private val onImportPluginPackage: (((PluginInstallPayload) -> Unit) -> Unit) = {},
-    private val onImportRadioStations: ((() -> Unit) -> Unit) = {},
+    private val onImportRadioStations: (((Result<Int>) -> Unit) -> Unit) = {},
     private val onImportNotesPackage: (((NotesPackage) -> Unit) -> Unit) = {},
     private val onExportNotesPackage: (String) -> Unit = {}
 ) {
