@@ -47,46 +47,7 @@ class RadioStationStore(context: Context) {
 
     /** Import format=ivan-radio-stations, version=1. Replaces only the imported preset set. */
     fun importJson(jsonText: String): Int {
-        require(jsonText.toByteArray(Charsets.UTF_8).size <= MAX_JSON_BYTES) {
-            "JSON-пакет слишком большой (максимум 512 КБ)."
-        }
-        val trimmed = jsonText.trim()
-        val array = when {
-            trimmed.startsWith("[") -> JSONArray(trimmed)
-            trimmed.startsWith("{") -> {
-                val root = JSONObject(trimmed)
-                val pack = root.optJSONObject("pack")
-                root.optJSONArray("stations")
-                    ?: root.optJSONArray("items")
-                    ?: pack?.optJSONArray("stations")
-                    ?: throw IllegalArgumentException(
-                        "Не найден массив станций: требуется поле «stations», «items» или «pack.stations»."
-                    )
-            }
-            else -> throw IllegalArgumentException("Ожидался JSON-объект или массив станций.")
-        }
-        require(array.length() in 1..MAX_IMPORTED_STATIONS) {
-            "В пакете должно быть от 1 до $MAX_IMPORTED_STATIONS станций."
-        }
-        val parsed = mutableListOf<RadioStation>()
-        for (index in 0 until array.length()) {
-            val item = array.optJSONObject(index)
-                ?: throw IllegalArgumentException("Запись станции №${index + 1} должна быть объектом JSON.")
-            val name = item.optString("name").trim()
-            val url = item.optString("url", item.optString("streamUrl")).trim()
-            val genre = item.optString("genre", "Импортированный пресет").trim()
-                .ifBlank { "Импортированный пресет" }
-            require(name.isNotBlank()) { "У станции №${index + 1} не указано название." }
-            require(RadioStation.isValidStreamUrl(url)) {
-                "У станции «$name» неверная ссылка. Разрешены только HTTPS URL без логина и пароля."
-            }
-            val id = item.optString("id").trim().ifBlank {
-                "import_" + url.hashCode().toUInt().toString(16)
-            }
-            val station = RadioStation(id, name, url, genre, true)
-            if (parsed.none { sameStation(it, station) }) parsed += station
-        }
-        require(parsed.isNotEmpty()) { "В JSON-пакете нет корректных станций." }
+        val parsed = parseJson(jsonText)
         writeStations(KEY_IMPORTED, parsed)
         prefs.edit().putInt(KEY_CURRENT_INDEX, 0).apply()
         return parsed.size
@@ -115,6 +76,45 @@ class RadioStationStore(context: Context) {
     }
 
     companion object {
+        fun parseJson(jsonText: String): List<RadioStation> {
+            require(jsonText.toByteArray(Charsets.UTF_8).size <= MAX_JSON_BYTES) {
+                "JSON-пакет слишком большой (максимум 512 КБ)."
+            }
+            val trimmed = jsonText.trim().removePrefix("\uFEFF")
+            val array = when {
+                trimmed.startsWith("[") -> JSONArray(trimmed)
+                trimmed.startsWith("{") -> {
+                    val root = JSONObject(trimmed)
+                    val pack = root.optJSONObject("pack")
+                    root.optJSONArray("stations") ?: root.optJSONArray("items") ?: pack?.optJSONArray("stations")
+                        ?: throw IllegalArgumentException("Не найден массив станций: требуется поле «stations», «items» или «pack.stations».")
+                }
+                else -> throw IllegalArgumentException("Ожидался JSON-объект или массив станций.")
+            }
+            require(array.length() in 1..MAX_IMPORTED_STATIONS) {
+                "В пакете должно быть от 1 до $MAX_IMPORTED_STATIONS станций."
+            }
+            val parsed = mutableListOf<RadioStation>()
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index)
+                    ?: throw IllegalArgumentException("Запись станции №${index + 1} должна быть объектом JSON.")
+                val name = item.optString("name").trim()
+                val url = item.optString("url").ifBlank {
+                    item.optString("streamUrl").ifBlank { item.optString("url_resolved") }
+                }.trim()
+                val genre = item.optString("genre", "Импортированный пресет").trim().ifBlank { "Импортированный пресет" }
+                require(name.isNotBlank()) { "У станции №${index + 1} не указано название." }
+                require(RadioStation.isValidStreamUrl(url)) {
+                    "У станции «$name» неверная ссылка. Разрешены только HTTPS URL без логина и пароля."
+                }
+                val id = item.optString("id").trim().ifBlank { "import_" + url.hashCode().toUInt().toString(16) }
+                val station = RadioStation(id, name, url, genre, true)
+                if (parsed.none { sameStation(it, station) }) parsed += station
+            }
+            require(parsed.isNotEmpty()) { "В JSON-пакете нет корректных станций." }
+            return parsed
+        }
+
         /** URL and station-name canonicalization shared by imports, catalog search and storage. */
         fun normalizeUrl(value: String): String {
             val uri = runCatching { java.net.URI(value.trim()).normalize() }.getOrNull()

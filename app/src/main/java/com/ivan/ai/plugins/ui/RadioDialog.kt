@@ -40,7 +40,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
-class RadioDialog(private val activity: Activity, private val onImportStationPack: (() -> Unit) -> Unit = {}) {
+class RadioDialog(
+    private val activity: Activity,
+    private val onImportStationPack: (((Result<Int>) -> Unit) -> Unit) = {}
+) {
     private val store = RadioStationStore(activity)
     private val io = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -56,6 +59,11 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
     private var stateSubscription: Job? = null
     private var currentState = RadioPluginBridge.STATUS_STOPPED
     private var lastDiagnostic = "Радио ещё не запускалось."
+    private var filterQuery = ""
+    private var searchRequestId = 0
+    private var disposed = false
+    private lateinit var importButton: Button
+    private lateinit var searchButton: Button
 
     fun show(fullscreen: Boolean = false, onFullscreenDismiss: (() -> Unit)? = null) {
         val root = LinearLayout(activity).apply {
@@ -70,11 +78,15 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                 val bottom: Int
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                     val safe = insets.getInsets(android.view.WindowInsets.Type.displayCutout())
-                    left = safe.left; top = safe.top; right = safe.right; bottom = safe.bottom
+                    val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
+                    left = maxOf(safe.left, bars.left); top = maxOf(safe.top, bars.top)
+                    right = maxOf(safe.right, bars.right); bottom = maxOf(safe.bottom, bars.bottom)
                 } else {
                     val cutout = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) insets.displayCutout else null
-                    left = cutout?.safeInsetLeft ?: 0; top = cutout?.safeInsetTop ?: 0
-                    right = cutout?.safeInsetRight ?: 0; bottom = cutout?.safeInsetBottom ?: 0
+                    left = maxOf(cutout?.safeInsetLeft ?: 0, insets.systemWindowInsetLeft)
+                    top = maxOf(cutout?.safeInsetTop ?: 0, insets.systemWindowInsetTop)
+                    right = maxOf(cutout?.safeInsetRight ?: 0, insets.systemWindowInsetRight)
+                    bottom = maxOf(cutout?.safeInsetBottom ?: 0, insets.systemWindowInsetBottom)
                 }
                 view.setPadding(dp(14) + left, dp(12) + top,
                     dp(14) + right, dp(18) + bottom)
@@ -238,11 +250,35 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             setDebouncedClickListener { action() }
         }
         val searchActions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-        searchActions.addView(toolAction("Найти") { searchCatalog(searchInput.text.toString()) },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        searchActions.addView(toolAction("Импорт JSON") {
-            onImportStationPack { selectedIndex = store.currentIndex(); renderStations() }
-        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        searchButton = toolAction("Найти") { searchCatalog(searchInput.text.toString()) }
+        searchActions.addView(searchButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        importButton = toolAction("Импорт JSON") {
+            importButton.isEnabled = false
+            showStatus(RadioPluginBridge.STATUS_CONNECTING, "Ожидаю выбор JSON-файла…")
+            runCatching {
+                onImportStationPack { result ->
+                    activity.runOnUiThread {
+                        if (disposed || !::dialog.isInitialized || !dialog.isShowing) return@runOnUiThread
+                        importButton.isEnabled = true
+                        result.onSuccess { count ->
+                            selectedIndex = store.currentIndex()
+                            filterQuery = ""
+                            searchInput.text?.clear()
+                            renderStations()
+                            showStatus(RadioPluginBridge.STATUS_STOPPED, "Импортировано станций: $count")
+                        }.onFailure { error ->
+                            val cancelled = error is java.util.concurrent.CancellationException
+                            showStatus(if (cancelled) RadioPluginBridge.STATUS_STOPPED else RadioPluginBridge.STATUS_ERROR,
+                                if (cancelled) "Импорт отменён." else error.localizedMessage ?: "Не удалось импортировать JSON.")
+                        }
+                    }
+                }
+            }.onFailure { error ->
+                importButton.isEnabled = true
+                showStatus(RadioPluginBridge.STATUS_ERROR, error.localizedMessage ?: "Не удалось открыть выбор файла.")
+            }
+        }
+        searchActions.addView(importButton, LinearLayout.LayoutParams(0, dp(48), 1f))
         toolActions.addView(searchActions)
         toolActions.addView(toolAction("＋ Станция") { addStation() },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -273,6 +309,8 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
         }
         dialog = AlertDialog.Builder(activity).setView(scroll).create()
         dialog.setOnDismissListener {
+            disposed = true
+            searchRequestId++
             stateSubscription?.cancel()
             stateSubscription = null
             stateScope.cancel()
@@ -337,6 +375,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
     private fun showStatus(state: String, detail: String) {
         if (!::status.isInitialized) return
         currentState = state
+        val safeDetail = sanitizeRadioMessage(detail)
         val label = when (state) {
             RadioPluginBridge.STATUS_PLAYING -> "Играет"
             RadioPluginBridge.STATUS_CONNECTING, RadioPluginBridge.STATUS_BUFFERING -> "Подключаюсь"
@@ -345,8 +384,10 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             else -> "Готово"
         }
         status.text = if (state == RadioPluginBridge.STATUS_ERROR) {
-            "Ошибка: ${detail.ifBlank { "Причина не указана" }}"
-        } else if (detail.isBlank() || state == RadioPluginBridge.STATUS_STOPPED) label else "$label\n$detail"
+            "Ошибка: ${safeDetail.ifBlank { "Причина не указана" }}"
+        } else if (safeDetail.isBlank() || state == RadioPluginBridge.STATUS_STOPPED) label else "$label\n$safeDetail"
+        status.maxLines = if (state == RadioPluginBridge.STATUS_ERROR) 5 else 3
+        status.setPadding(dp(10), dp(8), dp(18), dp(8))
         status.setTextColor(when (state) {
             RadioPluginBridge.STATUS_PLAYING -> 0xFF8FE3C0.toInt()
             RadioPluginBridge.STATUS_ERROR -> 0xFFFFC078.toInt()
@@ -359,7 +400,7 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             append("Время: ").append(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())).append('\n')
             append("Станция: ").append(store.all().getOrNull(selectedIndex)?.name ?: currentStation.text).append('\n')
             append("Состояние: ").append(label).append('\n')
-            append("Причина/сообщение: ").append(detail.ifBlank { "нет подробностей" }).append('\n')
+            append("Причина/сообщение: ").append(safeDetail.ifBlank { "нет подробностей" }).append('\n')
         }
     }
 
@@ -368,7 +409,12 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
         val allStations = store.all()
         selectedIndex = if (allStations.isEmpty()) 0 else selectedIndex.coerceIn(0, allStations.lastIndex)
         currentStation.text = allStations.getOrNull(selectedIndex)?.name ?: "Станция не выбрана"
-        allStations.forEachIndexed { index, station ->
+        val query = filterQuery.trim()
+        val visibleStations = if (query.isBlank()) allStations else allStations.filter { station ->
+            station.name.contains(query, ignoreCase = true) || station.genre.contains(query, ignoreCase = true)
+        }
+        visibleStations.forEach { station ->
+            val index = allStations.indexOfFirst { it.id == station.id && it.streamUrl == station.streamUrl }
             val row = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 clipChildren = false
@@ -394,6 +440,8 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
                 text = station.genre.ifBlank { "Жанр не указан" }
                 textSize = 12f
                 setTextColor(0xFFB8D7E3.toInt())
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
             })
             row.addView(Button(activity).apply {
                 text = "Удалить"
@@ -410,9 +458,10 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
             })
             stationsList.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
-        if (allStations.isEmpty()) {
+        if (visibleStations.isEmpty()) {
             stationsList.addView(TextView(activity).apply {
-                text = "Список пуст. Открой «Поиск и импорт JSON»."
+                text = if (query.isBlank()) "Список пуст. Открой «Поиск и импорт JSON»."
+                    else "По запросу «$query» в сохранённом списке ничего нет."
                 textSize = 13f
                 setTextColor(0xFFB8D7E3.toInt())
                 setPadding(0, dp(4), 0, dp(8))
@@ -479,27 +528,55 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
     }
 
     private fun searchCatalog(query: String) {
-        if (query.isBlank()) {
-            showStatus(RadioPluginBridge.STATUS_ERROR, "Укажи название станции или жанр для поиска.")
+        val requestId = ++searchRequestId
+        val normalized = query.trim()
+        if (normalized.isBlank()) {
+            filterQuery = ""
+            renderStations()
+            searchButton.isEnabled = true
+            showStatus(RadioPluginBridge.STATUS_STOPPED, "Показаны все сохранённые станции.")
             return
         }
-        showStatus(RadioPluginBridge.STATUS_CONNECTING, "Поиск станций и проверка потоков…")
+        filterQuery = normalized
+        renderStations()
+        val localMatches = store.all().count { station ->
+            station.name.contains(normalized, ignoreCase = true) || station.genre.contains(normalized, ignoreCase = true)
+        }
+        if (localMatches > 0) {
+            searchButton.isEnabled = true
+            showStatus(RadioPluginBridge.STATUS_STOPPED, "Найдено в списке: $localMatches")
+            return
+        }
+        searchButton.isEnabled = false
+        showStatus(RadioPluginBridge.STATUS_CONNECTING, "Поиск по названию и жанру/тегу…")
         io.execute {
-            val result = runCatching { RadioStationCatalog.search(query) }
+            val result = runCatching { RadioStationCatalog.search(normalized) }
             activity.runOnUiThread {
-                if (activity.isFinishing || activity.isDestroyed || !::status.isInitialized) return@runOnUiThread
+                if (disposed || requestId != searchRequestId || activity.isFinishing || activity.isDestroyed ||
+                    !::status.isInitialized || !::dialog.isInitialized || !dialog.isShowing
+                ) return@runOnUiThread
+                searchButton.isEnabled = true
                 result.onSuccess { found ->
                     if (found.isEmpty()) {
-                        showStatus(RadioPluginBridge.STATUS_ERROR, "По запросу «$query» не найдено доступных аудиопотоков.")
+                        showStatus(RadioPluginBridge.STATUS_ERROR, "По запросу «$normalized» не найдено доступных аудиопотоков.")
                     } else {
                         found.forEach { station -> runCatching { store.add(station.name, station.streamUrl, station.genre) } }
-                        selectedIndex = store.all().lastIndex
+                        selectedIndex = store.currentIndex().coerceIn(0, (store.all().size - 1).coerceAtLeast(0))
+                        filterQuery = normalized
                         renderStations()
-                        showStatus(RadioPluginBridge.STATUS_STOPPED, "Добавлено станций: ${found.size}")
-                        Toast.makeText(activity, "Найдено станций: ${found.size}", Toast.LENGTH_SHORT).show()
+                        val shown = store.all().count { station ->
+                            station.name.contains(normalized, true) || station.genre.contains(normalized, true)
+                        }
+                        showStatus(RadioPluginBridge.STATUS_STOPPED,
+                            if (shown > 0) "Добавлено станций: ${found.size}. Совпадений в списке: $shown."
+                            else "Найдено станций: ${found.size}. Сбрось фильтр для просмотра списка.")
+                        if (shown == 0) {
+                            filterQuery = ""
+                            renderStations()
+                        }
                     }
-                }.onFailure {
-                    showStatus(RadioPluginBridge.STATUS_ERROR, "Каталог: ${it.localizedMessage ?: "нет соединения"}")
+                }.onFailure { error ->
+                    showStatus(RadioPluginBridge.STATUS_ERROR, "Каталог: ${sanitizeRadioMessage(error.localizedMessage ?: "нет соединения")}")
                 }
             }
         }
@@ -581,6 +658,13 @@ class RadioDialog(private val activity: Activity, private val onImportStationPac
         setColor(color)
         cornerRadius = dp(14).toFloat()
     }
+
+    private fun sanitizeRadioMessage(value: String): String =
+        value.replace(Regex("""\[([^\]]+)]\(https?://[^)]+\)"""), "$1")
+            .replace(Regex("""https?://\S+"""), "ссылка на поток")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+            .take(320)
 
     private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
 }

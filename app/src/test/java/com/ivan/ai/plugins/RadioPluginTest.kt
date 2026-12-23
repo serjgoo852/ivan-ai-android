@@ -22,6 +22,28 @@ class RadioPluginTest {
         assertFalse(RadioStation.isValidStreamUrl("https://user:pass@example.com/stream"))
     }
 
+    @Test fun importsBothSupportedJsonPackShapes() {
+        val array = RadioStationStore.parseJson(
+            """[{"name":"Array FM","url":"https://array.example/live","genre":"Jazz"}]"""
+        )
+        assertEquals("Array FM", array.single().name)
+        val objectPack = RadioStationStore.parseJson(
+            """{"format":"ivan-radio-stations","stations":[{"name":"Object FM","streamUrl":"https://object.example/live","genre":"Rock"}]}"""
+        )
+        assertEquals("Object FM", objectPack.single().name)
+    }
+
+    @Test fun rejectsEmptyOrUnsafeJsonStationPacks() {
+        try {
+            RadioStationStore.parseJson("""[{"name":"Unsafe","url":"http://example.com/live"}]""")
+            fail("HTTP stream URLs must be rejected")
+        } catch (_: IllegalArgumentException) { }
+        try {
+            RadioStationStore.parseJson("""{"stations":[]}""")
+            fail("Empty packs must be rejected")
+        } catch (_: IllegalArgumentException) { }
+    }
+
     @Test fun deduplicatesByCanonicalUrlAndNormalizedStationName() {
         val first = RadioStation("1", "Авторадио Минск", "https://RADIO.example/live/", userAdded = false)
         val sameUrl = RadioStation("2", "Другая подпись", "https://radio.example/live", userAdded = true)

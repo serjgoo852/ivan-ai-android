@@ -61,7 +61,8 @@ object RadioStationCatalog {
                     "catalog_" + stream.hashCode().toUInt().toString(16),
                     name,
                     stream,
-                    item.optString("tags").split(",").firstOrNull().orEmpty().ifBlank { "Радио из каталога" },
+                    item.optString("tags").split(",").map { it.trim() }.filter { it.isNotBlank() }
+                        .joinToString(", ").ifBlank { "Радио из каталога" },
                     true
                 )
             }

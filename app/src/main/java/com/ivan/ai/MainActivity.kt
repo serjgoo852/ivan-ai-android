@@ -40,7 +40,7 @@ class MainActivity : AppCompatActivity() {
         forwardImportedUri(uri, isActivation = true)
     }
 
-    private var onRadioStationsImported: (() -> Unit)? = null
+    private var onRadioStationsImported: ((Result<Int>) -> Unit)? = null
     private var onPluginPackageImported: ((com.ivan.ai.plugins.catalog.PluginInstallPayload) -> Unit)? = null
     private val pluginPackagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val callback = onPluginPackageImported
@@ -77,7 +77,11 @@ class MainActivity : AppCompatActivity() {
     private val radioStationPackPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val callback = onRadioStationsImported
         onRadioStationsImported = null
-        if (uri != null && callback != null) importRadioStationPack(uri, callback)
+        if (callback != null) {
+            val result = if (uri == null) Result.failure(java.util.concurrent.CancellationException("Импорт отменён пользователем."))
+                else runCatching { importRadioStationPack(uri) }
+            callback(result)
+        }
     }
 
     private val cameraScreen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -281,7 +285,12 @@ class MainActivity : AppCompatActivity() {
             runCatching {
                 RadioDialog(this) { onImported ->
                     onRadioStationsImported = onImported
-                    radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+                    runCatching {
+                        radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+                    }.onFailure { error ->
+                        onRadioStationsImported = null
+                        onImported(Result.failure(error))
+                    }
                 }.show(fullscreen = true, onFullscreenDismiss = {
                     radioFullscreenPending = false
                     startService(Intent(this, OverlayForegroundService::class.java).apply {
@@ -321,8 +330,17 @@ class MainActivity : AppCompatActivity() {
                 )
             },
             onImportRadioStations = { onImported ->
-                onRadioStationsImported = onImported
-                radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+                onRadioStationsImported = { result ->
+                    result.onSuccess { onImported() }.onFailure { error ->
+                        Toast.makeText(this, "Ошибка импорта: ${error.localizedMessage ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                    }
+                }
+                runCatching {
+                    radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+                }.onFailure { error ->
+                    onRadioStationsImported = null
+                    Toast.makeText(this, "Не удалось открыть файл: ${error.localizedMessage ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                }
             },
             onImportNotesPackage = { onImported ->
                 onNotesPackageImported = onImported
@@ -358,24 +376,29 @@ class MainActivity : AppCompatActivity() {
         cameraScreen.launch(Intent(this, CameraCaptureActivity::class.java))
     }
 
-    private fun importRadioStationPack(uri: Uri, onImported: () -> Unit) {
-        val result = runCatching {
-            val json = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                ?: error("Не удалось прочитать выбранный JSON-файл")
-            RadioStationStore(this).importJson(json)
+    private fun importRadioStationPack(uri: Uri): Int {
+        require(uri.scheme.equals("content", ignoreCase = true) || uri.scheme.equals("file", ignoreCase = true)) {
+            "Выбранный URI не поддерживается."
         }
-        result.onSuccess { count ->
-            Toast.makeText(this, "Импортировано станций: $count", Toast.LENGTH_LONG).show()
-            Log.i("IvanAI.Radio", "STATION_PACK_IMPORTED: count=$count; uri=$uri")
-            onImported()
-        }.onFailure { error ->
-            Log.e("IvanAI.Radio", "STATION_PACK_IMPORT_FAILED: uri=$uri", error)
-            Toast.makeText(
-                this,
-                "Ошибка JSON-пакета: ${error.localizedMessage ?: error.javaClass.simpleName}",
-                Toast.LENGTH_LONG
-            ).show()
-        }
+        val bytes = contentResolver.openInputStream(uri)?.use { input ->
+            val output = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= 512 * 1024) { "JSON-пакет слишком большой (максимум 512 КиБ)." }
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        } ?: error("Не удалось открыть выбранный JSON-файл.")
+        require(bytes.isNotEmpty()) { "Выбранный JSON-файл пуст." }
+        val json = String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")
+        val count = RadioStationStore(this).importJson(json)
+        Toast.makeText(this, "Импортировано станций: $count", Toast.LENGTH_LONG).show()
+        Log.i("IvanAI.Radio", "STATION_PACK_IMPORTED: count=$count; uri=$uri")
+        return count
     }
 
     private fun handleRadioPluginFile(uri: Uri) {
