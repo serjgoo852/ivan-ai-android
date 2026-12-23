@@ -368,11 +368,7 @@ class RadioDialog(
                 setTextColor(0xFFFFFFFF.toInt())
                 isClickable = true
                 isFocusable = true
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(8).toFloat()
-                    setColor(0xFF171717.toInt())
-                    setStroke(dp(1), 0xFF777777.toInt())
-                }
+                background = null
                 setOnClickListener {
                     val distance = (scroll.height * 0.8f).toInt().coerceAtLeast(dp(220))
                     scroll.smoothScrollBy(0, direction * distance)
