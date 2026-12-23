@@ -230,39 +230,6 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="36dp"
-        android:layout_marginTop="2dp"
-        android:gravity="end|center_vertical"
-        android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/chatScrollUpButton"
-            android:layout_width="36dp"
-            android:layout_height="32dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_scroll_button_mono"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
-            android:padding="0dp"
-            android:text="↑"
-            android:textColor="@android:color/white"
-            android:textSize="20sp" />
-
-        <Button
-            android:id="@+id/chatScrollDownButton"
-            android:layout_width="36dp"
-            android:layout_height="32dp"
-            android:background="@drawable/bg_scroll_button_mono"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
-            android:padding="0dp"
-            android:text="↓"
-            android:textColor="@android:color/white"
-            android:textSize="20sp" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:orientation="vertical">
@@ -327,6 +294,39 @@
                     android:orientation="vertical" />
             </ScrollView>
         </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:layout_marginTop="2dp"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/chatScrollUpButton"
+            android:layout_width="36dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="6dp"
+            android:background="@android:color/transparent"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:text="↑"
+            android:textColor="#111111"
+            android:textSize="20sp" />
+
+        <Button
+            android:id="@+id/chatScrollDownButton"
+            android:layout_width="36dp"
+            android:layout_height="32dp"
+            android:background="@android:color/transparent"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:text="↓"
+            android:textColor="#111111"
+            android:textSize="20sp" />
+    </LinearLayout>
 
         <TextView
             android:id="@+id/chatAccuracyWarning"
