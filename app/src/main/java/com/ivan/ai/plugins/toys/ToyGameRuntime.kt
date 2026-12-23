@@ -535,20 +535,32 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         tetrisControls.orientation = VERTICAL
         val first = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
         val second = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
-        fun control(parent: LinearLayout, caption: String, action: String, color: Int = 0xFF3478C8.toInt()) {
+        fun control(parent: LinearLayout, caption: String, action: String, color: Int = 0xFF3478C8.toInt(), textSizeSp: Float = 20f) {
             val button = Button(context).apply {
-                text = caption; isAllCaps = false; textSize = 16f
-                backgroundTintList = android.content.res.ColorStateList.valueOf(color)
+                text = caption
+                isAllCaps = false
+                isSingleLine = true
+                includeFontPadding = false
+                textSize = textSizeSp
+                minWidth = 0
+                minHeight = dp(58)
+                setPadding(dp(4), 0, dp(4), 0)
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply {
+                    setColor(color)
+                    cornerRadius = dp(14).toFloat()
+                    setStroke(dp(1), 0x668FE3E0)
+                }
                 setTextColor(0xFFFFFFFF.toInt())
                 setDebouncedClickListener { if (action == "restart") ToyGameRuntime.restart() else ToyGameRuntime.move(action) }
             }
-            parent.addView(button, LayoutParams(0, dp(50), 1f).apply { if (parent.childCount > 0) marginStart = dp(5) })
+            parent.addView(button, LayoutParams(0, dp(58), 1f).apply { if (parent.childCount > 0) marginStart = dp(8) })
         }
-        control(first, "◀", "left")
-        control(first, "▼", "down", 0xFF168B83.toInt())
-        control(first, "▶", "right")
-        control(second, label("ПОВОРОТ", "ROTATE"), "rotate", 0xFF368FA4.toInt())
-        control(second, label("СБРОС ФИГУРЫ", "HARD DROP"), "drop", 0xFF42677A.toInt())
+        control(first, "◀", "left", textSizeSp = 25f)
+        control(first, "▼", "down", 0xFF168B83.toInt(), 25f)
+        control(first, "▶", "right", textSizeSp = 25f)
+        control(second, label("ПОВОРОТ", "ROTATE"), "rotate", 0xFF368FA4.toInt(), 14f)
+        control(second, label("СБРОС", "HARD DROP"), "drop", 0xFF42677A.toInt(), 14f)
         tetrisControls.addView(first, LayoutParams(-1, -2))
         tetrisControls.addView(second, LayoutParams(-1, -2).apply { topMargin = dp(5) })
     }
@@ -635,14 +647,18 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             val availableHeight = height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
             updateFullscreenBoardHeight(availableHeight)
         } else {
-            updateBoardHeight(if (gameId == ToyGameId.TETRIS) dp(380) else dp(300))
+            updateBoardHeight(if (gameId == ToyGameId.TETRIS) dp(460) else dp(300))
         }
     }
 
     private fun updateFullscreenBoardHeight(availableHeight: Int) {
-        // Landscape has substantially less vertical space. Scale the playfield down
-        // instead of retaining the portrait minimum, which pushed controls off-screen.
-        val target = (availableHeight * 0.30f).toInt().coerceIn(dp(120), dp(320))
+        // Give Tetris a taller playfield: the 20-row well should use the available
+        // vertical space instead of looking compressed above an oversized empty gap.
+        // Wolf keeps its established compact layout so its lane controls remain visible.
+        val ratio = if (gameId == ToyGameId.TETRIS) 0.46f else 0.30f
+        val minimum = if (gameId == ToyGameId.TETRIS) dp(190) else dp(120)
+        val maximum = if (gameId == ToyGameId.TETRIS) dp(460) else dp(320)
+        val target = (availableHeight * ratio).toInt().coerceIn(minimum, maximum)
         updateBoardHeight(target)
     }
 
