@@ -22,6 +22,7 @@ import com.ivan.ai.plugins.toys.ToysCommandParser
 import com.ivan.ai.plugins.notes.NotesCommand
 import com.ivan.ai.plugins.notes.NotesCommandParser
 import com.ivan.ai.plugins.notes.NotesStore
+import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.notes.NoteDeleteResult
 
 /**
