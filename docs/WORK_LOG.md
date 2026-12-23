@@ -3601,3 +3601,14 @@ CI подтверждает компиляцию и упаковку. Отобр
 - For portrait fullscreen, explicitly measures the controls panel at the available width before calculating the board height, so the board reserves the actual measured controls height rather than relying on a potentially stale measurement from the previous orientation.
 - Code commit: c8f38664477efb2b632dbc35114448be58345bed74f3aab462b9c03f128006cb.
 - This is a layout-only correction; it does not prove touch behavior on the Huawei handset. Plugin validation and radio integration Actions must pass before any APK is offered. No timer service/channel, radio, camera, GemmaModelStore, encrypted memory, app ID, signing, CI workflow definitions, or main changes.
+
+
+## 2026-12-23 — fix speaking-layout crash and game controls
+
+- User reported that the app still exits as soon as Ivan begins replying, and that Wolf and Eggs / Tetris controls including close are unresponsive.
+- Confirmed crash defect in OverlayController.setSpeakingLayoutExpanded: chatRecyclerView is nested inside the FrameLayout in view_overlay_panel.xml, but the code cast the RecyclerView's own FrameLayout.LayoutParams to LinearLayout.LayoutParams. The method is called for both VoiceUiState.LISTENING and TTS SPEAKING, so this ClassCastException can terminate the app exactly when microphone listening or spoken replies begin.
+- Fixed the layout by resizing the RecyclerView's FrameLayout container (whose parent is the root LinearLayout), while leaving the RecyclerView's own FrameLayout.LayoutParams intact. Added explicit diagnostic guards for unexpected hierarchy/parameter types.
+- Game controls in ToyGameCardView now use direct click listeners instead of the local 100 ms debounce wrapper. The close button delegates to the bound close callback first rather than closing the runtime before reading the callback; this avoids the state-flow detach/dispose race that could clear onClose during the same click. Tetris and Wolf controls share the same direct event path.
+- Wolf and Eggs visual adjustment: reduced wolf sprite scale from 0.16 to 0.12 and target pad radius from 0.105 to 0.080; spread the four catch positions from 0.34/0.66 × 0.36/0.64 to 0.30/0.70 × 0.30/0.70; increased portrait board allocation from 80% to 92% of host width (capped at 440dp).
+- Code commits: 2987858a6571fd45bc9f7b359c0e36902d6ba8f7e78bd91e2c83d70e866f10ff (speaking layout crash) and b4a24b43db9dac920a6116671e321b8733c16445aeda56a8dfd6efcfa5249e06 (game controls / Wolf layout).
+- These are source-level fixes; the Huawei device still needs acceptance testing. Do not distribute an APK until both required GitHub Actions checks pass. No changes to main, camera, GemmaModelStore/model configuration, encrypted memory, timer service/channel, radio implementation, applicationId, signing configuration, or CI workflow definitions.
