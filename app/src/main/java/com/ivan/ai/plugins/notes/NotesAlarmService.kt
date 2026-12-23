@@ -115,7 +115,7 @@ class NotesAlarmService : Service() {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openAlarm)
             .apply { if (fullScreenAllowed) setFullScreenIntent(openAlarm, true) }
-            .addAction(android.R.drawable.ic_menu_view, getString(android.R.string.dialog_alert_title).let { "Открыть заметку" }, openNote)
+            .addAction(android.R.drawable.ic_menu_view, "Открыть заметку", openNote)
             .addAction(android.R.drawable.ic_media_pause, "Выключить", stop)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -153,6 +153,8 @@ class NotesAlarmService : Service() {
         private const val NOTIFICATION_BASE_ID = 18420
 
         private fun notificationId(noteId: String): Int = NOTIFICATION_BASE_ID + (noteId.hashCode() and 0x7fff)
+
+        fun notificationIdForExternal(noteId: String): Int = notificationId(noteId)
 
         fun start(context: Context, noteId: String) {
             val intent = Intent(context, NotesAlarmService::class.java).putExtra(EXTRA_NOTE_ID, noteId)
