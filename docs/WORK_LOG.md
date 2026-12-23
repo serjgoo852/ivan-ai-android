@@ -3572,3 +3572,15 @@ CI подтверждает компиляцию и упаковку. Отобр
 - This addresses a plausible native-memory pressure source; no Huawei crash trace has been collected, so the exact crash cause is not yet proven. Do not claim device-level resolution until retested on the handset.
 - No changes to GemmaModelStore/model configuration, encrypted memory, camera, radio, games, timer service/channel, applicationId, signing, CI workflow definitions, or main.
 - Re-run both Plugin Branch Validation and Validate Ivan Radio Integration against the final branch HEAD before distributing an APK.
+
+
+## 2026-12-23 — Restore game control visibility and rotation-safe expanded chat
+
+- User reported that game controls/close actions were not reliably usable and that the expanded interface looked clipped and malformed in both portrait and landscape.
+- Audit found the recent Tetris sizing change had increased the board to 460dp and the fullscreen board ratio to 46%, while keeping all controls in a single vertical stack below it. The game card did not change to a side-by-side layout in landscape, so control rows could fall below the visible viewport. Existing fullscreen game window bounds were MATCH_PARENT, but its card layout was not responsive enough.
+- Refactored ToyGameCardView layout only: portrait keeps board above a compact control group; landscape places the board beside a dedicated control column; the control sizes and spacing are recalculated from actual measured orientation; the redundant in-card fullscreen button is hidden while fullscreen, leaving the top-bar minimize/close route; board height is retained when the view is detached/reparented.
+- Expanded chat overlay in OverlayController now uses WindowManager.LayoutParams.MATCH_PARENT for both dimensions rather than display pixel dimensions captured only when opening. WindowManager can recalculate the expanded panel bounds on rotation.
+- Game action callbacks, game engine/rules/scoring, radio, timers, camera, Gemma model store, encrypted memory, app ID, signing, CI workflow definitions and main were not changed.
+- Code commits: dc8f5496d896d2148d0286cdbf79a8bd864c09d3eade14b42ad0d6bd2e93236b (responsive game layout), df94ef25f5c6832d6b174e64d6ae0a4ea9b7e6e969306800e1400f8317742763 (expanded chat MATCH_PARENT), d2760c033a9a8285caab2eeb38670a351178fee40c7b5b46ca537f289b7e4af0 (preserve measured board height across reparenting).
+- GitHub Actions for the latest code commit: Plugin Branch Validation #51281983582 and Validate Ivan Radio Integration #51281983599. They were running at the time of this log update. Do not distribute APK until both are successful.
+- CI compilation is not a substitute for handset touch/layout acceptance. After the green build, test Wolf and Eggs and Tetris in chat and fullscreen, including every control and close/minimize, in portrait, landscape-left, landscape-right, and back to portrait on the Huawei device.
