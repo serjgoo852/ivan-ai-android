@@ -678,7 +678,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 child.minimumWidth = 0
                 child.minimumHeight = 0
                 child.layoutParams = if (landscape) {
-                    LayoutParams(-1, dp(29)).apply { topMargin = if (index == 0) 0 else dp(2) }
+                    LayoutParams(-1, dp(26)).apply { topMargin = if (index == 0) 0 else dp(1) }
                 } else if (index == options.childCount - 1) {
                     LayoutParams(dp(82), dp(44)).apply { marginStart = dp(4) }
                 } else {
@@ -686,7 +686,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 }
             }
 
-            val wolfButtonHeight = if (landscape) dp(36) else dp(44)
+            val wolfButtonHeight = if (landscape) dp(31) else dp(44)
             for (rowIndex in 0 until wolfControls.childCount) {
                 val row = wolfControls.getChildAt(rowIndex) as? LinearLayout ?: continue
                 row.layoutParams = (row.layoutParams as LayoutParams).apply {
@@ -700,7 +700,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 }
             }
 
-            val tetrisButtonHeight = if (landscape) dp(40) else dp(54)
+            val tetrisButtonHeight = if (landscape) dp(36) else dp(54)
             for (rowIndex in 0 until tetrisControls.childCount) {
                 val row = tetrisControls.getChildAt(rowIndex) as? LinearLayout ?: continue
                 row.layoutParams = (row.layoutParams as LayoutParams).apply {
@@ -715,18 +715,18 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             }
 
             fullscreen.minimumHeight = 0
-            fullscreen.layoutParams = LayoutParams(-1, dp(if (landscape) 34 else 40)).apply {
-                topMargin = dp(if (landscape) 2 else 4)
+            fullscreen.layoutParams = LayoutParams(-1, dp(if (landscape) 30 else 40)).apply {
+                topMargin = dp(if (landscape) 1 else 4)
             }
             restart.minimumHeight = 0
-            restart.layoutParams = LayoutParams(-1, dp(if (landscape) 36 else 46)).apply {
-                topMargin = dp(if (landscape) 3 else 5)
+            restart.layoutParams = LayoutParams(-1, dp(if (landscape) 32 else 46)).apply {
+                topMargin = dp(if (landscape) 2 else 5)
             }
         }
 
         contentRow.layoutParams = LayoutParams(-1, if (fullscreenMode) 0 else -2, if (fullscreenMode) 1f else 0f)
         controlsPanel.layoutParams = if (landscape) {
-            LayoutParams(dp(178), if (fullscreenMode) -1 else -2).apply { marginStart = dp(6) }
+            LayoutParams(dp(156), if (fullscreenMode) -1 else -2).apply { marginStart = dp(5) }
         } else {
             LayoutParams(-1, -2)
         }
@@ -740,6 +740,11 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             boardParams.width = -1
             boardParams.weight = 0f
             val target = if (fullscreenMode && hostHeight > 0) {
+                val panelWidth = (hostWidth - paddingLeft - paddingRight).coerceAtLeast(dp(120))
+                controlsPanel.measure(
+                    View.MeasureSpec.makeMeasureSpec(panelWidth, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(hostHeight, View.MeasureSpec.AT_MOST)
+                )
                 val fixedUi = title.measuredHeight + status.measuredHeight +
                     controlsPanel.measuredHeight + paddingTop + paddingBottom
                 (hostHeight - fixedUi).coerceAtLeast(dp(190))
