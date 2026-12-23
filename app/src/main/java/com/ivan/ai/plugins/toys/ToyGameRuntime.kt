@@ -575,52 +575,53 @@ private class ToyBoardView(context: Context) : View(context) {
     private fun drawTetrisScreen(c: Canvas, s: ToyGameSnapshot) {
         val w = width.toFloat(); val h = height.toFloat()
         c.drawColor(0xFF07151B.toInt())
-        p.color = 0xFF16343A.toInt(); c.drawRoundRect(RectF(4f,4f,w-4f,h-4f),12f,12f,p)
+        p.color = 0xFF16343A.toInt()
+        c.drawRoundRect(RectF(4f, 4f, w - 4f, h - 4f), 12f, 12f, p)
         p.color = 0xFF91B7A2.toInt(); p.style = Paint.Style.STROKE; p.strokeWidth = 2f
-        c.drawRoundRect(RectF(10f,10f,w-10f,h-10f),8f,8f,p); p.style = Paint.Style.FILL
+        c.drawRoundRect(RectF(10f, 10f, w - 10f, h - 10f), 8f, 8f, p)
+        p.style = Paint.Style.FILL
+
         val cell = minOf(w * .067f, h / 21f)
         val left = w * .07f
         val top = (h - cell * 20f) / 2f
         val boardRight = left + cell * 10f
-        p.color = 0xFF0A2025.toInt(); c.drawRect(left,top,boardRight,top+cell*20,p)
-        // LCD grid remains visible in empty cells.
+        p.color = 0xFF0A2025.toInt()
+        c.drawRect(left, top, boardRight, top + cell * 20f, p)
         for (row in 0 until 20) for (col in 0 until 10) {
             val value = s.board[row][col]
-            val rect = RectF(left+col*cell+1f,top+row*cell+1f,left+(col+1)*cell-1f,top+(row+1)*cell-1f)
+            val rect = RectF(left + col * cell + 1f, top + row * cell + 1f,
+                left + (col + 1) * cell - 1f, top + (row + 1) * cell - 1f)
             if (value == 0) {
-                p.color = 0xFF15343A.toInt(); c.drawRect(rect,p)
-            } else drawBlock(c,rect,value-1)
-        }
-        s.activeCells.forEach { cellPos ->
-            if (cellPos.y in 0..19 && cellPos.x in 0..9) {
-                val rect=RectF(left+cellPos.x*cell+1f,top+cellPos.y*cell+1f,left+(cellPos.x+1)*cell-1f,top+(cellPos.y+1)*cell-1f)
-                drawBlock(c,rect, s.nextShape % BLOCK_COLORS.size)
-            }
-        }
-        val sideX = boardRight + w * .055f
-        p.color = 0xFFB7E5C6.toInt(); p.textAlign = Paint.Align.LEFT
-        p.typeface = Typeface.create(Typeface.MONOSPACE,Typeface.BOLD); p.textSize = h*.045f
-        c.drawText("NEXT",sideX,top+cell*1.2f,p)
-        val previewCell = cell*.72f
-        ToyGameEngine.SHAPES[s.nextShape].forEach { (sx,sy) ->
-            val rect=RectF(sideX+sx*previewCell,top+cell*2f+sy*previewCell,sideX+(sx+1)*previewCell-2f,top+cell*2f+(sy+1)*previewCell-2f)
-            drawBlock(c,rect,s.nextShape)
-        }
-        p.color=0xFFB7E5C6.toInt(); p.textSize=h*.04f
-        val infoY=top+cell*7f
-        c.drawText("SCORE",sideX,infoY,p); c.drawText(s.score.toString(),sideX,infoY+cell,p)
-        c.drawText("LEVEL",sideX,infoY+cell*3f,p); c.drawText(s.level.toString(),sideX,infoY+cell*4f,p)
-        c.drawText("LINES",sideX,infoY+cell*6f,p); c.drawText(s.lines.toString(),sideX,infoY+cell*7f,p)
-        p.color=0xFF5C9B83.toInt(); c.drawRect(left-3f,top-3f,boardRight+3f,top+cell*20+3f,p)
-        p.color=0xFF0A2025.toInt(); c.drawRect(left,top,boardRight,top+cell*20,p)
-        for (row in 0 until 20) for (col in 0 until 10) {
-            val value=s.board[row][col]
-            val rect=RectF(left+col*cell+1f,top+row*cell+1f,left+(col+1)*cell-1f,top+(row+1)*cell-1f)
-            if(value==0){p.color=0xFF15343A.toInt();c.drawRect(rect,p)}else drawBlock(c,rect,value-1)
+                p.color = 0xFF15343A.toInt()
+                c.drawRect(rect, p)
+            } else drawBlock(c, rect, value - 1)
         }
         s.activeCells.forEach { pos ->
-            if(pos.y in 0..19 && pos.x in 0..9) drawBlock(c,RectF(left+pos.x*cell+1f,top+pos.y*cell+1f,left+(pos.x+1)*cell-1f,top+(pos.y+1)*cell-1f), s.activeShape)
+            if (pos.y in 0..19 && pos.x in 0..9) {
+                drawBlock(c, RectF(left + pos.x * cell + 1f, top + pos.y * cell + 1f,
+                    left + (pos.x + 1) * cell - 1f, top + (pos.y + 1) * cell - 1f), s.activeShape)
+            }
         }
+        p.color = 0xFF5C9B83.toInt(); p.style = Paint.Style.STROKE; p.strokeWidth = 3f
+        c.drawRect(left - 2f, top - 2f, boardRight + 2f, top + cell * 20f + 2f, p)
+        p.style = Paint.Style.FILL
+
+        val sideX = boardRight + w * .055f
+        p.color = 0xFFB7E5C6.toInt(); p.textAlign = Paint.Align.LEFT
+        p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        p.textSize = h * .045f
+        c.drawText("NEXT", sideX, top + cell * 1.2f, p)
+        val previewCell = cell * .72f
+        ToyGameEngine.SHAPES[s.nextShape].forEach { (sx, sy) ->
+            val rect = RectF(sideX + sx * previewCell, top + cell * 2f + sy * previewCell,
+                sideX + (sx + 1) * previewCell - 2f, top + cell * 2f + (sy + 1) * previewCell - 2f)
+            drawBlock(c, rect, s.nextShape)
+        }
+        p.color = 0xFFB7E5C6.toInt(); p.textSize = h * .04f
+        val infoY = top + cell * 7f
+        c.drawText("SCORE", sideX, infoY, p); c.drawText(s.score.toString(), sideX, infoY + cell, p)
+        c.drawText("LEVEL", sideX, infoY + cell * 3f, p); c.drawText(s.level.toString(), sideX, infoY + cell * 4f, p)
+        c.drawText("LINES", sideX, infoY + cell * 6f, p); c.drawText(s.lines.toString(), sideX, infoY + cell * 7f, p)
     }
 
     private fun drawBlock(c: Canvas, rect: RectF, shape: Int) {
