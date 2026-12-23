@@ -905,7 +905,7 @@ private fun View.setDebouncedClickListener(intervalMs: Long = 180L, action: () -
     var lastClickAt = 0L
     setOnClickListener {
         val now = android.os.SystemClock.elapsedRealtime()
-        if (now - lastClickAt >= intervalMs) {
+        if (lastClickAt == 0L || now - lastClickAt >= intervalMs) {
             lastClickAt = now
             action()
         }
