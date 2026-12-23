@@ -354,43 +354,37 @@ class RadioDialog(
         lateinit var scroll: ScrollView
         val stationListFrame = android.widget.FrameLayout(activity).apply {
             addView(stationsList, android.widget.FrameLayout.LayoutParams(-1, -2))
-            val scrollButtons = LinearLayout(activity).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setPadding(dp(3), dp(3), dp(3), dp(3))
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = dp(22).toFloat()
-                    setColor(0xCC102D43.toInt())
-                    setStroke(dp(1), 0x668FD9D0)
-                }
-                fun arrowButton(symbol: String, description: String, direction: Int) = TextView(activity).apply {
-                    text = symbol
-                    contentDescription = description
-                    gravity = Gravity.CENTER
-                    textSize = 25f
-                    setTextColor(0xFFFFFFFF.toInt())
-                    isClickable = true
-                    isFocusable = true
-                    background = GradientDrawable().apply {
-                        shape = GradientDrawable.OVAL
-                        setColor(0xFF17617A.toInt())
-                    }
-                    setOnClickListener {
-                        val distance = (scroll.height * 0.8f).toInt().coerceAtLeast(dp(220))
-                        scroll.smoothScrollBy(0, direction * distance)
-                    }
-                    layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-                        if (direction < 0) bottomMargin = dp(6)
-                    }
-                }
-                addView(arrowButton("↑", "Прокрутить список вверх", -1))
-                addView(arrowButton("↓", "Прокрутить список вниз", 1))
-            }
-            addView(scrollButtons, android.widget.FrameLayout.LayoutParams(-2, -2,
-                Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(8) })
         }
         root.addView(stationListFrame, LinearLayout.LayoutParams(-1, -2))
+        val scrollButtonsRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), dp(4), dp(4))
+            fun arrowButton(symbol: String, description: String, direction: Int) = TextView(activity).apply {
+                text = symbol
+                contentDescription = description
+                gravity = Gravity.CENTER
+                textSize = 20f
+                setTextColor(0xFFFFFFFF.toInt())
+                isClickable = true
+                isFocusable = true
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(8).toFloat()
+                    setColor(0xFF171717.toInt())
+                    setStroke(dp(1), 0xFF777777.toInt())
+                }
+                setOnClickListener {
+                    val distance = (scroll.height * 0.8f).toInt().coerceAtLeast(dp(220))
+                    scroll.smoothScrollBy(0, direction * distance)
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(38), dp(32)).apply {
+                    if (direction < 0) marginEnd = dp(6)
+                }
+            }
+            addView(arrowButton("↑", "Прокрутить список вверх", -1))
+            addView(arrowButton("↓", "Прокрутить список вниз", 1))
+        }
+        root.addView(scrollButtonsRow, LinearLayout.LayoutParams(-1, dp(40)))
 
         scroll = ScrollView(activity).apply {
             isFillViewport = true
