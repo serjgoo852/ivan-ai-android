@@ -298,5 +298,6 @@ Safety: the package contains only a JSON manifest and settings. It does not load
     <string name="radio_stop">Stop</string>
     <string name="radio_next">Next</string>
     <string name="radio_open_window">Window</string>
+    <string name="radio_volume_percent">Volume: %1$d%%</string>
     <string name="radio_close_card">Close</string>
 </resources>
