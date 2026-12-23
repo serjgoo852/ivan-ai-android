@@ -14,8 +14,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/radio_card_title"
-        android:textColor="#FFFFD6D6"
+        android:textColor="#FF8FD9D0"
         android:textSize="11sp"
+        android:fontFamily="sans-serif-medium"
         android:textStyle="bold" />
 
     <TextView
@@ -36,7 +37,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="3dp"
         android:text="@string/radio_status_stopped"
-        android:textColor="#FFFFD6D6"
+        android:textColor="#FF8FD9D0"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -45,7 +46,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="3dp"
-        android:textColor="#FFFFEAEA"
+        android:textColor="#FFB8D7E3"
         android:textSize="12sp"
         android:maxLines="3"
         android:ellipsize="end" />
@@ -71,7 +72,9 @@
             android:layout_weight="1"
             android:max="100"
             android:progress="50"
-            android:contentDescription="Громкость радио" />
+            android:contentDescription="Громкость радио"
+            android:progressTint="#FF48C9B0"
+            android:thumbTint="#FFB8F2E6" />
     </LinearLayout>
 
     <LinearLayout
@@ -91,7 +94,7 @@
             android:paddingHorizontal="1dp"
             android:text="@string/radio_previous"
             android:textColor="#FFFFFFFF"
-            android:backgroundTint="#FF9D263A"
+            android:backgroundTint="#FF31566D"
             android:textAllCaps="false"
             android:textSize="10sp" />
 
@@ -106,7 +109,8 @@
             android:paddingHorizontal="2dp"
             android:text="@string/radio_start"
             android:textColor="#FFFFFFFF"
-            android:backgroundTint="#FFE34B61"
+            android:backgroundTint="#FF168B83"
+            android:fontFamily="sans-serif-medium"
             android:textAllCaps="false"
             android:textSize="10sp" />
 
@@ -121,7 +125,7 @@
             android:paddingHorizontal="1dp"
             android:text="@string/radio_stop"
             android:textColor="#FFFFFFFF"
-            android:backgroundTint="#FF7D2637"
+            android:backgroundTint="#FF294A60"
             android:textAllCaps="false"
             android:textSize="10sp" />
 
@@ -136,7 +140,7 @@
             android:paddingHorizontal="1dp"
             android:text="@string/radio_next"
             android:textColor="#FFFFFFFF"
-            android:backgroundTint="#FF9D263A"
+            android:backgroundTint="#FF31566D"
             android:textAllCaps="false"
             android:textSize="10sp" />
 
@@ -151,7 +155,7 @@
             android:paddingHorizontal="1dp"
             android:text="@string/radio_open_window"
             android:textColor="#FFFFFFFF"
-            android:backgroundTint="#FFB93B52"
+            android:backgroundTint="#FF267D91"
             android:textAllCaps="false"
             android:textSize="10sp" />
     </LinearLayout>
@@ -169,7 +173,7 @@
             android:layout_weight="1"
             android:text="@string/ui_fullscreen"
             android:textColor="#FFFFFFFF"
-            android:backgroundTint="#FF263F66"
+            android:backgroundTint="#FF31566D"
             android:textAllCaps="false" />
 
         <Button
@@ -180,7 +184,7 @@
             android:layout_marginStart="7dp"
             android:text="@string/radio_close_card"
             android:textColor="#FFFFFFFF"
-            android:backgroundTint="#FF6D1F32"
+            android:backgroundTint="#FF294A60"
             android:textAllCaps="false" />
     </LinearLayout>
 
