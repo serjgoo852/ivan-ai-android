@@ -386,7 +386,7 @@ class RadioDialog(
         status.text = if (state == RadioPluginBridge.STATUS_ERROR) {
             "Ошибка: ${safeDetail.ifBlank { "Причина не указана" }}"
         } else if (safeDetail.isBlank() || state == RadioPluginBridge.STATUS_STOPPED) label else "$label\n$safeDetail"
-        status.maxLines = if (state == RadioPluginBridge.STATUS_ERROR) Int.MAX_VALUE else 3
+        status.maxLines = if (state == RadioPluginBridge.STATUS_ERROR) 100 else 3
         status.isSingleLine = false
         status.setHorizontallyScrolling(false)
         status.setPadding(dp(10), dp(8), dp(18), dp(8))
