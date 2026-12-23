@@ -37,7 +37,8 @@ class RadioCommandParserTest {
         assertNull(RadioCommandParser.parse("включи свет"))
         assertNull(RadioCommandParser.parse("включи музыку"))
         assertNull(RadioCommandParser.parse("поставь будильник"))
-    }\n    @Test fun ignoresOrdinaryPrompts() {
+    }
+    @Test fun ignoresOrdinaryPrompts() {
         assertNull(RadioCommandParser.parse("какая сегодня погода"))
         assertNull(RadioCommandParser.parse("расскажи о музыке"))
     }
