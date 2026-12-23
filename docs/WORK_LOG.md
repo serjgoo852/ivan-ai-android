@@ -3626,3 +3626,6 @@ Implemented on `feature/plugin-system-png`:
 Code commit: `885ebb29846808a15617b301837b1b5efec38925f1ed2a234ff78b85902a598f`.
 
 No changes to main, app identity/signing, camera, Gemma model, encrypted memory, radio, timer service/channel, or CI workflow definitions. GitHub Actions and real-device touch/visual acceptance are required before distributing an APK.
+
+
+Follow-up refinement on 2026-12-23: the game state collector now also updates the status text and button labels only when their displayed text actually changes, and changes the melody button enabled state only when required. This removes redundant per-tick view updates across both games. Follow-up code commit: `bf55f7bbcbe403ab448cda6d5732e5d832267b96d58b49e093349f9dfdeb3f0d`.
