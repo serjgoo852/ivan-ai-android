@@ -189,7 +189,7 @@ class RadioDialog(
             setTextColor(0xFFB8D7E3.toInt())
         }
         val volumeMax = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        val volumeSeek = SeekBar(activity).apply {
+        val volumeSeek = SeekBar(uiContext).apply {
             max = volumeMax
             progressTintList = ColorStateList.valueOf(0xFF48C9B0.toInt())
             thumbTintList = ColorStateList.valueOf(0xFFB8F2E6.toInt())
@@ -698,7 +698,7 @@ class RadioDialog(
     }
 
     private fun confirmRemoveStation(station: RadioStation) {
-        AlertDialog.Builder(activity)
+        AlertDialog.Builder(uiContext)
             .setTitle(s(R.string.radio_delete_title))
             .setMessage(s(R.string.radio_delete_message, station.name))
             .setNegativeButton(s(R.string.plugins_cancel), null)
@@ -723,7 +723,7 @@ class RadioDialog(
     }
 
     private fun showDiagnostic() {
-        AlertDialog.Builder(activity)
+        AlertDialog.Builder(uiContext)
             .setTitle(s(R.string.radio_diagnostic))
             .setMessage(lastDiagnostic)
             .setNegativeButton(s(R.string.plugins_close), null)
@@ -847,7 +847,7 @@ class RadioDialog(
                 setPadding(0, dp(8), 0, 0)
             })
         }
-        AlertDialog.Builder(activity)
+        AlertDialog.Builder(uiContext)
             .setTitle(s(R.string.radio_url_import_title))
             .setView(content)
             .setNegativeButton(s(R.string.plugins_cancel), null)
@@ -967,7 +967,7 @@ class RadioDialog(
             addView(name)
             addView(url)
         }
-        AlertDialog.Builder(activity).setTitle(s(R.string.radio_add_station_title)).setView(box)
+        AlertDialog.Builder(uiContext).setTitle(s(R.string.radio_add_station_title)).setView(box)
             .setNegativeButton(s(R.string.plugins_cancel), null).setPositiveButton(s(R.string.radio_check_and_add)) { _, _ ->
                 val stationName = name.text.toString().trim()
                 val stream = url.text.toString().trim()
