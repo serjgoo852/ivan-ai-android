@@ -3495,3 +3495,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 - PluginManagerDialog оформлен в палитре Ивана: тёмно-сине-бирюзовый фон, карточки с градиентом и тонкой бирюзовой рамкой, кнопки с закруглением, светлая типографика и счётчик загруженных плагинов. Применено ко всем карточкам, включая таймеры, конвертеры и игры.
 - Изменены только RadioStationStore.kt, RadioDialog.kt, PluginManagerDialog.kt и журналы. main, applicationId, подпись, таймеры/сигнал, камера, память, CI и прочие защищённые зоны не менялись.
 - GitHub Actions для нового изменения запущены; APK не устанавливать и ссылку на скачивание не выдавать до отдельного запроса пользователя и успешных проверок.
+
+
+### 2026-12-23 — scroll arrows moved to bottom rows
+- Chat and radio scroll controls no longer float over message bubbles or station cards; each pair now sits in a dedicated row below its scrollable content.
+- Both pairs use compact monochrome black controls with white arrows and a subtle grey outline.
+- Scroll actions are unchanged. Timer alarm channel/service, app identity/signing, camera and encrypted memory remain untouched.
+- Awaiting Plugin Branch Validation and Validate Ivan Radio Integration on the updated branch before distributing an APK.
