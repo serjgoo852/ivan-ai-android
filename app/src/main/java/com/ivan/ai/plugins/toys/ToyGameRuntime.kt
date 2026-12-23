@@ -426,6 +426,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
     private var fullscreenMode = false
     private var onFullscreen: (() -> Unit)? = null
     private var boardSizeAnimator: ValueAnimator? = null
+    private var boardTargetHeight = (300 * resources.displayMetrics.density).toInt()
     private val wolfControls = LinearLayout(context)
     private val tetrisControls = LinearLayout(context)
 
@@ -581,7 +582,10 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             val ratio = if (gameId == ToyGameId.TETRIS) 0.68f else 0.40f
             (resources.displayMetrics.heightPixels * ratio).toInt().coerceAtLeast(dp(300))
         } else if (gameId == ToyGameId.TETRIS) dp(380) else dp(300)
-        animateBoardHeight(targetBoardHeight)
+        if (targetBoardHeight != boardTargetHeight) {
+            boardTargetHeight = targetBoardHeight
+            animateBoardHeight(targetBoardHeight)
+        }
     }
 
     private fun animateBoardHeight(targetHeight: Int) {
@@ -603,6 +607,9 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
     fun dispose() {
         boardSizeAnimator?.cancel()
         boardSizeAnimator = null
+        // A detach can happen at the exact end of a window animation. Snap to
+        // the intended final size so the subsequent rebind cannot restart it.
+        board.layoutParams = board.layoutParams.apply { height = boardTargetHeight }
         scope?.cancel()
         scope = null
         onClose = null
