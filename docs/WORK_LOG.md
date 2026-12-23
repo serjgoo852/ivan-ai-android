@@ -3352,3 +3352,13 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Краш не воспроизводился на устройстве в этой сессии, пользовательский Logcat/tombstone не предоставлен. Поэтому подтверждённого стектрейса для трёх экранов пока нет; добавлены `IvanToyFullscreen` и `IvanRadioFullscreen` сообщения об ошибках открытия с исключением. Реальная проверка на Huawei и сбор crash log после воспроизведения остаются обязательными.
 
 - Дополнительная lifecycle-защита: dismiss полноэкранных game/radio Dialog при attach/detach RecyclerView и при закрытии radio-card выполняется через `runCatching`, чтобы teardown окна после уничтожения Activity не выбрасывал вторичное исключение.
+
+
+## 2026-12-23 — fullscreen/game/radio regression correction
+- Root cause of the fullscreen failure: the chat is hosted by `OverlayController` from the overlay service, and `AppLanguage.wrap(context)` returns a configuration context rather than an `Activity`. The previous `resolveActivity()` path therefore returned null and silently aborted every fullscreen open.
+- `ChatAdapter.kt`: game fullscreen now uses the existing overlay permission and `WindowManager.TYPE_APPLICATION_OVERLAY`, with explicit open-failure toast/log and safe remove; radio fullscreen routes through the Activity-owned radio manager instead of attempting an Activity Dialog from a service context.
+- `MainActivity.kt` + `RadioDialog.kt`: the chat's radio-window intent now opens the radio manager (not Plugin Manager); fullscreen manager uses MATCH_PARENT window sizing and immersive flags. Preserved the agreed compact radio layout: current station/status and cause, previous/play-pause/stop/next, volume, tap-to-play station list, collapsed search/import, diagnostics copy, station deletion.
+- `ToyGameRuntime.kt`: restored visible central wolf and basket; four hen/perch/tray lanes are positioned at TL/BL/TR/BR in the same order as controls; corrected inward perch offsets. Added explicit view dispose.
+- `ChatAdapter.kt` game state collector no longer calls `notifyItemChanged` every 260 ms; the game view already observes StateFlow directly. This avoids RecyclerView rebinding during play and breaking button/touch state. A temporary adapter detach does not close the game while its fullscreen overlay is active. Recycled game cards dispose their collectors.
+- Protected boundaries checked: `applicationId=com.ivan.ai.next`; manifest timer service remains declared; no edits to `TimerAlarmService`, `USAGE_ALARM`, timer stop routing, signing, or `main`.
+- Device acceptance remains pending: fullscreen entry/exit, Tetris pause/resume/restart/Game Over, Wolf corner layout, and radio playback/UI must be exercised on Huawei. CI build/test is not a substitute for device acceptance.
