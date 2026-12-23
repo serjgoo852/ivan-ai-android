@@ -3612,3 +3612,17 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Wolf and Eggs visual adjustment: reduced wolf sprite scale from 0.16 to 0.12 and target pad radius from 0.105 to 0.080; spread the four catch positions from 0.34/0.66 × 0.36/0.64 to 0.30/0.70 × 0.30/0.70; increased portrait board allocation from 80% to 92% of host width (capped at 440dp).
 - Code commits: 2987858a6571fd45bc9f7b359c0e36902d6ba8f7e78bd91e2c83d70e866f10ff (speaking layout crash) and b4a24b43db9dac920a6116671e321b8733c16445aeda56a8dfd6efcfa5249e06 (game controls / Wolf layout).
 - These are source-level fixes; the Huawei device still needs acceptance testing. Do not distribute an APK until both required GitHub Actions checks pass. No changes to main, camera, GemmaModelStore/model configuration, encrypted memory, timer service/channel, radio implementation, applicationId, signing configuration, or CI workflow definitions.
+
+
+## 2026-12-23 — fullscreen game sizing and touch-state stability
+
+User reported large unused top/bottom areas in fullscreen Wolf and Eggs and Tetris, plus controls that appear to stick or ignore taps.
+
+Implemented on `feature/plugin-system-png`:
+- Removed the portrait-fullscreen board-height cap based on 92% of screen width. The board now receives the measured remaining screen height after title, status and controls, so Tetris cells use the available vertical space and Wolf scene fills the game viewport.
+- Stopped reapplying Wolf lane-button selected state and tint on every 260 ms game tick. Selection/tint now changes only when the selected lane actually changes; enabled state is also assigned only when it changes. This avoids repeatedly resetting button drawable/pressed state during touch interaction.
+- Audited every game action binding: fullscreen/minimize, close, restart, pause/resume, sound toggle, melody cycle, all four Wolf lanes, and Tetris left/down/right/rotate/hard-drop. Existing engine action mapping and game rules are preserved.
+
+Code commit: `885ebb29846808a15617b301837b1b5efec38925f1ed2a234ff78b85902a598f`.
+
+No changes to main, app identity/signing, camera, Gemma model, encrypted memory, radio, timer service/channel, or CI workflow definitions. GitHub Actions and real-device touch/visual acceptance are required before distributing an APK.
