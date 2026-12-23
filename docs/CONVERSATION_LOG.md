@@ -3235,3 +3235,16 @@ Awaiting CI on the final branch HEAD. Device verification is needed for left/rig
 - The Tetris well now receives more vertical space in both the chat card and fullscreen mode; fullscreen sizing is based on the actual measured host height. Wolf and Eggs keeps its existing dimensions.
 - The three movement arrows are larger and spaced farther apart; rotate and hard-drop controls are taller, easier to read, and use compact labels.
 - No gameplay rules or protected project areas were changed. Awaiting both required GitHub Actions checks before any APK distribution.
+
+
+## 2026-12-23 — immediate exit when microphone is tapped
+
+User clarified that the app closes immediately on tapping the microphone, before any text or recognition status appears. Investigation confirmed the button enters the offline Vosk startup sequence. Existing startup handling covered `Exception`, but fatal JVM errors could escape; voice-state and diagnostic callbacks were also unguarded.
+
+Implemented on `feature/plugin-system-png`:
+- Added a synchronous guard around the microphone toggle.
+- Extended Vosk model/recognizer initialization and AudioRecord startup handling to capture fatal JVM `Throwable` failures and log the exact stage.
+- Isolated voice-state and diagnostic callbacks and guarded Toast reporting.
+- Kept the Vosk engine and microphone workflow; no changes to camera, GemmaModelStore, encrypted memory, timer service/channel, radio, games, application ID, signing, CI workflows, or `main`.
+
+This hardens recoverable JVM failure paths but cannot catch a native process abort. Physical Huawei verification is required; if it still exits, collect Android crash details/logcat to identify a native fault rather than guessing.
