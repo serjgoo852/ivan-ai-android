@@ -10,11 +10,6 @@ import com.ivan.ai.plugins.core.PluginToolDispatcher
 import com.ivan.ai.plugins.radio.RadioCommand
 import com.ivan.ai.plugins.radio.RadioCommandParser
 import com.ivan.ai.plugins.radio.RadioPlugin
-import com.ivan.ai.plugins.notes.NotesCommand
-import com.ivan.ai.plugins.notes.NotesCommandParser
-import com.ivan.ai.plugins.notes.NotesCommandConfig
-import com.ivan.ai.plugins.notes.NotesPlugin
-import com.ivan.ai.plugins.notes.NotesStore
 import java.io.File
 import com.ivan.ai.plugins.timers.TimerCommandParser
 import com.ivan.ai.plugins.timers.TimerEngine
@@ -33,7 +28,6 @@ class ChatPluginRouter(context: Context) {
         val message: String,
         val file: File? = null,
         val isRadioCommand: Boolean = false,
-        val isNotesCommand: Boolean = false,
         val isTimerCommand: Boolean = false,
         val isConverterCommand: Boolean = false,
         val isGameCommand: Boolean = false,
@@ -111,44 +105,6 @@ class ChatPluginRouter(context: Context) {
         if (converterPack == null && ConverterCommandParser.looksLikeConversionRequest(normalized)) {
             return ChatResult("Конвертеры", "Плагин «Конвертеры» не установлен. Импортируй ivan-converters-1.0.0.zip в разделе «Плагины».", isConverterCommand = true)
         }
-        val notesInstalled = store.isInstalled(NotesPlugin.PLUGIN_ID)
-        val notesEnabled = notesInstalled && preferences.isEnabled(NotesPlugin().descriptor)
-        if (notesEnabled) {
-            val notesStore = NotesStore(appContext)
-            val notesConfig = store.notesPackage()?.plugin?.commandConfig ?: NotesCommandConfig()
-            val exactMatches = if (notesConfig.exactLookupEnabled) notesStore.findExactTitleOrTag(normalized) else emptyList()
-            if (exactMatches.isNotEmpty()) {
-                val message = if (exactMatches.size == 1) {
-                    val note = exactMatches.single()
-                    "Заметка «${note.title}»:\n${note.text}"
-                } else {
-                    "Найдено несколько заметок с таким заголовком или тегом:\n" +
-                        exactMatches.joinToString("\n\n") { "• ${it.title} [${it.id}]\n${it.text}" }
-                }
-                return ChatResult("Заметки", message, isNotesCommand = true)
-            }
-
-            val commands = NotesCommandParser.parseSequence(normalized, notesConfig)
-            if (commands.isNotEmpty()) {
-                val registry = PluginRegistry().apply { register(NotesPlugin()) }
-                val dispatcher = PluginToolDispatcher(registry, preferences)
-                val messages = commands.map { command ->
-                    val (tool, input) = when (command) {
-                        is NotesCommand.Save -> NotesPlugin.TOOL_SAVE to mapOf("text" to command.text)
-                        is NotesCommand.Search -> NotesPlugin.TOOL_SEARCH to mapOf("query" to command.query)
-                        NotesCommand.ListAll -> NotesPlugin.TOOL_LIST to emptyMap()
-                        is NotesCommand.Delete -> NotesPlugin.TOOL_DELETE to mapOf("target" to command.target)
-                    }
-                    when (val result = dispatcher.dispatch(appContext, NotesPlugin.PLUGIN_ID, tool, input)) {
-                        is PluginResult.Success -> result.message
-                        is PluginResult.Failure -> "Плагин «Заметки» не выполнил команду: ${result.message}"
-                    }
-                }
-                return ChatResult("Заметки", messages.joinToString("\n\n"), isNotesCommand = true)
-            }
-        }
-
-
         if (!DIAGRAM_INTENT.containsMatchIn(normalized)) return null
 
         val registry = PluginRegistry()
