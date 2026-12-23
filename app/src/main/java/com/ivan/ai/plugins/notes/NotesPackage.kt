@@ -3,6 +3,15 @@ package com.ivan.ai.plugins.notes
 import org.json.JSONArray
 import org.json.JSONObject
 
+data class NoteAttachment(
+    val id: String,
+    val name: String,
+    val mimeType: String,
+    val size: Long,
+    val relativePath: String,
+    val addedAt: Long
+)
+
 data class NoteRecord(
     val id: String,
     val title: String,
@@ -11,7 +20,8 @@ data class NoteRecord(
     val updatedAt: Long,
     val tag: String = "",
     val pinned: Boolean = false,
-    val reminderAt: Long? = null
+    val reminderAt: Long? = null,
+    val attachments: List<NoteAttachment> = emptyList()
 )
 
 /**
@@ -226,7 +236,12 @@ internal fun mergeNotesById(
 ): List<NoteRecord> {
     val byId = LinkedHashMap<String, NoteRecord>()
     existing.forEach { byId[it.id] = it }
-    incoming.forEach { byId[it.id] = it }
+    incoming.forEach { incomingNote ->
+        val existingNote = byId[incomingNote.id]
+        byId[incomingNote.id] = if (existingNote != null && incomingNote.attachments.isEmpty()) {
+            incomingNote.copy(attachments = existingNote.attachments)
+        } else incomingNote
+    }
     return byId.values.sortedWith(compareByDescending<NoteRecord> { it.pinned }.thenByDescending { it.updatedAt })
 }
 
