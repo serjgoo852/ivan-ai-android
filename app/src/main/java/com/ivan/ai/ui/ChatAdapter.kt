@@ -79,9 +79,11 @@ class ChatAdapter(
     private var fullscreenGameOriginalParams: ViewGroup.LayoutParams? = null
     private var fullscreenGameId: String? = null
     private var fullscreenVisibilitySuppressed = false
+    private val gameAttachmentState = FullscreenGameAttachmentState()
     private var pluginPreferences: PluginPreferences? = null
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        gameAttachmentState.onRecyclerAttached()
         super.onAttachedToRecyclerView(recyclerView)
         NotesStore(recyclerView.context)
         installedPlugins = InstalledPluginStore(recyclerView.context)
@@ -145,8 +147,12 @@ class ChatAdapter(
         timerStateJob = null
         gameStateJob = null
         radioScope = null
-        // A temporary RecyclerView detach must not destroy a game shown in its fullscreen host.
-        if (fullscreenGameOverlay == null) ToyGameRuntime.close()
+        // Keep the engine only while its fullscreen host is genuinely visible. If the panel
+        // collapses during fullscreen play, the fullscreen close path must dispose the game
+        // instead of restoring its card into a RecyclerView that is no longer on screen.
+        if (gameAttachmentState.onRecyclerDetached(fullscreenGameOverlay != null)) {
+            ToyGameRuntime.close()
+        }
         super.onDetachedFromRecyclerView(recyclerView)
     }
 
@@ -551,10 +557,20 @@ class ChatAdapter(
             }
             android.util.Log.i("IvanToyFullscreen", "OPENED game=$gameId reusedCard=true transition=atomic")
         } catch (error: Exception) {
-            root?.let { failedRoot -> runCatching { windowManager.removeViewImmediate(failedRoot) } }
-            restoreFullscreenGameCard(context)
-            fullscreenGameOverlay = null
-            fullscreenGameWindowManager = null
+            val failedRoot = root
+            val removed = failedRoot?.let { removeFullscreenOverlay(it, windowManager) } ?: true
+            if (removed) {
+                restoreFullscreenGameCard(context)
+                fullscreenGameOverlay = null
+                fullscreenGameWindowManager = null
+            } else {
+                // Even a failed open must not leave a full-screen touchable window behind.
+                fullscreenGameOverlay = failedRoot
+                fullscreenGameWindowManager = windowManager
+                fullscreenGameCard?.dispose()
+                ToyGameRuntime.close()
+                gameAttachmentState.onFullscreenClosed()
+            }
             restoreFullscreenVisibility()
             android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED game=$gameId", error)
             Toast.makeText(context, AppLanguage.wrap(context).getString(R.string.ui_game_fullscreen_open_failed, error.localizedMessage ?: error.javaClass.simpleName), Toast.LENGTH_LONG).show()
@@ -565,15 +581,66 @@ class ChatAdapter(
         if (restoreCard) fullscreenGameCard?.setFullscreenMode(false)
         val manager = fullscreenGameWindowManager
             ?: (view.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)
-        runCatching { manager?.removeViewImmediate(view) }
-            .onFailure { android.util.Log.w("IvanToyFullscreen", "REMOVE_FAILED", it) }
+        val removed = removeFullscreenOverlay(view, manager)
+
+        if (!removed) {
+            // Keep the reference so a later close/detach can retry removal. The fallback
+            // above disables touch and visibility, so the stale window cannot cover chat.
+            fullscreenGameCard?.dispose()
+            ToyGameRuntime.close()
+            gameAttachmentState.onFullscreenClosed()
+            restoreFullscreenVisibility()
+            android.util.Log.e("IvanToyFullscreen", "REMOVE_STILL_ATTACHED: overlay made invisible and non-touchable")
+            return
+        }
+
         if (fullscreenGameOverlay === view) {
             fullscreenGameOverlay = null
             fullscreenGameWindowManager = null
         }
-        if (restoreCard) restoreFullscreenGameCard(view.context)
-        else clearFullscreenGameCardReferences()
+        val disposeDetachedGame = gameAttachmentState.shouldDisposeOnFullscreenClose()
+        if (restoreCard && !disposeDetachedGame) {
+            restoreFullscreenGameCard(view.context)
+        } else {
+            clearFullscreenGameCardReferences()
+        }
+        if (disposeDetachedGame) {
+            gameAttachmentState.onFullscreenClosed()
+            ToyGameRuntime.close()
+        }
         restoreFullscreenVisibility()
+    }
+
+    /**
+     * Remove the full-screen application overlay without ever leaving a touchable
+     * transparent window above the chat if WindowManager rejects the first removal.
+     */
+    private fun removeFullscreenOverlay(view: View, manager: WindowManager?): Boolean {
+        if (!view.isAttachedToWindow) return true
+        if (manager == null) {
+            view.visibility = View.INVISIBLE
+            return false
+        }
+        return try {
+            manager.removeViewImmediate(view)
+            !view.isAttachedToWindow
+        } catch (error: RuntimeException) {
+            android.util.Log.w("IvanToyFullscreen", "REMOVE_IMMEDIATE_FAILED", error)
+            val params = view.layoutParams as? WindowManager.LayoutParams
+            if (params != null) {
+                params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                params.alpha = 0f
+                view.visibility = View.INVISIBLE
+                runCatching { manager.updateViewLayout(view, params) }
+                    .onFailure { android.util.Log.w("IvanToyFullscreen", "DISABLE_STALE_OVERLAY_FAILED", it) }
+            } else {
+                view.visibility = View.INVISIBLE
+            }
+            runCatching { manager.removeView(view) }
+                .onFailure { android.util.Log.w("IvanToyFullscreen", "REMOVE_FALLBACK_FAILED", it) }
+            !view.isAttachedToWindow
+        }
     }
 
     /**
