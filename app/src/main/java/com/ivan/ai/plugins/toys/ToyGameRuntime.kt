@@ -1,6 +1,7 @@
 package com.ivan.ai.plugins.toys
 
 import android.content.Context
+import android.animation.ValueAnimator
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -14,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
 import android.view.Gravity
+import android.view.animation.DecelerateInterpolator
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
@@ -423,6 +425,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
     private val restart = Button(context)
     private var fullscreenMode = false
     private var onFullscreen: (() -> Unit)? = null
+    private var boardSizeAnimator: ValueAnimator? = null
     private val wolfControls = LinearLayout(context)
     private val tetrisControls = LinearLayout(context)
 
@@ -539,12 +542,11 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         wolfControls.visibility = if (gameId == ToyGameId.WOLF_EGGS) VISIBLE else GONE
         tetrisControls.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
         melody.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
-        board.layoutParams = board.layoutParams.apply {
-            height = if (fullscreenMode) {
-                val ratio = if (gameId == ToyGameId.TETRIS) 0.68f else 0.40f
-                (resources.displayMetrics.heightPixels * ratio).toInt().coerceAtLeast(dp(300))
-            } else if (gameId == ToyGameId.TETRIS) dp(380) else dp(300)
-        }
+        val targetBoardHeight = if (fullscreenMode) {
+            val ratio = if (gameId == ToyGameId.TETRIS) 0.68f else 0.40f
+            (resources.displayMetrics.heightPixels * ratio).toInt().coerceAtLeast(dp(300))
+        } else if (gameId == ToyGameId.TETRIS) dp(380) else dp(300)
+        animateBoardHeight(targetBoardHeight)
         if (ToyGameRuntime.state.value?.gameId != gameId) ToyGameRuntime.start(context, gameId)
         scope?.cancel()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { collector ->
@@ -573,7 +575,25 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         }
     }
 
+    private fun animateBoardHeight(targetHeight: Int) {
+        val currentHeight = board.layoutParams?.height?.takeIf { it > 0 } ?: targetHeight
+        if (currentHeight == targetHeight) return
+        boardSizeAnimator?.cancel()
+        boardSizeAnimator = ValueAnimator.ofInt(currentHeight, targetHeight).apply {
+            duration = 220L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { frame ->
+                val params = board.layoutParams ?: return@addUpdateListener
+                params.height = frame.animatedValue as Int
+                board.layoutParams = params
+            }
+        }
+        boardSizeAnimator?.start()
+    }
+
     fun dispose() {
+        boardSizeAnimator?.cancel()
+        boardSizeAnimator = null
         scope?.cancel()
         scope = null
         onClose = null
