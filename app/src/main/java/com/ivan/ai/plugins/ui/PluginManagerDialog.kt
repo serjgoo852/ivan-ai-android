@@ -509,9 +509,25 @@ class PluginManagerDialog(
         list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
     }
 
+    private fun localizedConverterCategoryTitle(category: com.ivan.ai.plugins.converters.ConverterCategory): String =
+        if (isEnglish()) category.titleEn.ifBlank { category.title } else category.title
+
+    private fun localizedConverterUnitTitle(unit: com.ivan.ai.plugins.converters.ConverterUnit): String =
+        if (isEnglish()) unit.titleEn.ifBlank { unit.title } else unit.title
+
     private fun showConverterInfo(pack: PluginPackage) {
         if (!preferences.isEnabled(pack.id, true)) return
-        showPluginProperties(localizedPackTitle(pack), localizedString(R.string.plugin_properties_converters))
+        val categoryDetails = pack.converterCategories.joinToString("\n\n") { category ->
+            val units = category.units.joinToString(", ") { unit ->
+                "${localizedConverterUnitTitle(unit)} (${unit.symbol})"
+            }
+            "${localizedConverterCategoryTitle(category)}: $units"
+        }
+        val description = localizedPackDescription(pack)
+        val body = listOf(description, categoryDetails).filter { it.isNotBlank() }.joinToString("\n\n")
+        showPluginProperties(localizedPackTitle(pack), body.ifBlank {
+            localizedString(R.string.plugin_properties_converters)
+        })
     }
     private fun renderTimerCard() {
         val pack = installedStore.timerPackage() ?: return
