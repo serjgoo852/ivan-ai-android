@@ -183,9 +183,12 @@ class PluginManagerDialog(
             val manifestDescription = when (descriptor.id) {
                 SchemaPngPlugin.PLUGIN_ID -> localizedString(R.string.plugin_properties_png)
                 NotesPackage.PLUGIN_ID -> localizedString(R.string.plugin_properties_notes)
-                RadioPlugin.PLUGIN_ID -> localizedString(R.string.plugin_properties_radio)
-                "ivan.plugin.timers" -> localizedString(R.string.plugin_properties_timers)
-                PluginPackage.CONVERTER_PLUGIN_ID -> localizedString(R.string.plugin_properties_converters)
+                RadioPlugin.PLUGIN_ID -> installedStore.radioPackage()?.let(::localizedPackDescription)
+                    ?: localizedString(R.string.plugin_properties_radio)
+                "ivan.plugin.timers" -> installedStore.timerPackage()?.let(::localizedPackDescription)
+                    ?: localizedString(R.string.plugin_properties_timers)
+                PluginPackage.CONVERTER_PLUGIN_ID -> installedStore.convertersPackage()?.let(::localizedPackDescription)
+                    ?: localizedString(R.string.plugin_properties_converters)
                 PluginPackage.TOYS_PLUGIN_ID -> localizedString(R.string.plugin_properties_toys)
                 "diagram.process-flow" -> localizedString(R.string.plugin_properties_process_flow)
                 else -> if (downloaded != null) localizedPackDescription(downloaded.pack) else descriptor.description
