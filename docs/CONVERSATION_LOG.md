@@ -3315,3 +3315,12 @@ Game controls now use direct click listeners rather than a 100 ms debounce helpe
 Commits: 2987858a6571fd45bc9f7b359c0e36902d6ba8f7e78bd91e2c83d70e866f10ff; b4a24b43db9dac920a6116671e321b8733c16445aeda56a8dfd6efcfa5249e06.
 
 Both required GitHub Actions checks must pass before a new APK is shared. Physical Huawei testing remains necessary to confirm the crash and touch behavior are resolved. Protected areas and main were not changed.
+
+
+### 2026-12-23 — games: use fullscreen height and avoid resetting active button states
+
+- User reported large empty areas above/below both games in fullscreen and sticking/unresponsive controls.
+- Removed the portrait fullscreen board height cap tied to device width; the board now uses the actual remaining height after fixed UI controls.
+- Wolf lane selection/tint and control enabled states now update only when their values change, rather than resetting view state on every 260 ms tick. Audited action wiring for fullscreen, close, restart, pause/resume, sound, melody, four Wolf lanes and five Tetris actions.
+- Code commit: `885ebb29846808a15617b301837b1b5efec38925f1ed2a234ff78b85902a598f`.
+- Awaiting both required Actions and Huawei handset verification. No APK until checks are green. No changes to `main`, applicationId/signing, camera, Gemma, encrypted memory, radio or timer service/channel.
