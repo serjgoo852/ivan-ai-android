@@ -60,7 +60,7 @@
             android:id="@+id/radioVolumeLabel"
             android:layout_width="92dp"
             android:layout_height="wrap_content"
-            android:text="Громкость: 50%"
+            android:text="@string/radio_volume_percent"
             android:textColor="#FFFFFFFF"
             android:textSize="12sp"
             android:textStyle="bold" />
