@@ -47,6 +47,15 @@ class RadioPluginTest {
         assertEquals("https://object.example/live", objectPack.single().streamUrl)
     }
 
+    @Test fun importsTitleAliasAndSearchableTags() {
+        val stations = RadioStationStore.parseJson(
+            """[{"title":"Title Alias FM","url":"https://title.example/live","tags":["Jazz","Chill"]}]"""
+        )
+        assertEquals("Title Alias FM", stations.single().name)
+        assertTrue(stations.single().genre.contains("Jazz"))
+        assertTrue(stations.single().genre.contains("Chill"))
+    }
+
     @Test fun rejectsEmptyOrUnsafeJsonStationPacks() {
         try {
             RadioStationStore.parseJson("""[{"name":"Unsafe","url":"http://example.com/live"}]""")
