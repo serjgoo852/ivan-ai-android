@@ -70,6 +70,8 @@ class NotesReminderReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_NOTE_REMINDER = "com.ivan.ai.notes.ACTION_REMINDER"
         const val EXTRA_NOTE_ID = "com.ivan.ai.notes.EXTRA_NOTE_ID"
+        const val EXTRA_NOTE_TITLE = "com.ivan.ai.notes.EXTRA_NOTE_TITLE"
+        const val EXTRA_NOTE_TEXT = "com.ivan.ai.notes.EXTRA_NOTE_TEXT"
         const val CHANNEL_ID = "ivan_notes_reminders"
         const val CHANNEL_NAME = "Напоминания о заметках"
     }

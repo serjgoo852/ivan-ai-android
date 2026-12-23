@@ -58,6 +58,7 @@ class NotesStore(context: Context) {
         val body = text.trim()
         require(body.isNotBlank()) { "Нельзя сохранить пустую заметку." }
         require(body.length <= 10000) { "Заметка слишком длинная (максимум 10 000 символов)." }
+        require(reminderAt == null || reminderAt > System.currentTimeMillis()) { "Время напоминания должно быть в будущем." }
         val current = readNotes()
         require(current.size < NotesPackage.MAX_NOTES) { "Достигнут лимит в 2 000 заметок." }
         val now = System.currentTimeMillis()
