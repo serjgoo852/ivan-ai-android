@@ -78,7 +78,7 @@ class RadioDialog(
     private var urlImportRequestId = 0
 
     fun show(fullscreen: Boolean = false, onFullscreenDismiss: (() -> Unit)? = null) {
-        val root = LinearLayout(activity).apply {
+        val root = LinearLayout(uiContext).apply {
             orientation = LinearLayout.VERTICAL
             clipChildren = false
             clipToPadding = false
@@ -110,17 +110,17 @@ class RadioDialog(
             ).apply { cornerRadius = if (fullscreen) 0f else dp(18).toFloat() }
         }
 
-        val header = LinearLayout(activity).apply {
+        val header = LinearLayout(uiContext).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(TextView(activity).apply {
+        header.addView(TextView(uiContext).apply {
             text = s(R.string.radio_card_title)
             textSize = 18f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(0xFFFFFFFF.toInt())
         }, LinearLayout.LayoutParams(0, dp(44), 1f))
-        header.addView(Button(activity).apply {
+        header.addView(Button(uiContext).apply {
             text = s(R.string.plugins_close)
             minHeight = dp(40)
             styleButton(this, primary = true)
@@ -128,13 +128,13 @@ class RadioDialog(
         }, LinearLayout.LayoutParams(dp(96), dp(42)))
         root.addView(header)
 
-        root.addView(TextView(activity).apply {
+        root.addView(TextView(uiContext).apply {
             text = s(R.string.radio_now_playing)
             textSize = 13f
             setTextColor(0xFFB8D7E3.toInt())
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         })
-        currentStation = TextView(activity).apply {
+        currentStation = TextView(uiContext).apply {
             text = s(R.string.radio_station_not_selected)
             textSize = 19f
             typeface = Typeface.DEFAULT_BOLD
@@ -144,7 +144,7 @@ class RadioDialog(
         }
         root.addView(currentStation)
 
-        status = TextView(activity).apply {
+        status = TextView(uiContext).apply {
             text = s(R.string.radio_status_ready)
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
@@ -153,11 +153,11 @@ class RadioDialog(
         }
         root.addView(status)
 
-        val controls = LinearLayout(activity).apply {
+        val controls = LinearLayout(uiContext).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
-        fun control(label: String, primary: Boolean = false, onClick: () -> Unit) = Button(activity).apply {
+        fun control(label: String, primary: Boolean = false, onClick: () -> Unit) = Button(uiContext).apply {
             text = label
             isAllCaps = false
             textSize = 11f
@@ -178,12 +178,12 @@ class RadioDialog(
         root.addView(controls)
 
         val audioManager = activity.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val volumeRow = LinearLayout(activity).apply {
+        val volumeRow = LinearLayout(uiContext).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(4), 0, dp(4))
         }
-        val volumeLabel = TextView(activity).apply {
+        val volumeLabel = TextView(uiContext).apply {
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFFB8D7E3.toInt())
@@ -210,7 +210,7 @@ class RadioDialog(
         volumeRow.addView(volumeSeek, LinearLayout.LayoutParams(0, dp(44), 1f))
         root.addView(volumeRow)
 
-        val diagnosticButton = Button(activity).apply {
+        val diagnosticButton = Button(uiContext).apply {
             text = s(R.string.radio_diagnostic_copy)
             isAllCaps = false
             textSize = 12f
@@ -220,7 +220,7 @@ class RadioDialog(
         }
         root.addView(diagnosticButton)
 
-        val toolsToggle = Button(activity).apply {
+        val toolsToggle = Button(uiContext).apply {
             text = s(R.string.radio_tools_collapsed)
             isAllCaps = false
             textSize = 12f
@@ -228,12 +228,12 @@ class RadioDialog(
             styleButton(this)
         }
         root.addView(toolsToggle)
-        toolsPanel = LinearLayout(activity).apply {
+        toolsPanel = LinearLayout(uiContext).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
             setPadding(0, dp(2), 0, dp(6))
         }
-        searchInput = EditText(activity).apply {
+        searchInput = EditText(uiContext).apply {
             hint = s(R.string.radio_search_hint)
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_SEARCH
@@ -250,8 +250,8 @@ class RadioDialog(
             }
         }
         toolsPanel.addView(searchInput)
-        val toolActions = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        fun toolAction(label: String, action: () -> Unit) = Button(activity).apply {
+        val toolActions = LinearLayout(uiContext).apply { orientation = LinearLayout.VERTICAL }
+        fun toolAction(label: String, action: () -> Unit) = Button(uiContext).apply {
             text = label
             isAllCaps = false
             textSize = 11f
@@ -261,7 +261,7 @@ class RadioDialog(
             styleButton(this)
             setDebouncedClickListener { action() }
         }
-        val searchActions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        val searchActions = LinearLayout(uiContext).apply { orientation = LinearLayout.HORIZONTAL }
         searchButton = toolAction(s(R.string.radio_search)) { searchCatalog(searchInput.text.toString()) }
         searchActions.addView(searchButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         importButton = toolAction(s(R.string.radio_import_json_zip)) {
@@ -305,21 +305,21 @@ class RadioDialog(
             toolsToggle.text = if (expanded) s(R.string.radio_tools_expanded) else s(R.string.radio_tools_collapsed)
         }
 
-        stationsList = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(TextView(activity).apply {
+        stationsList = LinearLayout(uiContext).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(TextView(uiContext).apply {
             text = s(R.string.radio_stations)
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFF8FD9D0.toInt())
             setPadding(0, dp(7), 0, dp(4))
         })
-        val stationFilters = LinearLayout(activity).apply {
+        val stationFilters = LinearLayout(uiContext).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(2), 0, dp(5))
         }
         fun filterButton(symbol: String, description: String, selected: Boolean, action: () -> Unit) =
-            TextView(activity).apply {
+            TextView(uiContext).apply {
                 text = symbol
                 contentDescription = description
                 gravity = Gravity.CENTER
@@ -345,26 +345,26 @@ class RadioDialog(
         stationFilters.addView(allStationsFilterButton, LinearLayout.LayoutParams(dp(48), dp(40)).apply { rightMargin = dp(8) })
         stationFilters.addView(favoritesFilterButton, LinearLayout.LayoutParams(dp(48), dp(40)))
         root.addView(stationFilters)
-        alphabetRow = LinearLayout(activity).apply {
+        alphabetRow = LinearLayout(uiContext).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val alphabetScroll = HorizontalScrollView(activity).apply {
+        val alphabetScroll = HorizontalScrollView(uiContext).apply {
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(alphabetRow, ViewGroup.LayoutParams(-2, dp(42)))
         }
         root.addView(alphabetScroll, LinearLayout.LayoutParams(-1, dp(44)))
         lateinit var scroll: ScrollView
-        val stationListFrame = android.widget.FrameLayout(activity).apply {
+        val stationListFrame = android.widget.FrameLayout(uiContext).apply {
             addView(stationsList, android.widget.FrameLayout.LayoutParams(-1, -2))
         }
         root.addView(stationListFrame, LinearLayout.LayoutParams(-1, -2))
-        val scrollButtonsRow = LinearLayout(activity).apply {
+        val scrollButtonsRow = LinearLayout(uiContext).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             setPadding(0, dp(4), dp(4), dp(4))
-            fun arrowButton(symbol: String, description: String, direction: Int) = TextView(activity).apply {
+            fun arrowButton(symbol: String, description: String, direction: Int) = TextView(uiContext).apply {
                 text = symbol
                 contentDescription = description
                 gravity = Gravity.CENTER
@@ -386,7 +386,7 @@ class RadioDialog(
         }
         root.addView(scrollButtonsRow, LinearLayout.LayoutParams(-1, dp(40)))
 
-        scroll = ScrollView(activity).apply {
+        scroll = ScrollView(uiContext).apply {
             isFillViewport = true
             clipChildren = false
             clipToPadding = false
@@ -523,7 +523,7 @@ class RadioDialog(
                     if (key == "#") first == null || !first.isLetter()
                     else first?.toString() == key
                 }
-                val button = Button(activity).apply {
+                val button = Button(uiContext).apply {
                     text = letter
                     isAllCaps = false
                     textSize = 12f
@@ -562,7 +562,7 @@ class RadioDialog(
         }
         visibleStations.forEach { station ->
             val index = allStations.indexOfFirst { it.id == station.id && it.streamUrl == station.streamUrl }
-            val row = LinearLayout(activity).apply {
+            val row = LinearLayout(uiContext).apply {
                 orientation = LinearLayout.VERTICAL
                 clipChildren = false
                 clipToPadding = false
@@ -577,11 +577,11 @@ class RadioDialog(
                     renderStations()
                 }
             }
-            val stationTitleRow = LinearLayout(activity).apply {
+            val stationTitleRow = LinearLayout(uiContext).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            stationTitleRow.addView(TextView(activity).apply {
+            stationTitleRow.addView(TextView(uiContext).apply {
                 text = station.name
                 textSize = 15f
                 typeface = Typeface.DEFAULT_BOLD
@@ -590,7 +590,7 @@ class RadioDialog(
                 ellipsize = android.text.TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams(0, -2, 1f))
             val favorite = store.isFavorite(station)
-            stationTitleRow.addView(TextView(activity).apply {
+            stationTitleRow.addView(TextView(uiContext).apply {
                 text = if (favorite) "⚑" else "⚐"
                 contentDescription = if (favorite) s(R.string.radio_remove_favorite) else s(R.string.radio_add_favorite)
                 textSize = 23f
@@ -605,25 +605,25 @@ class RadioDialog(
                 }
             }, LinearLayout.LayoutParams(dp(46), dp(42)))
             row.addView(stationTitleRow)
-            row.addView(TextView(activity).apply {
+            row.addView(TextView(uiContext).apply {
                 text = station.genre.ifBlank { s(R.string.radio_genre_unspecified) }
                 textSize = 12f
                 setTextColor(0xFFB8D7E3.toInt())
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
-            val checkResult = TextView(activity).apply {
+            val checkResult = TextView(uiContext).apply {
                 text = s(R.string.radio_stream_not_checked)
                 textSize = 11f
                 setTextColor(0xFFB8D7E3.toInt())
                 setPadding(0, dp(5), 0, dp(2))
             }
             row.addView(checkResult)
-            val stationActions = LinearLayout(activity).apply {
+            val stationActions = LinearLayout(uiContext).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.END or Gravity.CENTER_VERTICAL
             }
-            val checkButton = Button(activity).apply {
+            val checkButton = Button(uiContext).apply {
                 text = s(R.string.radio_check)
                 isAllCaps = false
                 textSize = 11f
@@ -660,7 +660,7 @@ class RadioDialog(
                 }
             }
             stationActions.addView(checkButton, LinearLayout.LayoutParams(0, dp(44), 1f))
-            stationActions.addView(Button(activity).apply {
+            stationActions.addView(Button(uiContext).apply {
                 text = s(R.string.radio_delete)
                 isAllCaps = false
                 textSize = 11f
@@ -678,7 +678,7 @@ class RadioDialog(
             stationsList.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
         if (visibleStations.isEmpty()) {
-            stationsList.addView(TextView(activity).apply {
+            stationsList.addView(TextView(uiContext).apply {
                 text = when {
                     favoritesOnly -> s(R.string.radio_no_favorites)
                     query.isNotBlank() -> s(R.string.radio_no_saved_matches, query)
@@ -730,7 +730,7 @@ class RadioDialog(
             .setPositiveButton(s(R.string.radio_copy)) { _, _ ->
                 val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText(s(R.string.radio_diagnostic_clip_label), lastDiagnostic))
-                Toast.makeText(activity, s(R.string.radio_diagnostic_copied), Toast.LENGTH_SHORT).show()
+                Toast.makeText(uiContext, s(R.string.radio_diagnostic_copied), Toast.LENGTH_SHORT).show()
             }.show()
     }
 
@@ -815,7 +815,7 @@ class RadioDialog(
     }
 
     private fun promptImportUrl() {
-        val urlInput = EditText(activity).apply {
+        val urlInput = EditText(uiContext).apply {
             hint = "https://…/stations.json"
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
             setSingleLine(true)
@@ -834,13 +834,13 @@ class RadioDialog(
                 }
             }
         }
-        val content = LinearLayout(activity).apply {
+        val content = LinearLayout(uiContext).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), 0)
             addView(urlInput, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
             ))
-            addView(TextView(activity).apply {
+            addView(TextView(uiContext).apply {
                 text = s(R.string.radio_url_import_help)
                 textSize = 12f
                 setTextColor(0xFFB8D7E3.toInt())
@@ -951,7 +951,7 @@ class RadioDialog(
     }
 
     private fun addStation() {
-        fun stationInput(hintText: String, uri: Boolean = false) = EditText(activity).apply {
+        fun stationInput(hintText: String, uri: Boolean = false) = EditText(uiContext).apply {
             hint = hintText
             if (uri) inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
             setTextColor(0xFFFFFFFF.toInt())
@@ -961,7 +961,7 @@ class RadioDialog(
         }
         val name = stationInput(s(R.string.radio_station_name_hint))
         val url = stationInput(s(R.string.radio_stream_url_hint), uri = true)
-        val box = LinearLayout(activity).apply {
+        val box = LinearLayout(uiContext).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), 0)
             addView(name)
