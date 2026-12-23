@@ -24,6 +24,8 @@ import com.ivan.ai.databinding.ActivityMainBinding
 import com.ivan.ai.service.OverlayForegroundService
 import com.ivan.ai.service.OverlayImportContract
 import com.ivan.ai.plugins.ui.PluginManagerDialog
+import com.ivan.ai.plugins.ui.NotesDialog
+import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.radio.RadioStationStore
 import com.ivan.ai.plugins.ui.RadioDialog
 
@@ -258,8 +260,8 @@ class MainActivity : AppCompatActivity() {
         binding.btnUserGuide.setOnClickListener { showUserGuide() }
 
         binding.btnPlugins.setOnClickListener { showPluginManager() }
-        if (consumePluginManagerLaunchRequest()) {
-            binding.root.post { if (!isFinishing && !isDestroyed) showPluginManager() }
+        if (consumeNotesDialogLaunchRequest()) {
+            binding.root.post { if (!isFinishing && !isDestroyed) showNotesDialog() }
         }
         if (consumeRadioWindowLaunchRequest()) {
             binding.root.post { if (!isFinishing && !isDestroyed) showRadioWindow() }
@@ -348,6 +350,26 @@ class MainActivity : AppCompatActivity() {
         decor.postDelayed({ attemptOpen(0) }, 120L)
     }
 
+    private fun showNotesDialog() {
+        NotesDialog(
+            this,
+            NotesStore(this),
+            onImportNotesPackage = { onImported ->
+                onNotesPackageImported = onImported
+                runCatching {
+                    notesPackagePicker.launch(arrayOf("application/json", "text/*", "application/octet-stream", "*/*"))
+                }.onFailure { error ->
+                    onNotesPackageImported = null
+                    Toast.makeText(this, error.localizedMessage ?: getString(R.string.ui_error_open_notes_json), Toast.LENGTH_LONG).show()
+                }
+            },
+            onExportNotesPackage = { json ->
+                pendingNotesPackageJson = json
+                notesPackageSaver.launch("ivan-notes.json")
+            }
+        ).show()
+    }
+
     private fun showPluginManager() {
         PluginManagerDialog(
             this,
@@ -393,24 +415,24 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         val openRadioWindow = intent.getBooleanExtra(EXTRA_OPEN_RADIO_WINDOW, false)
         if (openRadioWindow) intent.removeExtra(EXTRA_OPEN_RADIO_WINDOW)
-        val openPluginManager = intent.getBooleanExtra(EXTRA_OPEN_PLUGIN_MANAGER, false)
-        if (openPluginManager) intent.removeExtra(EXTRA_OPEN_PLUGIN_MANAGER)
+        val openNotesDialog = intent.getBooleanExtra(EXTRA_OPEN_NOTES_DIALOG, false)
+        if (openNotesDialog) intent.removeExtra(EXTRA_OPEN_NOTES_DIALOG)
         if (intent.action == OverlayImportContract.ACTION_CAPTURE_IMAGE) {
             Log.i("IvanAI.Camera", "onNewIntent received ACTION_CAPTURE_IMAGE; action=${intent.action}")
         }
         setIntent(intent)
         handlePickerRequest(intent)
         if (openRadioWindow) showRadioWindow()
-        if (openPluginManager) showPluginManager()
+        if (openNotesDialog) showNotesDialog()
     }
 
     /**
      * The radio-window extra is a one-shot navigation request, not persistent Activity state.
      * Consume it before opening the dialog so recreate() cannot reopen a dialog the user closed.
      */
-    private fun consumePluginManagerLaunchRequest(): Boolean {
-        val shouldOpen = intent?.getBooleanExtra(EXTRA_OPEN_PLUGIN_MANAGER, false) == true
-        if (shouldOpen) intent?.removeExtra(EXTRA_OPEN_PLUGIN_MANAGER)
+    private fun consumeNotesDialogLaunchRequest(): Boolean {
+        val shouldOpen = intent?.getBooleanExtra(EXTRA_OPEN_NOTES_DIALOG, false) == true
+        if (shouldOpen) intent?.removeExtra(EXTRA_OPEN_NOTES_DIALOG)
         return shouldOpen
     }
 
@@ -650,7 +672,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_OPEN_RADIO_WINDOW = "com.ivan.ai.extra.OPEN_RADIO_WINDOW"
-        const val EXTRA_OPEN_PLUGIN_MANAGER = "com.ivan.ai.extra.OPEN_PLUGIN_MANAGER"
+        const val EXTRA_OPEN_NOTES_DIALOG = "com.ivan.ai.extra.OPEN_NOTES_DIALOG"
     }
 
     private fun startOverlayService() {
