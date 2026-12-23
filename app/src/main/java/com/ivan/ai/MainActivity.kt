@@ -583,9 +583,6 @@ class MainActivity : AppCompatActivity() {
             intent?.removeExtra(EXTRA_OPEN_RADIO_WINDOW)
             radioFullscreenPending = false
             sendBroadcast(Intent(OverlayForegroundService.ACTION_LANGUAGE_CHANGED).setPackage(packageName))
-            startService(Intent(this, OverlayForegroundService::class.java).apply {
-                action = OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
-            })
             recreate()
         }
     }
