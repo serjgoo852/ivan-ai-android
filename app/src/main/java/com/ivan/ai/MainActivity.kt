@@ -220,6 +220,15 @@ class MainActivity : AppCompatActivity() {
             saved.exceptionOrNull()?.let { Log.e("IvanAI.Notes", "NOTES_PACKAGE_EXPORT_FAILED", it) }
         }
 
+    // Notes attachment picker is registered after the existing ActivityResult launchers.
+    private var onNotesAttachmentPicked: ((Uri?) -> Unit)? = null
+    private val notesAttachmentPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val callback = onNotesAttachmentPicked
+            onNotesAttachmentPicked = null
+            callback?.invoke(uri)
+        }
+
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
@@ -366,6 +375,16 @@ class MainActivity : AppCompatActivity() {
             { json ->
                 pendingNotesPackageJson = json
                 notesPackageSaver.launch("ivan-notes.json")
+            },
+            onPickAttachment = { imagesOnly, callback ->
+                onNotesAttachmentPicked = callback
+                runCatching {
+                    notesAttachmentPicker.launch(if (imagesOnly) arrayOf("image/*") else arrayOf("*/*"))
+                }.onFailure { error ->
+                    onNotesAttachmentPicked = null
+                    callback(null)
+                    Toast.makeText(this, error.localizedMessage ?: getString(R.string.ui_error_open_selected_file), Toast.LENGTH_LONG).show()
+                }
             }
         ).show()
     }
