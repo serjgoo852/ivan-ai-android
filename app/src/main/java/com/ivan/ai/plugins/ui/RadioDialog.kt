@@ -51,6 +51,8 @@ class RadioDialog(
     private var selectedIndex = store.currentIndex()
     private lateinit var stationsList: LinearLayout
     private lateinit var alphabetRow: LinearLayout
+    private lateinit var allStationsFilterButton: TextView
+    private lateinit var favoritesFilterButton: TextView
     private lateinit var status: TextView
     private lateinit var currentStation: TextView
     private lateinit var playPauseButton: Button
@@ -328,16 +330,16 @@ class RadioDialog(
                 isFocusable = true
                 setOnClickListener { action() }
             }
-        val allFilter = filterButton("☷", "Все радиостанции", !favoritesOnly) {
+        allStationsFilterButton = filterButton("☷", "Все радиостанции", !favoritesOnly) {
             favoritesOnly = false
             renderStations()
         }
-        val favoritesFilter = filterButton("⚑", "Избранные радиостанции", favoritesOnly) {
+        favoritesFilterButton = filterButton("⚑", "Избранные радиостанции", favoritesOnly) {
             favoritesOnly = true
             renderStations()
         }
-        stationFilters.addView(allFilter, LinearLayout.LayoutParams(dp(48), dp(40)).apply { rightMargin = dp(8) })
-        stationFilters.addView(favoritesFilter, LinearLayout.LayoutParams(dp(48), dp(40)))
+        stationFilters.addView(allStationsFilterButton, LinearLayout.LayoutParams(dp(48), dp(40)).apply { rightMargin = dp(8) })
+        stationFilters.addView(favoritesFilterButton, LinearLayout.LayoutParams(dp(48), dp(40)))
         root.addView(stationFilters)
         alphabetRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -500,6 +502,10 @@ class RadioDialog(
     private fun renderStations() {
         stationsList.removeAllViews()
         val allStations = store.all()
+        if (::allStationsFilterButton.isInitialized && ::favoritesFilterButton.isInitialized) {
+            allStationsFilterButton.background = filterChipBackground(!favoritesOnly)
+            favoritesFilterButton.background = filterChipBackground(favoritesOnly)
+        }
         selectedIndex = if (allStations.isEmpty()) 0 else selectedIndex.coerceIn(0, allStations.lastIndex)
         currentStation.text = allStations.getOrNull(selectedIndex)?.name ?: "Станция не выбрана"
 
@@ -689,6 +695,12 @@ class RadioDialog(
                 setPadding(0, dp(4), 0, dp(8))
             })
         }
+    }
+
+    private fun filterChipBackground(selected: Boolean) = GradientDrawable().apply {
+        cornerRadius = dp(12).toFloat()
+        setColor(if (selected) 0xFF168B83.toInt() else 0xFF31566D.toInt())
+        setStroke(dp(1), if (selected) 0xFF8FE3D0.toInt() else 0x665F9BB0)
     }
 
     private fun confirmRemoveStation(station: RadioStation) {
