@@ -154,6 +154,12 @@ data class NotesPackage(
                 require(total > 0L) { "Файл JSON-пакета заметок пуст." }
                 output.toByteArray()
             } catch (error: IllegalArgumentException) {
+                if (error.message?.contains("Input length", ignoreCase = true) == true) {
+                    throw IllegalArgumentException(
+                        "Файл JSON заметок повреждён или имеет неверную кодировку. Сохраните его в UTF-8 и повторите импорт.",
+                        error
+                    )
+                }
                 throw error
             } catch (error: Exception) {
                 throw IllegalArgumentException(
