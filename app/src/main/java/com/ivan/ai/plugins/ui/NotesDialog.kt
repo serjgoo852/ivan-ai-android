@@ -26,7 +26,8 @@ class NotesDialog(
     private val store: NotesStore,
     private val importNotes: (((NotesPackage) -> Unit) -> Unit),
     private val exportNotes: (String) -> Unit,
-    private val onVoiceCommand: () -> Unit = {}
+    private val onVoiceCommand: () -> Unit = {},
+    private val onDownloadAttachment: (NoteAttachment) -> Unit = {}
 ) {
     private fun t(ru: String, en: String) = if (AppLanguage.current(activity) == "en") en else ru
     private fun dp(n: Int) = (n * activity.resources.displayMetrics.density).toInt()
@@ -103,6 +104,25 @@ class NotesDialog(
                     textSize = 13f
                     setTextColor(0xFF52718A.toInt())
                 })
+                if (note.attachments.isNotEmpty()) {
+                    row.addView(TextView(activity).apply {
+                        text = t("Вложения: ", "Attachments: ") + note.attachments.size
+                        textSize = 12f
+                        setTextColor(0xFF52718A.toInt())
+                    })
+                    note.attachments.forEach { attachment ->
+                        val attachmentRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                        attachmentRow.addView(TextView(activity).apply {
+                            text = "📎 " + attachment.displayName
+                            textSize = 12f
+                            maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+                        }, LinearLayout.LayoutParams(0, -2, 1f))
+                        attachmentRow.addView(button(t("Открыть", "Open")) { openAttachment(attachment) })
+                        attachmentRow.addView(button(t("Скачать", "Download")) { onDownloadAttachment(attachment) })
+                        row.addView(attachmentRow)
+                    }
+                }
                 note.reminderAt?.let { at ->
                     row.addView(TextView(activity).apply {
                         text = "◷ " + DateFormat.getDateFormat(activity).format(Date(at)) + " " +
@@ -215,6 +235,49 @@ class NotesDialog(
             renderReminder()
         }
         body.addView(text)
+        val attachmentHeader = TextView(activity).apply {
+            text = t("Вложения", "Attachments")
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(10), 0, dp(4))
+        }
+        body.addView(attachmentHeader)
+        val attachmentList = column()
+        fun refreshAttachments(items: List<NoteAttachment>) {
+            attachmentList.removeAllViews()
+            if (items.isEmpty()) attachmentList.addView(TextView(activity).apply {
+                text = t("Нет вложений", "No attachments")
+                textSize = 12f
+            })
+            items.forEach { attachment ->
+                val attachmentRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                attachmentRow.addView(TextView(activity).apply {
+                    text = "📎 " + attachment.displayName
+                    textSize = 12f
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+                }, LinearLayout.LayoutParams(0, -2, 1f))
+                attachmentRow.addView(button(t("Посмотреть", "View")) { openAttachment(attachment) })
+                attachmentRow.addView(button(t("Скачать", "Download")) { onDownloadAttachment(attachment) })
+                attachmentRow.addView(button(t("Удалить", "Remove")) {
+                    val existing = note
+                    if (existing == null) return@button
+                    AlertDialog.Builder(activity)
+                        .setMessage(t("Удалить вложение и его файл?", "Delete this attachment and its file?"))
+                        .setNegativeButton(t("Отмена", "Cancel"), null)
+                        .setPositiveButton(t("Удалить", "Delete")) { _, _ ->
+                            guarded {
+                                val updated = store.removeAttachment(existing.id, attachment.id)
+                                refreshAttachments(updated.attachments)
+                                done()
+                            }
+                        }.show()
+                })
+                attachmentList.addView(attachmentRow)
+            }
+        }
+        refreshAttachments(note?.attachments.orEmpty())
+        body.addView(attachmentList)
         body.addView(pin)
         body.addView(reminderLabel)
         body.addView(setReminder)
@@ -256,6 +319,36 @@ class NotesDialog(
         editor.show()
         editor.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         renderReminder()
+    }
+
+    private fun openAttachment(attachment: NoteAttachment) {
+        guarded {
+            val directory = java.io.File(activity.filesDir, "notes_attachments").canonicalFile
+            val file = java.io.File(directory, attachment.fileName).canonicalFile
+            require(file.parentFile == directory && file.isFile) { "Файл вложения не найден." }
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                activity, activity.packageName + ".fileprovider", file
+            )
+            if (attachment.mimeType.startsWith("image/")) {
+                val image = android.widget.ImageView(activity).apply {
+                    setImageURI(uri)
+                    adjustViewBounds = true
+                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                    setPadding(dp(8), dp(8), dp(8), dp(8))
+                }
+                AlertDialog.Builder(activity)
+                    .setTitle(attachment.displayName)
+                    .setView(ScrollView(activity).apply { addView(image) })
+                    .setPositiveButton("OK", null).show()
+            } else {
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, attachment.mimeType.ifBlank { "*/*" })
+                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    clipData = android.content.ClipData.newUri(activity.contentResolver, attachment.displayName, uri)
+                }
+                activity.startActivity(android.content.Intent.createChooser(intent, t("Открыть файл", "Open file")))
+            }
+        }
     }
 
     companion object { private const val REQUEST_NOTIFICATIONS = 7301 }
