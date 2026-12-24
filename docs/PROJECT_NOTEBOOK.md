@@ -2534,3 +2534,10 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 - Fixed comma-separated process descriptions: each comma/semicolon/newline-delimited item after the colon becomes an individual diagram node; leading numbered and bullet markers are stripped.
 - Added the exact tea-process regression (5 nodes), numbered/bulleted multiline coverage, and guards confirming the parser does not silently drop excess nodes or truncate overlong labels. Existing renderer validation remains authoritative for 1–12 nodes and 240 characters per label.
 - Branch: `feature/diagram-png-hardening`. No merge; PR #52 remains Draft; protected components and Notes ZIP remain untouched. Awaiting CI and Huawei retest.
+
+
+### PNG renderer arrowhead follow-up — 2026-12-24
+
+- Fixed vertical arrowhead geometry: the tip points toward the next node, while both wings now trail behind it and remain outside the node border. Arrow stroke/head dimensions were increased slightly and connector colors darkened for readability. Horizontal arrowheads were enlarged consistently.
+- Added Robolectric pixel regression checks for the tip, both wings, and clearance before the next block.
+- Branch: feature/diagram-png-hardening; main unchanged; PR #52 remains Draft; Notes plugin and ZIP and protected runtime components untouched. Awaiting CI.

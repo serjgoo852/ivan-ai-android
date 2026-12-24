@@ -52,10 +52,48 @@ class SchemaPngRendererTest {
         bitmap.recycle()
     }
 
+    @Test fun verticalArrowheadIsVisibleAndSetBackFromNextNode() {
+        val bytes = SchemaPngRenderer.renderPng(
+            "Проверка стрелки",
+            listOf("Первый блок", "Второй блок").joinToString("\n"),
+            direction = "vertical",
+            paletteName = "blue"
+        )
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        assertNotNull(bitmap)
+        bitmap!!
+        try {
+            val connector = 0xFF3E566F.toInt()
+            // With two one-line nodes: first bottom=306, second top=370,
+            // arrow tip=350 and the two rear wings end at y=332.
+            assertConnectorPixelNear(bitmap, 600, 350, connector)
+            assertConnectorPixelNear(bitmap, 584, 332, connector)
+            assertConnectorPixelNear(bitmap, 616, 332, connector)
+            // No arrowhead stroke should intrude into the next node's fill.
+            for (y in 362..366) {
+                for (x in 596..604) {
+                    assertNotEquals("Arrow must stop above the next block", connector, bitmap.getPixel(x, y))
+                }
+            }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     @Test fun rejectsUnknownRenderingOptions() {
         assertThrows(IllegalArgumentException::class.java) {
             SchemaPngRenderer.renderPng("Test", "Block", direction = "diagonal")
         }
+    }
+
+    private fun assertConnectorPixelNear(bitmap: android.graphics.Bitmap, cx: Int, cy: Int, color: Int) {
+        var found = false
+        for (y in (cy - 3)..(cy + 3)) {
+            for (x in (cx - 3)..(cx + 3)) {
+                if (bitmap.getPixel(x, y) == color) found = true
+            }
+        }
+        assertTrue("Expected visible connector pixel near ($cx, $cy)", found)
     }
 
     private fun assertPngSignature(bytes: ByteArray) {

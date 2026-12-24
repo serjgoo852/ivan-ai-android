@@ -60,7 +60,7 @@ object SchemaPngRenderer {
         }
         val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = palette.connector
-            strokeWidth = 5f
+            strokeWidth = 6.5f
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
         }
@@ -117,7 +117,7 @@ object SchemaPngRenderer {
                     val from = positions[index]
                     val to = positions[index + 1]
                     val y = (from.top + from.bottom) / 2f
-                    drawArrow(canvas, from.right + 8f, y, to.left - 12f, y, arrowPaint)
+                    drawArrow(canvas, from.right + 8f, y, to.left - 18f, y, arrowPaint)
                 }
             } else {
                 var y = top
@@ -132,7 +132,7 @@ object SchemaPngRenderer {
                     val from = positions[index]
                     val to = positions[index + 1]
                     val x = width / 2f
-                    drawArrow(canvas, x, from.bottom + 8f, x, to.top - 12f, arrowPaint)
+                    drawArrow(canvas, x, from.bottom + 8f, x, to.top - 20f, arrowPaint)
                 }
             }
 
@@ -206,11 +206,12 @@ object SchemaPngRenderer {
     private fun drawArrow(canvas: Canvas, sx: Float, sy: Float, ex: Float, ey: Float, paint: Paint) {
         canvas.drawLine(sx, sy, ex, ey, paint)
         if (sx == ex) {
-            canvas.drawLine(ex, ey, ex - 13f, ey + 15f, paint)
-            canvas.drawLine(ex, ey, ex + 13f, ey + 15f, paint)
+            // The arrow points down: keep both wings behind the tip, away from the next node.
+            canvas.drawLine(ex, ey, ex - 16f, ey - 18f, paint)
+            canvas.drawLine(ex, ey, ex + 16f, ey - 18f, paint)
         } else {
-            canvas.drawLine(ex, ey, ex - 15f, ey - 13f, paint)
-            canvas.drawLine(ex, ey, ex - 15f, ey + 13f, paint)
+            canvas.drawLine(ex, ey, ex - 18f, ey - 16f, paint)
+            canvas.drawLine(ex, ey, ex - 18f, ey + 16f, paint)
         }
     }
 
@@ -225,9 +226,9 @@ object SchemaPngRenderer {
     }
 
     private fun palette(name: String): Palette = when (name) {
-        "green" -> Palette(0xFFF0F8F2.toInt(), 0xFFFFFFFF.toInt(), 0xFF27845A.toInt(), 0xFF18392A.toInt(), 0xFF4B8064.toInt())
-        "amber" -> Palette(0xFFFFF8EB.toInt(), 0xFFFFFFFF.toInt(), 0xFFC47A18.toInt(), 0xFF493016.toInt(), 0xFF9A6B32.toInt())
-        "dark" -> Palette(0xFF172033.toInt(), 0xFF25334A.toInt(), 0xFF65B8C8.toInt(), 0xFFF2F6FC.toInt(), 0xFF9AB4C7.toInt())
-        else -> Palette(0xFFF2F6FC.toInt(), 0xFFFFFFFF.toInt(), 0xFF287A88.toInt(), 0xFF17243A.toInt(), 0xFF64748B.toInt())
+        "green" -> Palette(0xFFF0F8F2.toInt(), 0xFFFFFFFF.toInt(), 0xFF27845A.toInt(), 0xFF18392A.toInt(), 0xFF286B4A.toInt())
+        "amber" -> Palette(0xFFFFF8EB.toInt(), 0xFFFFFFFF.toInt(), 0xFFC47A18.toInt(), 0xFF493016.toInt(), 0xFF85500F.toInt())
+        "dark" -> Palette(0xFF172033.toInt(), 0xFF25334A.toInt(), 0xFF65B8C8.toInt(), 0xFFF2F6FC.toInt(), 0xFFC0D5E5.toInt())
+        else -> Palette(0xFFF2F6FC.toInt(), 0xFFFFFFFF.toInt(), 0xFF287A88.toInt(), 0xFF17243A.toInt(), 0xFF3E566F.toInt())
     }
 }

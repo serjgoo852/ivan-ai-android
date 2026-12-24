@@ -3939,3 +3939,11 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Added regression coverage for the exact tea-process request (five blocks), numbered/bulleted multiline steps, and preservation of excess block counts/overlong labels for the renderer's existing 1–12 block and 240-character validation.
 - Scope remains `feature/diagram-png-hardening`; no changes to `main`, PR #52, Notes package, app identity/signing, timer/memory/camera/radio/game/converter components.
 - CI run for this fix is pending; Huawei retest required after fresh debug APK.
+
+
+## 2026-12-24 — PNG renderer arrowhead visibility correction
+
+- Huawei Nova 12s retest confirmed the comma-separated tea process now renders as five nodes; a follow-up visual defect remained in connector arrowheads.
+- Corrected vertical arrowhead wing direction so the wings trail upward behind the downward-pointing tip instead of extending into the next block. Increased connector stroke and arrowhead dimensions, moved arrow tips farther from node borders, and darkened connector palette colors for stronger contrast.
+- Added Robolectric regression coverage that checks the vertical tip and both wings are rasterized and that the arrow does not intrude into the next node fill.
+- Scope remains limited to SchemaPngRenderer.kt, its renderer test, and these journals on feature/diagram-png-hardening. main, PR #52 (still Draft), Notes sources/ZIP, and protected components are not part of this change. CI pending.
