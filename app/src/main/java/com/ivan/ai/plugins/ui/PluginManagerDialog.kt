@@ -347,9 +347,18 @@ class PluginManagerDialog(
             setTextColor(0xFF17243A.toInt())
         })
         card.addView(TextView(activity).apply {
-            text = activity.getString(if (enabled) R.string.plugins_status_ready else R.string.plugins_status_disabled)
+            text = activity.getString(
+                if (enabled) R.string.plugin_notes_status_enabled else R.string.plugin_notes_status_disabled,
+                notesStore.all().size
+            )
             textSize = 12f
             setTextColor(if (enabled) 0xFF176B50.toInt() else 0xFF536579.toInt())
+        })
+        card.addView(TextView(activity).apply {
+            text = activity.getString(R.string.plugin_notes_description)
+            textSize = 13f
+            setTextColor(0xFF526174.toInt())
+            setPadding(0, dp(4), 0, dp(4))
         })
         card.addView(TextView(activity).apply {
             text = activity.getString(R.string.plugin_installed_version, version)
@@ -403,6 +412,66 @@ class PluginManagerDialog(
             }
         }, LinearLayout.LayoutParams(0, dp(64), 0.9f).apply { marginStart = dp(8) })
         card.addView(actions)
+
+        val transferActions = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        transferActions.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugin_notes_import_json)
+            isAllCaps = false
+            textSize = 13f
+            minHeight = dp(48)
+            background = pluginButtonBackground()
+            setTextColor(0xFF17243A.toInt())
+            setOnClickListener {
+                onImportNotesPackage { pack ->
+                    runCatching {
+                        require(pack.plugin.id == NotesPackage.PLUGIN_ID) {
+                            activity.getString(R.string.plugin_error_notes_package_id)
+                        }
+                        val imported = notesStore.importPackage(pack)
+                        notesStore.all()
+                        preferences.setEnabled(pluginId, true)
+                        imported
+                    }.onSuccess { imported ->
+                        renderCards()
+                        Toast.makeText(
+                            activity,
+                            activity.getString(R.string.plugin_notes_imported, imported),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }.onFailure { error ->
+                        Toast.makeText(
+                            activity,
+                            activity.getString(R.string.plugin_notes_import_failed, error.message ?: error.javaClass.simpleName),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        }, LinearLayout.LayoutParams(0, dp(50), 1f))
+        transferActions.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugin_notes_export_json)
+            isAllCaps = false
+            textSize = 13f
+            minHeight = dp(48)
+            background = pluginButtonBackground()
+            setTextColor(0xFF17243A.toInt())
+            setOnClickListener {
+                runCatching { notesStore.exportPackage() }
+                    .onSuccess(onExportNotesPackage)
+                    .onFailure { error ->
+                        Toast.makeText(
+                            activity,
+                            activity.getString(R.string.plugin_notes_export_failed) + " " +
+                                (error.message ?: error.javaClass.simpleName),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+            }
+        }, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(8) })
+        card.addView(transferActions)
 
         card.addView(Button(activity).apply {
             text = activity.getString(R.string.plugins_uninstall)
