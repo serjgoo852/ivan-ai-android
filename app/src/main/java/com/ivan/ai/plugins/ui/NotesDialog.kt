@@ -82,6 +82,8 @@ class NotesDialog(
         root.addView(actions)
         val list = column()
         root.addView(ScrollView(activity).apply { addView(list) }, LinearLayout.LayoutParams(-1, dp(360)))
+        root.addView(button(t("Закрыть", "Close")) { listDialog.dismiss() },
+            LinearLayout.LayoutParams(-1, dp(44)))
 
         fun refresh() {
             val query = search.text.toString().trim()
