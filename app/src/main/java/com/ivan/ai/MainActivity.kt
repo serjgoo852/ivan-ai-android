@@ -351,23 +351,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showNotesDialog() {
-        NotesDialog(
-            this,
-            NotesStore(this),
-            { onImported ->
-                onNotesPackageImported = onImported
-                runCatching {
-                    notesPackagePicker.launch(arrayOf("application/json", "text/*", "application/octet-stream", "*/*"))
-                }.onFailure { error ->
-                    onNotesPackageImported = null
-                    Toast.makeText(this, error.localizedMessage ?: getString(R.string.ui_error_open_notes_json), Toast.LENGTH_LONG).show()
-                }
-            },
-            { json ->
-                pendingNotesPackageJson = json
-                notesPackageSaver.launch("ivan-notes.json")
-            }
-        ).show()
+        NotesScreenController.open(this)
     }
 
     private fun showPluginManager() {
