@@ -2,6 +2,10 @@ package com.ivan.ai.plugins.notes
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
 
 data class NoteAttachment(
     val id: String,
@@ -120,7 +124,7 @@ data class NotesPackage(
     companion object {
         const val PLUGIN_ID = "ivan.plugin.notes"
         const val CARD_SCHEMA = "notes.compact.v1"
-        const val MAX_PACKAGE_BYTES = 512 * 1024
+        const val MAX_PACKAGE_BYTES = 5 * 1024 * 1024
         const val MAX_NOTES = 2000
         val DEFAULT_TRIGGERS = listOf(
             "запиши <текст>",
@@ -131,11 +135,41 @@ data class NotesPackage(
             "удали заметку <id/название>"
         )
 
-        fun parse(json: String): NotesPackage {
-            require(json.toByteArray(Charsets.UTF_8).size in 1..MAX_PACKAGE_BYTES) {
-                "JSON-пакет заметок пустой или превышает 512 КиБ."
+        fun parse(input: InputStream): NotesPackage {
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(16 * 1024)
+            var total = 0L
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count.toLong()
+                if (total > MAX_PACKAGE_BYTES) {
+                    val actual = String.format(java.util.Locale.ROOT, "%.2f", total / (1024.0 * 1024.0))
+                    throw IllegalArgumentException("JSON-файл заметок занимает $actual МиБ; допустимый размер — 5 МиБ.")
+                }
+                output.write(buffer, 0, count)
             }
-            val root = JSONObject(json)
+            require(total > 0L) { "Файл JSON-пакета заметок пуст." }
+            return parseUtf8(output.toByteArray())
+        }
+
+        fun parse(json: String): NotesPackage {
+            val bytes = json.toByteArray(Charsets.UTF_8)
+            require(bytes.isNotEmpty()) { "Файл JSON-пакета заметок пуст." }
+            if (bytes.size > MAX_PACKAGE_BYTES) {
+                val actual = String.format(java.util.Locale.ROOT, "%.2f", bytes.size / (1024.0 * 1024.0))
+                throw IllegalArgumentException("JSON-файл заметок занимает $actual МиБ; допустимый размер — 5 МиБ.")
+            }
+            return parseUtf8(bytes)
+        }
+
+        private fun parseUtf8(bytes: ByteArray): NotesPackage {
+            val decoded = Charsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(bytes)).toString()
+                .removePrefix("\uFEFF")
+            val root = JSONObject(decoded)
             val metadata = root.getJSONObject("plugin")
             val id = metadata.getString("id").trim()
             require(id == PLUGIN_ID) { "Это не пакет плагина «Заметки»." }
