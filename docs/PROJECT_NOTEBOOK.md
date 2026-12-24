@@ -2515,7 +2515,7 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 
 ## 2026-12-24 — Current PNG diagram hardening checkpoint
 
-- Active isolated branch: `feature/diagram-png-hardening`, based on `feat/notes-plugin-ui` HEAD `c8ea8942f42ef853d6c1b969221c11e736bcd56afdffd1ebb24f2566fda71581`. The feature branch contains only PNG-diagram implementation, UI, routing, storage and focused test changes relative to that base.
+- Active isolated branch: `feature/diagram-png-hardening`, based on `feat/notes-plugin-ui` HEAD `c8ea8942f42ef853d6c1b969221c11e736bcd56afdffd1ebb24f2566fda71581`; final implementation code checkpoint before journal updates: `fd4f116698490f7bdb8ed0b967c92b94ca643771e5b99bbe5dfe883b615c27c6`. The feature branch contains only PNG-diagram implementation, UI, routing, storage and focused test changes relative to that base.
 - Current scope is deliberately not a photo editor. PNG image manipulation from imported photos is deferred to a separate task after the Notes PR cleanup/merge.
 - Legacy `diagram.png` 1.0.0 calls remain supported through default input values. Optional controls: vertical/horizontal direction, rounded/rectangle/oval blocks, blue/green/amber/dark palette. Long labels wrap within bounded image dimensions.
 - Chat-generated PNG files are stored in app-private `filesDir/ivan_diagram_images` so saved chat history does not depend on cache retention. SAF export in MainActivity remains as it was.
