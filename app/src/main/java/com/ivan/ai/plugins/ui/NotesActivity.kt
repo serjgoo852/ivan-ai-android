@@ -78,7 +78,10 @@ class NotesActivity : AppCompatActivity() {
         store = NotesStore(this)
         window.setBackgroundDrawableResource(R.color.surface_main)
         setContentView(FrameLayout(this))
-        showNotesDialog(intent.getStringExtra(EXTRA_NOTE_ID))
+        // Let the overlay service process the hide broadcast before the dialog window attaches.
+        window.decorView.postDelayed({
+            if (!isFinishing && !isDestroyed) showNotesDialog(intent.getStringExtra(EXTRA_NOTE_ID))
+        }, 120L)
     }
 
     private fun showNotesDialog(openNoteId: String?) {
