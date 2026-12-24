@@ -562,7 +562,7 @@ class VoiceController(
         val recognizer = voskRecognizer
         speechService = null
         voskRecognizer = null
-        recognizedSegments.clear()
+        transcriptAccumulator.clear()
 
         if (service != null || recognizer != null || releaseModel || afterRelease != null) {
             runCatching {
