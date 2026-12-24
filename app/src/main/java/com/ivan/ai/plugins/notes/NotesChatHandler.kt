@@ -1,14 +1,11 @@
 package com.ivan.ai.plugins.notes
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import java.io.File
 import java.security.MessageDigest
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
 import com.ivan.ai.plugins.core.PluginPreferences
-import com.ivan.ai.plugins.ui.NotesScreenController
 
 /** Shared by submitted chat text and final speech results. Never handles ordinary prompts. */
 object NotesChatHandler {
