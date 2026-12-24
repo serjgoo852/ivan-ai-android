@@ -205,20 +205,41 @@ class NotesActivity : AppCompatActivity() {
         }.getOrNull()
     }
     private fun importAttachment(id: String, uri: android.net.Uri) {
-        require(attachments(id).size < 32) { "Не более 32 вложений" }
+        val existing = attachments(id)
+        require(existing.size < 32) { "Не более 32 вложений" }
+        val maxFileBytes = 20L * 1024L * 1024L
+        val maxNoteBytes = 50L * 1024L * 1024L
+        val existingBytes = existing.sumOf { it.file.length() }
+        require(existingBytes < maxNoteBytes) { "Общий размер вложений заметки не должен превышать 50 МБ" }
+
         var name = "Файл"
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst()) name = it.getString(0) ?: name
+            if (it.moveToFirst()) name = (it.getString(0) ?: name).take(160)
         }
         val dir = File(folder(id), UUID.randomUUID().toString())
         check(dir.mkdirs()) { "Не удалось создать папку" }
         try {
             val file = File(dir, "data")
-            contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }
-                ?: error("Не удалось прочитать файл")
+            contentResolver.openInputStream(uri)?.use { input ->
+                file.outputStream().buffered().use { output ->
+                    val buffer = ByteArray(8192)
+                    var total = 0L
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= maxFileBytes) { "Один файл не должен превышать 20 МБ" }
+                        require(existingBytes + total <= maxNoteBytes) { "Общий размер вложений заметки не должен превышать 50 МБ" }
+                        output.write(buffer, 0, count)
+                    }
+                }
+            } ?: error("Не удалось прочитать файл")
             File(dir, "meta.json").writeText(JSONObject().put("name", name)
                 .put("mime", contentResolver.getType(uri) ?: "application/octet-stream").toString())
-        } catch (e: Exception) { dir.deleteRecursively(); throw e }
+        } catch (e: Exception) {
+            dir.deleteRecursively()
+            throw e
+        }
     }
     private fun open(item: Attachment) {
         if (item.mime.startsWith("image/")) {
