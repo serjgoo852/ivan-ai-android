@@ -82,6 +82,18 @@ class NotesStore(context: Context) {
     }
 
     @Synchronized
+    fun setReminder(id: String, at: Long?): NoteRecord {
+        require(at == null || at > System.currentTimeMillis()) { "Время должно быть в будущем" }
+        val current = readNotes()
+        val old = current.firstOrNull { it.id == id } ?: error("Заметка не найдена")
+        val updated = old.copy(reminderAt = at, updatedAt = System.currentTimeMillis())
+        persist(current.map { if (it.id == id) updated else it })
+        if (at == null) NotesReminderScheduler.cancel(appContext, id)
+        else NotesReminderScheduler.schedule(appContext, updated)
+        return updated
+    }
+
+    @Synchronized
     fun search(query: String): List<NoteRecord> {
         return searchNotes(all(), query)
     }
@@ -107,6 +119,7 @@ class NotesStore(context: Context) {
         if (candidates.size > 1) return NoteDeleteResult.Ambiguous(candidates)
         val deleted = candidates.single()
         persist(current.filterNot { it.id == deleted.id })
+        NotesReminderScheduler.cancel(appContext, deleted.id)
         return NoteDeleteResult.Deleted(deleted)
     }
 
@@ -149,7 +162,7 @@ class NotesStore(context: Context) {
                 val updatedAt = item.optLong("updatedAt", createdAt).coerceAtLeast(createdAt)
                 val tag = item.optString("tag", "").trim().take(80)
                 if (id.isNotBlank() && text.isNotBlank()) {
-                    parsed[id] = NoteRecord(id, title, text, createdAt, updatedAt, tag)
+                    parsed[id] = NoteRecord(id, title, text, createdAt, updatedAt, tag, item.optLong("reminderAt", 0L).takeIf { it > 0 })
                 }
             }
             parsed.values.sortedByDescending { it.updatedAt }
@@ -167,6 +180,7 @@ class NotesStore(context: Context) {
                     .put("createdAt", note.createdAt)
                     .put("updatedAt", note.updatedAt)
                     .put("tag", note.tag)
+                    .put("reminderAt", note.reminderAt ?: JSONObject.NULL)
             )
         }
         val temporary = File(file.parentFile, "${file.name}.tmp")

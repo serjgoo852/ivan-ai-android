@@ -40,6 +40,7 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <receiver android:name=".plugins.notes.NotesReminderReceiver" android:exported="false" />
         <provider android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.notes.files" android:exported="false"
             android:grantUriPermissions="true">

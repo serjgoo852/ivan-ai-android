@@ -173,6 +173,11 @@ class NotesActivity : AppCompatActivity() {
                 text = if (title.isBlank() || body.trimStart().startsWith(title, true)) body else "$title\n$body"
                 textSize = 16f
             })
+            note.reminderAt?.let { at ->
+                card.addView(TextView(this).apply {
+                    text = "Напоминание: " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(at))
+                })
+            }
             attachments(note.id).forEach { item ->
                 card.addView(TextView(this).apply { text = "📎 " + item.name })
                 val row = LinearLayout(this@NotesActivity)
@@ -203,6 +208,7 @@ class NotesActivity : AppCompatActivity() {
         }
         editor = field
         body.addView(field)
+        var reminderAt: Long? = note?.reminderAt
         var savedId: String? = note?.id
         val staged = mutableListOf<android.net.Uri>()
         val label = TextView(this)
@@ -211,6 +217,26 @@ class NotesActivity : AppCompatActivity() {
             picker.launch(arrayOf("*/*"))
         })
         body.addView(label)
+        val reminderLabel = TextView(this)
+        fun showReminder() {
+            reminderLabel.text = reminderAt?.let { "Напоминание: " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) } ?: "Напоминание не установлено"
+        }
+        showReminder()
+        body.addView(reminderLabel)
+        body.addView(button("Установить напоминание") {
+            val cal = java.util.Calendar.getInstance().apply { if (reminderAt != null) timeInMillis = reminderAt!! }
+            android.app.DatePickerDialog(this, { _, year, month, day ->
+                android.app.TimePickerDialog(this, { _, hour, minute ->
+                    cal.set(year, month, day, hour, minute, 0)
+                    cal.set(java.util.Calendar.MILLISECOND, 0)
+                    if (cal.timeInMillis > System.currentTimeMillis()) {
+                        reminderAt = cal.timeInMillis
+                        showReminder()
+                    } else message("Выберите время в будущем")
+                }, cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE), true).show()
+            }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)).show()
+        })
+        body.addView(button("Убрать напоминание") { reminderAt = null; showReminder() })
         body.addView(button("Голосовой ввод") { toggleVoice() })
         val dialog = AlertDialog.Builder(this).setTitle(if (note == null) "Новая заметка" else "Редактировать")
             .setView(ScrollView(this).apply { addView(body) })
@@ -220,8 +246,11 @@ class NotesActivity : AppCompatActivity() {
                 runCatching {
                     val text = field.text.toString().trim()
                     require(text.isNotBlank()) { "Введите текст заметки" }
-                    val saved = savedId?.let { store.updateText(it, text) } ?: store.save(text)
+                    val parsed = NotesReminderTextParser.parse(text)
+                    val saved = savedId?.let { store.updateText(it, parsed.text) } ?: store.save(parsed.text)
                     savedId = saved.id
+                    val due = parsed.reminderAt ?: reminderAt
+                    if (due != note?.reminderAt) store.setReminder(saved.id, due)
                     while (staged.isNotEmpty()) {
                         importAttachment(saved.id, staged.first())
                         staged.removeAt(0)
