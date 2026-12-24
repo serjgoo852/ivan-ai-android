@@ -93,11 +93,11 @@ class NotesActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         store = NotesStore(applicationContext)
         val root = column().apply {
-            setBackgroundColor(0xFF10263F.toInt())
+            setBackgroundColor(ContextCompat.getColor(this, com.ivan.ai.R.color.surface_main))
             setPadding(dp(16), dp(12), dp(16), dp(12))
         }
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        header.addView(TextView(this).apply { text = "Заметки"; textSize = 22f; setTextColor(0xFFFFFFFF.toInt()); typeface = android.graphics.Typeface.DEFAULT_BOLD }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        header.addView(TextView(this).apply { text = "Заметки"; textSize = 22f; setTextColor(ContextCompat.getColor(this@NotesActivity, com.ivan.ai.R.color.navy_900)); typeface = android.graphics.Typeface.DEFAULT_BOLD }, LinearLayout.LayoutParams(0, dp(48), 1f))
         header.addView(button("×") { finish() }.apply { contentDescription = "Закрыть заметки" })
         root.addView(header)
         root.addView(button("Новая заметка") { edit(null) })
@@ -212,24 +212,24 @@ class NotesActivity : AppCompatActivity() {
         if (!::list.isInitialized) return
         list.removeAllViews()
         val notes = store.all()
-        if (notes.isEmpty()) list.addView(TextView(this).apply { text = "Заметок пока нет."; textSize = 16f; setTextColor(0xFFB8D1E5.toInt()); setPadding(dp(12), dp(16), dp(12), dp(16)) })
+        if (notes.isEmpty()) list.addView(TextView(this).apply { text = "Заметок пока нет."; textSize = 16f; setTextColor(ContextCompat.getColor(this@NotesActivity, com.ivan.ai.R.color.text_secondary)); setPadding(dp(12), dp(16), dp(12), dp(16)) })
         notes.forEach { note ->
-            val card = column().apply { setPadding(dp(12), dp(10), dp(12), dp(10)); background = surface(0xFF203D57.toInt(), 14) }
+            val card = column().apply { setPadding(dp(12), dp(10), dp(12), dp(10)); background = surface(ContextCompat.getColor(this@NotesActivity, com.ivan.ai.R.color.surface_panel), 14).apply { setStroke(dp(1), ContextCompat.getColor(this@NotesActivity, com.ivan.ai.R.color.blue_200)) } }
             val title = note.title.trim()
             val body = note.text
             card.addView(TextView(this).apply {
                 text = if (title.isBlank() || body.trimStart().startsWith(title, true)) body else "$title\n$body"
                 textSize = 16f
-                setTextColor(0xFFF1F6FA.toInt())
+                setTextColor(ContextCompat.getColor(this@NotesActivity, com.ivan.ai.R.color.text_primary))
             })
             note.reminderAt?.let { at ->
                 card.addView(TextView(this).apply {
                     text = "Напоминание: " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(at))
-                    setTextColor(0xFF8FE3C0.toInt())
+                    setTextColor(ContextCompat.getColor(this@NotesActivity, com.ivan.ai.R.color.emerald_500))
                 })
             }
             attachments(note.id).forEach { item ->
-                card.addView(TextView(this).apply { text = "📎 " + item.name; setTextColor(0xFFB8D1E5.toInt()) })
+                card.addView(TextView(this).apply { text = "📎 " + item.name; setTextColor(ContextCompat.getColor(this@NotesActivity, com.ivan.ai.R.color.text_secondary)) })
                 val row = LinearLayout(this@NotesActivity)
                 row.addView(button("Открыть") { open(item) })
                 row.addView(button("Скачать") { pendingExport = item; export.launch(item.name) })
