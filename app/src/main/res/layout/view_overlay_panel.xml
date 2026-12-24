@@ -43,7 +43,6 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="10sp" />
             </LinearLayout>
-    </ScrollView>
 
         <Button
             android:id="@+id/soundButton"
@@ -244,7 +243,8 @@
                 android:text="@string/stop_overlay_completely"
                 android:textSize="9sp" />
         </LinearLayout>
-    </LinearLayout>
+            </LinearLayout>
+    </ScrollView>
 
     <FrameLayout
         android:id="@+id/avatarStage"
