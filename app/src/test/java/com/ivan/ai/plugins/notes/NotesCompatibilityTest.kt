@@ -5,6 +5,27 @@ import org.junit.Test
 import org.json.JSONObject
 
 class NotesCompatibilityTest {
+    @Test fun acceptsUtf8BomAndMultibyteNoteText() {
+        val json = """{"plugin":{"id":"ivan.plugin.notes"},"notes":[{"id":"n1","title":"Встреча","text":"Привет, мир","createdAt":1,"updatedAt":1}]}"""
+        val bytes = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + json.toByteArray(Charsets.UTF_8)
+        val pack = NotesPackage.parse(bytes.inputStream())
+        assertEquals("Привет, мир", pack.notes.single().text)
+    }
+
+    @Test fun acceptsPackageLargerThanLegacy512KiBLimit() {
+        val longText = "я".repeat(300_000)
+        val json = """{"plugin":{"id":"ivan.plugin.notes"},"notes":[{"id":"n1","title":"Большая","text":"$longText","createdAt":1,"updatedAt":1}]}"""
+        assertTrue(json.toByteArray(Charsets.UTF_8).size > 512 * 1024)
+        assertEquals(longText.length, NotesPackage.parse(json).notes.single().text.length)
+    }
+
+    @Test fun reportsActualSizeWhenPackageExceedsNewLimit() {
+        val bytes = ByteArray(NotesPackage.MAX_PACKAGE_BYTES + 1)
+        val error = runCatching { NotesPackage.parse(bytes.inputStream()) }.exceptionOrNull()
+        assertTrue(error?.message?.contains("5 МиБ") == true)
+        assertTrue(error?.message?.contains("занимает") == true)
+    }
+
     @Test fun oldPackageDefaultsAndRoundTrip() {
         val old = """{"plugin":{"id":"ivan.plugin.notes"},"notes":[{"id":"a","text":"Old","createdAt":1,"updatedAt":2}]}"""
         val note = NotesPackage.parse(old).notes.single()
