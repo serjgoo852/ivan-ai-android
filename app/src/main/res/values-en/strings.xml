@@ -459,4 +459,7 @@ Safety: the package contains only a JSON manifest and settings. It does not load
     <string name="router_diagram_title_new">New diagram</string>
     <string name="router_diagram_created">Done. The “%1$s” plugin created a PNG diagram.</string>
     <string name="radio_search">Find</string>
+    <string name="speech_rate_label">Speech rate (0.85–1.15)</string>
+    <string name="tts_voice_label">Russian voice</string>
+    <string name="tts_voice_system_default">System default</string>
 </resources>
