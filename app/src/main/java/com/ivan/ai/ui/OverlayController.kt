@@ -21,6 +21,8 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
+import android.widget.Spinner
+import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.SeekBar
@@ -141,6 +143,8 @@ class OverlayController(private val context: Context) {
     private var soundEnabled = true
     private var internetMode = preferences.getBoolean(KEY_ONLINE_SEARCH_ENABLED, false)
     private var pitchValue = TtsPitch.normalize(preferences.getFloat(KEY_TTS_PITCH, TtsPitch.DEFAULT))
+    private var speechRateValue = TtsSpeechRate.normalize(preferences.getFloat(KEY_TTS_RATE, TtsSpeechRate.DEFAULT))
+    private var selectedTtsVoiceId = preferences.getString(KEY_TTS_VOICE_ID, null)
     private var pendingReplyAt = preferences.getLong(KEY_PENDING_REPLY_AT, 0L)
     private var stateResetAt = preferences.getLong(KEY_STATE_RESET_AT, 0L)
     private var stateResetRunnable: Runnable? = null
@@ -155,7 +159,20 @@ class OverlayController(private val context: Context) {
 
     init {
         voiceController.setPitch(pitchValue)
+        voiceController.setSpeechRate(speechRateValue)
+        voiceController.setRussianVoice(selectedTtsVoiceId)
         restorePendingUiState()
+    }
+
+    private fun refreshTtsVoiceOptions(spinner: Spinner) {
+        val voices = voiceController.availableRussianVoices()
+        val labels = listOf(localizedContext().getString(R.string.tts_voice_system_default)) +
+            voices.map { it.displayName }
+        spinner.adapter = ArrayAdapter(localizedContext(), android.R.layout.simple_spinner_item, labels).also {
+            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        val selectedIndex = voices.indexOfFirst { it.id == selectedTtsVoiceId }
+        spinner.setSelection(if (selectedIndex >= 0) selectedIndex + 1 else 0)
     }
 
     private fun localizedContext(): Context = AppLanguage.wrap(context)
@@ -175,6 +192,8 @@ class OverlayController(private val context: Context) {
         val root = panelView ?: return
         root.findViewById<TextView>(R.id.panelTitle)?.text = localized.getString(R.string.panel_title)
         root.findViewById<TextView>(R.id.pitchLabel)?.text = localized.getString(R.string.pitch_label)
+        root.findViewById<TextView>(R.id.speechRateLabel)?.text = localized.getString(R.string.speech_rate_label)
+        root.findViewById<TextView>(R.id.ttsVoiceLabel)?.text = localized.getString(R.string.tts_voice_label)
         root.findViewById<TextView>(R.id.chatAccuracyWarning)?.text = localized.getString(R.string.chat_accuracy_warning)
         root.findViewById<EditText>(R.id.chatInput)?.hint = localized.getString(R.string.chat_hint)
         root.findViewById<Button>(R.id.soundButton)?.text = soundButtonLabel()
@@ -422,6 +441,9 @@ class OverlayController(private val context: Context) {
         val pitchValueLabel = view.findViewById<TextView>(R.id.pitchValueLabel)
         val pitchResetButton = view.findViewById<Button>(R.id.pitchResetButton)
         val pitchPreviewButton = view.findViewById<Button>(R.id.pitchPreviewButton)
+        val speechRateSeekBar = view.findViewById<SeekBar>(R.id.speechRateSeekBar)
+        val speechRateValueLabel = view.findViewById<TextView>(R.id.speechRateValueLabel)
+        val ttsVoiceSpinner = view.findViewById<Spinner>(R.id.ttsVoiceSpinner)
         val stopOverlayButton = view.findViewById<Button>(R.id.stopOverlayButton)
         val adapter = ChatAdapter(
             chatMessages,
@@ -452,6 +474,7 @@ class OverlayController(private val context: Context) {
         activationStatus.text = activationStatusText()
         settingsButton.setOnClickListener {
             settingsPanel.visibility = if (settingsPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            if (settingsPanel.visibility == View.VISIBLE) refreshTtsVoiceOptions(ttsVoiceSpinner)
         }
         addAttachmentButton.setOnClickListener { showAttachmentChooser() }
         activationFileButton.setOnClickListener { launchFilePicker(isActivation = true) }
@@ -469,6 +492,31 @@ class OverlayController(private val context: Context) {
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
         pitchResetButton.setOnClickListener { pitchSeekBar.progress = TtsPitch.DEFAULT.times(100f).toInt() - TtsPitch.MIN_PROGRESS }
+        speechRateSeekBar.max = TtsSpeechRate.MAX_PROGRESS - TtsSpeechRate.MIN_PROGRESS
+        speechRateSeekBar.progress = ((speechRateValue * 100f).toInt() - TtsSpeechRate.MIN_PROGRESS).coerceIn(0, speechRateSeekBar.max)
+        speechRateValueLabel.text = String.format(java.util.Locale.US, "%.2fx", speechRateValue)
+        speechRateSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                speechRateValue = TtsSpeechRate.normalize((TtsSpeechRate.MIN_PROGRESS + progress) / 100f)
+                voiceController.setSpeechRate(speechRateValue)
+                preferences.edit().putFloat(KEY_TTS_RATE, speechRateValue).apply()
+                speechRateValueLabel.text = String.format(java.util.Locale.US, "%.2fx", speechRateValue)
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+        refreshTtsVoiceOptions(ttsVoiceSpinner)
+        ttsVoiceSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, item: View?, position: Int, id: Long) {
+                val selected = voiceController.availableRussianVoices().getOrNull(position - 1)
+                selectedTtsVoiceId = selected?.id
+                preferences.edit().apply {
+                    if (selected == null) remove(KEY_TTS_VOICE_ID) else putString(KEY_TTS_VOICE_ID, selected.id)
+                }.apply()
+                voiceController.setRussianVoice(selected?.id)
+            }
+        }
         pitchPreviewButton.setOnClickListener { voiceController.speak(localizedContext().getString(R.string.pitch_preview_text)) }
         stopOverlayButton.setOnClickListener {
             stopCurrentResponse()
@@ -1652,6 +1700,8 @@ class OverlayController(private val context: Context) {
         private const val KEY_STATE_RESET_AT = "state_reset_at"
         private const val KEY_ONLINE_SEARCH_ENABLED = "online_search_enabled"
         private const val KEY_TTS_PITCH = "tts_pitch"
+        private const val KEY_TTS_RATE = "tts_speech_rate"
+        private const val KEY_TTS_VOICE_ID = "tts_voice_id"
         private const val KEY_ACTIVATION_FILE_URI = "activation_file_uri"
         private const val KEY_ACTIVATION_STATUS = "activation_status"
         private val SUPPORTED_TEXT_EXTENSIONS = setOf("txt", "md", "csv", "json", "xml", "html", "htm", "log", "docx", "pdf")
