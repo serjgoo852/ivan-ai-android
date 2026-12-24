@@ -20,7 +20,6 @@ import com.ivan.ai.plugins.notes.NoteAttachment
 import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.notes.NotesNavigationCommand
 import com.ivan.ai.plugins.notes.NotesNavigationCommandParser
-import java.io.ByteArrayOutputStream
 
 /** Stable Activity entry point for both chat-card taps and reminder notification taps. */
 class NotesActivity : AppCompatActivity() {
