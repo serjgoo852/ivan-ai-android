@@ -22,9 +22,23 @@ class DownloadedSchemaPngPlugin(val pack: PluginPackage) : PluginContract {
         return runCatching {
             val title = input["title"].orEmpty().ifBlank { pack.templateTitle }
             val nodes = input["nodes"].orEmpty().ifBlank { pack.templateNodes.joinToString("\n") }
-            PluginResult.Success("PNG diagram created.", SchemaPngRenderer.renderPng(title, nodes), "image/png")
-        }.getOrElse { PluginResult.Failure(it.message ?: "Could not render diagram.", "RENDER_FAILED") }
+            PluginResult.Success(
+                "PNG diagram created.",
+                SchemaPngRenderer.renderPng(
+                    title = title,
+                    rawNodes = nodes,
+                    direction = input["direction"] ?: "vertical",
+                    shape = input["shape"] ?: "rounded",
+                    paletteName = input["palette"] ?: "blue"
+                ),
+                "image/png"
+            )
+        }.getOrElse {
+            PluginResult.Failure(it.message ?: "Could not render diagram.", "RENDER_FAILED")
+        }
     }
 
-    companion object { const val TOOL_RENDER = "render" }
+    companion object {
+        const val TOOL_RENDER = "render"
+    }
 }
