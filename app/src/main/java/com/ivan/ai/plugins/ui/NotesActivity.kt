@@ -154,6 +154,17 @@ class NotesActivity : AppCompatActivity() {
                         }
                         is NotesChatIntent.Save -> appendOrSaveVoiceText(command.text)
                         is NotesChatIntent.Search -> showVoiceResults("Результаты поиска", store.search(command.query).map { it.text })
+                        is NotesChatIntent.Delete -> {
+                            when (val result = store.delete(command.target)) {
+                                is NoteDeleteResult.Deleted -> {
+                                    folder(result.note.id).deleteRecursively()
+                                    render()
+                                    message("Заметка удалена: ${result.note.title}")
+                                }
+                                is NoteDeleteResult.Ambiguous -> showVoiceResults("Уточните название заметки", result.matches.take(10).map { it.title })
+                                NoteDeleteResult.NotFound -> message("Заметка не найдена")
+                            }
+                        }
                         NotesChatIntent.ListAll -> showVoiceResults("Все заметки", store.all().map { it.text })
                         else -> appendOrSaveVoiceText(phrase)
                     }
