@@ -3467,3 +3467,13 @@ Both required GitHub Actions checks must pass before a new APK is shared. Physic
 Удалён устаревший `NotesPlugin.kt`. В `ChatPluginRouter.kt` удалены только прямые зависимости от него: импорты, обработчик команд заметок и флаг `isNotesCommand`. Остальные плагины не редактировались. Файлы `NotesPackage`, `NotesStore`, парсер и импорт/экспорт JSON не менялись.
 
 В `android-debug.yml` checkout переведён с жёсткого `main` на `${{ inputs.ref || github.ref }}` и добавлен ручной обязательный параметр `ref`. Предварительная сборка feature-ветки на коммите `97b175df63d9718beefeb7c25d552afdc8d131644e5c38124141125be699e4b5` прошла: Run #840 PASS, APK artifact загружен. Слияние выполнять только после зелёных проверок cleanup-коммита.
+
+
+## 2026-12-24 — Notes: голосовые команды и SAF, PR #52 (без merge)
+
+- Кодовая ветка: `feat/notes-plugin-ui`; исправления поверх `45f041ed`. PR #39 закрыт без merge; текущий открытый PR #52 использует ту же ветку.
+- Причина: после удаления старого NotesPlugin маршрутизатор сохранил только навигацию, но не обработку сохранения; финальная речь из чата только вставлялась в черновик. Кнопка «Голос» в Notes без открытого редактора не сохраняла текст.
+- Добавлен узкий NotesChatIntentParser/NotesChatHandler: явные команды открытия/закрытия, включения/выключения, сохранения, поиска и списка. Обычная речь остаётся в черновике. Для голосовых команд чата обработка ограничена контекстом OverlayForegroundService; подтверждение показывается Toast, без изменения OverlayController и пузыря.
+- В NotesActivity диктовка без редактора сохраняет заметку, в редакторе добавляет текст; команды навигации и включения/выключения обрабатываются отдельно. SAF: Activity-bound OpenDocument, fallback ACTION_GET_CONTENT при ошибке запуска, проверка lifecycle, лог и Toast.
+- Добавлены JVM-тесты парсера. Кодовый SHA: `645e454a073ad1f827876d080612260e017b3a705b48972179dbc777baadc5ce`. Проверки GitHub Actions ожидаются; физическая проверка Huawei обязательна. APK не выдавать до зелёных проверок.
+- Не менялись main, applicationId, подпись, OverlayController, TimerAlarmService/TimerEngine/USAGE_ALARM, LocalMemoryStore/ivan_memory.enc, движки радио, игр, конвертера и таймеров.
