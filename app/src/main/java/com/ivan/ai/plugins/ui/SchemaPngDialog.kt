@@ -4,8 +4,11 @@ import android.app.AlertDialog
 import android.content.Context
 import android.view.Gravity
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.Spinner
+import android.widget.TextView
 import android.widget.Toast
 import com.ivan.ai.R
 import com.ivan.ai.plugins.api.PluginResult
@@ -38,8 +41,44 @@ class SchemaPngDialog(
             gravity = Gravity.TOP
             setText(initialNodes ?: context.getString(R.string.plugin_png_default_template_nodes))
         }
-        container.addView(title, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        container.addView(nodes, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(170)))
+
+        fun addChoice(label: String, values: List<Pair<String, String>>): Spinner {
+            container.addView(TextView(context).apply {
+                text = label
+                textSize = 13f
+                setPadding(0, dp(8), 0, dp(3))
+            })
+            return Spinner(context).apply {
+                adapter = ArrayAdapter(
+                    context,
+                    android.R.layout.simple_spinner_item,
+                    values.map { it.first }
+                ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+                tag = values
+            }.also {
+                container.addView(it, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ))
+            }
+        }
+
+        val direction = addChoice("Направление", listOf("Вертикально" to "vertical", "Горизонтально" to "horizontal"))
+        val shape = addChoice("Форма блоков", listOf("Скруглённые" to "rounded", "Прямоугольные" to "rectangle", "Овальные" to "oval"))
+        val palette = addChoice("Цветовая тема", listOf("Синяя" to "blue", "Зелёная" to "green", "Янтарная" to "amber", "Тёмная" to "dark"))
+
+        container.addView(title, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        container.addView(nodes, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(150)
+        ))
+
+        fun selectedValue(spinner: Spinner): String {
+            @Suppress("UNCHECKED_CAST")
+            val options = spinner.tag as List<Pair<String, String>>
+            return options[spinner.selectedItemPosition].second
+        }
+
         val dialog = AlertDialog.Builder(context)
             .setTitle(R.string.plugin_png_dialog_title)
             .setView(container)
@@ -52,7 +91,13 @@ class SchemaPngDialog(
                     context,
                     pluginId,
                     toolId,
-                    mapOf("title" to title.text.toString(), "nodes" to nodes.text.toString())
+                    mapOf(
+                        "title" to title.text.toString(),
+                        "nodes" to nodes.text.toString(),
+                        "direction" to selectedValue(direction),
+                        "shape" to selectedValue(shape),
+                        "palette" to selectedValue(palette)
+                    )
                 )) {
                     is PluginResult.Success -> {
                         val bytes = result.outputBytes
