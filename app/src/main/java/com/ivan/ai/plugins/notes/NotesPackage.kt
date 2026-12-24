@@ -281,3 +281,9 @@ internal fun exactNotesByTitleOrTag(notes: List<NoteRecord>, value: String): Lis
     val exactTitles = notes.filter { it.title.equals(term, ignoreCase = true) }
     return exactTitles.ifEmpty { notes.filter { it.tag.equals(term, ignoreCase = true) } }
 }
+
+/** Pure, JVM-testable part of attachment deletion; persistence and file I/O stay in NotesStore. */
+internal fun detachNoteAttachment(note: NoteRecord, attachmentId: String): Pair<NoteRecord, NoteAttachment> {
+    val removed = note.attachments.firstOrNull { it.id == attachmentId } ?: error("Вложение не найдено.")
+    return note.copy(attachments = note.attachments.filterNot { it.id == attachmentId }) to removed
+}
