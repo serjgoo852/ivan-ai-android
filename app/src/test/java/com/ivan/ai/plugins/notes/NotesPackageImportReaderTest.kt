@@ -26,6 +26,21 @@ class NotesPackageImportReaderTest {
     }
 
     @Test
+    fun detectsPdfSignatureEvenWhenSafStreamsOneByteAtATime() {
+        val pdf = "%PDF-1.4\\n".toByteArray()
+        val fragmented = object : ByteArrayInputStream(pdf) {
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+                super.read(buffer, offset, minOf(length, 1))
+        }
+        try {
+            NotesPackageImportReader.parse(fragmented, "application/octet-stream", "scan.json")
+            fail("Expected PDF rejection")
+        } catch (error: IllegalArgumentException) {
+            assertTrue(error.message.orEmpty().contains("PDF"))
+        }
+    }
+
+    @Test
     fun rejectsBinaryAndEmptyFilesWithReadableErrors() {
         assertRejected(byteArrayOf(), "application/json", "empty.json", "пустой")
         assertRejected(byteArrayOf(0x50, 0x4b, 0x03, 0x04), "application/octet-stream", "archive.json", "бинар")
