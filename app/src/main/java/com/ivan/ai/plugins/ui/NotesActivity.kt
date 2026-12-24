@@ -117,7 +117,7 @@ class NotesActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         store = NotesStore(applicationContext)
         val root = column().apply {
-            setBackgroundColor(ContextCompat.getColor(this, com.ivan.ai.R.color.surface_main))
+            setBackgroundColor(ContextCompat.getColor(this@NotesActivity, com.ivan.ai.R.color.surface_main))
             setPadding(dp(16), dp(12), dp(16), dp(12))
         }
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
