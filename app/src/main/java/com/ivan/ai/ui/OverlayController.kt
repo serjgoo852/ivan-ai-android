@@ -203,13 +203,13 @@ class OverlayController(private val context: Context) {
         assistantActivityPanel?.refreshLanguage()
     }
 
-    fun hideHandleForFullscreen() {
+    fun hideHandleForFullscreen(ensureHandle: Boolean = true) {
         if (!handleHiddenForFullscreen) {
             handleHiddenForFullscreen = true
             // Keep the chat panel attached so its RecyclerView and active game state
             // survive the fullscreen radio window. Hide both overlay surfaces without
             // changing their z-order or detaching their views.
-            if (!handleAttached && !panelAttached) showHandle()
+            if (ensureHandle && !handleAttached && !panelAttached) showHandle()
             shouldRestoreHandleAfterFullscreen = handleAttached
             shouldRestorePanelAfterFullscreen = panelAttached
             handleView?.takeIf { handleAttached }?.let { view ->
