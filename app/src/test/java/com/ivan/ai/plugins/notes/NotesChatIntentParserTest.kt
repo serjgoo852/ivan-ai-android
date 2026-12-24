@@ -4,11 +4,11 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NotesChatIntentParserTest {
-    @Test fun navigationAndToggle() {
+    @Test fun navigationAliasesAndSaveIntents() {
         assertEquals(NotesChatIntent.Open, NotesChatIntentParser.parse("Иван, открой заметки"))
         assertEquals(NotesChatIntent.Close, NotesChatIntentParser.parse("закрой заметку"))
-        assertEquals(NotesChatIntent.Enable, NotesChatIntentParser.parse("Иван, включи заметки!"))
-        assertEquals(NotesChatIntent.Disable, NotesChatIntentParser.parse("выключи заметки"))
+        assertEquals(NotesChatIntent.Open, NotesChatIntentParser.parse("Иван, включи заметки!"))
+        assertEquals(NotesChatIntent.Close, NotesChatIntentParser.parse("выключи заметки"))
     }
     @Test fun saveDoesNotBecomeNavigation() {
         assertEquals(NotesChatIntent.Save("купить хлеб"), NotesChatIntentParser.parse("Иван, запиши заметку купить хлеб"))
