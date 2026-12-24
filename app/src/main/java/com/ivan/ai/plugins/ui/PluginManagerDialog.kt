@@ -431,6 +431,7 @@ class PluginManagerDialog(
                             activity.getString(R.string.plugin_error_notes_package_id)
                         }
                         val imported = notesStore.importPackage(pack)
+                        installedStore.installNotes(pack)
                         notesStore.all()
                         preferences.setEnabled(pluginId, true)
                         imported
