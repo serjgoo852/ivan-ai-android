@@ -350,12 +350,25 @@ class MainActivity : AppCompatActivity() {
             startService(Intent(this, com.ivan.ai.service.OverlayForegroundService::class.java).apply {
                 action = com.ivan.ai.service.OverlayForegroundService.ACTION_HIDE_OVERLAY_FOR_NOTES
             })
-            startActivity(Intent(this, com.ivan.ai.plugins.ui.NotesActivity::class.java).apply {
-                putExtra(com.ivan.ai.plugins.ui.NotesActivity.EXTRA_RESTORE_OVERLAY, true)
-            })
+            window.decorView.postDelayed({
+                if (!isFinishing && !isDestroyed) {
+                    runCatching {
+                        startActivity(Intent(this, com.ivan.ai.plugins.ui.NotesActivity::class.java).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            putExtra(com.ivan.ai.plugins.ui.NotesActivity.EXTRA_RESTORE_OVERLAY, true)
+                        })
+                    }.onFailure { error ->
+                        Log.e("IvanAI.Notes", "OPEN_NOTES_ACTIVITY_FAILED", error)
+                        Toast.makeText(this, "Не удалось открыть заметки: ${error.localizedMessage ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                        startService(Intent(this, com.ivan.ai.service.OverlayForegroundService::class.java).apply {
+                            action = com.ivan.ai.service.OverlayForegroundService.ACTION_RESTORE_OVERLAY_AFTER_NOTES
+                        })
+                    }
+                }
+            }, 120L)
         }.onFailure { error ->
-            Log.e("IvanAI.Notes", "OPEN_NOTES_ACTIVITY_FAILED", error)
-            Toast.makeText(this, "Не удалось открыть заметки: ${error.localizedMessage ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+            Log.e("IvanAI.Notes", "PREPARE_NOTES_ACTIVITY_FAILED", error)
+            Toast.makeText(this, "Не удалось подготовить экран заметок.", Toast.LENGTH_LONG).show()
         }
     }
 
