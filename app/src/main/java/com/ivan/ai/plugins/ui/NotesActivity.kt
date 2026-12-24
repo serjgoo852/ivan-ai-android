@@ -5,6 +5,11 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.widget.FrameLayout
 import android.widget.Toast
+import android.util.Log
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
@@ -66,33 +71,91 @@ class NotesActivity : AppCompatActivity() {
         }
     }
 
-    private val attachmentPicker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+    // Use the single-document SAF contract for broader vendor file-manager compatibility.
+    // If ACTION_OPEN_DOCUMENT is not implemented, fall back to ACTION_GET_CONTENT.
+    private val attachmentPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importPickedAttachment(uri)
+    }
+
+    private val attachmentFallbackPicker = registerForActivityResult(StartActivityForResult()) { result: ActivityResult ->
+        val uri = if (result.resultCode == RESULT_OK) result.data?.data else null
+        if (uri != null) importPickedAttachment(uri)
+        else if (result.resultCode != RESULT_CANCELED) showAttachmentPickerError("fallback resultCode=" + result.resultCode)
+    }
+
+    private fun importPickedAttachment(uri: android.net.Uri) {
         val noteId = pendingAttachmentNoteId
         val callback = pendingAttachmentCallback
         pendingAttachmentNoteId = null
         pendingAttachmentCallback = null
-        if (noteId == null || callback == null || uris.isEmpty()) return@registerForActivityResult
+        if (noteId == null || callback == null) {
+            showAttachmentPickerError("selected URI received without an active note editor")
+            return
+        }
         runCatching {
-            val directory = java.io.File(filesDir, "notes_attachments").apply { mkdirs() }.canonicalFile
-            uris.forEach { uri ->
-                val displayName = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                    if (cursor.moveToFirst()) cursor.getString(0) else null
-                } ?: "attachment"
-                val safeDisplayName = displayName.substringAfterLast('/').take(180).ifBlank { "attachment" }
-                val extension = safeDisplayName.substringAfterLast('.', "").takeIf { it.matches(Regex("[A-Za-z0-9]{1,10}")) }
-                val fileName = java.util.UUID.randomUUID().toString() + (extension?.let { ".$it" } ?: ".bin")
-                val target = java.io.File(directory, fileName)
-                val input = contentResolver.openInputStream(uri) ?: error("Не удалось открыть выбранный файл: $safeDisplayName")
-                input.use { source -> target.outputStream().use { source.copyTo(it) } }
-                val mime = contentResolver.getType(uri) ?: "application/octet-stream"
-                store.addAttachment(noteId, NoteAttachment(java.util.UUID.randomUUID().toString(), fileName, safeDisplayName, mime, target.length()))
-            }
+            val directory = java.io.File(filesDir, "notes_attachments").apply {
+                if (!exists() && !mkdirs()) error("Не удалось создать папку вложений: " + absolutePath)
+            }.canonicalFile
+            val displayName = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            } ?: "attachment"
+            val safeDisplayName = displayName.substringAfterLast('/').take(180).ifBlank { "attachment" }
+            val extension = safeDisplayName.substringAfterLast('.', "").takeIf { it.matches(Regex("[A-Za-z0-9]{1,10}")) }
+            val fileName = java.util.UUID.randomUUID().toString() + (extension?.let { "." + it } ?: ".bin")
+            val target = java.io.File(directory, fileName).canonicalFile
+            require(target.parentFile == directory) { "Недопустимый путь файла вложения." }
+            val input = contentResolver.openInputStream(uri) ?: error("Не удалось прочитать выбранный файл: " + safeDisplayName)
+            input.use { source -> target.outputStream().use { source.copyTo(it) } }
+            val mime = contentResolver.getType(uri) ?: "application/octet-stream"
+            store.addAttachment(noteId, NoteAttachment(java.util.UUID.randomUUID().toString(), fileName, safeDisplayName, mime, target.length()))
             store.loadForUi().firstOrNull { it.id == noteId }?.attachments.orEmpty()
-        }.onSuccess(callback).onFailure {
-            Toast.makeText(this, it.message ?: "Не удалось добавить вложение.", Toast.LENGTH_LONG).show()
+        }.onSuccess(callback).onFailure { error ->
+            Log.e("IvanAI.Notes", "ATTACHMENT_IMPORT_FAILED: uri=" + uri + "; noteId=" + noteId, error)
+            Toast.makeText(this, "Не удалось добавить вложение: " + (error.message ?: error.javaClass.simpleName), Toast.LENGTH_LONG).show()
         }
     }
 
+    private fun launchAttachmentPicker(noteId: String, callback: (List<NoteAttachment>) -> Unit) {
+        if (isFinishing || isDestroyed || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+            showAttachmentPickerError("NotesActivity is not in a live STARTED state")
+            return
+        }
+        pendingAttachmentNoteId = noteId
+        pendingAttachmentCallback = callback
+        try {
+            attachmentPicker.launch(arrayOf("*/*"))
+            Log.i("IvanAI.Notes", "ATTACHMENT_SAF_LAUNCH: action=OPEN_DOCUMENT; noteId=" + noteId)
+        } catch (error: ActivityNotFoundException) {
+            launchAttachmentFallback(noteId, error)
+        } catch (error: IllegalStateException) {
+            pendingAttachmentNoteId = null
+            pendingAttachmentCallback = null
+            showAttachmentPickerError("OPEN_DOCUMENT launcher is not active: " + (error.message ?: error.javaClass.simpleName))
+        } catch (error: RuntimeException) {
+            launchAttachmentFallback(noteId, error)
+        }
+    }
+
+    private fun launchAttachmentFallback(noteId: String, primaryError: Throwable) {
+        try {
+            val fallback = Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "*/*"
+                addCategory(Intent.CATEGORY_OPENABLE)
+            }
+            attachmentFallbackPicker.launch(Intent.createChooser(fallback, "Выберите фото или документ"))
+            Log.w("IvanAI.Notes", "ATTACHMENT_SAF_FALLBACK: noteId=" + noteId + "; primary=" + primaryError.javaClass.simpleName + ": " + primaryError.message, primaryError)
+        } catch (fallbackError: Throwable) {
+            pendingAttachmentNoteId = null
+            pendingAttachmentCallback = null
+            Log.e("IvanAI.Notes", "ATTACHMENT_PICKER_UNAVAILABLE: primary=" + primaryError.message + "; fallback=" + fallbackError.message, fallbackError)
+            showAttachmentPickerError("SAF: " + primaryError.javaClass.simpleName + ": " + primaryError.message + "; fallback: " + fallbackError.javaClass.simpleName + ": " + fallbackError.message)
+        }
+    }
+
+    private fun showAttachmentPickerError(reason: String) {
+        Log.e("IvanAI.Notes", "ATTACHMENT_PICKER_ERROR: " + reason)
+        Toast.makeText(this, "Выбор файлов недоступен: " + reason, Toast.LENGTH_LONG).show()
+    }
     private val attachmentDownloadPicker = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val attachment = pendingDownload
         pendingDownload = null
@@ -182,9 +245,7 @@ class NotesActivity : AppCompatActivity() {
                 attachmentDownloadPicker.launch(attachment.displayName.ifBlank { attachment.fileName })
             },
             onAddAttachments = { noteId, callback ->
-                pendingAttachmentNoteId = noteId
-                pendingAttachmentCallback = callback
-                attachmentPicker.launch(arrayOf("*/*"))
+                launchAttachmentPicker(noteId, callback)
             }
         ).show(openNoteId) { if (!isFinishing) finish() }
     }
