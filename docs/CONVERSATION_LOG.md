@@ -3496,7 +3496,10 @@ Both required GitHub Actions checks must pass before a new APK is shared. Physic
 
 ## 2026-12-24 — Notes navigation parser test correction
 
-- Проверен фактический маршрут: распознанная голосовая команда проходит через `NotesNavigationCommandParser` и `NotesChatHandler`; OPEN добавляет `ChatMessageType.NOTES` карточку в чат, CLOSE удаляет её. `ChatAdapter` обновляет карточку по `NotesStateFlow`; кнопка закрытия карточки также удаляет её. Существующий `OverlayController` только прочитан, не изменялся.
+- Проверен фактический маршрут: голосовая команда проходит через `OverlayController.handleRecognizedVoiceText` → `NotesNavigationCommandParser`/`NotesChatHandler`; typed-команда — через `ChatPluginRouter`. OPEN вызывает `showNotesNavigation` и добавляет `ChatMessageType.NOTES` в чат; CLOSE удаляет карточку. `ChatAdapter` обновляет карточку по `NotesStateFlow`; кнопка закрытия также удаляет её. В этой тестовой коррекции `OverlayController` не менялся; его ранее внесённые изменения навигации уже присутствуют в PR.
 - Исправлен конфликт в `NotesChatIntentParserTest`: «включи заметки» и «выключи заметки» проверяются как алиасы OPEN/CLOSE, в соответствии с `NotesNavigationCommandParser`, а не как недостижимые Enable/Disable intents.
 - Изменён только JVM-тест парсера; `main`, OverlayController, ChatAdapter, хранилище заметок, SAF, applicationId, подпись, таймеры, радио, игры, конвертер и память не менялись.
 - CI для нового коммита и физическая проверка Huawei ещё не подтверждены; APK не выдавать до зелёных проверок и теста устройства.
+
+- Состояние проверки: workflow `Android Debug Build` активен, но GitHub Actions не создал новые runs для последних коммитов `9fdccf46` и `9be99e47`; последний подтверждённый зелёный run относится к более раннему SHA `645e454a`. Текущий HEAD `18889f4c` не имеет подтверждённых CI checks. Ручной `workflow_dispatch` через доступные GitHub-действия недоступен; сборка и APK не подтверждены.
+- Сверка с `main`: ветка отстаёт на 3 коммита; отличия `main` после общего предка затрагивают только журналы/`GEMINI_MEMORY.md`/nightly summary, не исходный код. PR показывает `mergeable=false`; автоматический rebase или merge не выполнялся.
