@@ -44,6 +44,25 @@ class NotesDialog(
 
     fun show(openNoteId: String? = null, onDismiss: (() -> Unit)? = null) {
         val root = column().apply { setPadding(dp(14), dp(10), dp(14), dp(8)) }
+        lateinit var listDialog: AlertDialog
+        val header = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(8))
+        }
+        header.addView(TextView(activity).apply {
+            text = t("Заметки", "Notes")
+            textSize = 20f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF17324F.toInt())
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(button(t("✕ Закрыть", "✕ Close")) { listDialog.dismiss() }.apply {
+            minHeight = dp(44)
+            setPadding(dp(12), 0, dp(12), 0)
+            setTextColor(0xFFFFFFFF.toInt())
+            background = activity.getDrawable(com.ivan.ai.R.drawable.bg_notes_action)
+        })
+        root.addView(header)
         val search = EditText(activity).apply { hint = t("Поиск заметок", "Search notes"); isSingleLine = true }
         root.addView(search)
         val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
@@ -128,7 +147,7 @@ class NotesDialog(
             override fun afterTextChanged(s: Editable?) = Unit
         })
         guarded { refresh() }
-        val listDialog = AlertDialog.Builder(activity).setTitle(t("Заметки", "Notes")).setView(root)
+        listDialog = AlertDialog.Builder(activity).setView(root)
             .setPositiveButton(t("Закрыть", "Close"), null).create()
         listDialog.setOnDismissListener { onDismiss?.invoke() }
         listDialog.show()
