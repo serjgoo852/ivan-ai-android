@@ -70,22 +70,130 @@ class NotesActivity : AppCompatActivity() {
         }
     }
 
-    // Use the single-document SAF contract for broader vendor file-manager compatibility.
-    // If ACTION_OPEN_DOCUMENT is not implemented, fall back to ACTION_GET_CONTENT.
-    private val attachmentPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) importPickedAttachment(uri) else clearPendingAttachmentPick()
+    // Keep multi-document SAF as the primary path (photos/screenshots and documents).
+    // Huawei/OEM providers can reject ACTION_OPEN_DOCUMENT; fall back first to one
+    // OpenDocument result and then to the platform GetContent contract.
+    private val attachmentPicker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) importPickedAttachments(uris)
+        else clearPendingAttachmentPick()
     }
 
-    // GetContent uses ACTION_GET_CONTENT directly (without a manually nested chooser),
-    // which is more compatible with OEM document providers such as Huawei Files.
+    private val attachmentDocumentFallbackPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importPickedAttachments(listOf(uri))
+        else clearPendingAttachmentPick()
+    }
+
     private val attachmentFallbackPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) importPickedAttachment(uri)
+        if (uri != null) importPickedAttachments(listOf(uri))
         else {
             clearPendingAttachmentPick()
-            Log.i("IvanAI.Notes", "ATTACHMENT_SAF_FALLBACK_CANCELLED")
+            Log.i("IvanAI.Notes", "ATTACHMENT_SAF_GET_CONTENT_CANCELLED")
         }
     }
 
+    private fun importPickedAttachments(uris: List<android.net.Uri>) {
+        val noteId = pendingAttachmentNoteId
+        val callback = pendingAttachmentCallback
+        pendingAttachmentNoteId = null
+        pendingAttachmentCallback = null
+        if (noteId == null || callback == null) {
+            showAttachmentPickerError("selected URI received without an active note editor")
+            return
+        }
+        val failures = mutableListOf<String>()
+        uris.forEach { uri ->
+            var target: java.io.File? = null
+            runCatching {
+                val directory = java.io.File(filesDir, "notes_attachments").apply {
+                    if (!exists() && !mkdirs()) error("Не удалось создать папку вложений: " + absolutePath)
+                }.canonicalFile
+                val displayName = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                } ?: "attachment"
+                val safeDisplayName = displayName.substringAfterLast('/').take(180).ifBlank { "attachment" }
+                val extension = safeDisplayName.substringAfterLast('.', "").takeIf { it.matches(Regex("[A-Za-z0-9]{1,10}")) }
+                val fileName = java.util.UUID.randomUUID().toString() + (extension?.let { "." + it } ?: ".bin")
+                target = java.io.File(directory, fileName).canonicalFile
+                require(target!!.parentFile == directory) { "Недопустимый путь файла вложения." }
+                val input = contentResolver.openInputStream(uri) ?: error("Не удалось прочитать выбранный файл: " + safeDisplayName)
+                input.use { source -> target!!.outputStream().use { source.copyTo(it) } }
+                val mime = contentResolver.getType(uri) ?: "application/octet-stream"
+                store.addAttachment(noteId, NoteAttachment(java.util.UUID.randomUUID().toString(), fileName, safeDisplayName, mime, target!!.length()))
+                Log.i("IvanAI.Notes", "ATTACHMENT_IMPORTED: noteId=" + noteId + "; name=" + safeDisplayName + "; bytes=" + target!!.length())
+            }.onFailure { error ->
+                target?.delete()
+                Log.e("IvanAI.Notes", "ATTACHMENT_IMPORT_FAILED: uri=" + uri + "; noteId=" + noteId, error)
+                failures += (error.message ?: error.javaClass.simpleName)
+            }
+        }
+        callback(store.loadForUi().firstOrNull { it.id == noteId }?.attachments.orEmpty())
+        if (failures.isNotEmpty()) {
+            Toast.makeText(this, "Не удалось добавить " + failures.size + " вложений: " + failures.first(), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun launchAttachmentPicker(noteId: String, callback: (List<NoteAttachment>) -> Unit) {
+        if (isFinishing || isDestroyed || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+            showAttachmentPickerError("NotesActivity is not a live STARTED Activity")
+            return
+        }
+        pendingAttachmentNoteId = noteId
+        pendingAttachmentCallback = callback
+        // Defer to the Activity main loop; do not retain or launch through an application
+        // or foreground-service context.
+        window.decorView.post {
+            if (isFinishing || isDestroyed ||
+                !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                clearPendingAttachmentPick()
+                showAttachmentPickerError("NotesActivity stopped before SAF picker launch")
+                return@post
+            }
+            try {
+                attachmentPicker.launch(arrayOf("*/*"))
+                Log.i("IvanAI.Notes", "ATTACHMENT_SAF_LAUNCH: action=OPEN_MULTIPLE_DOCUMENTS; noteId=" + noteId)
+            } catch (error: RuntimeException) {
+                launchAttachmentDocumentFallback(noteId, error)
+            }
+        }
+    }
+
+    private fun launchAttachmentDocumentFallback(noteId: String, primaryError: Throwable) {
+        try {
+            if (isFinishing || isDestroyed ||
+                !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                error("NotesActivity is no longer RESUMED")
+            }
+            attachmentDocumentFallbackPicker.launch(arrayOf("*/*"))
+            Log.w("IvanAI.Notes", "ATTACHMENT_SAF_OPEN_DOCUMENT_FALLBACK: noteId=" + noteId +
+                "; primary=" + primaryError.javaClass.simpleName + ": " + primaryError.message, primaryError)
+        } catch (fallbackError: Throwable) {
+            launchAttachmentGetContentFallback(noteId, primaryError, fallbackError)
+        }
+    }
+
+    private fun launchAttachmentGetContentFallback(noteId: String, primaryError: Throwable, documentError: Throwable) {
+        try {
+            if (isFinishing || isDestroyed ||
+                !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                error("NotesActivity is no longer RESUMED")
+            }
+            attachmentFallbackPicker.launch("*/*")
+            Log.w("IvanAI.Notes", "ATTACHMENT_SAF_GET_CONTENT_FALLBACK: noteId=" + noteId +
+                "; primary=" + primaryError.message + "; openDocument=" + documentError.message, documentError)
+        } catch (fallbackError: Throwable) {
+            clearPendingAttachmentPick()
+            Log.e("IvanAI.Notes", "ATTACHMENT_PICKER_UNAVAILABLE: primary=" + primaryError.message +
+                "; openDocument=" + documentError.message + "; getContent=" + fallbackError.message, fallbackError)
+            showAttachmentPickerError("SAF OpenMultipleDocuments: " + (primaryError.message ?: primaryError.javaClass.simpleName) +
+                "; OpenDocument: " + (documentError.message ?: documentError.javaClass.simpleName) +
+                "; GetContent: " + (fallbackError.message ?: fallbackError.javaClass.simpleName))
+        }
+    }
+
+    private fun showAttachmentPickerError(reason: String) {
+        Log.e("IvanAI.Notes", "ATTACHMENT_PICKER_ERROR: " + reason)
+        Toast.makeText(this, "Выбор файлов недоступен: " + reason, Toast.LENGTH_LONG).show()
+    }
     private fun clearPendingAttachmentPick() {
         pendingAttachmentNoteId = null
         pendingAttachmentCallback = null
