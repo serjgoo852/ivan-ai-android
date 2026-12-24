@@ -34,6 +34,7 @@ class NotesActivity : AppCompatActivity() {
     private var voiceButton: Button? = null
     private var editor: EditText? = null
     private var selectedReminderAt: Long? = null
+    private var reminderSelectionCallback: ((Long) -> Unit)? = null
     private var registered = false
     private var pendingExport: Attachment? = null
     private var picked: ((List<android.net.Uri>) -> Unit)? = null
@@ -86,6 +87,7 @@ class NotesActivity : AppCompatActivity() {
         if (granted && NotificationManagerCompat.from(this).areNotificationsEnabled()) {
             showReminderPicker()
         } else {
+            reminderSelectionCallback = null
             showNotificationSettingsDialog()
         }
     }
@@ -320,7 +322,8 @@ class NotesActivity : AppCompatActivity() {
             list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
     }
-    private fun requestNotificationPermissionThenPick() {
+    private fun requestNotificationPermissionThenPick(onSelected: (Long) -> Unit) {
+        reminderSelectionCallback = onSelected
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -328,6 +331,7 @@ class NotesActivity : AppCompatActivity() {
             return
         }
         if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            reminderSelectionCallback = null
             showNotificationSettingsDialog()
             return
         }
@@ -360,7 +364,8 @@ class NotesActivity : AppCompatActivity() {
                 cal.set(java.util.Calendar.MILLISECOND, 0)
                 if (cal.timeInMillis > System.currentTimeMillis()) {
                     selectedReminderAt = cal.timeInMillis
-                    message("Время напоминания выбрано. Нажмите «Сохранить».")
+                    reminderSelectionCallback?.invoke(cal.timeInMillis)
+                    reminderSelectionCallback = null
                 } else {
                     message("Выберите время в будущем")
                 }
@@ -394,7 +399,11 @@ class NotesActivity : AppCompatActivity() {
         showReminder()
         body.addView(reminderLabel)
         body.addView(button("Установить напоминание") {
-            requestNotificationPermissionThenPick()
+            requestNotificationPermissionThenPick { selected ->
+                reminderAt = selected
+                selectedReminderAt = selected
+                showReminder()
+            }
         })
         body.addView(button("Убрать напоминание") { reminderAt = null; selectedReminderAt = null; showReminder() })
         body.addView(button("Голосовой ввод") { toggleVoice() })
@@ -419,7 +428,7 @@ class NotesActivity : AppCompatActivity() {
                  .onFailure { message(it.message ?: "Ошибка сохранения"); render() }
             }
         }
-        dialog.setOnDismissListener { editor = null; selectedReminderAt = null; voice?.destroy(); voice = null; voiceButton?.text = "Голос" }
+        dialog.setOnDismissListener { editor = null; selectedReminderAt = null; reminderSelectionCallback = null; voice?.destroy(); voice = null; voiceButton?.text = "Голос" }
         dialog.show()
     }
 }
