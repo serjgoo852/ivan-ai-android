@@ -68,12 +68,7 @@ class NotesActivity : AppCompatActivity() {
         }
     }
 
-    // Keep multi-document SAF as the primary path (photos/screenshots and documents).
-    // Huawei/OEM providers can reject ACTION_OPEN_DOCUMENT; fall back first to one
-    // OpenDocument result and then to the platform GetContent contract.
-    // Keep multi-document SAF as the primary path (photos/screenshots and documents).
-    // Huawei/OEM providers can reject ACTION_OPEN_DOCUMENT; fall back to OpenDocument,
-    // then to the platform GetContent contract. All launchers belong to this Activity.
+    // Activity-owned launchers; retain multi-select and fall back for OEM document providers.
     private val attachmentPicker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) importPickedAttachments(uris)
         else clearPendingAttachmentPick()
@@ -263,7 +258,7 @@ class NotesActivity : AppCompatActivity() {
                 }
             },
             onVoiceStateChanged = { },
-            onDiagnosticChanged = { },
+            onDiagnosticChanged = { diagnostic -> Log.i("IvanAI.NotesVoice", diagnostic) },
             onSpeechStateChanged = { }
         ).also { notesVoiceController = it }
         controller.toggleListening()
