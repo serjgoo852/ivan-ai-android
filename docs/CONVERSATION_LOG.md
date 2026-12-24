@@ -3521,3 +3521,82 @@ Both required GitHub Actions checks must pass before a new APK is shared. Physic
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
 
+
+
+## 2026-12-24 — Notes: голосовые команды и SAF, PR #52 (без merge)
+
+- Кодовая ветка: `feat/notes-plugin-ui`; исправления поверх `45f041ed`. PR #39 закрыт без merge; текущий открытый PR #52 использует ту же ветку.
+- Причина: после удаления старого NotesPlugin маршрутизатор сохранил только навигацию, но не обработку сохранения; финальная речь из чата только вставлялась в черновик. Кнопка «Голос» в Notes без открытого редактора не сохраняла текст.
+- Добавлен узкий NotesChatIntentParser/NotesChatHandler: явные команды открытия/закрытия, включения/выключения, сохранения, поиска и списка. Обычная речь остаётся в черновике. Для голосовых команд чата обработка ограничена контекстом OverlayForegroundService; подтверждение показывается Toast, без изменения OverlayController и пузыря.
+- В NotesActivity диктовка без редактора сохраняет заметку, в редакторе добавляет текст; команды навигации и включения/выключения обрабатываются отдельно. SAF: Activity-bound OpenDocument, fallback ACTION_GET_CONTENT при ошибке запуска, проверка lifecycle, лог и Toast.
+- Добавлены JVM-тесты парсера. Кодовый SHA: `645e454a073ad1f827876d080612260e017b3a705b48972179dbc777baadc5ce`. Проверки GitHub Actions ожидаются; физическая проверка Huawei обязательна. APK не выдавать до зелёных проверок.
+- Не менялись main, applicationId, подпись, OverlayController, TimerAlarmService/TimerEngine/USAGE_ALARM, LocalMemoryStore/ivan_memory.enc, движки радио, игр, конвертера и таймеров.
+
+
+### Проверка CI для кодового SHA 645e454a073ad1f827876d080612260e017b3a705b48972179dbc777baadc5ce
+
+- Android Debug Build: https://github.com/serjgoo852/ivan-ai-android/actions/runs/51504962379 — SUCCESS, JVM tests, assembleDebug, upload.
+- Online Context JVM Tests: https://github.com/serjgoo852/ivan-ai-android/actions/runs/51504962435 — SUCCESS.
+- Artifact 17735153198, ZIP SHA-256 53474f82f7f71b78538ea543f2b0ec2a9c4688051e9f508c1733af495badf9df; ZIP integrity PASS. Извлечён app-debug.apk, 156709936 bytes, APK SHA-256 70a071c154ec0ad7694ddc0f7efd9bfca10e5bb5fd81c043f68754918554ddf6; APK ZIP integrity PASS.
+- Физическая проверка Huawei Nova 12s ещё не выполнена. PR #52 открыт, merge в main не выполнялся.
+
+
+## 2026-12-24 — Notes UI: светлая палитра Ivan
+
+- В `NotesActivity` заменена тёмно-синяя подложка и тёмные карточки на светлую палитру приложения: `surface_main` (#EAF7FC), белые карточки с тонкой голубой обводкой, заголовки `navy_900`, основной текст `text_primary`, вторичный `text_secondary`, напоминания `emerald_500`.
+- Логика заметок, хранилище, голос, SAF, маршрутизация, таймеры и память не менялись.
+- Проверка компиляции/CI для этого изменения ещё не выполнена; APK не выдавать до зелёных проверок.
+
+
+## 2026-12-24 — Notes navigation parser test correction
+
+- Проверен фактический маршрут: голосовая команда проходит через `OverlayController.handleRecognizedVoiceText` → `NotesNavigationCommandParser`/`NotesChatHandler`; typed-команда — через `ChatPluginRouter`. OPEN вызывает `showNotesNavigation` и добавляет `ChatMessageType.NOTES` в чат; CLOSE удаляет карточку. `ChatAdapter` обновляет карточку по `NotesStateFlow`; кнопка закрытия также удаляет её. В этой тестовой коррекции `OverlayController` не менялся; его ранее внесённые изменения навигации уже присутствуют в PR.
+- Исправлен конфликт в `NotesChatIntentParserTest`: «включи заметки» и «выключи заметки» проверяются как алиасы OPEN/CLOSE, в соответствии с `NotesNavigationCommandParser`, а не как недостижимые Enable/Disable intents.
+- Изменён только JVM-тест парсера; `main`, OverlayController, ChatAdapter, хранилище заметок, SAF, applicationId, подпись, таймеры, радио, игры, конвертер и память не менялись.
+- CI для нового коммита и физическая проверка Huawei ещё не подтверждены; APK не выдавать до зелёных проверок и теста устройства.
+
+- Состояние проверки: workflow `Android Debug Build` активен, но GitHub Actions не создал новые runs для последних коммитов `9fdccf46` и `9be99e47`; последний подтверждённый зелёный run относится к более раннему SHA `645e454a`. Текущий HEAD `18889f4c` не имеет подтверждённых CI checks. Ручной `workflow_dispatch` через доступные GitHub-действия недоступен; сборка и APK не подтверждены.
+- Сверка с `main`: ветка отстаёт на 3 коммита; отличия `main` после общего предка затрагивают только журналы/`GEMINI_MEMORY.md`/nightly summary, не исходный код. PR показывает `mergeable=false`; автоматический rebase или merge не выполнялся.
+ 
+## 2026-12-24 — Notes plugin visibility and complete transfer controls
+
+User reported that Notes was missing from the Plugins screen in the new build. Investigation found a one-time registration recovery gate and a state-flow initialization-order issue; the stable main catalog also did not yet contain the Notes package entry.
+
+Changes on `feat/notes-plugin-ui` / PR #52:
+- Added self-healing Notes registration with a separate explicit-uninstall flag. This restores a missing/corrupt manifest but respects a user uninstall and does not touch `ivan_notes.json`.
+- Refreshes `NotesStateFlow` after registration recovery so the in-chat card can render even when NotesStore was initialized before InstalledPluginStore.
+- Wired the existing Notes JSON Import/Export callbacks into the Notes plugin card. Import merges notes; export launches the existing SAF save flow.
+- Added a light Ivan button style to NotesActivity.
+- Added a checksum-verified catalog fallback for the Notes package from the PR branch only while main does not yet contain Notes. Main remains the primary catalog source.
+- Added a pure JVM registration-policy regression test.
+- Rechecked typed and voice open/close routing. The existing Notes chat card and its Open/Close actions were not rewritten.
+
+No merge to main. No changes to ChatAdapter, OverlayController, MainActivity, AndroidManifest, applicationId/signing, TimerAlarmService/TimerEngine/USAGE_ALARM, LocalMemoryStore/ivan_memory.enc, camera/Gemma, radio, games or converter engines. CI for the latest source SHA has not yet been produced through the available GitHub connection; no APK is issued until green checks and device validation.
+
+2026-12-24 — Notes follow-up fixes
+
+User asked to continue completing Notes. Code review identified three gaps and they were fixed on feat/notes-plugin-ui: voice Save commands were storing the command prefix with the note; JSON-imported reminders were not being scheduled; SAF attachment imports had no byte limits. Added payload-aware voice Save/Search/List routing, reminder scheduling/cancellation during package import, and attachment caps (20 MB/file, 50 MB/note, 32 attachments/note) with partial-file cleanup. Added parser tests for spoken Search/List. PR #52 remains unmerged; no APK until CI is green and Huawei Nova 12s verification is completed.
+
+
+2026-12-24 — Notes static review follow-up
+
+- Rechecked PR #52 at HEAD `95d3e89` and found spoken search/list dialog results were concatenated using literal `\\n\\n` rather than actual line breaks.
+- Fixed `NotesActivity.showVoiceResults` in commit `81c1a6cd47a49891df9df87f1e318884cbcc39f020a6953d4f14707f52aa30d3`.
+- PR remains unmerged; `main` untouched. No CI run exists yet for the previous HEAD, and the new commit also requires CI plus Huawei Nova 12s validation before any APK is shared.
+
+
+2026-12-24 — Notes continuation
+
+- Continued static review of PR #52 and found two incomplete user-facing paths: reminders were not restored after device reboot, and the declared delete command was not routed from typed/voice chat.
+- Added NotesReminderBootReceiver plus the manifest permission/receiver registration. Only future Notes reminders are rescheduled; TimerAlarmService and TimerEngine were not changed.
+- Added explicit Notes delete intent routing for chat and the Notes screen voice control. Ambiguous matches are kept intact and reported for clarification; successful deletion cleans associated attachment files.
+- Added parser regression coverage. No merge to main. CI and Huawei Nova 12s validation remain required.
+
+
+2026-12-24 — Notes permission and boot recovery follow-up (PR #52; no merge)
+
+User requested only two Notes reminder risk fixes plus fresh CI on the resulting branch head:
+- `NotesReminderBootReceiver` now catches/logs whole-task restore failures, keeps per-note failure logging, protects `PendingResult.finish()` in `finally`, and handles thread-start failure.
+- NotesActivity checks and requests Android 13+ notification permission when a reminder is configured; denied permission or disabled app notifications opens the notification-settings explanation/action. The chosen date/time survives the permission round-trip.
+- `NotesReminderReceiver` logs permission/system-settings blocks and notification posting exceptions.
+- Protected application identity/signing, timer components, LocalMemoryStore/ivan_memory.enc, and main remain outside the change scope. PR #52 stays draft and unmerged. CI must run against the new resulting HEAD; no prior green run is accepted as evidence.

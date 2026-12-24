@@ -59,6 +59,7 @@ class ChatAdapter(
     private val onReplaySpeech: ((String) -> Unit)? = null,
     private val onRadioAction: ((String) -> Unit)? = null,
     private val onOpenRadioWindow: (() -> Unit)? = null,
+    private val onOpenNotesWindow: (() -> Unit)? = null,
     private val onNotesCardRemoved: (() -> Unit)? = null,
     private val onFullscreenVisibilityChanged: ((Boolean) -> Unit)? = null
 ) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
@@ -95,8 +96,6 @@ class ChatAdapter(
             }
         }
         pruneUninstalledPluginCards(notify = false)
-        // Notes remain available through chat commands, but their summary card is hidden.
-        removePluginCards(ChatMessageType.NOTES, notify = false)
         radioScope?.cancel()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         radioScope = scope
@@ -130,8 +129,10 @@ class ChatAdapter(
             }
         }
         notesStateJob = scope.launch {
-            NotesStateFlow.state.collect {
-                removePluginCards(ChatMessageType.NOTES)
+            NotesStateFlow.state.collect { snapshot ->
+                val position = messages.indexOfLast { it.type == ChatMessageType.NOTES }
+                if (!snapshot.installed) removePluginCards(ChatMessageType.NOTES)
+                else if (position >= 0) notifyItemChanged(position)
             }
         }
     }
@@ -793,7 +794,7 @@ class ChatAdapter(
             messages.removeAt(index)
             if (notify) notifyItemRemoved(index)
         }
-        onNotesCardRemoved?.invoke()
+        if (type == ChatMessageType.NOTES) onNotesCardRemoved?.invoke()
     }
 
     private fun pruneUninstalledPluginCards(notify: Boolean = true) {
@@ -832,12 +833,27 @@ class ChatAdapter(
         val localized = AppLanguage.wrap(holder.itemView.context)
         holder.notesTitle?.text = localized.getString(R.string.plugin_notes_card_title)
         holder.notesCount?.text = localized.getString(R.string.plugin_notes_card_count, snapshot.count)
-        holder.notesPreview?.text = snapshot.preview.ifBlank { localized.getString(R.string.plugin_notes_card_empty) }
+        holder.notesPreview?.text = snapshot.notes.take(5).joinToString("\n\n") { note ->
+            "• " + note.text.take(240)
+        }.ifBlank { localized.getString(R.string.plugin_notes_card_empty) }
+        holder.notesOpen?.setDebouncedClickListener {
+            if (onOpenNotesWindow != null) onOpenNotesWindow.invoke()
+            else com.ivan.ai.plugins.ui.NotesScreenController.open(holder.itemView.context)
+        }
+        holder.notesClose?.setDebouncedClickListener { closeNotesCard() }
+    }
+
+    fun closeNotesCard() {
+        removePluginCards(ChatMessageType.NOTES)
     }
 
     fun upsertNotesCard() {
-        // Notes are managed by chat commands and the plugin manager, not a chat bubble.
-        removePluginCards(ChatMessageType.NOTES)
+        if (!isPluginCardInstalled(ChatMessageType.NOTES)) return
+        val card = messages.firstOrNull { it.type == ChatMessageType.NOTES }
+            ?: ChatMessage("", ChatMessageType.NOTES, false)
+        messages.removeAll { it.type == ChatMessageType.NOTES }
+        messages.add(card)
+        notifyDataSetChanged()
     }
 
     fun upsertRadioCard() {
@@ -855,7 +871,6 @@ class ChatAdapter(
     override fun getItemCount(): Int = messages.size
 
     fun addMessage(message: ChatMessage) {
-        if (message.type == ChatMessageType.NOTES) return
         if (message.type in PLUGIN_CARD_TYPES && !isPluginCardInstalled(message.type)) return
         messages.add(message)
         notifyItemInserted(messages.lastIndex)
@@ -896,6 +911,8 @@ class ChatAdapter(
         val notesTitle: TextView? = itemView.findViewById(R.id.notesCardTitle)
         val notesCount: TextView? = itemView.findViewById(R.id.notesCardCount)
         val notesPreview: TextView? = itemView.findViewById(R.id.notesCardPreview)
+        val notesOpen: Button? = itemView.findViewById(R.id.notesCardOpen)
+        val notesClose: Button? = itemView.findViewById(R.id.notesCardClose)
         val timerStatus: TextView? = itemView.findViewById(R.id.timerCardStatus)
         val timerPause: Button? = itemView.findViewById(R.id.timerPause)
         val timerStop: Button? = itemView.findViewById(R.id.timerStop)

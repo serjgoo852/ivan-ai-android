@@ -70,6 +70,30 @@ class NotesStore(context: Context) {
     }
 
     @Synchronized
+    fun updateText(id: String, text: String): NoteRecord {
+        val body = text.trim()
+        require(body.isNotBlank() && body.length <= 10000) { "Введите текст заметки (до 10 000 символов)." }
+        val current = readNotes()
+        val old = current.firstOrNull { it.id == id } ?: error("Заметка не найдена")
+        val updated = old.copy(title = body.lineSequence().first().trim().take(80).ifBlank { "Заметка" },
+            text = body, updatedAt = System.currentTimeMillis())
+        persist(current.map { if (it.id == id) updated else it })
+        return updated
+    }
+
+    @Synchronized
+    fun setReminder(id: String, at: Long?): NoteRecord {
+        require(at == null || at > System.currentTimeMillis()) { "Время должно быть в будущем" }
+        val current = readNotes()
+        val old = current.firstOrNull { it.id == id } ?: error("Заметка не найдена")
+        val updated = old.copy(reminderAt = at, updatedAt = System.currentTimeMillis())
+        persist(current.map { if (it.id == id) updated else it })
+        if (at == null) NotesReminderScheduler.cancel(appContext, id)
+        else NotesReminderScheduler.schedule(appContext, updated)
+        return updated
+    }
+
+    @Synchronized
     fun search(query: String): List<NoteRecord> {
         return searchNotes(all(), query)
     }
@@ -95,15 +119,30 @@ class NotesStore(context: Context) {
         if (candidates.size > 1) return NoteDeleteResult.Ambiguous(candidates)
         val deleted = candidates.single()
         persist(current.filterNot { it.id == deleted.id })
+        NotesReminderScheduler.cancel(appContext, deleted.id)
         return NoteDeleteResult.Deleted(deleted)
     }
 
     @Synchronized
     fun importPackage(pack: NotesPackage): Int {
         require(pack.plugin.id == NotesPackage.PLUGIN_ID) { "Неверный id пакета заметок." }
-        val merged = mergeNotesById(readNotes(), pack.notes)
+        val existing = readNotes()
+        val merged = mergeNotesById(existing, pack.notes)
         require(merged.size <= NotesPackage.MAX_NOTES) { "После импорта будет больше 2 000 заметок." }
         persist(merged)
+
+        // Imported reminders must be scheduled too; otherwise they remain visible in JSON
+        // but never fire on this device. Only touch alarms whose reminder value changed.
+        val previousById = existing.associateBy { it.id }
+        merged.forEach { note ->
+            if (previousById[note.id]?.reminderAt != note.reminderAt) {
+                if (note.reminderAt != null && note.reminderAt > System.currentTimeMillis()) {
+                    NotesReminderScheduler.schedule(appContext, note)
+                } else {
+                    NotesReminderScheduler.cancel(appContext, note.id)
+                }
+            }
+        }
         return pack.notes.size
     }
 
@@ -137,7 +176,7 @@ class NotesStore(context: Context) {
                 val updatedAt = item.optLong("updatedAt", createdAt).coerceAtLeast(createdAt)
                 val tag = item.optString("tag", "").trim().take(80)
                 if (id.isNotBlank() && text.isNotBlank()) {
-                    parsed[id] = NoteRecord(id, title, text, createdAt, updatedAt, tag)
+                    parsed[id] = NoteRecord(id, title, text, createdAt, updatedAt, tag, item.optLong("reminderAt", 0L).takeIf { it > 0 })
                 }
             }
             parsed.values.sortedByDescending { it.updatedAt }
@@ -155,6 +194,7 @@ class NotesStore(context: Context) {
                     .put("createdAt", note.createdAt)
                     .put("updatedAt", note.updatedAt)
                     .put("tag", note.tag)
+                    .put("reminderAt", note.reminderAt ?: JSONObject.NULL)
             )
         }
         val temporary = File(file.parentFile, "${file.name}.tmp")

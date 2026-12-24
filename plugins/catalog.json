@@ -45,6 +45,19 @@
       "sha256": "7e43064c011aff12a7629bf674ba7deeeb806b535d0dfe69e3c01230d2b10546",
       "title_en": "Timers",
       "description_en": "Background timers with pause and completion notifications."
+    },
+    {
+      "id": "ivan.plugin.notes",
+      "title": "Заметки",
+      "description": "Локальный блокнот с поиском и закреплением заметок.",
+      "packageFile": "ivan-notes.json",
+      "sha256": "54f14c9e21927559e6aa474aee7a432abc57cd5b30a5a70e3f20fbb11e6b719d",
+      "title_en": "Notes",
+      "description_en": "Local notebook with search and pinned notes.",
+      "version": "1.0.0",
+      "zipFile": "ready-to-install/ivan-notes-1.0.0.zip",
+      "zipSha256": "e32bc8669a8f491c18fa1ad8c218c9944ab47d36bd8d802b66eb3c81d2265a05",
+      "zipSize": 363
     }
   ]
 }
