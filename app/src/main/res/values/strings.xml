@@ -99,6 +99,7 @@
     <string name="pitch_label">Тон голоса (0,50–1,50)</string>
     <string name="speech_rate_label">Скорость речи (0,85–1,15)</string>
     <string name="tts_voice_label">Русский голос</string>
+    <string name="tts_voice_system_default">Системный голос по умолчанию</string>
     <string name="pitch_reset">Сброс</string>
     <string name="pitch_preview">Проверить голос</string>
     <string name="pitch_preview_text">Привет! Проверяем высоту моего голоса.</string>
