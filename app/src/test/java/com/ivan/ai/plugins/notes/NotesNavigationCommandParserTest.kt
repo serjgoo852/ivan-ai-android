@@ -26,6 +26,16 @@ class NotesNavigationCommandParserTest {
     }
 
     @Test
+    fun recognizesAdditionalNavigationVerbs() {
+        listOf("запусти", "запустить", "покажи", "показать", "разверни").forEach {
+            assertEquals(NotesNavigationCommand.OPEN, NotesNavigationCommandParser.parse("$it заметки"))
+        }
+        listOf("скрой", "спрячь", "сверни").forEach {
+            assertEquals(NotesNavigationCommand.CLOSE, NotesNavigationCommandParser.parse("$it заметку"))
+        }
+    }
+
+    @Test
     fun normalizesCaseYoAndPunctuationForVoiceTranscripts() {
         assertEquals(NotesNavigationCommand.OPEN,
             NotesNavigationCommandParser.parse("ИВАН, ВКЛЮЧИ ЗАМЁТКИ!"))
