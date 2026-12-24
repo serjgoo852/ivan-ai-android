@@ -266,7 +266,7 @@ class NotesActivity : AppCompatActivity() {
                 when (command) {
                     NotesNavigationCommand.CLOSE -> {
                         Log.i("IvanAI.NotesVoice", "NOTES_VOICE_COMMAND_EXECUTED: CLOSE")
-                        finish()
+                        NotesScreenController.close(this)
                     }
                     NotesNavigationCommand.OPEN -> {
                         Log.i("IvanAI.NotesVoice", "NOTES_VOICE_COMMAND_EXECUTED: OPEN_ALREADY_VISIBLE")
@@ -321,7 +321,7 @@ class NotesActivity : AppCompatActivity() {
             onAddAttachments = { noteId, mimeTypes, callback ->
                 launchAttachmentPicker(noteId, mimeTypes, callback)
             }
-        ).show(openNoteId) { if (!isFinishing) finish() }
+        ).show(openNoteId) { if (!isFinishing) NotesScreenController.close(this) }
     }
 
     override fun onDestroy() {
