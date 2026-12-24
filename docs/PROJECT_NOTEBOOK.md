@@ -2524,3 +2524,6 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 
 
 - PNG CI follow-up: run #995 failed one newly added block-count test due to a literal \\n test separator; production and test source compilation completed. Corrected the fixture in commit `ba13e194c36b53add4874518789b6a21ca9acc4b6201e02a324dd465357fa44f`. Run #996 (`51558443142`) is still executing JVM tests; status is pending, not PASS. No APK is approved or supplied.
+
+
+- Final CI checkpoint for PNG hardening: Android Debug Build #996 (`51558443142`) SUCCESS on `ba13e194c36b53add4874518789b6a21ca9acc4b6201e02a324dd465357fa44f`; JVM unit tests, debug APK build, signing validation and artifact upload all succeeded. Artifact ID `17755763208`, ZIP SHA-256 `aee710d64d36115ad5e98819885cbf2b5d641abcd2d521461080d6110dab7fd5`. Do not distribute/install based on CI alone; Huawei Nova 12s device acceptance is still pending. main remains unchanged and PR #52 remains Draft.
