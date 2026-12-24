@@ -1,10 +1,13 @@
 package com.ivan.ai.plugins.ui
 
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import androidx.appcompat.app.AppCompatActivity
@@ -12,6 +15,8 @@ import com.ivan.ai.AppLanguage
 import com.ivan.ai.R
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.notes.NotesStore
+import com.ivan.ai.plugins.notes.NotesNavigationCommand
+import com.ivan.ai.plugins.notes.NotesNavigationCommandParser
 import java.io.ByteArrayOutputStream
 
 /** Stable Activity entry point for both chat-card taps and reminder notification taps. */
@@ -20,6 +25,12 @@ class NotesActivity : AppCompatActivity() {
     private var importCallback: ((NotesPackage) -> Unit)? = null
     private var pendingExport: String? = null
     private var closeReceiverRegistered = false
+    private var notesVoiceController: com.ivan.ai.ui.VoiceController? = null
+
+    private val microphonePermission = registerForActivityResult(RequestPermission()) { granted ->
+        if (granted) toggleNotesVoice()
+        else Toast.makeText(this, "Для голосового закрытия заметок нужно разрешение на микрофон.", Toast.LENGTH_LONG).show()
+    }
 
     private val closeNotesReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
@@ -84,6 +95,27 @@ class NotesActivity : AppCompatActivity() {
         }, 120L)
     }
 
+    private fun toggleNotesVoice() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+        val controller = notesVoiceController ?: com.ivan.ai.ui.VoiceController(
+            context = this,
+            onRecognized = { phrase ->
+                when (NotesNavigationCommandParser.parse(phrase)) {
+                    NotesNavigationCommand.CLOSE -> finish()
+                    NotesNavigationCommand.OPEN -> Toast.makeText(this, "Заметки уже открыты.", Toast.LENGTH_SHORT).show()
+                    null -> Toast.makeText(this, "Команда не распознана. Скажите «закрой заметки».", Toast.LENGTH_LONG).show()
+                }
+            },
+            onVoiceStateChanged = { },
+            onDiagnosticChanged = { },
+            onSpeechStateChanged = { }
+        ).also { notesVoiceController = it }
+        controller.toggleListening()
+    }
+
     private fun showNotesDialog(openNoteId: String?) {
         NotesDialog(
             this,
@@ -96,6 +128,7 @@ class NotesActivity : AppCompatActivity() {
                 pendingExport = json
                 exportPicker.launch("ivan-notes.json")
             }
+        , onVoiceCommand = ::toggleNotesVoice
         ).show(openNoteId) { if (!isFinishing) finish() }
     }
 
@@ -104,6 +137,8 @@ class NotesActivity : AppCompatActivity() {
             runCatching { unregisterReceiver(closeNotesReceiver) }
             closeReceiverRegistered = false
         }
+        notesVoiceController?.destroy()
+        notesVoiceController = null
         NotesScreenController.restoreOverlay(this)
         super.onDestroy()
     }
