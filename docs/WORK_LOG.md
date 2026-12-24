@@ -3785,3 +3785,10 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Online Context JVM Tests: https://github.com/serjgoo852/ivan-ai-android/actions/runs/51504962435 — SUCCESS.
 - Artifact 17735153198, ZIP SHA-256 53474f82f7f71b78538ea543f2b0ec2a9c4688051e9f508c1733af495badf9df; ZIP integrity PASS. Извлечён app-debug.apk, 156709936 bytes, APK SHA-256 70a071c154ec0ad7694ddc0f7efd9bfca10e5bb5fd81c043f68754918554ddf6; APK ZIP integrity PASS.
 - Физическая проверка Huawei Nova 12s ещё не выполнена. PR #52 открыт, merge в main не выполнялся.
+
+
+## 2026-12-24 — Notes UI: светлая палитра Ivan
+
+- В `NotesActivity` заменена тёмно-синяя подложка и тёмные карточки на светлую палитру приложения: `surface_main` (#EAF7FC), белые карточки с тонкой голубой обводкой, заголовки `navy_900`, основной текст `text_primary`, вторичный `text_secondary`, напоминания `emerald_500`.
+- Логика заметок, хранилище, голос, SAF, маршрутизация, таймеры и память не менялись.
+- Проверка компиляции/CI для этого изменения ещё не выполнена; APK не выдавать до зелёных проверок.
