@@ -125,6 +125,10 @@ class OverlayController(private val context: Context) {
     private var panelAttached = false
     private var handleAttached = false
     private var handleHiddenForFullscreen = false
+    private var notesOverlayHidden = false
+    private var restoreNotesHandle = false
+    private var restoreNotesPanel = false
+    private var notesPanelLayoutParams: WindowManager.LayoutParams? = null
     private var shouldRestoreHandleAfterFullscreen = false
     private var shouldRestorePanelAfterFullscreen = false
     private var fullscreenHandleOriginalFlags: Int? = null
@@ -203,13 +207,13 @@ class OverlayController(private val context: Context) {
         assistantActivityPanel?.refreshLanguage()
     }
 
-    fun hideHandleForFullscreen() {
+    fun hideHandleForFullscreen(ensureHandle: Boolean = true) {
         if (!handleHiddenForFullscreen) {
             handleHiddenForFullscreen = true
             // Keep the chat panel attached so its RecyclerView and active game state
             // survive the fullscreen radio window. Hide both overlay surfaces without
             // changing their z-order or detaching their views.
-            if (!handleAttached && !panelAttached) showHandle()
+            if (ensureHandle && !handleAttached && !panelAttached) showHandle()
             shouldRestoreHandleAfterFullscreen = handleAttached
             shouldRestorePanelAfterFullscreen = panelAttached
             handleView?.takeIf { handleAttached }?.let { view ->
@@ -239,6 +243,74 @@ class OverlayController(private val context: Context) {
                 }
             }
         }
+    }
+
+    /**
+     * Notes uses a real Activity window. Detach overlay windows while it is visible
+     * instead of only making them transparent (some Huawei builds keep the handle
+     * above modal Activity windows). Keep the actual views and LayoutParams so the
+     * chat/editor state is preserved exactly.
+     */
+    fun hideOverlayForNotes() {
+        if (notesOverlayHidden) return
+        if (handleHiddenForFullscreen) restoreHandleAfterFullscreen()
+        notesOverlayHidden = true
+        restoreNotesHandle = handleAttached
+        restoreNotesPanel = panelAttached
+        notesPanelLayoutParams = panelView?.layoutParams as? WindowManager.LayoutParams
+
+        panelView?.takeIf { panelAttached }?.let { view ->
+            runCatching { windowManager.removeView(view) }
+                .onSuccess { panelAttached = false }
+                .onFailure {
+                    Log.w("IvanAI.Notes", "NOTES_PANEL_DETACH_FAILED", it)
+                    if (it is IllegalArgumentException) panelAttached = false
+                    view.visibility = View.INVISIBLE
+                    runCatching { windowManager.updateViewLayout(view, view.layoutParams) }
+                }
+        }
+        handleView?.takeIf { handleAttached }?.let { view ->
+            runCatching { windowManager.removeView(view) }
+                .onSuccess { handleAttached = false }
+                .onFailure {
+                    Log.w("IvanAI.Notes", "NOTES_HANDLE_DETACH_FAILED", it)
+                    if (it is IllegalArgumentException) handleAttached = false
+                    view.visibility = View.INVISIBLE
+                    handleParams?.let { params -> runCatching { windowManager.updateViewLayout(view, params) } }
+                }
+        }
+    }
+
+    fun restoreOverlayAfterNotes() {
+        if (!notesOverlayHidden) return
+        if (restoreNotesPanel) {
+            panelView?.let { view ->
+                runCatching {
+                    val params = notesPanelLayoutParams ?: (view.layoutParams as? WindowManager.LayoutParams)
+                        ?: error("Notes panel layout parameters are unavailable.")
+                    if (panelAttached) windowManager.updateViewLayout(view, params)
+                    else windowManager.addView(view, params)
+                    panelAttached = true
+                    view.visibility = View.VISIBLE
+                }.onFailure { Log.e("IvanAI.Notes", "NOTES_PANEL_RESTORE_FAILED", it) }
+            }
+        }
+        if (restoreNotesHandle) {
+            handleView?.let { view ->
+                runCatching {
+                    val params = handleParams ?: (view.layoutParams as? WindowManager.LayoutParams)
+                        ?: error("Notes handle layout parameters are unavailable.")
+                    if (handleAttached) windowManager.updateViewLayout(view, params)
+                    else windowManager.addView(view, params)
+                    handleAttached = true
+                    view.visibility = View.VISIBLE
+                }.onFailure { Log.e("IvanAI.Notes", "NOTES_HANDLE_RESTORE_FAILED", it) }
+            }
+        }
+        notesOverlayHidden = false
+        restoreNotesHandle = false
+        restoreNotesPanel = false
+        notesPanelLayoutParams = null
     }
 
     fun restoreHandleAfterFullscreen() {
@@ -431,17 +503,7 @@ class OverlayController(private val context: Context) {
             onRadioAction = { action -> runCatching { RadioPluginBridge.send(context, action) } },
             onOpenRadioWindow = ::openRadioWindow,
             onNotesCardRemoved = ::persistChatMessages,
-            onOpenNotesPlugin = {
-                val launchContext = context.applicationContext
-                val intent = Intent(launchContext, com.ivan.ai.plugins.ui.NotesActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                }
-                runCatching { launchContext.startActivity(intent) }
-                    .onFailure {
-                        Log.e("IvanAI.Notes", "OPEN_NOTES_ACTIVITY_FAILED", it)
-                        android.widget.Toast.makeText(launchContext, "Не удалось открыть заметки.", android.widget.Toast.LENGTH_LONG).show()
-                    }
-            },
+            onOpenNotesPlugin = { openNotesActivity() },
             onFullscreenVisibilityChanged = { fullscreen ->
                 if (fullscreen) hideHandleForFullscreen() else restoreHandleAfterFullscreen()
             }
@@ -975,7 +1037,13 @@ class OverlayController(private val context: Context) {
                     handler.post {
                         if (preparationEpoch != requestPreparationEpoch.get()) return@post
                         isGeneratingReply = false
-                        if (pluginResult.isNotesCommand) {
+                        if (pluginResult.isOpenNotesCommand) {
+                            finishAssistantReply(pluginResult.message)
+                            openNotesActivity()
+                        } else if (pluginResult.isCloseNotesCommand) {
+                            finishAssistantReply(pluginResult.message)
+                            if (handleHiddenForFullscreen) restoreHandleAfterFullscreen() else hidePanel()
+                        } else if (pluginResult.isNotesCommand) {
                             upsertNotesCard()
                             finishAssistantReply(pluginResult.message)
                         } else if (pluginResult.isGameCommand) {
@@ -1265,6 +1333,22 @@ class OverlayController(private val context: Context) {
             chatMessages.add(card)
         }
         persistChatMessages()
+    }
+
+    private fun openNotesActivity(noteId: String? = null) {
+        val launchContext = context.applicationContext
+        hideOverlayForNotes()
+        val intent = Intent(launchContext, com.ivan.ai.plugins.ui.NotesActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            putExtra(com.ivan.ai.plugins.ui.NotesActivity.EXTRA_RESTORE_OVERLAY, true)
+            if (!noteId.isNullOrBlank()) putExtra(com.ivan.ai.plugins.ui.NotesActivity.EXTRA_NOTE_ID, noteId)
+        }
+        runCatching { launchContext.startActivity(intent) }
+            .onFailure {
+                Log.e("IvanAI.Notes", "OPEN_NOTES_ACTIVITY_FAILED", it)
+                restoreOverlayAfterNotes()
+                android.widget.Toast.makeText(launchContext, "Не удалось открыть заметки.", android.widget.Toast.LENGTH_LONG).show()
+            }
     }
 
     private fun openRadioWindow() {

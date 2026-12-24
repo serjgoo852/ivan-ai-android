@@ -2,6 +2,20 @@ package com.ivan.ai.plugins.notes
 
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONException
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
+
+data class NoteAttachment(
+    val id: String,
+    val name: String,
+    val mimeType: String,
+    val size: Long,
+    val relativePath: String,
+    val addedAt: Long
+)
 
 data class NoteRecord(
     val id: String,
@@ -11,7 +25,8 @@ data class NoteRecord(
     val updatedAt: Long,
     val tag: String = "",
     val pinned: Boolean = false,
-    val reminderAt: Long? = null
+    val reminderAt: Long? = null,
+    val attachments: List<NoteAttachment> = emptyList()
 )
 
 /**
@@ -110,7 +125,7 @@ data class NotesPackage(
     companion object {
         const val PLUGIN_ID = "ivan.plugin.notes"
         const val CARD_SCHEMA = "notes.compact.v1"
-        const val MAX_PACKAGE_BYTES = 512 * 1024
+        const val MAX_PACKAGE_BYTES = 5 * 1024 * 1024
         const val MAX_NOTES = 2000
         val DEFAULT_TRIGGERS = listOf(
             "запиши <текст>",
@@ -121,11 +136,82 @@ data class NotesPackage(
             "удали заметку <id/название>"
         )
 
-        fun parse(json: String): NotesPackage {
-            require(json.toByteArray(Charsets.UTF_8).size in 1..MAX_PACKAGE_BYTES) {
-                "JSON-пакет заметок пустой или превышает 512 КиБ."
+        fun parse(input: InputStream): NotesPackage {
+            val bytes = try {
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(16 * 1024)
+                var total = 0L
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count.toLong()
+                    if (total > MAX_PACKAGE_BYTES) {
+                        val actual = String.format(java.util.Locale.ROOT, "%.2f", total / (1024.0 * 1024.0))
+                        throw IllegalArgumentException("JSON-файл заметок занимает $actual МиБ; допустимый размер — 5 МиБ.")
+                    }
+                    output.write(buffer, 0, count)
+                }
+                require(total > 0L) { "Файл JSON-пакета заметок пуст." }
+                output.toByteArray()
+            } catch (error: IllegalArgumentException) {
+                if (error.message?.contains("Input length", ignoreCase = true) == true) {
+                    throw IllegalArgumentException(
+                        "Файл JSON заметок повреждён или имеет неверную кодировку. Сохраните его в UTF-8 и повторите импорт.",
+                        error
+                    )
+                }
+                throw error
+            } catch (error: Exception) {
+                throw IllegalArgumentException(
+                    "Не удалось прочитать файл JSON заметок. Проверьте доступ к файлу и повторите импорт.",
+                    error
+                )
             }
-            val root = JSONObject(json)
+            return parseUtf8(bytes)
+        }
+
+        fun parse(json: String): NotesPackage {
+            val bytes = json.toByteArray(Charsets.UTF_8)
+            require(bytes.isNotEmpty()) { "Файл JSON-пакета заметок пуст." }
+            if (bytes.size > MAX_PACKAGE_BYTES) {
+                val actual = String.format(java.util.Locale.ROOT, "%.2f", bytes.size / (1024.0 * 1024.0))
+                throw IllegalArgumentException("JSON-файл заметок занимает $actual МиБ; допустимый размер — 5 МиБ.")
+            }
+            return parseUtf8(bytes)
+        }
+
+        private fun parseUtf8(bytes: ByteArray): NotesPackage {
+            val decoded = try {
+                Charsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes)).toString()
+                    .removePrefix("\uFEFF")
+            } catch (error: java.nio.charset.CharacterCodingException) {
+                throw IllegalArgumentException(
+                    "Файл JSON заметок повреждён или имеет неверную кодировку. Сохраните его в UTF-8 и повторите импорт.",
+                    error
+                )
+            }
+            return try {
+                parseDecodedJson(decoded)
+            } catch (error: JSONException) {
+                throw IllegalArgumentException(
+                    "Структура JSON-файла заметок не является корректным JSON или не соответствует формату пакета. Проверьте файл и повторите импорт.",
+                    error
+                )
+            } catch (error: IllegalArgumentException) {
+                throw error
+            } catch (error: Exception) {
+                throw IllegalArgumentException(
+                    "Не удалось разобрать JSON-пакет заметок. Проверьте формат файла и повторите импорт.",
+                    error
+                )
+            }
+        }
+
+        private fun parseDecodedJson(decoded: String): NotesPackage {
+            val root = JSONObject(decoded)
             val metadata = root.getJSONObject("plugin")
             val id = metadata.getString("id").trim()
             require(id == PLUGIN_ID) { "Это не пакет плагина «Заметки»." }
@@ -226,7 +312,12 @@ internal fun mergeNotesById(
 ): List<NoteRecord> {
     val byId = LinkedHashMap<String, NoteRecord>()
     existing.forEach { byId[it.id] = it }
-    incoming.forEach { byId[it.id] = it }
+    incoming.forEach { incomingNote ->
+        val existingNote = byId[incomingNote.id]
+        byId[incomingNote.id] = if (existingNote != null && incomingNote.attachments.isEmpty()) {
+            incomingNote.copy(attachments = existingNote.attachments)
+        } else incomingNote
+    }
     return byId.values.sortedWith(compareByDescending<NoteRecord> { it.pinned }.thenByDescending { it.updatedAt })
 }
 

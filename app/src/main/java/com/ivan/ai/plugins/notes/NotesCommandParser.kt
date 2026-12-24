@@ -1,6 +1,8 @@
 package com.ivan.ai.plugins.notes
 
 sealed class NotesCommand {
+    object OpenUi : NotesCommand()
+    object CloseUi : NotesCommand()
     data class Save(val text: String) : NotesCommand()
     data class Search(val query: String) : NotesCommand()
     object ListAll : NotesCommand()
@@ -38,6 +40,10 @@ object NotesCommandParser {
 
     private fun parseSingle(input: String, config: NotesCommandConfig): NotesCommand? {
         val command = input.trim().trimEnd('.', '!', '?').trim()
+        when (command.lowercase(java.util.Locale.ROOT)) {
+            "открой заметки", "открой заметку", "открой мои заметки" -> return NotesCommand.OpenUi
+            "закрой заметки", "закрой заметку", "закрой мои заметки" -> return NotesCommand.CloseUi
+        }
         for (rule in config.rules) {
             if (rule.exact.isNotBlank() && command.equals(rule.exact, ignoreCase = true)) {
                 return commandFor(rule.action, "")

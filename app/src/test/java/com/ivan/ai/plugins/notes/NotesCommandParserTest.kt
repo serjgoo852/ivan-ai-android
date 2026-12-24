@@ -61,6 +61,16 @@ class NotesCommandParserTest {
         )
     }
 
+    @Test fun parsesOnlyExactOpenAndCloseNotesCommands() {
+        assertEquals(NotesCommand.OpenUi, NotesCommandParser.parse("открой заметки"))
+        assertEquals(NotesCommand.OpenUi, NotesCommandParser.parse("Иван, открой заметку!"))
+        assertEquals(NotesCommand.CloseUi, NotesCommandParser.parse("закрой заметки"))
+        assertEquals(NotesCommand.CloseUi, NotesCommandParser.parse("закрой заметку."))
+        assertNull(NotesCommandParser.parse("открой заметку про встречу"))
+        assertNull(NotesCommandParser.parse("закрой заметку про встречу"))
+        assertNull(NotesCommandParser.parse("как открыть заметки"))
+    }
+
     @Test fun parsesListCommandAndAssistantPrefix() {
         assertEquals(NotesCommand.ListAll, NotesCommandParser.parse("Иван, покажи заметки"))
     }

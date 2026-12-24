@@ -172,23 +172,9 @@ class MainActivity : AppCompatActivity() {
             onNotesPackageImported = null
             if (uri != null && callback != null) {
                 val result = runCatching {
-                    val bytes = java.io.ByteArrayOutputStream()
                     val input = contentResolver.openInputStream(uri)
                         ?: error(getString(R.string.ui_error_open_notes_json))
-                    input.use { stream ->
-                        val buffer = ByteArray(8192)
-                        var total = 0
-                        while (true) {
-                            val count = stream.read(buffer)
-                            if (count < 0) break
-                            total += count
-                            require(total <= com.ivan.ai.plugins.notes.NotesPackage.MAX_PACKAGE_BYTES) {
-                                getString(R.string.ui_error_notes_json_too_large)
-                            }
-                            bytes.write(buffer, 0, count)
-                        }
-                    }
-                    com.ivan.ai.plugins.notes.NotesPackage.parse(bytes.toString(Charsets.UTF_8.name()))
+                    input.use { stream -> com.ivan.ai.plugins.notes.NotesPackage.parse(stream) }
                 }
                 result.onSuccess(callback).onFailure { error ->
                     Log.e("IvanAI.Notes", "NOTES_PACKAGE_IMPORT_FAILED", error)
@@ -218,6 +204,15 @@ class MainActivity : AppCompatActivity() {
                 Toast.LENGTH_LONG
             ).show()
             saved.exceptionOrNull()?.let { Log.e("IvanAI.Notes", "NOTES_PACKAGE_EXPORT_FAILED", it) }
+        }
+
+    // Notes attachment picker is registered after the existing ActivityResult launchers.
+    private var onNotesAttachmentPicked: ((Uri?) -> Unit)? = null
+    private val notesAttachmentPicker =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            val callback = onNotesAttachmentPicked
+            onNotesAttachmentPicked = null
+            callback?.invoke(uri)
         }
 
     override fun attachBaseContext(newBase: android.content.Context) {
@@ -351,23 +346,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showNotesDialog() {
-        NotesDialog(
-            this,
-            NotesStore(this),
-            { onImported ->
-                onNotesPackageImported = onImported
-                runCatching {
-                    notesPackagePicker.launch(arrayOf("application/json", "text/*", "application/octet-stream", "*/*"))
-                }.onFailure { error ->
-                    onNotesPackageImported = null
-                    Toast.makeText(this, error.localizedMessage ?: getString(R.string.ui_error_open_notes_json), Toast.LENGTH_LONG).show()
+        runCatching {
+            startService(Intent(this, com.ivan.ai.service.OverlayForegroundService::class.java).apply {
+                action = com.ivan.ai.service.OverlayForegroundService.ACTION_HIDE_OVERLAY_FOR_NOTES
+            })
+            window.decorView.postDelayed({
+                if (!isFinishing && !isDestroyed) {
+                    runCatching {
+                        startActivity(Intent(this, com.ivan.ai.plugins.ui.NotesActivity::class.java).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            putExtra(com.ivan.ai.plugins.ui.NotesActivity.EXTRA_RESTORE_OVERLAY, true)
+                        })
+                    }.onFailure { error ->
+                        Log.e("IvanAI.Notes", "OPEN_NOTES_ACTIVITY_FAILED", error)
+                        Toast.makeText(this, "Не удалось открыть заметки: ${error.localizedMessage ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                        startService(Intent(this, com.ivan.ai.service.OverlayForegroundService::class.java).apply {
+                            action = com.ivan.ai.service.OverlayForegroundService.ACTION_RESTORE_OVERLAY_AFTER_NOTES
+                        })
+                    }
                 }
-            },
-            { json ->
-                pendingNotesPackageJson = json
-                notesPackageSaver.launch("ivan-notes.json")
-            }
-        ).show()
+            }, 120L)
+        }.onFailure { error ->
+            Log.e("IvanAI.Notes", "PREPARE_NOTES_ACTIVITY_FAILED", error)
+            Toast.makeText(this, "Не удалось подготовить экран заметок.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun showPluginManager() {
