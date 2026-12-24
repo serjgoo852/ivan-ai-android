@@ -34,7 +34,7 @@ class SchemaPngPluginTest {
     }
 
     @Test fun rejectsTooManyNodesWithValidationFailure() {
-        val nodes = (1..13).joinToString("\\n") { "Блок $it" }
+        val nodes = (1..13).joinToString("\n") { "Блок $it" }
         val result = SchemaPngPlugin().execute(
             null, SchemaPngPlugin.TOOL_RENDER, mapOf("title" to "Test", "nodes" to nodes)
         ) as PluginResult.Failure
