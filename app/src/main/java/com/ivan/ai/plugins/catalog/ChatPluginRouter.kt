@@ -159,10 +159,12 @@ class ChatPluginRouter(context: Context) {
             )
         )
         if (result is PluginResult.Failure) {
-            return ChatResult(
-                plugin.descriptor.title,
-                "Не удалось создать PNG-схему: ${result.message} (код: ${result.code}). Попробуйте сократить подписи или изменить запрос."
-            )
+            val message = when (result.code) {
+                "DISABLED" -> "PNG-конструктор выключен. Включите его в менеджере плагинов."
+                "RENDER_FAILED" -> "Не удалось построить схему: ${result.message}"
+                else -> "Ошибка PNG-плагина (${result.code}): ${result.message}"
+            }
+            return ChatResult(plugin.descriptor.title, message)
         }
         val outputBytes = (result as PluginResult.Success).outputBytes
             ?: return ChatResult(plugin.descriptor.title, "Плагин не вернул изображение PNG. Повторите запрос.")
@@ -174,7 +176,7 @@ class ChatPluginRouter(context: Context) {
         }.getOrElse { error ->
             return ChatResult(
                 plugin.descriptor.title,
-                "Схема создана, но не удалось сохранить её в истории чата: ${error.message ?: error.javaClass.simpleName}. Используйте кнопку экспорта PNG."
+                "Схема создана, но не удалось сохранить её в истории чата: ${error.message ?: error.javaClass.simpleName}. Откройте PNG-конструктор в менеджере плагинов и сохраните файл через системный выбор места."
             )
         }
         return ChatResult(plugin.descriptor.title, s(R.string.router_diagram_created, plugin.descriptor.title), output)
