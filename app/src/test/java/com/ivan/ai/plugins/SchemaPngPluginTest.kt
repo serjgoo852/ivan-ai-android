@@ -33,6 +33,15 @@ class SchemaPngPluginTest {
         assertTrue(result.message.contains("between 1"))
     }
 
+    @Test fun rejectsTooManyNodesWithValidationFailure() {
+        val nodes = (1..13).joinToString("\\n") { "Блок $it" }
+        val result = SchemaPngPlugin().execute(
+            null, SchemaPngPlugin.TOOL_RENDER, mapOf("title" to "Test", "nodes" to nodes)
+        ) as PluginResult.Failure
+        assertEquals("RENDER_FAILED", result.code)
+        assertTrue(result.message.contains("between 1 and 12"))
+    }
+
     @Test fun rendersPngWithLegacyInputDefaults() {
         val result = SchemaPngPlugin().execute(
             null, SchemaPngPlugin.TOOL_RENDER, mapOf("title" to "Legacy", "nodes" to "One\nTwo")
