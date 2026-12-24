@@ -26,6 +26,8 @@ class NotesActivity : AppCompatActivity() {
     private var importCallback: ((NotesPackage) -> Unit)? = null
     private var pendingExport: String? = null
     private var pendingDownload: NoteAttachment? = null
+    private var pendingAttachmentNoteId: String? = null
+    private var pendingAttachmentCallback: ((List<NoteAttachment>) -> Unit)? = null
     private var closeReceiverRegistered = false
     private var notesVoiceController: com.ivan.ai.ui.VoiceController? = null
 
@@ -61,6 +63,33 @@ class NotesActivity : AppCompatActivity() {
             NotesPackage.parse(output.toString(Charsets.UTF_8.name()))
         }.onSuccess(callback).onFailure {
             Toast.makeText(this, getString(R.string.plugin_notes_import_failed, it.message ?: it.javaClass.simpleName), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private val attachmentPicker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        val noteId = pendingAttachmentNoteId
+        val callback = pendingAttachmentCallback
+        pendingAttachmentNoteId = null
+        pendingAttachmentCallback = null
+        if (noteId == null || callback == null || uris.isEmpty()) return@registerForActivityResult
+        runCatching {
+            val directory = java.io.File(filesDir, "notes_attachments").apply { mkdirs() }.canonicalFile
+            uris.forEach { uri ->
+                val displayName = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                } ?: "attachment"
+                val safeDisplayName = displayName.substringAfterLast('/').take(180).ifBlank { "attachment" }
+                val extension = safeDisplayName.substringAfterLast('.', "").takeIf { it.matches(Regex("[A-Za-z0-9]{1,10}")) }
+                val fileName = java.util.UUID.randomUUID().toString() + (extension?.let { ".$it" } ?: ".bin")
+                val target = java.io.File(directory, fileName)
+                val input = contentResolver.openInputStream(uri) ?: error("Не удалось открыть выбранный файл: $safeDisplayName")
+                input.use { source -> target.outputStream().use { source.copyTo(it) } }
+                val mime = contentResolver.getType(uri) ?: "application/octet-stream"
+                store.addAttachment(noteId, NoteAttachment(java.util.UUID.randomUUID().toString(), fileName, safeDisplayName, mime, target.length()))
+            }
+            store.loadForUi().firstOrNull { it.id == noteId }?.attachments.orEmpty()
+        }.onSuccess(callback).onFailure {
+            Toast.makeText(this, it.message ?: "Не удалось добавить вложение.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -151,6 +180,11 @@ class NotesActivity : AppCompatActivity() {
             onDownloadAttachment = { attachment ->
                 pendingDownload = attachment
                 attachmentDownloadPicker.launch(attachment.displayName.ifBlank { attachment.fileName })
+            },
+            onAddAttachments = { noteId, callback ->
+                pendingAttachmentNoteId = noteId
+                pendingAttachmentCallback = callback
+                attachmentPicker.launch(arrayOf("*/*"))
             }
         ).show(openNoteId) { if (!isFinishing) finish() }
     }
