@@ -14,6 +14,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.ivan.ai.AppLanguage
 import com.ivan.ai.R
 import com.ivan.ai.plugins.notes.NotesPackage
+import com.ivan.ai.plugins.notes.NoteAttachment
 import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.notes.NotesNavigationCommand
 import com.ivan.ai.plugins.notes.NotesNavigationCommandParser
@@ -24,6 +25,7 @@ class NotesActivity : AppCompatActivity() {
     private lateinit var store: NotesStore
     private var importCallback: ((NotesPackage) -> Unit)? = null
     private var pendingExport: String? = null
+    private var pendingDownload: NoteAttachment? = null
     private var closeReceiverRegistered = false
     private var notesVoiceController: com.ivan.ai.ui.VoiceController? = null
 
@@ -59,6 +61,23 @@ class NotesActivity : AppCompatActivity() {
             NotesPackage.parse(output.toString(Charsets.UTF_8.name()))
         }.onSuccess(callback).onFailure {
             Toast.makeText(this, getString(R.string.plugin_notes_import_failed, it.message ?: it.javaClass.simpleName), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private val attachmentDownloadPicker = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val attachment = pendingDownload
+        pendingDownload = null
+        if (uri == null || attachment == null) return@registerForActivityResult
+        runCatching {
+            val directory = java.io.File(filesDir, "notes_attachments").canonicalFile
+            val file = java.io.File(directory, attachment.fileName).canonicalFile
+            require(file.parentFile == directory && file.isFile) { "Файл вложения не найден." }
+            val output = contentResolver.openOutputStream(uri) ?: error("Не удалось создать файл в выбранной папке.")
+            file.inputStream().use { input -> output.use { input.copyTo(it) } }
+        }.onSuccess {
+            Toast.makeText(this, getString(com.ivan.ai.R.string.plugin_notes_export_saved), Toast.LENGTH_LONG).show()
+        }.onFailure {
+            Toast.makeText(this, it.message ?: "Не удалось скачать вложение.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -128,7 +147,11 @@ class NotesActivity : AppCompatActivity() {
                 pendingExport = json
                 exportPicker.launch("ivan-notes.json")
             },
-            onVoiceCommand = ::toggleNotesVoice
+            onVoiceCommand = ::toggleNotesVoice,
+            onDownloadAttachment = { attachment ->
+                pendingDownload = attachment
+                attachmentDownloadPicker.launch(attachment.displayName.ifBlank { attachment.fileName })
+            }
         ).show(openNoteId) { if (!isFinishing) finish() }
     }
 
