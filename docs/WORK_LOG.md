@@ -3958,3 +3958,12 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 
 
 - Gallery copying is performed on a dedicated background thread; the button remains disabled until the result is posted back to the UI thread, preventing queued rapid taps from creating duplicate MediaStore entries.
+
+
+## 2026-12-24 — Gallery export diagnosis and MediaStore source handling
+
+- Traced the PNG path end-to-end: `ChatPluginRouter` stores generated diagrams in `filesDir/ivan_diagram_images`; it returns a `File` in `ChatResult.file`; `OverlayController` converts it to `Uri.fromFile(file)` (`file://`) and appends it as an image chat message. `ChatAdapter` passes that exact string to `ImageViewerDialog`. The parent image-click handler is present and connected. This was not a missing click callback.
+- The previous gallery saver always called `ContentResolver.openInputStream` for every URI and swallowed every exception into a generic false result. The generated diagram URI is a private `file://` URI, not `content://`; the actual exception was therefore hidden from the user. The saver now explicitly opens file-backed URIs with `FileInputStream` and content-backed URIs through `ContentResolver`.
+- MediaStore writes now target `Pictures/IvanAI`, insert with `IS_PENDING=1`, copy bytes, explicitly flush and close the destination stream, reject empty source data, then publish with `IS_PENDING=0`. Failed writes attempt to delete the incomplete row and propagate the original exception.
+- The UI now reports the exception category (`SecurityException`, `FileNotFoundException`, `IOException` or the concrete class) and message in a Toast and logs the full exception; the save button remains disabled until completion.
+- Added a focused JVM/Robolectric test for reading the app-private `file://` source and rejecting unsupported schemes. Branch `feature/diagram-png-hardening` only; main, PR #52, Notes/ZIP and protected components are unchanged. CI pending.

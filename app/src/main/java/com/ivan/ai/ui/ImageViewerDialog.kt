@@ -22,6 +22,10 @@ import android.text.TextUtils
 import android.widget.Toast
 import androidx.appcompat.widget.AppCompatImageView
 import com.ivan.ai.R
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.FileInputStream
+import java.io.InputStream
 import java.io.IOException
 
 /** Full-screen overlay image viewer with pinch zoom, pan and gallery export. */
@@ -76,15 +80,33 @@ internal class ImageViewerDialog(private val context: Context) {
                 isEnabled = false
                 text = context.getString(R.string.image_viewer_saving)
                 Thread({
-                    val saved = runCatching { saveToGallery(source) }.getOrDefault(false)
+                    val failure = try {
+                        saveToGallery(source)
+                        null
+                    } catch (error: Exception) {
+                        error
+                    }
                     post {
                         isEnabled = true
                         text = context.getString(R.string.image_viewer_save)
-                        Toast.makeText(
-                            context,
-                            if (saved) R.string.image_viewer_saved else R.string.image_viewer_save_failed,
-                            Toast.LENGTH_LONG
-                        ).show()
+                        if (failure == null) {
+                            Toast.makeText(context, R.string.image_viewer_saved, Toast.LENGTH_LONG).show()
+                        } else {
+                            val reason = when (failure) {
+                                is SecurityException -> "SecurityException"
+                                is java.io.FileNotFoundException -> "FileNotFoundException"
+                                is IOException -> "IOException"
+                                else -> failure.javaClass.simpleName
+                            }
+                            val detail = failure.localizedMessage?.take(180)
+                                ?: context.getString(R.string.image_viewer_save_error_unknown)
+                            android.util.Log.e("IvanAI.Gallery", "SAVE_FAILED: uri=$source; reason=$reason; detail=$detail", failure)
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.image_viewer_save_error_reason, reason, detail),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
                 }, "ivan-gallery-save").apply {
                     isDaemon = true
@@ -109,39 +131,63 @@ internal class ImageViewerDialog(private val context: Context) {
         dialog.window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
     }
 
-    private fun saveToGallery(source: Uri): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+    private fun saveToGallery(source: Uri) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            throw IOException("MediaStore RELATIVE_PATH requires Android 10 or newer.")
+        }
         val resolver = context.contentResolver
         var destination: Uri? = null
-        return try {
+        try {
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, "IvanAI-${System.currentTimeMillis()}.png")
                 put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Ivan AI")
-                // Keep the row invisible until the complete PNG has been copied (Android 10+ / API 31).
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/IvanAI")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
-            destination = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                ?: throw IOException("Could not create gallery item")
-            resolver.openInputStream(source)?.use { input ->
-                resolver.openOutputStream(destination!!)?.use { output ->
-                    input.copyTo(output)
-                } ?: throw IOException("Gallery destination unavailable")
-            } ?: throw IOException("Image source unavailable")
+            val destinationUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                ?: throw IOException("MediaStore insert returned null.")
+            destination = destinationUri
+
+            val copiedBytes = openImageSource(context, source).use { input ->
+                val output = resolver.openOutputStream(destinationUri, "w")
+                    ?: throw IOException("MediaStore output stream is unavailable.")
+                output.use { stream ->
+                    val count = input.copyTo(stream, 64 * 1024)
+                    stream.flush()
+                    count
+                }
+            }
+            if (copiedBytes <= 0L) throw IOException("The source image is empty.")
+
             val published = ContentValues().apply {
                 put(MediaStore.Images.Media.IS_PENDING, 0)
             }
-            if (resolver.update(destination!!, published, null, null) != 1) {
-                throw IOException("Could not publish gallery item")
+            val updatedRows = resolver.update(destinationUri, published, null, null)
+            if (updatedRows != 1) {
+                throw IOException("MediaStore did not publish the image (updated rows: $updatedRows).")
             }
-            true
-        } catch (_: Exception) {
-            destination?.let { uri -> runCatching { resolver.delete(uri, null, null) } }
-            false
+        } catch (error: Exception) {
+            destination?.let { uri ->
+                runCatching { resolver.delete(uri, null, null) }
+                    .onFailure { cleanupError ->
+                        android.util.Log.e("IvanAI.Gallery", "Could not remove incomplete MediaStore row: $uri", cleanupError)
+                    }
+            }
+            throw error
         }
     }
 
     private fun dp(value: Int): Int = (value * context.resources.displayMetrics.density).toInt()
+}
+
+/** Opens the actual backing store for the image URI used by chat history. */
+internal fun openImageSource(context: Context, source: Uri): InputStream = when (source.scheme?.lowercase()) {
+    // DiagramPngFileStore returns File objects under filesDir/ivan_diagram_images; its URI is file://.
+    "file" -> FileInputStream(File(source.path ?: throw FileNotFoundException("File URI has no path.")))
+    // Imported photos and other SAF attachments arrive as content:// URIs.
+    "content" -> context.contentResolver.openInputStream(source)
+        ?: throw FileNotFoundException("Content provider returned no input stream for $source.")
+    else -> throw IOException("Unsupported image URI scheme: ${source.scheme ?: "(none)"}.")
 }
 
 private class ZoomableChatImageView(context: Context) : AppCompatImageView(context) {
