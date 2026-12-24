@@ -43,6 +43,20 @@ class NotesCompatibilityTest {
         assertTrue(error?.message?.contains("корректным JSON") == true)
     }
 
+    @Test fun rejectsBrokenPackageStructureWithRussianMessageInsteadOfJsonInternals() {
+        val malformedPackages = listOf(
+            """{"notes":[]}""",
+            """{"plugin":{},"notes":[]}""",
+            """{"plugin":{"id":"ivan.plugin.notes"},"notes":[{"text":"Без ID"}]}"""
+        )
+        malformedPackages.forEach { json ->
+            val error = runCatching { NotesPackage.parse(json.byteInputStream()) }.exceptionOrNull()
+            assertTrue(error is IllegalArgumentException)
+            assertTrue(error?.message?.contains("Структура JSON-файла заметок") == true)
+            assertFalse(error?.message?.contains("Input length") == true)
+        }
+    }
+
     @Test fun rejectsEmptyJsonFileWithRussianMessage() {
         val error = runCatching { NotesPackage.parse(ByteArray(0).inputStream()) }.exceptionOrNull()
         assertTrue(error is IllegalArgumentException)
