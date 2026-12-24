@@ -49,6 +49,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".plugins.ui.NotesActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
