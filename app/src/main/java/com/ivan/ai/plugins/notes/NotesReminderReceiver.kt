@@ -28,7 +28,14 @@ class NotesReminderReceiver : BroadcastReceiver() {
         if (dueAt > System.currentTimeMillis()) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
+        ) {
+            android.util.Log.w("IvanAI.NotesReminder", "NOTIFICATION_PERMISSION_NOT_GRANTED")
+            return
+        }
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            android.util.Log.w("IvanAI.NotesReminder", "NOTIFICATIONS_DISABLED_IN_SYSTEM_SETTINGS")
+            return
+        }
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
@@ -56,6 +63,7 @@ class NotesReminderReceiver : BroadcastReceiver() {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(note.id.hashCode(), notification) }
+            .onFailure { error -> android.util.Log.e("IvanAI.NotesReminder", "NOTIFICATION_POST_FAILED:${note.id}", error) }
     }
 
     companion object {
