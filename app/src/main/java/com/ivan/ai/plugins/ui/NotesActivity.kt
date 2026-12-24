@@ -243,10 +243,26 @@ class NotesActivity : AppCompatActivity() {
         val controller = notesVoiceController ?: com.ivan.ai.ui.VoiceController(
             context = this,
             onRecognized = { phrase ->
-                when (NotesNavigationCommandParser.parse(phrase)) {
-                    NotesNavigationCommand.CLOSE -> finish()
-                    NotesNavigationCommand.OPEN -> Toast.makeText(this, "Заметки уже открыты.", Toast.LENGTH_SHORT).show()
-                    null -> Toast.makeText(this, "Команда не распознана. Скажите «закрой заметки».", Toast.LENGTH_LONG).show()
+                val normalized = NotesNavigationCommandParser.normalize(phrase)
+                val command = NotesNavigationCommandParser.parseNormalized(normalized)
+                Log.i(
+                    "IvanAI.NotesVoice",
+                    "NOTES_VOICE_MATCH_INPUT: rawChars=${phrase.length}; normalizedChars=${normalized.length}; " +
+                        "raw=\"$phrase\"; normalized=\"$normalized\"; command=$command"
+                )
+                when (command) {
+                    NotesNavigationCommand.CLOSE -> {
+                        Log.i("IvanAI.NotesVoice", "NOTES_VOICE_COMMAND_EXECUTED: CLOSE")
+                        finish()
+                    }
+                    NotesNavigationCommand.OPEN -> {
+                        Log.i("IvanAI.NotesVoice", "NOTES_VOICE_COMMAND_EXECUTED: OPEN_ALREADY_VISIBLE")
+                        Toast.makeText(this, "Заметки уже открыты.", Toast.LENGTH_SHORT).show()
+                    }
+                    null -> {
+                        Log.w("IvanAI.NotesVoice", "NOTES_VOICE_COMMAND_NOT_MATCHED: normalized=\"$normalized\"")
+                        Toast.makeText(this, "Команда не распознана. Скажите «закрой заметки».", Toast.LENGTH_LONG).show()
+                    }
                 }
             },
             onVoiceStateChanged = { },
