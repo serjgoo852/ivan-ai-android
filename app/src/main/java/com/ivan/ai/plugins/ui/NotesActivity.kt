@@ -357,7 +357,9 @@ class NotesActivity : AppCompatActivity() {
     }
 
     private fun showReminderPicker() {
-        val cal = java.util.Calendar.getInstance()
+        val cal = java.util.Calendar.getInstance().apply {
+            selectedReminderAt?.let { timeInMillis = it }
+        }
         android.app.DatePickerDialog(this, { _, year, month, day ->
             android.app.TimePickerDialog(this, { _, hour, minute ->
                 cal.set(year, month, day, hour, minute, 0)
