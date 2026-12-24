@@ -1,6 +1,7 @@
 package com.ivan.ai.plugins.notes
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -56,6 +57,36 @@ class NotesJsonCodecTest {
         val reopened = NotesJsonCodec.decode(persisted)
         assertEquals(listOf("newer", "older"), reopened.map { it.id })
         assertEquals("Сохранённая запись", reopened.last().text)
+    }
+
+    @Test fun uninstalledPluginHidesCardWithoutDroppingPersistedNotesSnapshot() {
+        val saved = NoteRecord("saved-1", "Покупки", "Молоко", 1L, 2L)
+        NotesStateFlow.publish(listOf(saved), installed = false)
+        val snapshot = NotesStateFlow.state.value
+        assertFalse(snapshot.installed)
+        assertEquals(1, snapshot.count)
+        assertEquals(saved, snapshot.notes.single())
+        NotesStateFlow.publish(emptyList(), installed = false)
+    }
+
+    @Test fun readingPersistedJsonAfterReopenDoesNotRewriteOrEmptyTheFile() {
+        val saved = listOf(
+            NoteRecord("saved-1", "Первая", "Текст 1", 1L, 2L),
+            NoteRecord("saved-2", "Вторая", "Текст 2", 3L, 4L)
+        )
+        val json = NotesJsonCodec.encode(saved)
+        val file = java.io.File.createTempFile("ivan-notes-", ".json")
+        try {
+            file.writeText(json, Charsets.UTF_8)
+            val before = file.readText(Charsets.UTF_8)
+            val reopened = NotesJsonCodec.decode(file.readText(Charsets.UTF_8))
+            val after = file.readText(Charsets.UTF_8)
+            assertEquals(saved, reopened)
+            assertEquals(before, after)
+            assertEquals(2, reopened.size)
+        } finally {
+            file.delete()
+        }
     }
 
 }
