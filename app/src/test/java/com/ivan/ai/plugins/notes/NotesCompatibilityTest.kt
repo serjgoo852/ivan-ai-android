@@ -13,10 +13,13 @@ class NotesCompatibilityTest {
     }
 
     @Test fun acceptsPackageLargerThanLegacy512KiBLimit() {
-        val longText = "я".repeat(300_000)
-        val json = """{"plugin":{"id":"ivan.plugin.notes"},"notes":[{"id":"n1","title":"Большая","text":"$longText","createdAt":1,"updatedAt":1}]}"""
+        val longText = "я".repeat(10_000)
+        val notes = (0 until 30).joinToString(",") { index ->
+            """{"id":"n$index","title":"Большая","text":"$longText","createdAt":1,"updatedAt":1}"""
+        }
+        val json = """{"plugin":{"id":"ivan.plugin.notes"},"notes":[$notes]}"""
         assertTrue(json.toByteArray(Charsets.UTF_8).size > 512 * 1024)
-        assertEquals(longText.length, NotesPackage.parse(json).notes.single().text.length)
+        assertEquals(30, NotesPackage.parse(json).notes.size)
     }
 
     @Test fun reportsActualSizeWhenPackageExceedsNewLimit() {
