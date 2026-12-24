@@ -27,7 +27,8 @@ class NotesDialog(
     private val importNotes: (((NotesPackage) -> Unit) -> Unit),
     private val exportNotes: (String) -> Unit,
     private val onVoiceCommand: () -> Unit = {},
-    private val onDownloadAttachment: (NoteAttachment) -> Unit = {}
+    private val onDownloadAttachment: (NoteAttachment) -> Unit = {},
+    private val onAddAttachments: (String, (List<NoteAttachment>) -> Unit) -> Unit = { _, _ -> }
 ) {
     private fun t(ru: String, en: String) = if (AppLanguage.current(activity) == "en") en else ru
     private fun dp(n: Int) = (n * activity.resources.displayMetrics.density).toInt()
@@ -243,7 +244,9 @@ class NotesDialog(
         }
         body.addView(attachmentHeader)
         val attachmentList = column()
+        var currentAttachments = note?.attachments.orEmpty()
         fun refreshAttachments(items: List<NoteAttachment>) {
+            currentAttachments = items
             attachmentList.removeAllViews()
             if (items.isEmpty()) attachmentList.addView(TextView(activity).apply {
                 text = t("Нет вложений", "No attachments")
@@ -276,7 +279,20 @@ class NotesDialog(
                 attachmentList.addView(attachmentRow)
             }
         }
-        refreshAttachments(note?.attachments.orEmpty())
+        refreshAttachments(currentAttachments)
+        if (note != null) {
+            body.addView(button(t("＋ Добавить вложения", "＋ Add attachments")) {
+                onAddAttachments(note.id) { updated ->
+                    refreshAttachments(updated)
+                    done()
+                }
+            })
+        } else {
+            body.addView(TextView(activity).apply {
+                text = t("Сначала сохраните заметку, затем добавьте вложения.", "Save the note first, then add attachments.")
+                textSize = 12f
+            })
+        }
         body.addView(attachmentList)
         body.addView(pin)
         body.addView(reminderLabel)
