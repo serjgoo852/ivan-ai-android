@@ -2893,3 +2893,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Failure mode: joining search/list results with an escaped backslash-n string displays `\n` text rather than separating results into readable paragraphs.
 - Prevention: UI text aggregation must use actual newline characters (`\n`) and have a focused review/test when constructing multi-result dialogs.
 - Fix applied in `NotesActivity.showVoiceResults`; no changes to other app subsystems. CI and Huawei verification remain pending.
+
+
+## 2026-12-24 — Notes reminder reboot recovery and delete routing
+
+- Failure mode: Android clears app alarms on reboot; reminder timestamps remain in ivan_notes.json, but reminders would not fire again unless the app rescheduled them.
+- Prevention: a dedicated, non-exported BOOT_COMPLETED receiver reloads Notes and schedules only future reminders. It does not invoke or modify the timer engine/service.
+- Failure mode: the package command schema exposed a delete action, but chat/voice intent routing did not map it to a handler.
+- Prevention: explicit delete intents now resolve through NotesStore.delete; ambiguous titles are not deleted and instead request clarification. Successful deletes remove the matching Notes attachment directory. Regression tests cover command recognition and ordinary-question rejection.
