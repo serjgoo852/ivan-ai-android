@@ -3877,3 +3877,10 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Fixed Notes JSON package import so changed future reminders are scheduled on the device and removed/expired reminder alarms are cancelled; timer engine/service remain untouched.
 - Bounded attachment import to 20 MB per file, 50 MB total per note, and 32 files per note; streaming copy aborts and cleans up partial files when a limit is exceeded.
 - Changes remain on feat/notes-plugin-ui / PR #52. No merge to main. CI and Huawei verification are still required.
+
+
+2026-12-24 — Notes voice result formatting
+
+- Static review found that spoken search/list results were joined with the literal characters `\n\n`, causing visible escape sequences instead of line breaks in the results dialog.
+- Corrected the separator to actual newline characters in `NotesActivity.showVoiceResults`. No storage, navigation, timer, memory, or other plugin engine changes.
+- Commit: 81c1a6cd47a49891df9df87f1e318884cbcc39f020a6953d4f14707f52aa30d3. CI and Huawei verification remain pending.
