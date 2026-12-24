@@ -431,17 +431,7 @@ class OverlayController(private val context: Context) {
             onRadioAction = { action -> runCatching { RadioPluginBridge.send(context, action) } },
             onOpenRadioWindow = ::openRadioWindow,
             onNotesCardRemoved = ::persistChatMessages,
-            onOpenNotesPlugin = {
-                val launchContext = context.applicationContext
-                val intent = Intent(launchContext, com.ivan.ai.plugins.ui.NotesActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                }
-                runCatching { launchContext.startActivity(intent) }
-                    .onFailure {
-                        Log.e("IvanAI.Notes", "OPEN_NOTES_ACTIVITY_FAILED", it)
-                        android.widget.Toast.makeText(launchContext, "Не удалось открыть заметки.", android.widget.Toast.LENGTH_LONG).show()
-                    }
-            },
+            onOpenNotesPlugin = { openNotesActivity() },
             onFullscreenVisibilityChanged = { fullscreen ->
                 if (fullscreen) hideHandleForFullscreen() else restoreHandleAfterFullscreen()
             }
@@ -975,7 +965,13 @@ class OverlayController(private val context: Context) {
                     handler.post {
                         if (preparationEpoch != requestPreparationEpoch.get()) return@post
                         isGeneratingReply = false
-                        if (pluginResult.isNotesCommand) {
+                        if (pluginResult.isOpenNotesCommand) {
+                            finishAssistantReply(pluginResult.message)
+                            openNotesActivity()
+                        } else if (pluginResult.isCloseNotesCommand) {
+                            finishAssistantReply(pluginResult.message)
+                            if (handleHiddenForFullscreen) restoreHandleAfterFullscreen() else hidePanel()
+                        } else if (pluginResult.isNotesCommand) {
                             upsertNotesCard()
                             finishAssistantReply(pluginResult.message)
                         } else if (pluginResult.isGameCommand) {
@@ -1265,6 +1261,22 @@ class OverlayController(private val context: Context) {
             chatMessages.add(card)
         }
         persistChatMessages()
+    }
+
+    private fun openNotesActivity(noteId: String? = null) {
+        val launchContext = context.applicationContext
+        hideHandleForFullscreen()
+        val intent = Intent(launchContext, com.ivan.ai.plugins.ui.NotesActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            putExtra(com.ivan.ai.plugins.ui.NotesActivity.EXTRA_RESTORE_OVERLAY, true)
+            if (!noteId.isNullOrBlank()) putExtra(com.ivan.ai.plugins.ui.NotesActivity.EXTRA_NOTE_ID, noteId)
+        }
+        runCatching { launchContext.startActivity(intent) }
+            .onFailure {
+                Log.e("IvanAI.Notes", "OPEN_NOTES_ACTIVITY_FAILED", it)
+                restoreHandleAfterFullscreen()
+                android.widget.Toast.makeText(launchContext, "Не удалось открыть заметки.", android.widget.Toast.LENGTH_LONG).show()
+            }
     }
 
     private fun openRadioWindow() {
