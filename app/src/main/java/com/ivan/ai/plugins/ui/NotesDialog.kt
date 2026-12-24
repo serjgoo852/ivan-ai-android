@@ -34,7 +34,7 @@ class NotesDialog(
     private fun dp(n: Int) = (n * activity.resources.displayMetrics.density).toInt()
     private fun column() = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private fun button(label: String, action: () -> Unit) = Button(activity).apply {
-        text = label
+        this.text = label
         isAllCaps = false
         setOnClickListener { action() }
     }
@@ -54,7 +54,7 @@ class NotesDialog(
             setPadding(0, 0, 0, dp(8))
         }
         header.addView(TextView(activity).apply {
-            text = t("Заметки", "Notes")
+            this.text = t("Заметки", "Notes")
             textSize = 20f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFF17324F.toInt())
@@ -84,7 +84,7 @@ class NotesDialog(
             }
             list.removeAllViews()
             if (notes.isEmpty()) list.addView(TextView(activity).apply {
-                text = t("Пока нет заметок. Нажмите «Новая», чтобы создать запись.", "No notes yet. Tap New to create one.")
+                this.text = t("Пока нет заметок. Нажмите «Новая», чтобы создать запись.", "No notes yet. Tap New to create one.")
                 setPadding(dp(8), dp(18), dp(8), dp(18))
             })
             notes.forEach { note ->
@@ -93,28 +93,28 @@ class NotesDialog(
                     background = activity.getDrawable(com.ivan.ai.R.drawable.bg_notes_row)
                 }
                 row.addView(TextView(activity).apply {
-                    text = (if (note.pinned) "★ " else "") + note.title
+                    this.text = (if (note.pinned) "★ " else "") + note.title
                     typeface = Typeface.DEFAULT_BOLD
                     textSize = 15f
                     setTextColor(0xFF17324F.toInt())
                     maxLines = 2
                 })
                 row.addView(TextView(activity).apply {
-                    text = note.text
+                    this.text = note.text
                     maxLines = 3
                     textSize = 13f
                     setTextColor(0xFF52718A.toInt())
                 })
                 if (note.attachments.isNotEmpty()) {
                     row.addView(TextView(activity).apply {
-                        text = t("Вложения: ", "Attachments: ") + note.attachments.size
+                        this.text = t("Вложения: ", "Attachments: ") + note.attachments.size
                         textSize = 12f
                         setTextColor(0xFF52718A.toInt())
                     })
                     note.attachments.forEach { attachment ->
                         val attachmentRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                         attachmentRow.addView(TextView(activity).apply {
-                            text = "📎 " + attachment.displayName
+                            this.text = "📎 " + attachment.displayName
                             textSize = 12f
                             maxLines = 1
                             ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
@@ -126,7 +126,7 @@ class NotesDialog(
                 }
                 note.reminderAt?.let { at ->
                     row.addView(TextView(activity).apply {
-                        text = "◷ " + DateFormat.getDateFormat(activity).format(Date(at)) + " " +
+                        this.text = "◷ " + DateFormat.getDateFormat(activity).format(Date(at)) + " " +
                             DateFormat.getTimeFormat(activity).format(Date(at))
                         textSize = 12f
                         setTextColor(0xFF1769C2.toInt())
@@ -187,7 +187,7 @@ class NotesDialog(
     private fun edit(note: NoteRecord?, done: () -> Unit) {
         var reminderAt: Long? = note?.reminderAt
         val body = column().apply { setPadding(dp(16), dp(8), dp(16), dp(8)) }
-        val text = EditText(activity).apply {
+        val this.text = EditText(activity).apply {
             hint = t("Текст заметки", "Note text")
             minLines = 4
             maxLines = 10
@@ -195,7 +195,7 @@ class NotesDialog(
             setText(note?.text.orEmpty())
         }
         val pin = CheckBox(activity).apply {
-            this.text = t("Закрепить заметку", "Pin note")
+            this.this.text = t("Закрепить заметку", "Pin note")
             isChecked = note?.pinned ?: false
         }
         val reminderLabel = TextView(activity).apply {
@@ -204,7 +204,7 @@ class NotesDialog(
             setPadding(0, dp(4), 0, dp(4))
         }
         fun renderReminder() {
-            reminderLabel.text = reminderAt?.let {
+            reminderLabel.this.text = reminderAt?.let {
                 t("Напоминание: ", "Reminder: ") +
                     DateFormat.getDateFormat(activity).format(Date(it)) + " " +
                     DateFormat.getTimeFormat(activity).format(Date(it))
@@ -237,7 +237,7 @@ class NotesDialog(
         }
         body.addView(text)
         val attachmentHeader = TextView(activity).apply {
-            text = t("Вложения", "Attachments")
+            this.text = t("Вложения", "Attachments")
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setPadding(0, dp(10), 0, dp(4))
@@ -249,13 +249,13 @@ class NotesDialog(
             currentAttachments = items
             attachmentList.removeAllViews()
             if (items.isEmpty()) attachmentList.addView(TextView(activity).apply {
-                text = t("Нет вложений", "No attachments")
+                this.text = t("Нет вложений", "No attachments")
                 textSize = 12f
             })
             items.forEach { attachment ->
                 val attachmentRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                 attachmentRow.addView(TextView(activity).apply {
-                    text = "📎 " + attachment.displayName
+                    this.text = "📎 " + attachment.displayName
                     textSize = 12f
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
@@ -289,7 +289,7 @@ class NotesDialog(
             })
         } else {
             body.addView(TextView(activity).apply {
-                text = t("Сначала сохраните заметку, затем добавьте вложения.", "Save the note first, then add attachments.")
+                this.text = t("Сначала сохраните заметку, затем добавьте вложения.", "Save the note first, then add attachments.")
                 textSize = 12f
             })
         }
