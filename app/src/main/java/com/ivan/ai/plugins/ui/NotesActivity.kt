@@ -88,8 +88,11 @@ class NotesActivity : AppCompatActivity() {
         store = NotesStore(this)
         restoreOverlayOnFinish = intent.getBooleanExtra(EXTRA_RESTORE_OVERLAY, false)
         window.setBackgroundDrawableResource(R.color.surface_main)
-        setContentView(FrameLayout(this))
-        showNotesDialog(intent.getStringExtra(EXTRA_NOTE_ID))
+        setContentView(FrameLayout(this).apply { setBackgroundColor(getColor(R.color.surface_main)) })
+        val openNoteId = intent.getStringExtra(EXTRA_NOTE_ID)
+        window.decorView.postDelayed({
+            if (!isFinishing && !isDestroyed) showNotesDialog(openNoteId)
+        }, 140L)
     }
 
     private fun showNotesDialog(openNoteId: String?) {
@@ -114,7 +117,7 @@ class NotesActivity : AppCompatActivity() {
         if (isFinishing && restoreOverlayOnFinish) {
             runCatching {
                 startService(android.content.Intent(this, com.ivan.ai.service.OverlayForegroundService::class.java).apply {
-                    action = com.ivan.ai.service.OverlayForegroundService.ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
+                    action = com.ivan.ai.service.OverlayForegroundService.ACTION_RESTORE_OVERLAY_AFTER_NOTES
                 })
             }.onFailure { android.util.Log.w("IvanAI.Notes", "OVERLAY_RESTORE_AFTER_NOTES_FAILED", it) }
         }
