@@ -3902,3 +3902,11 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - `NotesReminderReceiver` now logs when runtime permission/system notification settings block delivery and logs notification-post failures.
 - No changes to applicationId/signing, TimerAlarmService, TimerEngine, USAGE_ALARM, LocalMemoryStore, ivan_memory.enc, radio/game/converter engines, or main.
 - Changes are on `feat/notes-plugin-ui` / PR #52, based on requested review of HEAD `cc2b4e30`. CI must validate the resulting branch HEAD, not the earlier SHA; Huawei Nova 12s runtime verification remains pending.
+
+
+## 2026-12-24 — Full Notes + TTS candidate
+
+- Created full candidate from `feat/notes-plugin-ui` commit `35ada4b6e0e6558ff1fb359a875b4cc3ad3a194bb53725ec2049e72d7ad03423`; retained `plugins/catalog.json` and `plugins/packages/ivan-notes.json` unchanged.
+- Added Android TTS rate/voice controls (0.85–1.15), selected voice persistence and fallback. Preserved Notes voice/chat routing in `OverlayController.kt` and `VoiceController.kt`.
+- Candidate PR #53 targets `feat/notes-plugin-ui` and remains Draft. No changes to `main` or PR #52.
+- CI and APK verification are pending for this candidate; do not treat this entry as device-validation evidence.
