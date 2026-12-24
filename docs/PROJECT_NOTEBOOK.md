@@ -2521,3 +2521,6 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 - Chat-generated PNG files are stored in app-private `filesDir/ivan_diagram_images` so saved chat history does not depend on cache retention. SAF export in MainActivity remains as it was.
 - main remains unchanged; PR #52 remains Draft; Notes plugin and its ZIP remain unchanged. Protected application identity/signing, timer, memory, camera, radio, game and converter engine files remain outside the diff.
 - The existing Android Debug Build workflow's push branch filter now includes `feature/diagram-png-hardening`; no workflow steps or signing configuration changed. Run `51558087487` is in progress on workflow-trigger commit `2768f04b254b5d9101ff5eff686e4e3779669bdc3bc4c4fed0dc43e36b4a9112` (Gradle setup observed; JVM tests pending). Do not treat tests as passing and do not distribute an APK until Android Debug Build/JVM tests are green and Huawei Nova 12s acceptance is complete.
+
+
+- PNG CI follow-up: run #995 failed one newly added block-count test due to a literal \\n test separator; production and test source compilation completed. Corrected the fixture in commit `ba13e194c36b53add4874518789b6a21ca9acc4b6201e02a324dd465357fa44f`. Run #996 (`51558443142`) is still executing JVM tests; status is pending, not PASS. No APK is approved or supplied.
