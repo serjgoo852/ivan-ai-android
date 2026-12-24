@@ -2880,3 +2880,9 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Regression test: `NotesPluginRegistrationPolicyTest` covers the recovery/uninstall decision matrix.
 - Transfer UI: callbacks already supplied by MainActivity for Notes JSON import/export were previously not invoked by PluginManagerDialog. Keep these callbacks visibly wired; import must merge records and refresh state, export must invoke SAF.
 - Catalog source: use main as primary. The PR branch may be used only as a checksum-verified Notes fallback while main lacks the Notes entry; do not make other plugin packages depend on the feature branch.
+
+2026-12-24 — Notes follow-up safeguards
+
+- Voice command payload integrity: NotesActivity now extracts the payload from NotesChatIntent.Save before appending/saving, rather than persisting the spoken command wrapper. Spoken search/list intents are routed explicitly; regression test added.
+- Reminder import integrity: NotesStore.importPackage compares prior and imported reminder timestamps and schedules/cancels only changed reminder alarms. It does not call TimerEngine or TimerAlarmService.
+- Storage protection: attachment import streams data with hard limits (20 MB/file, 50 MB/note, 32 files/note) and deletes the partial attachment directory on failure.
