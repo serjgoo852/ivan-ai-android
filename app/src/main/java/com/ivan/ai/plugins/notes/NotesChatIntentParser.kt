@@ -18,8 +18,6 @@ object NotesChatIntentParser {
         setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
     )
     fun parse(input: String): NotesChatIntent? {
-        val normalized = NotesNavigationCommandParser.normalize(input)
-        val words = normalized.split(Regex("\\s+")).filterNot { it in setOf("иван", "эй", "ну", "пожалуйста") }
         when (NotesNavigationCommandParser.parse(input)) {
             NotesNavigationCommand.OPEN -> return NotesChatIntent.Open
             NotesNavigationCommand.CLOSE -> return NotesChatIntent.Close
