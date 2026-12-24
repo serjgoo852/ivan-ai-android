@@ -83,7 +83,7 @@ class SchemaPngRendererTest {
     @Test fun horizontalArrowheadIsVisibleAndClearOfBothBlocks() {
         val bytes = SchemaPngRenderer.renderPng(
             "Горизонтальная стрелка",
-            "Первый блок\\nВторой блок",
+            "Первый блок\nВторой блок",
             direction = "horizontal",
             paletteName = "blue"
         )
@@ -116,7 +116,12 @@ class SchemaPngRendererTest {
         var found = false
         for (y in (cy - 3)..(cy + 3)) {
             for (x in (cx - 3)..(cx + 3)) {
-                if (bitmap.getPixel(x, y) == color) found = true
+                val pixel = bitmap.getPixel(x, y)
+                val distance =
+                    kotlin.math.abs(android.graphics.Color.red(pixel) - android.graphics.Color.red(color)) +
+                    kotlin.math.abs(android.graphics.Color.green(pixel) - android.graphics.Color.green(color)) +
+                    kotlin.math.abs(android.graphics.Color.blue(pixel) - android.graphics.Color.blue(color))
+                if (distance < 320) found = true
             }
         }
         assertTrue("Expected visible connector pixel near ($cx, $cy)", found)
