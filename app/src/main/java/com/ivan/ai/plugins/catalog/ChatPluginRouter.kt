@@ -96,7 +96,8 @@ class ChatPluginRouter(context: Context) {
                 isTimerCommand = true
             )
             if (!preferences.isEnabled(timerPack.id, true)) return ChatResult(
-                s(R.string.router_timers), s(R.string.router_timers_disabled),
+                s(R.string.router_timers),
+                s(R.string.router_timers_disabled),
                 isTimerCommand = true
             )
             TimerEngine.initialize(appContext)
@@ -117,7 +118,6 @@ class ChatPluginRouter(context: Context) {
         if (converterPack == null && ConverterCommandParser.looksLikeConversionRequest(normalized)) {
             return ChatResult(s(R.string.router_converters), s(R.string.router_converters_missing), isConverterCommand = true)
         }
-
         if (!DiagramRequestParser.looksLikeRequest(normalized)) return null
 
         val registry = PluginRegistry()
@@ -133,11 +133,10 @@ class ChatPluginRouter(context: Context) {
         val plugin = registry.find(pluginId)
             ?: return ChatResult(s(R.string.router_plugins), "PNG-конструктор схемы сейчас недоступен.")
 
-        val fallbackTitle = downloaded?.templateTitle ?: s(R.string.router_diagram_title_request)
         val request = DiagramRequestParser.parse(
             prompt = normalized,
-            fallbackTitle = fallbackTitle,
-            fallbackNodes = downloaded?.templateNodes?.joinToString("\n").orEmpty()
+            fallbackTitle = downloaded?.templateTitle ?: s(R.string.router_diagram_title_request),
+            fallbackNodes = downloaded?.templateNodes?.joinToString("\\n").orEmpty()
         ) ?: return null
 
         if (request.nodes.isBlank()) {
@@ -147,11 +146,10 @@ class ChatPluginRouter(context: Context) {
             )
         }
 
-        val toolId = if (downloaded == null) SchemaPngPlugin.TOOL_RENDER else DownloadedSchemaPngPlugin.TOOL_RENDER
         val result = PluginToolDispatcher(registry, preferences).dispatch(
             appContext,
             pluginId,
-            toolId,
+            if (downloaded == null) SchemaPngPlugin.TOOL_RENDER else DownloadedSchemaPngPlugin.TOOL_RENDER,
             mapOf(
                 "title" to request.title,
                 "nodes" to request.nodes,
@@ -181,4 +179,5 @@ class ChatPluginRouter(context: Context) {
         }
         return ChatResult(plugin.descriptor.title, s(R.string.router_diagram_created, plugin.descriptor.title), output)
     }
+
 }
