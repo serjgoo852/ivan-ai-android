@@ -70,8 +70,8 @@ object SchemaPngRenderer {
             (nodes.size * 260 + (nodes.size - 1) * 48 + 120).coerceAtMost(MAX_BITMAP_DIMENSION)
         } else 1200
         val nodeWidth = if (horizontal) 260f else 1000f
-        val textSize = if (horizontal) 27f else 32f
-        val lineHeight = if (horizontal) 36f else 43f
+        val textSize = if (horizontal) 27f else 30f
+        val lineHeight = 36f
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = palette.text
             this.textSize = textSize
@@ -81,7 +81,7 @@ object SchemaPngRenderer {
             )
         }
         val textWidth = nodeWidth - if (horizontal) 48f else 100f
-        val wrapped = nodes.map { wrapLabel(it, textPaint, textWidth, if (horizontal) 10 else 4) }
+        val wrapped = nodes.map { wrapLabel(it, textPaint, textWidth, if (horizontal) 10 else 5) }
         val nodeHeights = wrapped.map { (48f + it.size * lineHeight + 28f).coerceAtLeast(136f) }
         val gap = if (horizontal) 48f else 64f
         val top = 170f
