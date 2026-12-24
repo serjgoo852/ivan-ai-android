@@ -6,6 +6,8 @@ import com.ivan.ai.R
 import com.ivan.ai.plugins.api.PluginResult
 import com.ivan.ai.plugins.api.PluginPermission
 import com.ivan.ai.plugins.builtin.SchemaPngPlugin
+import com.ivan.ai.plugins.builtin.DiagramRequestParser
+import com.ivan.ai.plugins.builtin.DiagramPngFileStore
 import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.core.PluginRegistry
 import com.ivan.ai.plugins.core.PluginToolDispatcher
@@ -94,8 +96,7 @@ class ChatPluginRouter(context: Context) {
                 isTimerCommand = true
             )
             if (!preferences.isEnabled(timerPack.id, true)) return ChatResult(
-                s(R.string.router_timers),
-                s(R.string.router_timers_disabled),
+                s(R.string.router_timers), s(R.string.router_timers_disabled),
                 isTimerCommand = true
             )
             TimerEngine.initialize(appContext)
@@ -116,7 +117,8 @@ class ChatPluginRouter(context: Context) {
         if (converterPack == null && ConverterCommandParser.looksLikeConversionRequest(normalized)) {
             return ChatResult(s(R.string.router_converters), s(R.string.router_converters_missing), isConverterCommand = true)
         }
-        if (!DIAGRAM_INTENT.containsMatchIn(normalized)) return null
+
+        if (!DiagramRequestParser.looksLikeRequest(normalized)) return null
 
         val registry = PluginRegistry()
         registry.register(SchemaPngPlugin())
@@ -128,37 +130,55 @@ class ChatPluginRouter(context: Context) {
                 (normalized.contains("рабоч", true) || normalized.contains("процесс", true))
         }
         val pluginId = downloaded?.id ?: SchemaPngPlugin.PLUGIN_ID
-        val plugin = registry.find(pluginId) ?: return null
-        val dispatcher = PluginToolDispatcher(registry, preferences)
-        val body = normalized.substringAfter(':', "").trim()
-        val nodes = if (body.isNotBlank()) {
-            body.split(Regex("[\n;]+")).map { it.trim() }.filter { it.isNotBlank() }
-                .take(12).joinToString("\n")
-        } else downloaded?.templateNodes?.joinToString("\n").orEmpty()
-        val title = when {
-            downloaded != null -> downloaded.templateTitle
-            normalized.contains("схем", true) -> s(R.string.router_diagram_title_request)
-            else -> s(R.string.router_diagram_title_new)
+        val plugin = registry.find(pluginId)
+            ?: return ChatResult(s(R.string.router_plugins), "PNG-конструктор схемы сейчас недоступен.")
+
+        val fallbackTitle = downloaded?.templateTitle ?: s(R.string.router_diagram_title_request)
+        val request = DiagramRequestParser.parse(
+            prompt = normalized,
+            fallbackTitle = fallbackTitle,
+            fallbackNodes = downloaded?.templateNodes?.joinToString("\n").orEmpty()
+        ) ?: return null
+
+        if (request.nodes.isBlank()) {
+            return ChatResult(
+                plugin.descriptor.title,
+                "Уточните содержимое схемы: перечислите блоки через двоеточие, каждый блок с новой строки. Например: «Создай схему: Начало; Проверка; Завершение»."
+            )
         }
-        val result = dispatcher.dispatch(
+
+        val toolId = if (downloaded == null) SchemaPngPlugin.TOOL_RENDER else DownloadedSchemaPngPlugin.TOOL_RENDER
+        val result = PluginToolDispatcher(registry, preferences).dispatch(
             appContext,
             pluginId,
-            if (downloaded == null) SchemaPngPlugin.TOOL_RENDER else DownloadedSchemaPngPlugin.TOOL_RENDER,
-            mapOf("title" to title, "nodes" to nodes)
+            toolId,
+            mapOf(
+                "title" to request.title,
+                "nodes" to request.nodes,
+                "direction" to request.direction,
+                "shape" to request.shape,
+                "palette" to request.palette
+            )
         )
-        if (result !is PluginResult.Success) return null
-        val outputBytes = result.outputBytes ?: return null
-        if (outputBytes.isEmpty()) return null
-        val output = File(appContext.cacheDir, "plugin_diagram_${System.currentTimeMillis()}.png")
-        output.writeBytes(outputBytes)
+        if (result is PluginResult.Failure) {
+            return ChatResult(
+                plugin.descriptor.title,
+                "Не удалось создать PNG-схему: ${result.message} (код: ${result.code}). Попробуйте сократить подписи или изменить запрос."
+            )
+        }
+        val outputBytes = (result as PluginResult.Success).outputBytes
+            ?: return ChatResult(plugin.descriptor.title, "Плагин не вернул изображение PNG. Повторите запрос.")
+        if (outputBytes.isEmpty()) {
+            return ChatResult(plugin.descriptor.title, "Получен пустой PNG-файл. Повторите запрос.")
+        }
+        val output = runCatching {
+            DiagramPngFileStore(File(appContext.filesDir, "ivan_diagram_images")).save(outputBytes)
+        }.getOrElse { error ->
+            return ChatResult(
+                plugin.descriptor.title,
+                "Схема создана, но не удалось сохранить её в истории чата: ${error.message ?: error.javaClass.simpleName}. Используйте кнопку экспорта PNG."
+            )
+        }
         return ChatResult(plugin.descriptor.title, s(R.string.router_diagram_created, plugin.descriptor.title), output)
-    }
-
-    companion object {
-        private val DIAGRAM_INTENT = Regex(
-            "(создай|сделай|нарисуй|построй|сгенерируй).{0,35}(схем|блок.?схем|диаграмм)|" +
-                "(схем|блок.?схем|диаграмм).{0,35}(создай|сделай|нарисуй|построй)",
-            RegexOption.IGNORE_CASE
-        )
     }
 }
