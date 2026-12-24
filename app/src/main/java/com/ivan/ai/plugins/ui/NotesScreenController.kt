@@ -1,5 +1,6 @@
 package com.ivan.ai.plugins.ui
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.util.Log
@@ -17,11 +18,12 @@ object NotesScreenController {
     fun open(context: Context, noteId: String? = null) {
         val appContext = context.applicationContext
         send(appContext, ACTION_HIDE_OVERLAY)
-        val intent = Intent(appContext, NotesActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val intent = Intent(context, NotesActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (!noteId.isNullOrBlank()) putExtra(NotesActivity.EXTRA_NOTE_ID, noteId)
         }
-        runCatching { appContext.startActivity(intent) }
+        runCatching { context.startActivity(intent) }
             .onFailure {
                 send(appContext, ACTION_RESTORE_OVERLAY)
                 Log.e("IvanAI.Notes", "NOTES_SCREEN_OPEN_FAILED", it)
