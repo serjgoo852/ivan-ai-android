@@ -9,7 +9,6 @@ import android.util.Log
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.activity.result.ActivityResult
-import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
@@ -77,12 +76,13 @@ class NotesActivity : AppCompatActivity() {
         if (uri != null) importPickedAttachment(uri) else clearPendingAttachmentPick()
     }
 
-    private val attachmentFallbackPicker = registerForActivityResult(StartActivityForResult()) { result: ActivityResult ->
-        val uri = if (result.resultCode == RESULT_OK) result.data?.data else null
+    // GetContent uses ACTION_GET_CONTENT directly (without a manually nested chooser),
+    // which is more compatible with OEM document providers such as Huawei Files.
+    private val attachmentFallbackPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) importPickedAttachment(uri)
         else {
             clearPendingAttachmentPick()
-            if (result.resultCode != RESULT_CANCELED) showAttachmentPickerError("fallback resultCode=" + result.resultCode)
+            Log.i("IvanAI.Notes", "ATTACHMENT_SAF_FALLBACK_CANCELLED")
         }
     }
 
@@ -130,28 +130,38 @@ class NotesActivity : AppCompatActivity() {
         }
         pendingAttachmentNoteId = noteId
         pendingAttachmentCallback = callback
-        try {
-            attachmentPicker.launch(arrayOf("*/*"))
-            Log.i("IvanAI.Notes", "ATTACHMENT_SAF_LAUNCH: action=OPEN_DOCUMENT; noteId=" + noteId)
-        } catch (error: ActivityNotFoundException) {
-            launchAttachmentFallback(noteId, error)
-        } catch (error: IllegalStateException) {
-            pendingAttachmentNoteId = null
-            pendingAttachmentCallback = null
-            showAttachmentPickerError("OPEN_DOCUMENT launcher is not active: " + (error.message ?: error.javaClass.simpleName))
-        } catch (error: RuntimeException) {
-            launchAttachmentFallback(noteId, error)
+        // ActivityResult launchers must be invoked by this live Activity, never by the
+        // application/service context. Defer one main-loop turn so dialog/window changes
+        // cannot race the launch on vendor Android builds.
+        window.decorView.post {
+            if (isFinishing || isDestroyed ||
+                !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                clearPendingAttachmentPick()
+                showAttachmentPickerError("NotesActivity stopped before SAF picker launch")
+                return@post
+            }
+            try {
+                attachmentPicker.launch(arrayOf("*/*"))
+                Log.i("IvanAI.Notes", "ATTACHMENT_SAF_LAUNCH: action=OPEN_DOCUMENT; noteId=" + noteId)
+            } catch (error: ActivityNotFoundException) {
+                launchAttachmentFallback(noteId, error)
+            } catch (error: IllegalStateException) {
+                launchAttachmentFallback(noteId, error)
+            } catch (error: RuntimeException) {
+                launchAttachmentFallback(noteId, error)
+            }
         }
     }
 
     private fun launchAttachmentFallback(noteId: String, primaryError: Throwable) {
         try {
-            val fallback = Intent(Intent.ACTION_GET_CONTENT).apply {
-                type = "*/*"
-                addCategory(Intent.CATEGORY_OPENABLE)
+            if (isFinishing || isDestroyed ||
+                !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                error("NotesActivity is no longer RESUMED")
             }
-            attachmentFallbackPicker.launch(Intent.createChooser(fallback, "Выберите фото или документ"))
-            Log.w("IvanAI.Notes", "ATTACHMENT_SAF_FALLBACK: noteId=" + noteId + "; primary=" + primaryError.javaClass.simpleName + ": " + primaryError.message, primaryError)
+            attachmentFallbackPicker.launch("*/*")
+            Log.w("IvanAI.Notes", "ATTACHMENT_SAF_FALLBACK: action=GET_CONTENT; noteId=" + noteId +
+                "; primary=" + primaryError.javaClass.simpleName + ": " + primaryError.message, primaryError)
         } catch (fallbackError: Throwable) {
             pendingAttachmentNoteId = null
             pendingAttachmentCallback = null
