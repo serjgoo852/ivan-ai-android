@@ -223,7 +223,7 @@ class MainActivity : AppCompatActivity() {
     // Notes attachment picker is registered after the existing ActivityResult launchers.
     private var onNotesAttachmentPicked: ((Uri?) -> Unit)? = null
     private val notesAttachmentPicker =
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             val callback = onNotesAttachmentPicked
             onNotesAttachmentPicked = null
             callback?.invoke(uri)
@@ -360,33 +360,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showNotesDialog() {
-        NotesDialog(
-            this,
-            NotesStore(this),
-            { onImported ->
-                onNotesPackageImported = onImported
-                runCatching {
-                    notesPackagePicker.launch(arrayOf("application/json", "text/*", "application/octet-stream", "*/*"))
-                }.onFailure { error ->
-                    onNotesPackageImported = null
-                    Toast.makeText(this, error.localizedMessage ?: getString(R.string.ui_error_open_notes_json), Toast.LENGTH_LONG).show()
-                }
-            },
-            { json ->
-                pendingNotesPackageJson = json
-                notesPackageSaver.launch("ivan-notes.json")
-            },
-            onPickAttachment = { imagesOnly, callback ->
-                onNotesAttachmentPicked = callback
-                runCatching {
-                    notesAttachmentPicker.launch(if (imagesOnly) arrayOf("image/*") else arrayOf("*/*"))
-                }.onFailure { error ->
-                    onNotesAttachmentPicked = null
-                    callback(null)
-                    Toast.makeText(this, error.localizedMessage ?: getString(R.string.ui_error_open_selected_file), Toast.LENGTH_LONG).show()
-                }
-            }
-        ).show()
+        runCatching {
+            startService(Intent(this, com.ivan.ai.service.OverlayForegroundService::class.java).apply {
+                action = com.ivan.ai.service.OverlayForegroundService.ACTION_HIDE_HANDLE_FOR_FULLSCREEN
+            })
+            startActivity(Intent(this, com.ivan.ai.plugins.ui.NotesActivity::class.java).apply {
+                putExtra(com.ivan.ai.plugins.ui.NotesActivity.EXTRA_RESTORE_OVERLAY, true)
+            })
+        }.onFailure { error ->
+            Log.e("IvanAI.Notes", "OPEN_NOTES_ACTIVITY_FAILED", error)
+            Toast.makeText(this, "Не удалось открыть заметки: ${error.localizedMessage ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun showPluginManager() {
