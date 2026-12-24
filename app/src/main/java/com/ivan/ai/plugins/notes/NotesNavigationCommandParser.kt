@@ -6,8 +6,8 @@ import java.util.Locale
 enum class NotesNavigationCommand { OPEN, CLOSE }
 
 object NotesNavigationCommandParser {
-    private val openWords = setOf("открой", "открыть", "запусти", "запустить", "покажи", "показать", "разверни", "отобрази")
-    private val closeWords = setOf("закрой", "закрыть", "скрой", "спрячь", "сверни")
+    private val openWords = setOf("открой", "открыть", "запусти", "запустить", "покажи", "показать", "разверни", "отобрази", "включи", "включить")
+    private val closeWords = setOf("закрой", "закрыть", "скрой", "спрячь", "сверни", "выключи", "выключить")
     private val noteNouns = setOf("заметку", "заметки")
     private val harmlessWords = setOf("иван", "эй", "ну", "пожалуйста")
 
