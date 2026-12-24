@@ -100,14 +100,14 @@ object NotesPackageImportReader {
         require(!trimmed.startsWith("%PDF-", ignoreCase = true)) {
             "Выбран PDF-файл. Для импорта заметок выберите JSON-пакет ivan-notes.json."
         }
-        require(bytes[first] == '{'.code.toByte()) {
-            "Файл не похож на JSON-пакет заметок. Выберите файл ivan-notes.json."
-        }
         for (index in 0 until size) {
             val value = bytes[index].toInt() and 0xff
             require(value == 0x09 || value == 0x0a || value == 0x0d || value >= 0x20) {
                 "Файл содержит бинарный заголовок, а не JSON-пакет заметок."
             }
+        }
+        require(bytes[first] == '{'.code.toByte()) {
+            "Файл не похож на JSON-пакет заметок. Выберите файл ivan-notes.json."
         }
     }
 }
