@@ -3870,3 +3870,10 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Typed and voice navigation routes were re-audited: typed command → `ChatPluginRouter` → `OverlayController` chat-card upsert; voice command → `handleRecognizedVoiceText` → Notes handler → same chat-card upsert. Existing `ChatAdapter` card open/close buttons remain unchanged.
 - Branch: `feat/notes-plugin-ui`; PR #52 remains open/draft. `main` was not modified or merged. Protected timer, memory, camera, radio, game and converter engines were not changed.
 - Latest code SHA before journal-only commits: `a635a1e54e3d7d0f10991cdcb2376b5481ea8ac3dfcc26d42ebbeb71c8f6fbb4`. No new workflow run has been created for this SHA through the available GitHub connection; therefore no APK is approved or supplied. Physical Huawei Nova 12s acceptance remains pending.
+
+2026-12-24 — Notes follow-up hardening
+
+- Fixed NotesActivity voice handling so spoken “запиши заметку …” saves only the note payload instead of storing the command phrase; added spoken search/list handling and parser regression coverage.
+- Fixed Notes JSON package import so changed future reminders are scheduled on the device and removed/expired reminder alarms are cancelled; timer engine/service remain untouched.
+- Bounded attachment import to 20 MB per file, 50 MB total per note, and 32 files per note; streaming copy aborts and cleans up partial files when a limit is exceeded.
+- Changes remain on feat/notes-plugin-ui / PR #52. No merge to main. CI and Huawei verification are still required.
