@@ -63,16 +63,42 @@ class SchemaPngRendererTest {
         assertNotNull(bitmap)
         bitmap!!
         try {
-            val connector = 0xFF3E566F.toInt()
-            // With two one-line nodes: first bottom=306, second top=370,
-            // arrow tip=350 and the two rear wings end at y=332.
-            assertConnectorPixelNear(bitmap, 600, 350, connector)
-            assertConnectorPixelNear(bitmap, 584, 332, connector)
-            assertConnectorPixelNear(bitmap, 616, 332, connector)
+            val connector = 0xFF263F59.toInt()
+            // With two one-line nodes: first bottom=306, second top=370.
+            // Tip is inset 26 px from the next block; wings trail 20 px behind it.
+            assertConnectorPixelNear(bitmap, 600, 344, connector)
+            assertConnectorPixelNear(bitmap, 578, 324, connector)
+            assertConnectorPixelNear(bitmap, 622, 324, connector)
             // No arrowhead stroke should intrude into the next node's fill.
             for (y in 362..366) {
                 for (x in 596..604) {
                     assertNotEquals("Arrow must stop above the next block", connector, bitmap.getPixel(x, y))
+                }
+            }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test fun horizontalArrowheadIsVisibleAndClearOfBothBlocks() {
+        val bytes = SchemaPngRenderer.renderPng(
+            "Горизонтальная стрелка",
+            "Первый блок\\nВторой блок",
+            direction = "horizontal",
+            paletteName = "blue"
+        )
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        assertNotNull(bitmap)
+        bitmap!!
+        try {
+            val connector = 0xFF263F59.toInt()
+            // First block right=320, second block left=368; tip=344.
+            assertConnectorPixelNear(bitmap, 344, 238, connector)
+            assertConnectorPixelNear(bitmap, 324, 218, connector)
+            assertConnectorPixelNear(bitmap, 324, 258, connector)
+            for (x in 360..364) {
+                for (y in 234..242) {
+                    assertNotEquals("Arrow must stop before the next block", connector, bitmap.getPixel(x, y))
                 }
             }
         } finally {
