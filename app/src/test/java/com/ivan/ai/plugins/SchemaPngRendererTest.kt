@@ -63,12 +63,12 @@ class SchemaPngRendererTest {
         assertNotNull(bitmap)
         bitmap!!
         try {
-            val connector = 0xFF263F59.toInt()
+            val connector = 0xFF172B47.toInt()
             // With two one-line nodes: first bottom=306, second top=370.
             // Tip is inset 26 px from the next block; wings trail 20 px behind it.
             assertConnectorPixelNear(bitmap, 600, 344, connector)
-            assertConnectorPixelNear(bitmap, 589, 334, connector)
-            assertConnectorPixelNear(bitmap, 611, 334, connector)
+            assertConnectorPixelNear(bitmap, 574, 320, connector)
+            assertConnectorPixelNear(bitmap, 626, 320, connector)
             // No arrowhead stroke should intrude into the next node's fill.
             for (y in 362..366) {
                 for (x in 596..604) {
@@ -94,8 +94,8 @@ class SchemaPngRendererTest {
             val connector = 0xFF263F59.toInt()
             // First block right=320, second block left=368; tip=344.
             assertConnectorPixelNear(bitmap, 344, 238, connector)
-            assertConnectorPixelNear(bitmap, 335, 228, connector)
-            assertConnectorPixelNear(bitmap, 335, 248, connector)
+            assertConnectorPixelNear(bitmap, 320, 216, connector)
+            assertConnectorPixelNear(bitmap, 320, 260, connector)
             for (x in 360..364) {
                 for (y in 234..242) {
                     assertNotEquals("Arrow must stop before the next block", connector, bitmap.getPixel(x, y))

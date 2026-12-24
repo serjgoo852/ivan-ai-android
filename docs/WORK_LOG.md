@@ -3947,3 +3947,11 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Corrected vertical arrowhead wing direction so the wings trail upward behind the downward-pointing tip instead of extending into the next block. Increased connector stroke and arrowhead dimensions, moved arrow tips farther from node borders, and darkened connector palette colors for stronger contrast.
 - Added Robolectric regression coverage that checks the vertical tip and both wings are rasterized and that the arrow does not intrude into the next node fill.
 - Scope remains limited to SchemaPngRenderer.kt, its renderer test, and these journals on feature/diagram-png-hardening. main, PR #52 (still Draft), Notes sources/ZIP, and protected components are not part of this change. CI pending.
+
+
+## 2026-12-24 — Image viewer save/header and PNG arrowhead follow-up
+
+- Huawei Nova 12s screenshot review showed the zoom hint overlapping the close control and visually weak connector arrowheads. Replaced the centered overlapping header with a horizontal hint/close row; the hint is constrained to the remaining width and can wrap to two lines.
+- Gallery export now disables the save button during the operation, shows a saving label, and restores the button afterward. MediaStore rows are created with IS_PENDING=1, the PNG is copied using scoped resolver streams, and the row is published only after a successful copy; a failed insert/copy/publish is reported via Toast and any partial row is deleted.
+- Increased arrow stroke/head dimensions again and strengthened connector contrast in all palettes. Extended vertical/horizontal pixel regression points to the larger arrow wings.
+- Scope: feature/diagram-png-hardening only. main unchanged; PR #52 remains Draft; Notes plugin/ZIP and protected components remain untouched. CI validation pending.

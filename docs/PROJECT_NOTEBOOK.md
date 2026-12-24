@@ -2541,3 +2541,11 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 - Fixed vertical arrowhead geometry: the tip points toward the next node, while both wings now trail behind it and remain outside the node border. Arrow stroke/head dimensions were increased slightly and connector colors darkened for readability. Horizontal arrowheads were enlarged consistently.
 - Added Robolectric pixel regression checks for the tip, both wings, and clearance before the next block.
 - Branch: feature/diagram-png-hardening; main unchanged; PR #52 remains Draft; Notes plugin and ZIP and protected runtime components untouched. Awaiting CI.
+
+
+## 2026-12-24 — Image viewer save/header and PNG arrowhead follow-up
+
+- Huawei Nova 12s screenshot review showed the zoom hint overlapping the close control and visually weak connector arrowheads. Replaced the centered overlapping header with a horizontal hint/close row; the hint is constrained to the remaining width and can wrap to two lines.
+- Gallery export now disables the save button during the operation, shows a saving label, and restores the button afterward. MediaStore rows are created with IS_PENDING=1, the PNG is copied using scoped resolver streams, and the row is published only after a successful copy; a failed insert/copy/publish is reported via Toast and any partial row is deleted.
+- Increased arrow stroke/head dimensions again and strengthened connector contrast in all palettes. Extended vertical/horizontal pixel regression points to the larger arrow wings.
+- Scope: feature/diagram-png-hardening only. main unchanged; PR #52 remains Draft; Notes plugin/ZIP and protected components remain untouched. CI validation pending.

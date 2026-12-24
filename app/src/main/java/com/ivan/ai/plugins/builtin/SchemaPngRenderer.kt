@@ -60,7 +60,7 @@ object SchemaPngRenderer {
         }
         val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = palette.connector
-            strokeWidth = 8.5f
+            strokeWidth = 10.5f
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
         }
@@ -207,12 +207,12 @@ object SchemaPngRenderer {
         canvas.drawLine(sx, sy, ex, ey, paint)
         if (sx == ex) {
             // Downward arrow: enlarged wings trail behind the tip and stay clear of the next node.
-            canvas.drawLine(ex, ey, ex - 22f, ey - 20f, paint)
-            canvas.drawLine(ex, ey, ex + 22f, ey - 20f, paint)
+            canvas.drawLine(ex, ey, ex - 26f, ey - 24f, paint)
+            canvas.drawLine(ex, ey, ex + 26f, ey - 24f, paint)
         } else {
             // Rightward arrow: keep the enlarged wings inside the connector gap.
-            canvas.drawLine(ex, ey, ex - 18f, ey - 20f, paint)
-            canvas.drawLine(ex, ey, ex - 18f, ey + 20f, paint)
+            canvas.drawLine(ex, ey, ex - 22f, ey - 22f, paint)
+            canvas.drawLine(ex, ey, ex - 22f, ey + 22f, paint)
         }
     }
 
@@ -227,9 +227,9 @@ object SchemaPngRenderer {
     }
 
     private fun palette(name: String): Palette = when (name) {
-        "green" -> Palette(0xFFF0F8F2.toInt(), 0xFFFFFFFF.toInt(), 0xFF27845A.toInt(), 0xFF18392A.toInt(), 0xFF1F6847.toInt())
-        "amber" -> Palette(0xFFFFF8EB.toInt(), 0xFFFFFFFF.toInt(), 0xFFC47A18.toInt(), 0xFF493016.toInt(), 0xFF704006.toInt())
-        "dark" -> Palette(0xFF172033.toInt(), 0xFF25334A.toInt(), 0xFF65B8C8.toInt(), 0xFFF2F6FC.toInt(), 0xFFD5E8F4.toInt())
-        else -> Palette(0xFFF2F6FC.toInt(), 0xFFFFFFFF.toInt(), 0xFF287A88.toInt(), 0xFF17243A.toInt(), 0xFF263F59.toInt())
+        "green" -> Palette(0xFFF0F8F2.toInt(), 0xFFFFFFFF.toInt(), 0xFF27845A.toInt(), 0xFF18392A.toInt(), 0xFF174C37.toInt())
+        "amber" -> Palette(0xFFFFF8EB.toInt(), 0xFFFFFFFF.toInt(), 0xFFC47A18.toInt(), 0xFF493016.toInt(), 0xFF5A3300.toInt())
+        "dark" -> Palette(0xFF172033.toInt(), 0xFF25334A.toInt(), 0xFF65B8C8.toInt(), 0xFFF2F6FC.toInt(), 0xFFEAF7FF.toInt())
+        else -> Palette(0xFFF2F6FC.toInt(), 0xFFFFFFFF.toInt(), 0xFF287A88.toInt(), 0xFF17243A.toInt(), 0xFF172B47.toInt())
     }
 }

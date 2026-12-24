@@ -16,8 +16,9 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.TextView
+import android.widget.LinearLayout
+import android.text.TextUtils
 import android.widget.Toast
 import androidx.appcompat.widget.AppCompatImageView
 import com.ivan.ai.R
@@ -36,36 +37,53 @@ internal class ImageViewerDialog(private val context: Context) {
         }
         root.addView(image, FrameLayout.LayoutParams(-1, -1))
 
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val title = TextView(context).apply {
             text = context.getString(R.string.image_viewer_zoom_hint)
             setTextColor(Color.WHITE)
             textSize = 12f
-            setPadding(dp(14), dp(10), dp(14), dp(10))
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(10), dp(12), dp(10))
             setBackgroundColor(0x99000000.toInt())
         }
-        root.addView(title, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-            topMargin = dp(18)
+        header.addView(title, LinearLayout.LayoutParams(0, -2, 1f).apply {
+            marginEnd = dp(8)
         })
 
         val close = Button(context).apply {
             text = "×"
+            contentDescription = context.getString(R.string.image_viewer_close)
             textSize = 26f
             setTextColor(Color.WHITE)
             setBackgroundColor(0x99000000.toInt())
             setOnClickListener { dialog.dismiss() }
         }
-        root.addView(close, FrameLayout.LayoutParams(dp(52), dp(52), Gravity.TOP or Gravity.END).apply {
+        header.addView(close, LinearLayout.LayoutParams(dp(52), dp(52)))
+        root.addView(header, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply {
             topMargin = dp(12)
-            marginEnd = dp(12)
+            leftMargin = dp(12)
+            rightMargin = dp(12)
         })
 
         val save = Button(context).apply {
             text = context.getString(R.string.image_viewer_save)
             setOnClickListener {
-                val result = saveToGallery(source)
+                isEnabled = false
+                text = context.getString(R.string.image_viewer_saving)
+                val saved = try {
+                    saveToGallery(source)
+                } finally {
+                    isEnabled = true
+                    text = context.getString(R.string.image_viewer_save)
+                }
                 Toast.makeText(
                     context,
-                    if (result) R.string.image_viewer_saved else R.string.image_viewer_save_failed,
+                    if (saved) R.string.image_viewer_saved else R.string.image_viewer_save_failed,
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -89,23 +107,32 @@ internal class ImageViewerDialog(private val context: Context) {
 
     private fun saveToGallery(source: Uri): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, "IvanAI-${System.currentTimeMillis()}.png")
-            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Ivan AI")
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
         val resolver = context.contentResolver
-        val destination = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+        var destination: Uri? = null
         return try {
-            val input = resolver.openInputStream(source) ?: throw IOException("Image source unavailable")
-            val output = resolver.openOutputStream(destination) ?: throw IOException("Gallery destination unavailable")
-            input.use { src -> output.use { dst -> src.copyTo(dst) } }
-            val ready = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
-            resolver.update(destination, ready, null, null)
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, "IvanAI-${System.currentTimeMillis()}.png")
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Ivan AI")
+                // Keep the row invisible until the complete PNG has been copied (Android 10+ / API 31).
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            destination = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                ?: throw IOException("Could not create gallery item")
+            resolver.openInputStream(source)?.use { input ->
+                resolver.openOutputStream(destination!!)?.use { output ->
+                    input.copyTo(output)
+                } ?: throw IOException("Gallery destination unavailable")
+            } ?: throw IOException("Image source unavailable")
+            val published = ContentValues().apply {
+                put(MediaStore.Images.Media.IS_PENDING, 0)
+            }
+            if (resolver.update(destination!!, published, null, null) != 1) {
+                throw IOException("Could not publish gallery item")
+            }
             true
         } catch (_: Exception) {
-            resolver.delete(destination, null, null)
+            destination?.let { uri -> runCatching { resolver.delete(uri, null, null) } }
             false
         }
     }
