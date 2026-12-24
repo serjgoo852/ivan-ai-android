@@ -51,6 +51,9 @@ import com.ivan.ai.plugins.catalog.PluginPackage
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.notes.NotesStore
+import com.ivan.ai.plugins.notes.NotesNavigationCommand
+import com.ivan.ai.plugins.notes.NotesNavigationCommandParser
+import com.ivan.ai.plugins.ui.NotesScreenController
 import com.ivan.ai.plugins.radio.RadioPluginBridge
 import com.ivan.ai.plugins.toys.ToyGameId
 import com.ivan.ai.plugins.toys.ToyGameRuntime
@@ -432,14 +435,10 @@ class OverlayController(private val context: Context) {
             onOpenRadioWindow = ::openRadioWindow,
             onNotesCardRemoved = ::persistChatMessages,
             onOpenNotesPlugin = {
-                val launchContext = context.applicationContext
-                val intent = Intent(launchContext, com.ivan.ai.plugins.ui.NotesActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                }
-                runCatching { launchContext.startActivity(intent) }
+                runCatching { NotesScreenController.open(context) }
                     .onFailure {
                         Log.e("IvanAI.Notes", "OPEN_NOTES_ACTIVITY_FAILED", it)
-                        android.widget.Toast.makeText(launchContext, "Не удалось открыть заметки.", android.widget.Toast.LENGTH_LONG).show()
+                        android.widget.Toast.makeText(context, "Не удалось открыть заметки.", android.widget.Toast.LENGTH_LONG).show()
                     }
             },
             onFullscreenVisibilityChanged = { fullscreen ->
@@ -908,6 +907,19 @@ class OverlayController(private val context: Context) {
 
     private fun handleRecognizedVoiceText(recognizedText: String) {
         handler.post {
+            when (NotesNavigationCommandParser.parse(recognizedText)) {
+                NotesNavigationCommand.OPEN -> {
+                    runCatching { NotesScreenController.open(context) }
+                        .onFailure { Log.e("IvanAI.Notes", "VOICE_OPEN_NOTES_FAILED", it) }
+                    return@post
+                }
+                NotesNavigationCommand.CLOSE -> {
+                    NotesScreenController.close(context)
+                    return@post
+                }
+                null -> Unit
+            }
+            // Non-navigation speech, including "запиши заметку ...", remains ordinary chat input.
             val updated = chatDraft.appendRecognizedText(recognizedText)
             val input = panelView?.findViewById<EditText>(R.id.chatInput)
             input?.setText(updated)
