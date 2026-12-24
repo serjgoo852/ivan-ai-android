@@ -3583,3 +3583,11 @@ User asked to continue completing Notes. Code review identified three gaps and t
 - Rechecked PR #52 at HEAD `95d3e89` and found spoken search/list dialog results were concatenated using literal `\\n\\n` rather than actual line breaks.
 - Fixed `NotesActivity.showVoiceResults` in commit `81c1a6cd47a49891df9df87f1e318884cbcc39f020a6953d4f14707f52aa30d3`.
 - PR remains unmerged; `main` untouched. No CI run exists yet for the previous HEAD, and the new commit also requires CI plus Huawei Nova 12s validation before any APK is shared.
+
+
+2026-12-24 — Notes continuation
+
+- Continued static review of PR #52 and found two incomplete user-facing paths: reminders were not restored after device reboot, and the declared delete command was not routed from typed/voice chat.
+- Added NotesReminderBootReceiver plus the manifest permission/receiver registration. Only future Notes reminders are rescheduled; TimerAlarmService and TimerEngine were not changed.
+- Added explicit Notes delete intent routing for chat and the Notes screen voice control. Ambiguous matches are kept intact and reported for clarification; successful deletion cleans associated attachment files.
+- Added parser regression coverage. No merge to main. CI and Huawei Nova 12s validation remain required.
