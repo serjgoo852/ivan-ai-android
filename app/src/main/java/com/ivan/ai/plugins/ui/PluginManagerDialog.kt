@@ -410,6 +410,14 @@ class PluginManagerDialog(
                             putExtra(NotesActivity.EXTRA_RESTORE_OVERLAY, true)
                         })
                     }.onFailure { error ->
+                        runCatching {
+                            activity.startService(Intent(
+                                activity,
+                                com.ivan.ai.service.OverlayForegroundService::class.java
+                            ).apply {
+                                action = com.ivan.ai.service.OverlayForegroundService.ACTION_RESTORE_OVERLAY_AFTER_NOTES
+                            })
+                        }
                         Toast.makeText(
                             activity,
                             "Не удалось открыть заметки: ${error.localizedMessage ?: error.javaClass.simpleName}",
