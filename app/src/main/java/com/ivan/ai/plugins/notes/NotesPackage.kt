@@ -3,6 +3,15 @@ package com.ivan.ai.plugins.notes
 import org.json.JSONArray
 import org.json.JSONObject
 
+data class NoteAttachment(
+    val id: String,
+    /** Safe basename inside filesDir/notes_attachments; never a URI or arbitrary path. */
+    val fileName: String,
+    val displayName: String,
+    val mimeType: String,
+    val sizeBytes: Long
+)
+
 data class NoteRecord(
     val id: String,
     val title: String,
@@ -11,7 +20,8 @@ data class NoteRecord(
     val updatedAt: Long,
     val tag: String = "",
     val pinned: Boolean = false,
-    val reminderAt: Long? = null
+    val reminderAt: Long? = null,
+    val attachments: List<NoteAttachment> = emptyList()
 )
 
 /**
@@ -102,6 +112,16 @@ data class NotesPackage(
                     .put("tag", note.tag)
                     .put("pinned", note.pinned)
                     .put("reminderAt", note.reminderAt ?: JSONObject.NULL)
+                    .put("attachments", JSONArray().apply {
+                        note.attachments.forEach { attachment ->
+                            put(JSONObject()
+                                .put("id", attachment.id)
+                                .put("fileName", attachment.fileName)
+                                .put("displayName", attachment.displayName)
+                                .put("mimeType", attachment.mimeType)
+                                .put("sizeBytes", attachment.sizeBytes))
+                        }
+                    })
             )
         }
         return JSONObject().put("plugin", metadata).put("notes", noteArray).toString(2)
@@ -205,7 +225,22 @@ data class NotesPackage(
                 val tag = item.optString("tag", "").trim().take(80)
                 val pinned = item.optBoolean("pinned", false)
                 val reminderAt = if (item.isNull("reminderAt")) null else item.optLong("reminderAt", 0L).takeIf { it > 0L }
-                parsed[noteId] = NoteRecord(noteId, title, text, createdAt, updatedAt, tag, pinned, reminderAt)
+                val attachmentArray = item.optJSONArray("attachments")
+                val attachments = if (attachmentArray == null) emptyList() else {
+                    require(attachmentArray.length() <= 32) { "В заметке слишком много вложений." }
+                    (0 until attachmentArray.length()).map { attachmentIndex ->
+                        val attachment = attachmentArray.getJSONObject(attachmentIndex)
+                        val attachmentId = attachment.getString("id").trim()
+                        val fileName = attachment.getString("fileName").trim()
+                        require(attachmentId.matches(Regex("[A-Za-z0-9._:-]{1,96}"))) { "Неверный id вложения." }
+                        require(fileName.matches(Regex("[A-Za-z0-9._-]{1,160}")) && !fileName.contains("..")) { "Неверное имя файла вложения." }
+                        val displayName = attachment.optString("displayName", fileName).trim().take(180).ifBlank { fileName }
+                        val mimeType = attachment.optString("mimeType", "application/octet-stream").trim().take(120)
+                        val sizeBytes = attachment.optLong("sizeBytes", 0L).coerceAtLeast(0L)
+                        NoteAttachment(attachmentId, fileName, displayName, mimeType, sizeBytes)
+                    }
+                }
+                parsed[noteId] = NoteRecord(noteId, title, text, createdAt, updatedAt, tag, pinned, reminderAt, attachments)
             }
             return NotesPackage(
                 NotesPluginMetadata(id = id, name = name, version = version, description = description,
