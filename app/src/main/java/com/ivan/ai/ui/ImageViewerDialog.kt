@@ -75,17 +75,21 @@ internal class ImageViewerDialog(private val context: Context) {
             setOnClickListener {
                 isEnabled = false
                 text = context.getString(R.string.image_viewer_saving)
-                val saved = try {
-                    saveToGallery(source)
-                } finally {
-                    isEnabled = true
-                    text = context.getString(R.string.image_viewer_save)
+                Thread({
+                    val saved = runCatching { saveToGallery(source) }.getOrDefault(false)
+                    post {
+                        isEnabled = true
+                        text = context.getString(R.string.image_viewer_save)
+                        Toast.makeText(
+                            context,
+                            if (saved) R.string.image_viewer_saved else R.string.image_viewer_save_failed,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }, "ivan-gallery-save").apply {
+                    isDaemon = true
+                    start()
                 }
-                Toast.makeText(
-                    context,
-                    if (saved) R.string.image_viewer_saved else R.string.image_viewer_save_failed,
-                    Toast.LENGTH_LONG
-                ).show()
             }
         }
         root.addView(save, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {

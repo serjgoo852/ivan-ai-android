@@ -3955,3 +3955,6 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Gallery export now disables the save button during the operation, shows a saving label, and restores the button afterward. MediaStore rows are created with IS_PENDING=1, the PNG is copied using scoped resolver streams, and the row is published only after a successful copy; a failed insert/copy/publish is reported via Toast and any partial row is deleted.
 - Increased arrow stroke/head dimensions again and strengthened connector contrast in all palettes. Extended vertical/horizontal pixel regression points to the larger arrow wings.
 - Scope: feature/diagram-png-hardening only. main unchanged; PR #52 remains Draft; Notes plugin/ZIP and protected components remain untouched. CI validation pending.
+
+
+- Gallery copying is performed on a dedicated background thread; the button remains disabled until the result is posted back to the UI thread, preventing queued rapid taps from creating duplicate MediaStore entries.
