@@ -3557,3 +3557,18 @@ Both required GitHub Actions checks must pass before a new APK is shared. Physic
 
 - Состояние проверки: workflow `Android Debug Build` активен, но GitHub Actions не создал новые runs для последних коммитов `9fdccf46` и `9be99e47`; последний подтверждённый зелёный run относится к более раннему SHA `645e454a`. Текущий HEAD `18889f4c` не имеет подтверждённых CI checks. Ручной `workflow_dispatch` через доступные GitHub-действия недоступен; сборка и APK не подтверждены.
 - Сверка с `main`: ветка отстаёт на 3 коммита; отличия `main` после общего предка затрагивают только журналы/`GEMINI_MEMORY.md`/nightly summary, не исходный код. PR показывает `mergeable=false`; автоматический rebase или merge не выполнялся.
+ 
+## 2026-12-24 — Notes plugin visibility and complete transfer controls
+
+User reported that Notes was missing from the Plugins screen in the new build. Investigation found a one-time registration recovery gate and a state-flow initialization-order issue; the stable main catalog also did not yet contain the Notes package entry.
+
+Changes on `feat/notes-plugin-ui` / PR #52:
+- Added self-healing Notes registration with a separate explicit-uninstall flag. This restores a missing/corrupt manifest but respects a user uninstall and does not touch `ivan_notes.json`.
+- Refreshes `NotesStateFlow` after registration recovery so the in-chat card can render even when NotesStore was initialized before InstalledPluginStore.
+- Wired the existing Notes JSON Import/Export callbacks into the Notes plugin card. Import merges notes; export launches the existing SAF save flow.
+- Added a light Ivan button style to NotesActivity.
+- Added a checksum-verified catalog fallback for the Notes package from the PR branch only while main does not yet contain Notes. Main remains the primary catalog source.
+- Added a pure JVM registration-policy regression test.
+- Rechecked typed and voice open/close routing. The existing Notes chat card and its Open/Close actions were not rewritten.
+
+No merge to main. No changes to ChatAdapter, OverlayController, MainActivity, AndroidManifest, applicationId/signing, TimerAlarmService/TimerEngine/USAGE_ALARM, LocalMemoryStore/ivan_memory.enc, camera/Gemma, radio, games or converter engines. CI for the latest source SHA has not yet been produced through the available GitHub connection; no APK is issued until green checks and device validation.
