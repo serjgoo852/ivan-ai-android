@@ -69,7 +69,8 @@ class OverlayForegroundService : Service() {
         }
         val fullscreenVisibilityAction = intent?.action == ACTION_HIDE_HANDLE_FOR_FULLSCREEN ||
             intent?.action == ACTION_HIDE_OVERLAY_FOR_NOTES ||
-            intent?.action == ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
+            intent?.action == ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN ||
+            intent?.action == ACTION_RESTORE_OVERLAY_AFTER_NOTES
         if (!fullscreenVisibilityAction) overlayController?.showHandle()
         when (intent?.action) {
             OverlayImportContract.ACTION_IMPORT_URI -> {
