@@ -13,7 +13,7 @@ class NotesChatIntentParserTest {
 
     @Test fun spokenSearchAndListCommandsAreParsedForNotesScreen() {
         assertEquals(NotesChatIntent.Search("купить хлеб"), NotesChatIntentParser.parse("Иван, найди заметку купить хлеб"))
-        assertEquals(NotesChatIntent.ListAll, NotesChatIntentParser.parse("покажи заметки"))
+        assertEquals(NotesChatIntent.ListAll, NotesChatIntentParser.parse("покажи мои заметки"))
     }
     @Test fun saveDoesNotBecomeNavigation() {
         assertEquals(NotesChatIntent.Save("купить хлеб"), NotesChatIntentParser.parse("Иван, запиши заметку купить хлеб"))
