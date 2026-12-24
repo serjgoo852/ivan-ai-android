@@ -348,7 +348,7 @@ class MainActivity : AppCompatActivity() {
     private fun showNotesDialog() {
         runCatching {
             startService(Intent(this, com.ivan.ai.service.OverlayForegroundService::class.java).apply {
-                action = com.ivan.ai.service.OverlayForegroundService.ACTION_HIDE_HANDLE_FOR_FULLSCREEN
+                action = com.ivan.ai.service.OverlayForegroundService.ACTION_HIDE_OVERLAY_FOR_NOTES
             })
             startActivity(Intent(this, com.ivan.ai.plugins.ui.NotesActivity::class.java).apply {
                 putExtra(com.ivan.ai.plugins.ui.NotesActivity.EXTRA_RESTORE_OVERLAY, true)
