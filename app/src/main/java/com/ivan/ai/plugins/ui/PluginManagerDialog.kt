@@ -391,7 +391,11 @@ class PluginManagerDialog(
             maxLines = 2
             isEnabled = enabled
             setOnClickListener {
-                NotesDialog(activity, notesStore, onImportNotesPackage, onExportNotesPackage).show()
+                // Dismiss the plugin window first; NotesActivity becomes the single owner
+                // of the Notes UI and returns directly to the normal chat.
+                dialog?.dismiss()
+                runCatching { NotesScreenController.open(activity) }
+                    .onFailure { android.widget.Toast.makeText(activity, it.message ?: "Не удалось открыть заметки.", android.widget.Toast.LENGTH_LONG).show() }
             }
         }, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginStart = dp(8) })
         actions.addView(Button(activity).apply {
