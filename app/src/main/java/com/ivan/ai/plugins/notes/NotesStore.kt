@@ -126,9 +126,23 @@ class NotesStore(context: Context) {
     @Synchronized
     fun importPackage(pack: NotesPackage): Int {
         require(pack.plugin.id == NotesPackage.PLUGIN_ID) { "Неверный id пакета заметок." }
-        val merged = mergeNotesById(readNotes(), pack.notes)
+        val existing = readNotes()
+        val merged = mergeNotesById(existing, pack.notes)
         require(merged.size <= NotesPackage.MAX_NOTES) { "После импорта будет больше 2 000 заметок." }
         persist(merged)
+
+        // Imported reminders must be scheduled too; otherwise they remain visible in JSON
+        // but never fire on this device. Only touch alarms whose reminder value changed.
+        val previousById = existing.associateBy { it.id }
+        merged.forEach { note ->
+            if (previousById[note.id]?.reminderAt != note.reminderAt) {
+                if (note.reminderAt != null && note.reminderAt > System.currentTimeMillis()) {
+                    NotesReminderScheduler.schedule(appContext, note)
+                } else {
+                    NotesReminderScheduler.cancel(appContext, note.id)
+                }
+            }
+        }
         return pack.notes.size
     }
 
