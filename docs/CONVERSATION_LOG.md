@@ -3591,3 +3591,12 @@ User asked to continue completing Notes. Code review identified three gaps and t
 - Added NotesReminderBootReceiver plus the manifest permission/receiver registration. Only future Notes reminders are rescheduled; TimerAlarmService and TimerEngine were not changed.
 - Added explicit Notes delete intent routing for chat and the Notes screen voice control. Ambiguous matches are kept intact and reported for clarification; successful deletion cleans associated attachment files.
 - Added parser regression coverage. No merge to main. CI and Huawei Nova 12s validation remain required.
+
+
+2026-12-24 — Notes permission and boot recovery follow-up (PR #52; no merge)
+
+User requested only two Notes reminder risk fixes plus fresh CI on the resulting branch head:
+- `NotesReminderBootReceiver` now catches/logs whole-task restore failures, keeps per-note failure logging, protects `PendingResult.finish()` in `finally`, and handles thread-start failure.
+- NotesActivity checks and requests Android 13+ notification permission when a reminder is configured; denied permission or disabled app notifications opens the notification-settings explanation/action. The chosen date/time survives the permission round-trip.
+- `NotesReminderReceiver` logs permission/system-settings blocks and notification posting exceptions.
+- Protected application identity/signing, timer components, LocalMemoryStore/ivan_memory.enc, and main remain outside the change scope. PR #52 stays draft and unmerged. CI must run against the new resulting HEAD; no prior green run is accepted as evidence.
