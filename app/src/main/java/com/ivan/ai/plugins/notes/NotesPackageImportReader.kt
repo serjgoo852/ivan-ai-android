@@ -3,6 +3,8 @@ package com.ivan.ai.plugins.notes
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
 
 /**
  * Bounded reader for a Notes JSON package. Validates the SAF metadata and file signature
@@ -32,7 +34,15 @@ object NotesPackageImportReader {
         while (prefixSize < prefix.size) {
             val count = input.read(prefix, prefixSize, prefix.size - prefixSize)
             if (count < 0) break
-            if (count == 0) continue
+            if (count == 0) {
+                val single = input.read()
+                if (single < 0) break
+                require(prefixSize + 1 <= NotesPackage.MAX_PACKAGE_BYTES) {
+                    "JSON-пакет заметок превышает лимит 512 КиБ."
+                }
+                prefix[prefixSize++] = single.toByte()
+                continue
+            }
             prefixSize += count
             require(prefixSize <= NotesPackage.MAX_PACKAGE_BYTES) {
                 "JSON-пакет заметок превышает лимит 512 КиБ."
@@ -58,7 +68,16 @@ object NotesPackageImportReader {
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break
-            if (count == 0) continue
+            if (count == 0) {
+                val single = input.read()
+                if (single < 0) break
+                require(total + 1 <= NotesPackage.MAX_PACKAGE_BYTES) {
+                    "JSON-пакет заметок превышает лимит 512 КиБ."
+                }
+                output.write(single)
+                total++
+                continue
+            }
             require(total + count <= NotesPackage.MAX_PACKAGE_BYTES) {
                 "JSON-пакет заметок превышает лимит 512 КиБ."
             }
@@ -73,7 +92,11 @@ object NotesPackageImportReader {
             byte == 0 || (byte < 0x20 && byte != 0x09 && byte != 0x0a && byte != 0x0d)
         }) { "Файл содержит бинарные данные, а не JSON-пакет заметок." }
         return try {
-            NotesPackage.parse(String(bytes, StandardCharsets.UTF_8))
+            val decoder = StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+            val json = decoder.decode(ByteBuffer.wrap(bytes)).toString()
+            NotesPackage.parse(json)
         } catch (error: IllegalArgumentException) {
             throw IllegalArgumentException(
                 error.message?.takeIf { it.isNotBlank() } ?: "Не удалось разобрать JSON-пакет заметок.",

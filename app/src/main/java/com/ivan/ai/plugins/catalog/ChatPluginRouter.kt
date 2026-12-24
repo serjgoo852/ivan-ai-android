@@ -83,8 +83,13 @@ class ChatPluginRouter(context: Context) {
                 val notes = NotesStore(appContext)
                 val message = when (command) {
                     is NotesCommand.Save -> {
-                        val saved = notes.save(command.text)
-                        "Заметка сохранена: ${saved.title}"
+                        val saved = notes.save(command.text, reminderAt = command.reminderAt)
+                        if (saved.reminderAt != null) {
+                            val whenText = java.text.DateFormat.getDateTimeInstance(
+                                java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT
+                            ).format(java.util.Date(saved.reminderAt))
+                            "Заметка сохранена: ${saved.title}. Напоминание: $whenText"
+                        } else "Заметка сохранена: ${saved.title}"
                     }
                     is NotesCommand.Search -> {
                         val matches = notes.search(command.query)

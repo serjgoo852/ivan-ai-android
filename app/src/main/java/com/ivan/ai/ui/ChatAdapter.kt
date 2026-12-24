@@ -974,7 +974,7 @@ private fun sanitizeRadioError(value: String, streamLinkLabel: String): String =
         .replace(Regex("""https?://\S+"""), streamLinkLabel)
         .replace(Regex("""\s+"""), " ")
         .trim()
-        .take(320)
+
 
 private fun View.setDebouncedClickListener(intervalMs: Long = 220L, action: () -> Unit) {
     var lastClickAt = 0L

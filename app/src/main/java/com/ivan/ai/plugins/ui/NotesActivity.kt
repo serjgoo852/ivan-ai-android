@@ -1,6 +1,7 @@
 package com.ivan.ai.plugins.ui
 
 import android.os.Bundle
+import android.app.AlertDialog
 import android.Manifest
 import android.content.pm.PackageManager
 import android.widget.FrameLayout
@@ -20,6 +21,7 @@ import com.ivan.ai.plugins.notes.NoteAttachment
 import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.notes.NotesNavigationCommand
 import com.ivan.ai.plugins.notes.NotesNavigationCommandParser
+import com.ivan.ai.ui.VoiceUiState
 
 /** Stable Activity entry point for both chat-card taps and reminder notification taps. */
 class NotesActivity : AppCompatActivity() {
@@ -31,10 +33,17 @@ class NotesActivity : AppCompatActivity() {
     private var pendingAttachmentCallback: ((List<NoteAttachment>) -> Unit)? = null
     private var closeReceiverRegistered = false
     private var notesVoiceController: com.ivan.ai.ui.VoiceController? = null
+    private var notesVoiceStateCallback: ((VoiceUiState) -> Unit)? = null
+    private var pendingNotesVoiceStateCallback: ((VoiceUiState) -> Unit)? = null
 
     private val microphonePermission = registerForActivityResult(RequestPermission()) { granted ->
-        if (granted) toggleNotesVoice()
-        else Toast.makeText(this, "Для голосового закрытия заметок нужно разрешение на микрофон.", Toast.LENGTH_LONG).show()
+        val callback = pendingNotesVoiceStateCallback ?: {}
+        pendingNotesVoiceStateCallback = null
+        if (granted) toggleNotesVoice(callback)
+        else {
+            callback(VoiceUiState.IDLE)
+            Toast.makeText(this, "Для голосового закрытия заметок нужно разрешение на микрофон.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private val closeNotesReceiver = object : BroadcastReceiver() {
@@ -88,11 +97,12 @@ class NotesActivity : AppCompatActivity() {
         val noteId = pendingAttachmentNoteId
         val callback = pendingAttachmentCallback
         clearPendingAttachmentPick()
-        if (noteId == null || callback == null) {
+        if (callback == null) {
             showAttachmentPickerError("selected URI received without an active note editor")
             return
         }
         val failures = mutableListOf<String>()
+        val temporaryAttachments = mutableListOf<NoteAttachment>()
         uris.forEach { uri ->
             var target: java.io.File? = null
             runCatching {
@@ -110,21 +120,22 @@ class NotesActivity : AppCompatActivity() {
                 val input = contentResolver.openInputStream(uri) ?: error("Не удалось прочитать выбранный файл: " + safeDisplayName)
                 input.use { source -> target!!.outputStream().use { source.copyTo(it) } }
                 val mime = contentResolver.getType(uri) ?: "application/octet-stream"
-                store.addAttachment(noteId, NoteAttachment(java.util.UUID.randomUUID().toString(), fileName, safeDisplayName, mime, target!!.length()))
-                Log.i("IvanAI.Notes", "ATTACHMENT_IMPORTED: noteId=" + noteId + "; name=" + safeDisplayName + "; bytes=" + target!!.length())
+                val attachment = NoteAttachment(java.util.UUID.randomUUID().toString(), fileName, safeDisplayName, mime, target!!.length())
+                if (noteId == null) temporaryAttachments += attachment else store.addAttachment(noteId, attachment)
+                Log.i("IvanAI.Notes", "ATTACHMENT_IMPORTED: noteId=" + (noteId ?: "new-note-staging") + "; name=" + safeDisplayName + "; bytes=" + target!!.length())
             }.onFailure { error ->
                 target?.delete()
                 Log.e("IvanAI.Notes", "ATTACHMENT_IMPORT_FAILED: uri=" + uri + "; noteId=" + noteId, error)
                 failures += (error.message ?: error.javaClass.simpleName)
             }
         }
-        callback(store.loadForUi().firstOrNull { it.id == noteId }?.attachments.orEmpty())
+        callback(if (noteId == null) temporaryAttachments else store.loadForUi().firstOrNull { it.id == noteId }?.attachments.orEmpty())
         if (failures.isNotEmpty()) {
             Toast.makeText(this, "Не удалось добавить " + failures.size + " вложений: " + failures.first(), Toast.LENGTH_LONG).show()
         }
     }
 
-    private fun launchAttachmentPicker(noteId: String, callback: (List<NoteAttachment>) -> Unit) {
+    private fun launchAttachmentPicker(noteId: String?, mimeTypes: Array<String>, callback: (List<NoteAttachment>) -> Unit) {
         if (isFinishing || isDestroyed || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
             showAttachmentPickerError("NotesActivity is not a live STARTED Activity")
             return
@@ -139,29 +150,29 @@ class NotesActivity : AppCompatActivity() {
                 return@post
             }
             try {
-                attachmentPicker.launch(arrayOf("*/*"))
+                attachmentPicker.launch(mimeTypes)
                 Log.i("IvanAI.Notes", "ATTACHMENT_SAF_LAUNCH: action=OPEN_MULTIPLE_DOCUMENTS; noteId=" + noteId)
             } catch (error: RuntimeException) {
-                launchAttachmentDocumentFallback(noteId, error)
+                launchAttachmentDocumentFallback(noteId, mimeTypes, error)
             }
         }
     }
 
-    private fun launchAttachmentDocumentFallback(noteId: String, primaryError: Throwable) {
+    private fun launchAttachmentDocumentFallback(noteId: String?, mimeTypes: Array<String>, primaryError: Throwable) {
         try {
             if (isFinishing || isDestroyed ||
                 !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
                 error("NotesActivity is no longer RESUMED")
             }
-            attachmentDocumentFallbackPicker.launch(arrayOf("*/*"))
+            attachmentDocumentFallbackPicker.launch(mimeTypes)
             Log.w("IvanAI.Notes", "ATTACHMENT_SAF_OPEN_DOCUMENT_FALLBACK: noteId=" + noteId +
                 "; primary=" + primaryError.javaClass.simpleName + ": " + primaryError.message, primaryError)
         } catch (fallbackError: Throwable) {
-            launchAttachmentGetContentFallback(noteId, primaryError, fallbackError)
+            launchAttachmentGetContentFallback(noteId, mimeTypes, primaryError, fallbackError)
         }
     }
 
-    private fun launchAttachmentGetContentFallback(noteId: String, primaryError: Throwable, documentError: Throwable) {
+    private fun launchAttachmentGetContentFallback(noteId: String?, mimeTypes: Array<String>, primaryError: Throwable, documentError: Throwable) {
         try {
             if (isFinishing || isDestroyed ||
                 !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
@@ -235,11 +246,13 @@ class NotesActivity : AppCompatActivity() {
         }, 120L)
     }
 
-    private fun toggleNotesVoice() {
+    private fun toggleNotesVoice(onStateChanged: (VoiceUiState) -> Unit = {}) {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingNotesVoiceStateCallback = onStateChanged
             microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
+        notesVoiceStateCallback = onStateChanged
         val controller = notesVoiceController ?: com.ivan.ai.ui.VoiceController(
             context = this,
             onRecognized = { phrase ->
@@ -265,8 +278,24 @@ class NotesActivity : AppCompatActivity() {
                     }
                 }
             },
-            onVoiceStateChanged = { },
-            onDiagnosticChanged = { diagnostic -> Log.i("IvanAI.NotesVoice", diagnostic) },
+            onVoiceStateChanged = { state ->
+                runOnUiThread { notesVoiceStateCallback?.invoke(state) }
+                Log.i("IvanAI.NotesVoice", "NOTES_VOICE_STATE: $state")
+            },
+            onDiagnosticChanged = { diagnostic ->
+                Log.i("IvanAI.NotesVoice", diagnostic)
+                runOnUiThread {
+                    if (diagnostic.contains("timeout", ignoreCase = true) || diagnostic.contains("failed", ignoreCase = true)) {
+                        if (!isFinishing && !isDestroyed) {
+                            AlertDialog.Builder(this)
+                                .setTitle("Ошибка голосового распознавания")
+                                .setMessage(diagnostic)
+                                .setPositiveButton("OK", null)
+                                .show()
+                        }
+                    }
+                }
+            },
             onSpeechStateChanged = { }
         ).also { notesVoiceController = it }
         controller.toggleListening()
@@ -284,13 +313,13 @@ class NotesActivity : AppCompatActivity() {
                 pendingExport = json
                 exportPicker.launch("ivan-notes.json")
             },
-            onVoiceCommand = ::toggleNotesVoice,
+            onVoiceCommand = { onStateChanged -> toggleNotesVoice(onStateChanged) },
             onDownloadAttachment = { attachment ->
                 pendingDownload = attachment
                 attachmentDownloadPicker.launch(attachment.displayName.ifBlank { attachment.fileName })
             },
-            onAddAttachments = { noteId, callback ->
-                launchAttachmentPicker(noteId, callback)
+            onAddAttachments = { noteId, mimeTypes, callback ->
+                launchAttachmentPicker(noteId, mimeTypes, callback)
             }
         ).show(openNoteId) { if (!isFinishing) finish() }
     }
@@ -300,6 +329,9 @@ class NotesActivity : AppCompatActivity() {
             runCatching { unregisterReceiver(closeNotesReceiver) }
             closeReceiverRegistered = false
         }
+        notesVoiceStateCallback?.invoke(VoiceUiState.IDLE)
+        notesVoiceStateCallback = null
+        pendingNotesVoiceStateCallback = null
         notesVoiceController?.destroy()
         notesVoiceController = null
         NotesScreenController.restoreOverlay(this)

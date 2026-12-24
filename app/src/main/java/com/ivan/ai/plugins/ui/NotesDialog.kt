@@ -3,7 +3,6 @@ package com.ivan.ai.plugins.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.os.Build
 import android.Manifest
 import android.content.pm.PackageManager
@@ -18,6 +17,7 @@ import android.widget.*
 import androidx.core.content.ContextCompat
 import com.ivan.ai.AppLanguage
 import com.ivan.ai.plugins.notes.*
+import com.ivan.ai.ui.VoiceUiState
 import java.util.Calendar
 import java.util.Date
 
@@ -27,9 +27,9 @@ class NotesDialog(
     private val store: NotesStore,
     private val importNotes: (((NotesPackage) -> Unit) -> Unit),
     private val exportNotes: (String) -> Unit,
-    private val onVoiceCommand: () -> Unit = {},
+    private val onVoiceCommand: (((VoiceUiState) -> Unit) -> Unit) = {},
     private val onDownloadAttachment: (NoteAttachment) -> Unit = {},
-    private val onAddAttachments: (String, (List<NoteAttachment>) -> Unit) -> Unit = { _, _ -> }
+    private val onAddAttachments: (String?, Array<String>, (List<NoteAttachment>) -> Unit) -> Unit = { _, _, _ -> }
 ) {
     private fun t(ru: String, en: String) = if (AppLanguage.current(activity) == "en") en else ru
     private fun dp(n: Int) = (n * activity.resources.displayMetrics.density).toInt()
@@ -65,10 +65,41 @@ class NotesDialog(
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFF17324F.toInt())
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(button(t("🎤 Голос", "🎤 Voice")) { onVoiceCommand() }.apply {
+        lateinit var voiceButton: Button
+        val voiceStatus = TextView(activity).apply {
+            text = t("Голосовой ввод выключен", "Voice input is off")
+            textSize = 12f
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setTextColor(0xFF52718A.toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(8).toFloat()
+                setColor(0xFFEAF1F6.toInt())
+            }
+        }
+        fun renderVoiceState(state: VoiceUiState) {
+            val listening = state == VoiceUiState.LISTENING
+            voiceButton.text = when (state) {
+                VoiceUiState.IDLE -> t("🎤 Голос", "🎤 Voice")
+                VoiceUiState.STARTING -> t("Остановить", "Stop")
+                VoiceUiState.LISTENING -> t("■ Стоп", "■ Stop")
+                VoiceUiState.STOPPING -> t("Останавливаю…", "Stopping…")
+            }
+            voiceStatus.text = when (state) {
+                VoiceUiState.IDLE -> t("Голосовой ввод выключен", "Voice input is off")
+                VoiceUiState.STARTING -> t("Запускаю распознавание…", "Starting recognition…")
+                VoiceUiState.LISTENING -> t("● Слушаю… Нажмите «Стоп», чтобы закончить.", "● Listening… Tap Stop to finish.")
+                VoiceUiState.STOPPING -> t("Завершаю запись…", "Finishing recording…")
+            }
+            voiceStatus.setTextColor(if (listening) 0xFF9B2C2C.toInt() else 0xFF52718A.toInt())
+            (voiceStatus.background as? android.graphics.drawable.GradientDrawable)?.setColor(
+                if (listening) 0xFFFFE6E6.toInt() else 0xFFEAF1F6.toInt()
+            )
+        }
+        voiceButton = button(t("🎤 Голос", "🎤 Voice")) { onVoiceCommand(::renderVoiceState) }.apply {
             minHeight = dp(44)
             setPadding(dp(10), 0, dp(10), 0)
-        })
+        }
+        header.addView(voiceButton)
         header.addView(button(t("✕ Закрыть", "✕ Close")) { listDialog.dismiss() }.apply {
             minHeight = dp(44)
             setPadding(dp(12), 0, dp(12), 0)
@@ -76,6 +107,7 @@ class NotesDialog(
             background = activity.getDrawable(com.ivan.ai.R.drawable.bg_notes_action)
         })
         root.addView(header)
+        root.addView(voiceStatus)
         val search = EditText(activity).apply { hint = t("Поиск заметок", "Search notes"); isSingleLine = true }
         root.addView(search)
         val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
@@ -185,8 +217,7 @@ class NotesDialog(
             override fun afterTextChanged(s: Editable?) = Unit
         })
         guarded { refresh() }
-        listDialog = AlertDialog.Builder(activity).setView(root)
-            .setPositiveButton(t("Закрыть", "Close"), null).create()
+        listDialog = AlertDialog.Builder(activity).setView(root).create()
         listDialog.setOnDismissListener { onDismiss?.invoke() }
         listDialog.show()
         if (!openNoteId.isNullOrBlank()) {
@@ -229,7 +260,7 @@ class NotesDialog(
                     timeInMillis = reminderAt ?: System.currentTimeMillis()
                     set(Calendar.YEAR, year); set(Calendar.MONTH, month); set(Calendar.DAY_OF_MONTH, day)
                 }
-                TimePickerDialog(activity, { _, hour, minute ->
+                showReminderTimePicker(initial) { hour, minute ->
                     selected.set(Calendar.HOUR_OF_DAY, hour)
                     selected.set(Calendar.MINUTE, minute)
                     selected.set(Calendar.SECOND, 0)
@@ -240,7 +271,7 @@ class NotesDialog(
                         reminderAt = selected.timeInMillis
                         renderReminder()
                     }
-                }, initial.get(Calendar.HOUR_OF_DAY), initial.get(Calendar.MINUTE), DateFormat.is24HourFormat(activity)).show()
+                }
             }, initial.get(Calendar.YEAR), initial.get(Calendar.MONTH), initial.get(Calendar.DAY_OF_MONTH)).show()
         }
         val clearReminder = button(t("Убрать напоминание", "Remove reminder")) {
@@ -275,16 +306,23 @@ class NotesDialog(
                 attachmentRow.addView(button(t("Посмотреть", "View")) { openAttachment(attachment) })
                 attachmentRow.addView(button(t("Скачать", "Download")) { onDownloadAttachment(attachment) })
                 attachmentRow.addView(button(t("Удалить", "Remove")) {
-                    val existing = note
-                    if (existing == null) return@button
                     AlertDialog.Builder(activity)
                         .setMessage(t("Удалить вложение и его файл?", "Delete this attachment and its file?"))
                         .setNegativeButton(t("Отмена", "Cancel"), null)
                         .setPositiveButton(t("Удалить", "Delete")) { _, _ ->
                             guarded {
-                                val updated = store.removeAttachment(existing.id, attachment.id)
-                                refreshAttachments(updated.attachments)
-                                done()
+                                if (note == null) {
+                                    val directory = java.io.File(activity.filesDir, "notes_attachments").canonicalFile
+                                    val target = java.io.File(directory, attachment.fileName).canonicalFile
+                                    require(target.parentFile == directory) { "Недопустимый путь вложения." }
+                                    currentAttachments = currentAttachments.filterNot { it.id == attachment.id }
+                                    if (target.exists() && !target.delete()) error("Не удалось удалить временное вложение.")
+                                    refreshAttachments(currentAttachments)
+                                } else {
+                                    val updated = store.removeAttachment(note.id, attachment.id)
+                                    refreshAttachments(updated.attachments)
+                                    done()
+                                }
                             }
                         }.show()
                 })
@@ -292,32 +330,41 @@ class NotesDialog(
             }
         }
         refreshAttachments(currentAttachments)
-        if (note != null) {
-            body.addView(button(t("＋ Добавить вложения", "＋ Add attachments")) {
-                onAddAttachments(note.id) { updated ->
-                    refreshAttachments(updated)
+        fun requestAttachments(mimeTypes: Array<String>) {
+            onAddAttachments(note?.id, mimeTypes) { imported ->
+                if (note == null) {
+                    refreshAttachments(currentAttachments + imported)
+                } else {
+                    refreshAttachments(imported)
                     done()
                 }
-            })
-        } else {
-            body.addView(TextView(activity).apply {
-                this.text = t("Сначала сохраните заметку, затем добавьте вложения.", "Save the note first, then add attachments.")
-                textSize = 12f
-            })
+            }
         }
+        val attachmentActions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        attachmentActions.addView(button(t("＋ Фото/скриншот", "＋ Photo/screenshot")) {
+            requestAttachments(arrayOf("image/*"))
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        attachmentActions.addView(button(t("＋ Документ", "＋ Document")) {
+            requestAttachments(arrayOf("application/pdf", "text/*", "application/msword",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "application/octet-stream"))
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        body.addView(attachmentActions)
         body.addView(attachmentList)
         body.addView(pin)
         body.addView(reminderLabel)
         body.addView(setReminder)
         body.addView(clearReminder)
 
+        var attachmentsCommitted = note != null
         lateinit var editor: AlertDialog
         val editorActions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
         editorActions.addView(button(t("Отмена", "Cancel")) { editor.dismiss() }, LinearLayout.LayoutParams(0, -2, 1f))
         editorActions.addView(button(t("Сохранить", "Save")) {
             guarded {
                 val saved = if (note == null) {
-                    store.save(text.text.toString(), pin.isChecked, reminderAt)
+                    store.save(text.text.toString(), pin.isChecked, reminderAt, currentAttachments)
                 } else {
                     store.update(note.id, text.text.toString(), pin.isChecked, reminderAt)
                 }
@@ -334,6 +381,7 @@ class NotesDialog(
                             .setPositiveButton(t("Понятно", "OK"), null).show()
                     }
                 }
+                attachmentsCommitted = true
                 editor.dismiss()
                 done()
             }
@@ -344,12 +392,80 @@ class NotesDialog(
             .setTitle(if (note == null) t("Новая заметка", "New note") else t("Редактирование заметки", "Edit note"))
             .setView(scroll)
             .create()
+        editor.setOnDismissListener {
+            if (note == null && !attachmentsCommitted) {
+                val directory = java.io.File(activity.filesDir, "notes_attachments").canonicalFile
+                currentAttachments.forEach { attachment ->
+                    runCatching {
+                        val target = java.io.File(directory, attachment.fileName).canonicalFile
+                        if (target.parentFile == directory) target.delete()
+                    }.onFailure { Log.w("IvanAI.Notes", "TEMP_ATTACHMENT_CLEANUP_FAILED: ${attachment.fileName}", it) }
+                }
+            }
+        }
         editor.show()
         editor.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         renderReminder()
     }
 
+    /** Separate hour/minute wheels avoid the overlapping inner-ring labels on Huawei EMUI. */
+    private fun showReminderTimePicker(initial: Calendar, onSelected: (Int, Int) -> Unit) {
+        val content = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+        }
+        fun numberPicker(min: Int, max: Int, value: Int): NumberPicker =
+            NumberPicker(activity).apply {
+                minValue = min
+                maxValue = max
+                this.value = value.coerceIn(min, max)
+                wrapSelectorWheel = true
+                setFormatter { number -> String.format(java.util.Locale.ROOT, "%02d", number) }
+                descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
+            }
+        val hours = numberPicker(0, 23, initial.get(Calendar.HOUR_OF_DAY))
+        val separator = TextView(activity).apply {
+            text = ":"
+            textSize = 28f
+            gravity = Gravity.CENTER
+            setPadding(dp(8), 0, dp(8), 0)
+            setTextColor(0xFF17324F.toInt())
+        }
+        val minutes = numberPicker(0, 59, initial.get(Calendar.MINUTE))
+        content.addView(hours, LinearLayout.LayoutParams(dp(104), dp(176)))
+        content.addView(separator, LinearLayout.LayoutParams(dp(28), dp(176)))
+        content.addView(minutes, LinearLayout.LayoutParams(dp(104), dp(176)))
+        AlertDialog.Builder(activity)
+            .setTitle(t("Выберите время (часы : минуты)", "Choose time (hours : minutes)"))
+            .setView(content)
+            .setNegativeButton(t("Отмена", "Cancel"), null)
+            .setPositiveButton(t("Готово", "Done")) { _, _ -> onSelected(hours.value, minutes.value) }
+            .show()
+    }
+
     private fun openAttachment(attachment: NoteAttachment) {
+        guarded {
+            val directory = java.io.File(activity.filesDir, "notes_attachments").canonicalFile
+            val file = java.io.File(directory, attachment.fileName).canonicalFile
+            require(file.parentFile == directory && file.isFile) { "Файл вложения не найден." }
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                activity, activity.packageName + ".fileprovider", file
+            )
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, attachment.mimeType.ifBlank { "*/*" })
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                clipData = android.content.ClipData.newUri(activity.contentResolver, attachment.displayName, uri)
+            }
+            try {
+                activity.startActivity(android.content.Intent.createChooser(intent, t("Посмотреть вложение", "View attachment")))
+            } catch (error: android.content.ActivityNotFoundException) {
+                Toast.makeText(activity, t("На устройстве нет приложения для просмотра этого файла.", "No app is available to view this file."), Toast.LENGTH_LONG).show()
+                Log.w("IvanAI.Notes", "ATTACHMENT_VIEW_APP_NOT_FOUND: name=${attachment.displayName}; mime=${attachment.mimeType}", error)
+            }
+        }
+    }
+
         guarded {
             val directory = java.io.File(activity.filesDir, "notes_attachments").canonicalFile
             val file = java.io.File(directory, attachment.fileName).canonicalFile

@@ -62,6 +62,18 @@ class NotesPackageImportReaderTest {
     }
 
     @Test
+    fun rejectsMalformedUtf8WithReadableJsonError() {
+        val invalidUtf8 = validPackage + byteArrayOf(0xC3.toByte(), 0x28)
+        try {
+            NotesPackageImportReader.parse(ByteArrayInputStream(invalidUtf8), "application/json", "ivan-notes.json")
+            fail("Expected invalid UTF-8 rejection")
+        } catch (error: IllegalArgumentException) {
+            assertTrue(error.message.orEmpty().contains("UTF-8", ignoreCase = true) ||
+                error.message.orEmpty().contains("корректным JSON", ignoreCase = true))
+        }
+    }
+
+    @Test
     fun rejectsNonJsonMimeEvenWhenFilenameLooksLikeJson() {
         assertRejected(validPackage, "image/jpeg", "ivan-notes.json", "Неподдерживаемый")
     }

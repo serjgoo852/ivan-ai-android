@@ -1,7 +1,7 @@
 package com.ivan.ai.plugins.notes
 
 sealed class NotesCommand {
-    data class Save(val text: String) : NotesCommand()
+    data class Save(val text: String, val reminderAt: Long? = null) : NotesCommand()
     data class Search(val query: String) : NotesCommand()
     object ListAll : NotesCommand()
     data class Delete(val target: String) : NotesCommand()
@@ -60,7 +60,10 @@ object NotesCommandParser {
     }
 
     private fun commandFor(action: String, payload: String): NotesCommand? = when (action) {
-        "save" -> payload.takeIf { it.isNotBlank() }?.let(NotesCommand::Save)
+        "save" -> payload.takeIf { it.isNotBlank() }?.let { raw ->
+            val parsed = NotesReminderTextParser.parse(raw)
+            NotesCommand.Save(parsed.text, parsed.reminderAt)
+        }
         "search" -> payload.takeIf { it.isNotBlank() }?.let(NotesCommand::Search)
         "list" -> if (payload.isBlank()) NotesCommand.ListAll else null
         "delete" -> payload.takeIf { it.isNotBlank() }?.let(NotesCommand::Delete)

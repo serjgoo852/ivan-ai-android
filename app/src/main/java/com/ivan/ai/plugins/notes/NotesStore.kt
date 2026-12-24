@@ -65,11 +65,18 @@ class NotesStore(context: Context) {
     }
 
     @Synchronized
-    fun save(text: String, pinned: Boolean = false, reminderAt: Long? = null): NoteRecord {
+    fun save(text: String, pinned: Boolean = false, reminderAt: Long? = null, attachments: List<NoteAttachment> = emptyList()): NoteRecord {
         val body = text.trim()
         require(body.isNotBlank()) { "Нельзя сохранить пустую заметку." }
         require(body.length <= 10000) { "Заметка слишком длинная (максимум 10 000 символов)." }
         require(reminderAt == null || reminderAt > System.currentTimeMillis()) { "Время напоминания должно быть в будущем." }
+        require(attachments.size <= 32) { "Можно добавить не более 32 вложений." }
+        require(attachments.map { it.id }.distinct().size == attachments.size) { "Повторяется id вложения." }
+        attachments.forEach { attachment ->
+            require(attachment.fileName.matches(Regex("[A-Za-z0-9._-]{1,160}")) && !attachment.fileName.contains("..")) {
+                "Недопустимое имя файла вложения."
+            }
+        }
         val current = readNotes()
         require(current.size < NotesPackage.MAX_NOTES) { "Достигнут лимит в 2 000 заметок." }
         val now = System.currentTimeMillis()
@@ -80,7 +87,8 @@ class NotesStore(context: Context) {
             createdAt = now,
             updatedAt = now,
             pinned = pinned,
-            reminderAt = reminderAt
+            reminderAt = reminderAt,
+            attachments = attachments.toList()
         )
         persist(mergeNotesById(current, listOf(note)))
         return note
@@ -111,7 +119,12 @@ class NotesStore(context: Context) {
         if (target.exists() && !target.delete()) {
             throw IllegalStateException("Вложение удалено из заметки, но файл не удалось удалить: " + attachment.displayName)
         }
-        return updated
+        // Re-read the committed JSON after the filesystem operation. The editor and
+        // chat snapshot must never reuse a pre-delete attachment list.
+        val persisted = readNotes().firstOrNull { it.id == noteId }
+            ?: error("Заметка исчезла после удаления вложения.")
+        publishSnapshot(readNotes())
+        return persisted
     }
 
     @Synchronized

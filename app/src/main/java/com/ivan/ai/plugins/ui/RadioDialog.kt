@@ -70,6 +70,11 @@ class RadioDialog(
     private var lastDiagnostic = s(R.string.radio_diag_not_started)
     private var filterQuery = ""
     private var letterFilter: String? = null
+    private val searchHistory = RadioSearchHistory(
+        activity.getSharedPreferences("radio_search_history", Context.MODE_PRIVATE)
+            .getString("queries", "").orEmpty().split('\n')
+    )
+    private lateinit var searchHistoryRow: LinearLayout
     private var favoritesOnly = false
     private var searchRequestId = 0
     private var disposed = false
@@ -251,6 +256,16 @@ class RadioDialog(
             }
         }
         toolsPanel.addView(searchInput)
+        searchHistoryRow = LinearLayout(uiContext).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        toolsPanel.addView(HorizontalScrollView(uiContext).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(searchHistoryRow, ViewGroup.LayoutParams(-2, dp(42)))
+        })
+        renderSearchHistory()
         val toolActions = LinearLayout(uiContext).apply { orientation = LinearLayout.VERTICAL }
         fun toolAction(label: String, action: () -> Unit) = Button(uiContext).apply {
             text = label
@@ -767,6 +782,45 @@ class RadioDialog(
         play(all[selectedIndex])
     }
 
+    private fun renderSearchHistory() {
+        if (!::searchHistoryRow.isInitialized) return
+        searchHistoryRow.removeAllViews()
+        val reset = TextView(uiContext).apply {
+            text = s(R.string.radio_filter_all)
+            gravity = Gravity.CENTER
+            setPadding(dp(12), 0, dp(12), 0)
+            setTextColor(0xFFFFFFFF.toInt())
+            background = cardBackground(0xFF168B83.toInt())
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                filterQuery = ""
+                searchInput.setText("")
+                renderStations()
+                showStatus(RadioPluginBridge.STATUS_STOPPED, s(R.string.radio_showing_saved_stations))
+            }
+        }
+        searchHistoryRow.addView(reset, LinearLayout.LayoutParams(-2, dp(36)).apply { rightMargin = dp(6) })
+        searchHistory.items().forEach { query ->
+            val chip = TextView(uiContext).apply {
+                text = query
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(dp(10), 0, dp(10), 0)
+                setTextColor(0xFFFFFFFF.toInt())
+                background = cardBackground(if (filterQuery.equals(query, true)) 0xFF28566B.toInt() else 0xFF31566D.toInt())
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    searchInput.setText(query)
+                    searchCatalog(query)
+                }
+            }
+            searchHistoryRow.addView(chip, LinearLayout.LayoutParams(-2, dp(36)).apply { rightMargin = dp(6) })
+        }
+    }
+
     private fun searchCatalog(query: String) {
         val normalized = query.trim()
         if (normalized.startsWith("https://", ignoreCase = true)) {
@@ -782,8 +836,11 @@ class RadioDialog(
             return
         }
         filterQuery = normalized
-        renderStations()
-        val localMatches = store.all().count { station ->
+        searchHistory.remember(normalized)
+        activity.getSharedPreferences("radio_search_history", Context.MODE_PRIVATE).edit()
+            .putString("queries", searchHistory.items().joinToString("\n")).apply()
+        renderSearchHistory()
+        renderStations() = store.all().count { station ->
             station.name.contains(normalized, ignoreCase = true) || station.genre.contains(normalized, ignoreCase = true)
         }
         if (localMatches > 0) {
@@ -1049,7 +1106,7 @@ class RadioDialog(
             .replace(Regex("""https?://\S+"""), s(R.string.radio_stream_link))
             .replace(Regex("""\s+"""), " ")
             .trim()
-            .take(320)
+
 
     private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
 }
