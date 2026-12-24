@@ -439,10 +439,6 @@ class OverlayController(private val context: Context) {
 
         recyclerView.layoutManager = LinearLayoutManager(context)
         recyclerView.adapter = adapter
-        if (InstalledPluginStore(context).isInstalled(NotesPackage.PLUGIN_ID) && notesStore.all().isNotEmpty()) {
-            adapter.upsertNotesCard()
-            persistChatMessages()
-        }
         input.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -897,6 +893,15 @@ class OverlayController(private val context: Context) {
 
     private fun handleRecognizedVoiceText(recognizedText: String) {
         handler.post {
+            val notesCommand = com.ivan.ai.plugins.notes.NotesNavigationCommandParser.parse(recognizedText)
+            if (notesCommand != null) {
+                val reply = com.ivan.ai.plugins.notes.NotesChatHandler.handle(context, recognizedText)
+                if (reply != null) {
+                    if (com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(NotesPackage.PLUGIN_ID, true)) showNotesNavigation(notesCommand)
+                    Toast.makeText(context, reply, Toast.LENGTH_SHORT).show()
+                    return@post
+                }
+            }
             val updated = chatDraft.appendRecognizedText(recognizedText)
             val input = panelView?.findViewById<EditText>(R.id.chatInput)
             input?.setText(updated)
@@ -964,7 +969,11 @@ class OverlayController(private val context: Context) {
                     handler.post {
                         if (preparationEpoch != requestPreparationEpoch.get()) return@post
                         isGeneratingReply = false
-                        if (pluginResult.isGameCommand) {
+                        val notesNavigation = com.ivan.ai.plugins.notes.NotesNavigationCommandParser.parse(prompt)
+                        if (notesNavigation != null && com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(NotesPackage.PLUGIN_ID, true)) {
+                            showNotesNavigation(notesNavigation)
+                            finishAssistantReply(pluginResult.message)
+                        } else if (pluginResult.isGameCommand) {
                             ToyGameRuntime.start(context, if (pluginResult.gameId == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS)
                             upsertGameCard(pluginResult.gameId)
                             updateAssistantPhase(AssistantPhase.IDLE)
@@ -1213,6 +1222,18 @@ class OverlayController(private val context: Context) {
         }
         persistChatMessages()
     }
+    private fun showNotesNavigation(command: com.ivan.ai.plugins.notes.NotesNavigationCommand) {
+        when (command) {
+            com.ivan.ai.plugins.notes.NotesNavigationCommand.OPEN -> upsertNotesCard()
+            com.ivan.ai.plugins.notes.NotesNavigationCommand.CLOSE -> {
+                val adapter = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.adapter as? ChatAdapter
+                if (adapter != null) adapter.closeNotesCard()
+                else chatMessages.removeAll { it.type == ChatMessageType.NOTES }
+                persistChatMessages()
+            }
+        }
+    }
+
     private fun upsertNotesCard() {
         if (!InstalledPluginStore(context).isInstalled(NotesPackage.PLUGIN_ID)) {
             chatMessages.removeAll { it.type == ChatMessageType.NOTES }
