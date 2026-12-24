@@ -3777,3 +3777,11 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - В NotesActivity диктовка без редактора сохраняет заметку, в редакторе добавляет текст; команды навигации и включения/выключения обрабатываются отдельно. SAF: Activity-bound OpenDocument, fallback ACTION_GET_CONTENT при ошибке запуска, проверка lifecycle, лог и Toast.
 - Добавлены JVM-тесты парсера. Кодовый SHA: `645e454a073ad1f827876d080612260e017b3a705b48972179dbc777baadc5ce`. Проверки GitHub Actions ожидаются; физическая проверка Huawei обязательна. APK не выдавать до зелёных проверок.
 - Не менялись main, applicationId, подпись, OverlayController, TimerAlarmService/TimerEngine/USAGE_ALARM, LocalMemoryStore/ivan_memory.enc, движки радио, игр, конвертера и таймеров.
+
+
+### Проверка CI для кодового SHA 645e454a073ad1f827876d080612260e017b3a705b48972179dbc777baadc5ce
+
+- Android Debug Build: https://github.com/serjgoo852/ivan-ai-android/actions/runs/51504962379 — SUCCESS, JVM tests, assembleDebug, upload.
+- Online Context JVM Tests: https://github.com/serjgoo852/ivan-ai-android/actions/runs/51504962435 — SUCCESS.
+- Artifact 17735153198, ZIP SHA-256 53474f82f7f71b78538ea543f2b0ec2a9c4688051e9f508c1733af495badf9df; ZIP integrity PASS. Извлечён app-debug.apk, 156709936 bytes, APK SHA-256 70a071c154ec0ad7694ddc0f7efd9bfca10e5bb5fd81c043f68754918554ddf6; APK ZIP integrity PASS.
+- Физическая проверка Huawei Nova 12s ещё не выполнена. PR #52 открыт, merge в main не выполнялся.
