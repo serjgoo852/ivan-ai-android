@@ -33,9 +33,9 @@ class DiagramRequestParserTest {
         assertEquals(listOf("Начало", "Проверка", "Готово"), request.nodes.lines())
     }
 
-    @Test fun capsBlockCountBeforeRendererValidation() {
+    @Test fun preservesExcessBlocksSoRendererCanReturnValidationError() {
         val input = (1..15).joinToString("; ") { "Блок $it" }
         val request = DiagramRequestParser.parse("Создай схему: $input")!!
-        assertEquals(12, request.nodes.lines().size)
+        assertEquals(15, request.nodes.lines().size)
     }
 }
