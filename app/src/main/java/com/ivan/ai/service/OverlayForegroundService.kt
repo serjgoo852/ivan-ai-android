@@ -23,6 +23,17 @@ class OverlayForegroundService : Service() {
 
     private var overlayController: OverlayController? = null
 
+    private val notesOverlayReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: Intent?) {
+            when (intent?.action) {
+                com.ivan.ai.plugins.ui.NotesScreenController.ACTION_HIDE_OVERLAY ->
+                    overlayController?.hideHandleForFullscreen()
+                com.ivan.ai.plugins.ui.NotesScreenController.ACTION_RESTORE_OVERLAY ->
+                    overlayController?.restoreHandleAfterFullscreen()
+            }
+        }
+    }
+
     private val languageChangedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: Intent?) {
             overlayController?.onLanguageChanged()
@@ -44,6 +55,15 @@ class OverlayForegroundService : Service() {
             this,
             languageChangedReceiver,
             IntentFilter(ACTION_LANGUAGE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        ContextCompat.registerReceiver(
+            this,
+            notesOverlayReceiver,
+            IntentFilter().apply {
+                addAction(com.ivan.ai.plugins.ui.NotesScreenController.ACTION_HIDE_OVERLAY)
+                addAction(com.ivan.ai.plugins.ui.NotesScreenController.ACTION_RESTORE_OVERLAY)
+            },
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
     }
@@ -92,6 +112,7 @@ class OverlayForegroundService : Service() {
 
     override fun onDestroy() {
         unregisterReceiver(languageChangedReceiver)
+        unregisterReceiver(notesOverlayReceiver)
         overlayController?.destroy()
         overlayController = null
         super.onDestroy()
