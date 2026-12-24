@@ -3,7 +3,6 @@ package com.ivan.ai.plugins.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.os.Build
 import android.Manifest
 import android.content.pm.PackageManager
@@ -210,18 +209,18 @@ class NotesDialog(
                     timeInMillis = reminderAt ?: System.currentTimeMillis()
                     set(Calendar.YEAR, year); set(Calendar.MONTH, month); set(Calendar.DAY_OF_MONTH, day)
                 }
-                TimePickerDialog(activity, { _, hour, minute ->
-                    selected.set(Calendar.HOUR_OF_DAY, hour)
-                    selected.set(Calendar.MINUTE, minute)
-                    selected.set(Calendar.SECOND, 0)
-                    selected.set(Calendar.MILLISECOND, 0)
-                    if (selected.timeInMillis <= System.currentTimeMillis()) {
+                selected.set(Calendar.HOUR_OF_DAY, initial.get(Calendar.HOUR_OF_DAY))
+                selected.set(Calendar.MINUTE, initial.get(Calendar.MINUTE))
+                showReminderTimePicker(selected) { chosen ->
+                    chosen.set(Calendar.SECOND, 0)
+                    chosen.set(Calendar.MILLISECOND, 0)
+                    if (chosen.timeInMillis <= System.currentTimeMillis()) {
                         Toast.makeText(activity, t("Выберите время в будущем.", "Choose a future time."), Toast.LENGTH_LONG).show()
                     } else {
-                        reminderAt = selected.timeInMillis
+                        reminderAt = chosen.timeInMillis
                         renderReminder()
                     }
-                }, initial.get(Calendar.HOUR_OF_DAY), initial.get(Calendar.MINUTE), DateFormat.is24HourFormat(activity)).show()
+                }
             }, initial.get(Calendar.YEAR), initial.get(Calendar.MONTH), initial.get(Calendar.DAY_OF_MONTH)).show()
         }
         val clearReminder = button(t("Убрать напоминание", "Remove reminder")) {
@@ -343,6 +342,84 @@ class NotesDialog(
         styleDialogWindow(editor)
         editor.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         renderReminder()
+    }
+
+    /**
+     * Huawei-friendly numeric time picker. Separate hour/minute columns avoid the
+     * overlapping inner/outer rings of the platform's 24-hour clock face.
+     */
+    private fun showReminderTimePicker(initial: Calendar, onSelected: (Calendar) -> Unit) {
+        val hours = NumberPicker(activity).apply {
+            minValue = 0
+            maxValue = 23
+            value = initial.get(Calendar.HOUR_OF_DAY)
+            wrapSelectorWheel = true
+            descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
+            setFormatter { NotesTimePickerFormat.twoDigits(it) }
+            contentDescription = t("Часы", "Hours")
+        }
+        val minutes = NumberPicker(activity).apply {
+            minValue = 0
+            maxValue = 59
+            value = initial.get(Calendar.MINUTE)
+            wrapSelectorWheel = true
+            descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
+            setFormatter { NotesTimePickerFormat.twoDigits(it) }
+            contentDescription = t("Минуты", "Minutes")
+        }
+        fun pickerColumn(label: String, picker: NumberPicker) = column().apply {
+            gravity = Gravity.CENTER
+            addView(TextView(activity).apply {
+                text = label
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(23, 105, 194))
+                setPadding(0, 0, 0, dp(4))
+            }, LinearLayout.LayoutParams(-1, -2))
+            addView(picker, LinearLayout.LayoutParams(-1, dp(156)))
+        }
+        val content = column().apply {
+            setPadding(dp(18), dp(12), dp(18), dp(8))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(Color.WHITE)
+                setStroke(dp(1), Color.rgb(211, 225, 237))
+            }
+            addView(TextView(activity).apply {
+                text = t("Выберите часы и минуты", "Select hours and minutes")
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(35, 59, 82))
+                setPadding(0, 0, 0, dp(8))
+            })
+            addView(LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                addView(pickerColumn(t("ЧАСЫ", "HOURS"), hours), LinearLayout.LayoutParams(0, -2, 1f))
+                addView(android.view.View(activity), LinearLayout.LayoutParams(dp(12), 1))
+                addView(pickerColumn(t("МИНУТЫ", "MINUTES"), minutes), LinearLayout.LayoutParams(0, -2, 1f))
+            })
+        }
+        val dialog = AlertDialog.Builder(activity)
+            .setTitle(t("Время напоминания", "Reminder time"))
+            .setView(content)
+            .setNegativeButton(t("Отмена", "Cancel"), null)
+            .setPositiveButton(t("Готово", "Done")) { _, _ ->
+                initial.set(Calendar.HOUR_OF_DAY, hours.value)
+                initial.set(Calendar.MINUTE, minutes.value)
+                onSelected(initial)
+            }
+            .create()
+        dialog.show()
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.WHITE))
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            attributes = attributes.apply { dimAmount = 0.84f }
+            setLayout((activity.resources.displayMetrics.widthPixels * 0.90f).toInt(), WindowManager.LayoutParams.WRAP_CONTENT)
+        }
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.rgb(23, 105, 194))
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.rgb(82, 113, 138))
     }
 
     private fun formatBytes(size: Long): String = when {
