@@ -39,7 +39,9 @@ class ChatPluginRouter(context: Context) {
         val isConverterCommand: Boolean = false,
         val isGameCommand: Boolean = false,
         val gameId: String = "wolf_eggs",
-        val isNotesCommand: Boolean = false
+        val isNotesCommand: Boolean = false,
+        val isOpenNotesCommand: Boolean = false,
+        val isCloseNotesCommand: Boolean = false
     )
 
     private val appContext = context.applicationContext
@@ -58,7 +60,14 @@ class ChatPluginRouter(context: Context) {
                 ?: NotesCommandParser.parse(normalized)
             if (command != null) {
                 val notes = NotesStore(appContext)
+                if (command == NotesCommand.OpenUi) {
+                    return ChatResult(s(R.string.router_notes), "Открываю заметки.", isOpenNotesCommand = true)
+                }
+                if (command == NotesCommand.CloseUi) {
+                    return ChatResult(s(R.string.router_notes), "Закрываю заметки.", isCloseNotesCommand = true)
+                }
                 val message = when (command) {
+                    NotesCommand.OpenUi, NotesCommand.CloseUi -> return null
                     is NotesCommand.Save -> {
                         val saved = notes.save(command.text)
                         "Заметка сохранена: ${saved.title}"
