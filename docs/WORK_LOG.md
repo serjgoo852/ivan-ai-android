@@ -3884,3 +3884,12 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Static review found that spoken search/list results were joined with the literal characters `\n\n`, causing visible escape sequences instead of line breaks in the results dialog.
 - Corrected the separator to actual newline characters in `NotesActivity.showVoiceResults`. No storage, navigation, timer, memory, or other plugin engine changes.
 - Commit: 81c1a6cd47a49891df9df87f1e318884cbcc39f020a6953d4f14707f52aa30d3. CI and Huawei verification remain pending.
+
+
+2026-12-24 — Notes reminder and delete-command hardening
+
+- Added a dedicated NotesReminderBootReceiver for BOOT_COMPLETED. It reloads local notes and restores only future reminder alarms after Android clears alarms on device restart; scheduling remains isolated from TimerEngine/TimerAlarmService.
+- Registered the receiver and RECEIVE_BOOT_COMPLETED permission in the Notes feature branch manifest.
+- Completed explicit “удали заметку <название>” routing for typed chat and Notes voice. Unique matches are deleted; ambiguous matches ask the user to clarify; missing notes return a not-found response. Associated private attachment directories are cleaned up on both routes.
+- Added parser regression coverage for delete commands and for not interpreting ordinary questions as deletion.
+- These changes remain on feat/notes-plugin-ui / PR #52. CI and physical Huawei Nova 12s validation remain pending.
