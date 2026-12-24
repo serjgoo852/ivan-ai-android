@@ -87,6 +87,17 @@ class NotesActivity : AppCompatActivity() {
     private fun message(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
         text = label
+        isAllCaps = false
+        textSize = 14f
+        minHeight = dp(48)
+        setPadding(dp(12), dp(8), dp(12), dp(8))
+        setTextColor(ContextCompat.getColor(this@NotesActivity, com.ivan.ai.R.color.navy_900))
+        background = surface(
+            ContextCompat.getColor(this@NotesActivity, com.ivan.ai.R.color.surface_panel),
+            12
+        ).apply {
+            setStroke(dp(1), ContextCompat.getColor(this@NotesActivity, com.ivan.ai.R.color.blue_200))
+        }
         setOnClickListener { runCatching(action).onFailure { message(it.message ?: "Ошибка") } }
     }
     override fun onCreate(savedInstanceState: Bundle?) {
