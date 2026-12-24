@@ -8,6 +8,7 @@ sealed class NotesChatIntent {
     object Disable : NotesChatIntent()
     data class Save(val text: String) : NotesChatIntent()
     data class Search(val query: String) : NotesChatIntent()
+    data class Delete(val target: String) : NotesChatIntent()
     object ListAll : NotesChatIntent()
 }
 
@@ -33,6 +34,7 @@ object NotesChatIntentParser {
         return when (val cmd = NotesCommandParser.parse(clean)) {
             is NotesCommand.Save -> NotesChatIntent.Save(cmd.text)
             is NotesCommand.Search -> NotesChatIntent.Search(cmd.query)
+            is NotesCommand.Delete -> NotesChatIntent.Delete(cmd.target)
             NotesCommand.ListAll -> NotesChatIntent.ListAll
             else -> null
         }
