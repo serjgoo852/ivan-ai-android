@@ -125,6 +125,9 @@ class OverlayController(private val context: Context) {
     private var panelAttached = false
     private var handleAttached = false
     private var handleHiddenForFullscreen = false
+    private var notesOverlayHidden = false
+    private var restoreNotesHandle = false
+    private var restoreNotesPanel = false
     private var shouldRestoreHandleAfterFullscreen = false
     private var shouldRestorePanelAfterFullscreen = false
     private var fullscreenHandleOriginalFlags: Int? = null
@@ -239,6 +242,70 @@ class OverlayController(private val context: Context) {
                 }
             }
         }
+    }
+
+    /**
+     * Notes uses a real Activity window. Detach overlay windows while it is visible
+     * instead of only making them transparent (some Huawei builds keep the handle
+     * above modal Activity windows). Keep the actual views and LayoutParams so the
+     * chat/editor state is preserved exactly.
+     */
+    fun hideOverlayForNotes() {
+        if (notesOverlayHidden) return
+        if (handleHiddenForFullscreen) restoreHandleAfterFullscreen()
+        notesOverlayHidden = true
+        restoreNotesHandle = handleAttached
+        restoreNotesPanel = panelAttached
+
+        panelView?.takeIf { panelAttached }?.let { view ->
+            runCatching { windowManager.removeView(view) }
+                .onSuccess { panelAttached = false }
+                .onFailure {
+                    Log.w("IvanAI.Notes", "NOTES_PANEL_DETACH_FAILED", it)
+                    view.visibility = View.INVISIBLE
+                    runCatching { windowManager.updateViewLayout(view, view.layoutParams) }
+                }
+        }
+        handleView?.takeIf { handleAttached }?.let { view ->
+            runCatching { windowManager.removeView(view) }
+                .onSuccess { handleAttached = false }
+                .onFailure {
+                    Log.w("IvanAI.Notes", "NOTES_HANDLE_DETACH_FAILED", it)
+                    view.visibility = View.INVISIBLE
+                    handleParams?.let { params -> runCatching { windowManager.updateViewLayout(view, params) } }
+                }
+        }
+    }
+
+    fun restoreOverlayAfterNotes() {
+        if (!notesOverlayHidden) return
+        if (restoreNotesPanel) {
+            panelView?.let { view ->
+                runCatching {
+                    val params = view.layoutParams as? WindowManager.LayoutParams
+                        ?: error("Notes panel layout parameters are unavailable.")
+                    if (panelAttached) windowManager.updateViewLayout(view, params)
+                    else windowManager.addView(view, params)
+                    panelAttached = true
+                    view.visibility = View.VISIBLE
+                }.onFailure { Log.e("IvanAI.Notes", "NOTES_PANEL_RESTORE_FAILED", it) }
+            }
+        }
+        if (restoreNotesHandle) {
+            handleView?.let { view ->
+                runCatching {
+                    val params = handleParams ?: (view.layoutParams as? WindowManager.LayoutParams)
+                        ?: error("Notes handle layout parameters are unavailable.")
+                    if (handleAttached) windowManager.updateViewLayout(view, params)
+                    else windowManager.addView(view, params)
+                    handleAttached = true
+                    view.visibility = View.VISIBLE
+                }.onFailure { Log.e("IvanAI.Notes", "NOTES_HANDLE_RESTORE_FAILED", it) }
+            }
+        }
+        notesOverlayHidden = false
+        restoreNotesHandle = false
+        restoreNotesPanel = false
     }
 
     fun restoreHandleAfterFullscreen() {
@@ -1265,7 +1332,7 @@ class OverlayController(private val context: Context) {
 
     private fun openNotesActivity(noteId: String? = null) {
         val launchContext = context.applicationContext
-        hideHandleForFullscreen()
+        hideOverlayForNotes()
         val intent = Intent(launchContext, com.ivan.ai.plugins.ui.NotesActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             putExtra(com.ivan.ai.plugins.ui.NotesActivity.EXTRA_RESTORE_OVERLAY, true)
