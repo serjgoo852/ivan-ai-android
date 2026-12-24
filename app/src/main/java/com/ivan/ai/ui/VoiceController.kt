@@ -21,6 +21,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.zip.ZipInputStream
 
@@ -40,6 +41,7 @@ class VoiceController(
     @Volatile private var activeUtteranceId: String? = null
 
     private val handler = Handler(Looper.getMainLooper())
+    private val captureLeaseId = UUID.randomUUID().toString()
     private val asrExecutor = Executors.newSingleThreadExecutor { task ->
         Thread(task, "Ivan-Vosk-ASR").apply { isDaemon = true }
     }
@@ -56,6 +58,7 @@ class VoiceController(
     private var watchdog: Runnable? = null
     private var sessionCounter = 0
     private var stopRequestedSessionId: Int? = null
+    @Volatile private var audioCallbackObserved = false
     private var recordAudioGranted = false
     private var currentStage = "idle"
     private var providerDescription =
@@ -165,6 +168,7 @@ class VoiceController(
         activeSessionId = id
         stopRequestedSessionId = null
         recognizedSegments.clear()
+        audioCallbackObserved = false
         recordAudioGranted = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.RECORD_AUDIO
@@ -182,6 +186,15 @@ class VoiceController(
             showDiagnostic("Нет разрешения Ivan AI на микрофон. $details")
             return
         }
+
+        if (!VoiceCaptureLease.tryAcquire(captureLeaseId)) {
+            val details = diagnostic(id, "microphone is already owned by another VoiceController")
+            Log.w(TAG, "VOSK_MICROPHONE_BUSY: $details")
+            finishRecognition(id)
+            showDiagnostic("Микрофон уже используется чатом или оверлеем. Остановите другую запись и повторите.")
+            return
+        }
+        currentStage = "exclusive microphone lease acquired"
 
         currentStage = "loading bundled Russian model and initializing local Vosk"
         publishDiagnostic("Подготовка автономного распознавания речи…")
@@ -336,6 +349,11 @@ class VoiceController(
     private fun createVoskListener(id: Int) = object : RecognitionListener {
         override fun onPartialResult(hypothesis: String?) {
             if (!isActive(id) || stopRequestedSessionId == id) return
+            if (!audioCallbackObserved) {
+                audioCallbackObserved = true
+                currentStage = "Vosk partial callback received from microphone service"
+                Log.i(TAG, "VOSK_AUDIO_CALLBACK_RECEIVED: sessionId=$id; source=SpeechService/AudioRecord")
+            }
             val partial = parseVoskText(hypothesis, "partial")
             if (partial.isNotBlank()) {
                 currentStage = "Vosk partial result received"
@@ -371,8 +389,10 @@ class VoiceController(
                             Log.e(TAG, "VOSK_RECOGNIZED_CALLBACK_FAILED: sessionId=$id", failure)
                             showDiagnostic("Речь распознана, но не удалось передать текст в чат.")
                         }
+                } else if (!audioCallbackObserved) {
+                    showDiagnostic("Микрофон не передал звук. Проверьте доступ к микрофону и повторите.")
                 } else {
-                    showDiagnostic("Vosk завершил локальную обработку, но речь не распознана. Попробуйте говорить ближе к микрофону.")
+                    showDiagnostic("Речь не распознана. Говорите громче и ближе к микрофону.")
                 }
             }
         }
@@ -544,6 +564,8 @@ class VoiceController(
                         runCatching { service.shutdown() }
                     }
                     runCatching { recognizer?.close() }
+                    VoiceCaptureLease.release(captureLeaseId)
+                    Log.i(TAG, "VOSK_MICROPHONE_LEASE_RELEASED: owner=$captureLeaseId")
                     if (releaseModel) {
                         runCatching { voskModel?.close() }
                             .onFailure { failure ->
@@ -566,9 +588,11 @@ class VoiceController(
                 }
             }.onFailure {
                 Log.w(TAG, "VOSK_RESOURCE_RELEASE_SKIPPED: ${it.javaClass.simpleName}: ${it.message}")
+                VoiceCaptureLease.release(captureLeaseId)
                 if (afterRelease != null) handler.post { runCatching { afterRelease.invoke() } }
             }
         } else {
+            VoiceCaptureLease.release(captureLeaseId)
             if (afterRelease != null) handler.post { runCatching { afterRelease.invoke() } }
         }
 
