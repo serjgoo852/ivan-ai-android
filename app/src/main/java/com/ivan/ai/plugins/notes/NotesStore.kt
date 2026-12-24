@@ -1,6 +1,7 @@
 package com.ivan.ai.plugins.notes
 
 import android.content.Context
+import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -39,16 +40,26 @@ class NotesStore(context: Context) {
     private val installedMarker = File(appContext.filesDir, "ivan_plugins/" + NotesPackage.PLUGIN_ID + ".json")
 
     init {
-        publishSnapshot(runCatching { readNotes() }.getOrDefault(emptyList()))
+        val initial = runCatching { readNotes() }.getOrElse { error ->
+            Log.e(TAG, "NOTES_STORAGE_INITIAL_READ_FAILED: path=${file.absolutePath}", error)
+            emptyList()
+        }
+        publishSnapshot(initial)
     }
 
+    @Synchronized
     fun markPluginUninstalled() {
-        NotesStateFlow.publish(emptyList(), installed = false)
+        // Uninstall hides the chat card, not the user's persisted notes.
+        val persisted = runCatching { readNotes() }.getOrElse { error ->
+            Log.e(TAG, "NOTES_STORAGE_READ_ON_UNINSTALL_FAILED: path=${file.absolutePath}", error)
+            emptyList()
+        }
+        NotesStateFlow.publish(persisted, installed = false)
     }
 
     @Synchronized
     fun all(): List<NoteRecord> {
-        val notes = runCatching { readNotes() }.getOrDefault(emptyList())
+        val notes = readNotes()
         publishSnapshot(notes)
         return notes
     }
@@ -76,7 +87,14 @@ class NotesStore(context: Context) {
     }
 
     @Synchronized
-    fun loadForUi(): List<NoteRecord> = readNotes().also { publishSnapshot(it) }
+    fun loadForUi(): List<NoteRecord> = readNotes().also {
+        Log.i(
+            TAG,
+            "NOTES_UI_LOAD: path=${file.absolutePath}; exists=${file.isFile}; bytes=${file.length()}; " +
+                "backupExists=${File(file.path + ".bak").isFile}; count=${it.size}; installed=${installedMarker.isFile}"
+        )
+        publishSnapshot(it)
+    }
 
     /** Persist the attachment removal first, then delete its private file. A crash can leave an orphan,
      * but can never restore a removed attachment from stale JSON. */
@@ -183,14 +201,40 @@ class NotesStore(context: Context) {
 
     private fun publishSnapshot(notes: List<NoteRecord>) {
         val installed = installedMarker.isFile
-        NotesStateFlow.publish(if (installed) notes else emptyList(), installed)
+        // Keep the data snapshot independent of plugin installation state. Consumers
+        // must use installed=false to hide the chat card; never erase the saved records.
+        NotesStateFlow.publish(notes, installed)
+        Log.i(TAG, "NOTES_SNAPSHOT_PUBLISHED: count=${notes.size}; installed=$installed")
     }
 
     private fun readNotes(): List<NoteRecord> {
-        if (!file.isFile && !File(file.path + ".bak").isFile) return emptyList()
-        return runCatching {
-            NotesJsonCodec.decode(android.util.AtomicFile(file).openRead().bufferedReader(Charsets.UTF_8).use { it.readText() })
-        }.getOrElse { throw IllegalStateException("Файл заметок повреждён. Запись заблокирована; сохраните копию файла.", it) }
+        val backup = File(file.path + ".bak")
+        if (!file.isFile && !backup.isFile) {
+            Log.w(TAG, "NOTES_STORAGE_FILE_MISSING: path=${file.absolutePath}; backupExists=false")
+            return emptyList()
+        }
+        return try {
+            val json = android.util.AtomicFile(file).openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val notes = NotesJsonCodec.decode(json)
+            Log.i(
+                TAG,
+                "NOTES_STORAGE_READ: path=${file.absolutePath}; exists=${file.isFile}; bytes=${file.length()}; " +
+                    "backupExists=${backup.isFile}; jsonChars=${json.length}; count=${notes.size}"
+            )
+            notes
+        } catch (error: Exception) {
+            Log.e(
+                TAG,
+                "NOTES_STORAGE_READ_FAILED: path=${file.absolutePath}; exists=${file.isFile}; " +
+                    "bytes=${file.length()}; backupExists=${backup.isFile}",
+                error
+            )
+            throw IllegalStateException("Файл заметок повреждён или не читается. Запись заблокирована; сохраните копию файла.", error)
+        }
+    }
+
+    private companion object {
+        const val TAG = "IvanAI.NotesStore"
     }
 
     private fun persist(notes: List<NoteRecord>) {
