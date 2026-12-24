@@ -211,8 +211,8 @@ object SchemaPngRenderer {
             canvas.drawLine(ex, ey, ex + 22f, ey - 20f, paint)
         } else {
             // Rightward arrow: keep the enlarged wings inside the connector gap.
-            canvas.drawLine(ex, ey, ex - 20f, ey - 20f, paint)
-            canvas.drawLine(ex, ey, ex - 20f, ey + 20f, paint)
+            canvas.drawLine(ex, ey, ex - 18f, ey - 20f, paint)
+            canvas.drawLine(ex, ey, ex - 18f, ey + 20f, paint)
         }
     }
 
