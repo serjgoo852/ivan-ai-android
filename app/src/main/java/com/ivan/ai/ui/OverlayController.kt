@@ -128,6 +128,7 @@ class OverlayController(private val context: Context) {
     private var notesOverlayHidden = false
     private var restoreNotesHandle = false
     private var restoreNotesPanel = false
+    private var notesPanelLayoutParams: WindowManager.LayoutParams? = null
     private var shouldRestoreHandleAfterFullscreen = false
     private var shouldRestorePanelAfterFullscreen = false
     private var fullscreenHandleOriginalFlags: Int? = null
@@ -256,12 +257,14 @@ class OverlayController(private val context: Context) {
         notesOverlayHidden = true
         restoreNotesHandle = handleAttached
         restoreNotesPanel = panelAttached
+        notesPanelLayoutParams = panelView?.layoutParams as? WindowManager.LayoutParams
 
         panelView?.takeIf { panelAttached }?.let { view ->
             runCatching { windowManager.removeView(view) }
                 .onSuccess { panelAttached = false }
                 .onFailure {
                     Log.w("IvanAI.Notes", "NOTES_PANEL_DETACH_FAILED", it)
+                    if (it is IllegalArgumentException) panelAttached = false
                     view.visibility = View.INVISIBLE
                     runCatching { windowManager.updateViewLayout(view, view.layoutParams) }
                 }
@@ -271,6 +274,7 @@ class OverlayController(private val context: Context) {
                 .onSuccess { handleAttached = false }
                 .onFailure {
                     Log.w("IvanAI.Notes", "NOTES_HANDLE_DETACH_FAILED", it)
+                    if (it is IllegalArgumentException) handleAttached = false
                     view.visibility = View.INVISIBLE
                     handleParams?.let { params -> runCatching { windowManager.updateViewLayout(view, params) } }
                 }
@@ -282,7 +286,7 @@ class OverlayController(private val context: Context) {
         if (restoreNotesPanel) {
             panelView?.let { view ->
                 runCatching {
-                    val params = view.layoutParams as? WindowManager.LayoutParams
+                    val params = notesPanelLayoutParams ?: (view.layoutParams as? WindowManager.LayoutParams)
                         ?: error("Notes panel layout parameters are unavailable.")
                     if (panelAttached) windowManager.updateViewLayout(view, params)
                     else windowManager.addView(view, params)
@@ -306,6 +310,7 @@ class OverlayController(private val context: Context) {
         notesOverlayHidden = false
         restoreNotesHandle = false
         restoreNotesPanel = false
+        notesPanelLayoutParams = null
     }
 
     fun restoreHandleAfterFullscreen() {
