@@ -73,19 +73,35 @@ class NotesReminderBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
         val pendingResult = goAsync()
-        Thread {
+        val task = Runnable {
             try {
-                NotesStore(context.applicationContext).all()
-                    .filter { it.reminderAt != null && it.reminderAt > System.currentTimeMillis() }
-                    .forEach { note ->
-                        runCatching { NotesReminderScheduler.schedule(context.applicationContext, note) }
-                            .onFailure { error ->
-                                android.util.Log.e("IvanAI.NotesReminder", "BOOT_RESCHEDULE_FAILED:${note.id}", error)
-                            }
-                    }
+                runCatching {
+                    NotesStore(context.applicationContext).all()
+                        .filter { it.reminderAt != null && it.reminderAt > System.currentTimeMillis() }
+                        .forEach { note ->
+                            runCatching { NotesReminderScheduler.schedule(context.applicationContext, note) }
+                                .onFailure { error ->
+                                    android.util.Log.e("IvanAI.NotesReminder", "BOOT_RESCHEDULE_FAILED:${note.id}", error)
+                                }
+                        }
+                }.onFailure { error ->
+                    android.util.Log.e("IvanAI.NotesReminder", "BOOT_RESCHEDULE_FAILED", error)
+                }
             } finally {
-                pendingResult.finish()
+                runCatching { pendingResult.finish() }
+                    .onFailure { error ->
+                        android.util.Log.e("IvanAI.NotesReminder", "BOOT_RECEIVER_FINISH_FAILED", error)
+                    }
             }
-        }.start()
+        }
+        try {
+            Thread(task, "IvanNotesBootReschedule").start()
+        } catch (error: Throwable) {
+            android.util.Log.e("IvanAI.NotesReminder", "BOOT_RESCHEDULE_THREAD_START_FAILED", error)
+            runCatching { pendingResult.finish() }
+                .onFailure { finishError ->
+                    android.util.Log.e("IvanAI.NotesReminder", "BOOT_RECEIVER_FINISH_FAILED", finishError)
+                }
+        }
     }
 }
