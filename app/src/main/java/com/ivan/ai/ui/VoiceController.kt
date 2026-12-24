@@ -390,9 +390,9 @@ class VoiceController(
                             showDiagnostic("Речь распознана, но не удалось передать текст в чат.")
                         }
                 } else if (!audioCallbackObserved) {
-                    showDiagnostic("Микрофон не передал звук. Проверьте доступ к микрофону и повторите.")
+                    showDiagnostic("Нет звука с микрофона. Проверьте доступ.")
                 } else {
-                    showDiagnostic("Речь не распознана. Говорите громче и ближе к микрофону.")
+                    showDiagnostic("Не расслышал. Говорите ближе к микрофону.")
                 }
             }
         }
