@@ -33,6 +33,27 @@ class NotesNavigationCommandParserTest {
         assertNull(NotesNavigationCommandParser.parse("открой заметку о Владивостоке"))
         assertNull(NotesNavigationCommandParser.parse("закрой заметку после прочтения"))
         assertNull(NotesNavigationCommandParser.parse("открой заметки и найди встречу"))
-        assertNull(NotesNavigationCommandParser.parse("Иван, пожалуйста, открой заметки"))
+        assertEquals(NotesNavigationCommand.OPEN, NotesNavigationCommandParser.parse("Иван, пожалуйста, открой заметки"))
     }
+    @Test
+    fun exposesNormalizedTextAndToleratesRepeatedVoskSegmentsAndFillers() {
+        val raw = "  ИВАН: ЗАКРОЙ ЗАМЁТКИ! Закрой заметки, пожалуйста. "
+        val normalized = NotesNavigationCommandParser.normalize(raw)
+        assertEquals("иван закрой заметки закрой заметки пожалуйста", normalized)
+        assertEquals(NotesNavigationCommand.CLOSE, NotesNavigationCommandParser.parseNormalized(normalized))
+        assertEquals(
+            NotesNavigationCommand.CLOSE,
+            NotesNavigationCommandParser.parse("закрой закрой заметки закрой заметки")
+        )
+        assertEquals(NotesNavigationCommand.OPEN, NotesNavigationCommandParser.parse("эй Иван, открой пометки"))
+    }
+
+    @Test
+    fun doesNotConsumeNavigationWordsInsideAnOrdinaryRequest() {
+        assertNull(NotesNavigationCommandParser.parse("закрой заметку после прочтения"))
+        assertNull(NotesNavigationCommandParser.parse("открой заметки и найди встречу"))
+        assertNull(NotesNavigationCommandParser.parse("открой заметку о Владивостоке"))
+        assertNull(NotesNavigationCommandParser.parse("открой и закрой заметки"))
+    }
+
 }
