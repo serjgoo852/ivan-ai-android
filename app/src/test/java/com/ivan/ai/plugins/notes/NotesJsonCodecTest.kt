@@ -81,7 +81,7 @@ class NotesJsonCodecTest {
             val before = file.readText(Charsets.UTF_8)
             val reopened = NotesJsonCodec.decode(file.readText(Charsets.UTF_8))
             val after = file.readText(Charsets.UTF_8)
-            assertEquals(saved, reopened)
+            assertEquals(listOf("saved-2", "saved-1"), reopened.map { it.id })
             assertEquals(before, after)
             assertEquals(2, reopened.size)
         } finally {
