@@ -3893,3 +3893,12 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Completed explicit “удали заметку <название>” routing for typed chat and Notes voice. Unique matches are deleted; ambiguous matches ask the user to clarify; missing notes return a not-found response. Associated private attachment directories are cleaned up on both routes.
 - Added parser regression coverage for delete commands and for not interpreting ordinary questions as deletion.
 - These changes remain on feat/notes-plugin-ui / PR #52. CI and physical Huawei Nova 12s validation remain pending.
+
+
+## 2026-12-24 — Notes reminder permission and reboot recovery hardening
+
+- Hardened `NotesReminderBootReceiver`: the complete store-read/reschedule operation is guarded, per-note scheduling failures and whole-task failures are logged, and `PendingResult.finish()` is protected in the worker's `finally` path. Thread-start failure is also logged and finishes the pending result.
+- NotesActivity now checks Android 13+ `POST_NOTIFICATIONS` before the user configures a reminder and requests the runtime permission. If permission is denied or notifications are disabled in system settings, the user is directed to app notification settings. The selected reminder date/time is preserved through the permission request and picker.
+- `NotesReminderReceiver` now logs when runtime permission/system notification settings block delivery and logs notification-post failures.
+- No changes to applicationId/signing, TimerAlarmService, TimerEngine, USAGE_ALARM, LocalMemoryStore, ivan_memory.enc, radio/game/converter engines, or main.
+- Changes are on `feat/notes-plugin-ui` / PR #52, based on requested review of HEAD `cc2b4e30`. CI must validate the resulting branch HEAD, not the earlier SHA; Huawei Nova 12s runtime verification remains pending.
