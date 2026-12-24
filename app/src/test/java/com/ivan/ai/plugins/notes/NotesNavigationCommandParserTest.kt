@@ -1,0 +1,29 @@
+package com.ivan.ai.plugins.notes
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class NotesNavigationCommandParserTest {
+    @Test
+    fun recognizesOpenAndCloseVariants() {
+        assertEquals(NotesNavigationCommand.OPEN, NotesNavigationCommandParser.parse("открой заметки"))
+        assertEquals(NotesNavigationCommand.OPEN, NotesNavigationCommandParser.parse("Открой заметку!"))
+        assertEquals(NotesNavigationCommand.CLOSE, NotesNavigationCommandParser.parse("закрой заметки"))
+        assertEquals(NotesNavigationCommand.CLOSE, NotesNavigationCommandParser.parse("Закрой заметку."))
+    }
+
+    @Test
+    fun recognizesAssistantPrefixAndWhitespace() {
+        assertEquals(NotesNavigationCommand.OPEN, NotesNavigationCommandParser.parse("Иван, открой   заметки"))
+        assertEquals(NotesNavigationCommand.CLOSE, NotesNavigationCommandParser.parse("иван закрой заметку"))
+    }
+
+    @Test
+    fun doesNotConsumeNoteCreationOrOrdinaryPhrases() {
+        assertNull(NotesNavigationCommandParser.parse("запиши заметку купить молоко"))
+        assertNull(NotesNavigationCommandParser.parse("создай заметку позвонить врачу"))
+        assertNull(NotesNavigationCommandParser.parse("открой заметку о Владивостоке"))
+        assertNull(NotesNavigationCommandParser.parse("закрой заметку после прочтения"))
+    }
+}
