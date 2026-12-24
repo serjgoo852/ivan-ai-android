@@ -4,7 +4,8 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import android.widget.Toast
+import java.io.File
+import java.security.MessageDigest
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
 import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.ui.NotesScreenController
@@ -44,6 +45,17 @@ object NotesChatHandler {
                 }
                 is NotesChatIntent.Search -> NotesStore(app).search(command.query)
                     .joinToString("\n") { it.text }.ifBlank { "Заметки не найдены." }
+                is NotesChatIntent.Delete -> {
+                    when (val result = NotesStore(app).delete(command.target)) {
+                        is NoteDeleteResult.Deleted -> {
+                            attachmentFolder(app, result.note.id).deleteRecursively()
+                            "Заметка удалена: ${result.note.title}"
+                        }
+                        is NoteDeleteResult.Ambiguous -> "Найдено несколько заметок. Уточните название: " +
+                            result.matches.take(10).joinToString("; ") { it.title }
+                        NoteDeleteResult.NotFound -> "Заметка не найдена."
+                    }
+                }
                 NotesChatIntent.ListAll -> NotesStore(app).all()
                     .joinToString("\n") { it.text }.ifBlank { "Заметок пока нет." }
                 else -> null
@@ -52,5 +64,12 @@ object NotesChatHandler {
             Log.e("IvanAI.Notes", "NOTES_COMMAND_FAILED", e)
             "Ошибка заметок: ${e.message ?: e.javaClass.simpleName}"
         }
+    }
+
+    private fun attachmentFolder(context: Context, id: String): File {
+        val hash = MessageDigest.getInstance("SHA-256")
+            .digest(id.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        return File(File(context.filesDir, "notes_attachments"), hash)
     }
 }
