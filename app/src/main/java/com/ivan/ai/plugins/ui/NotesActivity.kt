@@ -109,7 +109,18 @@ class NotesActivity : AppCompatActivity() {
         }
         notes.forEach { note ->
             notesContainer.addView(TextView(this).apply {
-                text = note.title + "\n" + note.text
+                // The title is normally derived from the first line of the body.
+                // Do not render that prefix twice (including truncated titles).
+                val body = note.text
+                val title = note.title.trim()
+                text = if (title.isBlank() || body.trimStart().startsWith(title, ignoreCase = true)) {
+                    body
+                } else {
+                    "$title\n$body"
+                }
+                setSingleLine(false)
+                maxLines = Int.MAX_VALUE
+                ellipsize = null
                 textSize = 16f
                 setPadding(dp(12), dp(10), dp(12), dp(10))
                 setBackgroundColor(0xFFF2F4F7.toInt())
