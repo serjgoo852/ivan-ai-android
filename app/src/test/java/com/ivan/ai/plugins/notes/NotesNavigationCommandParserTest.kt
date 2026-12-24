@@ -28,6 +28,8 @@ class NotesNavigationCommandParserTest {
         assertEquals(NotesNavigationCommand.OPEN, NotesNavigationCommandParser.parse("Иван; открой заметки —"))
         assertEquals(NotesNavigationCommand.CLOSE, NotesNavigationCommandParser.parse("  Иван – закрой заметку!  "))
         assertEquals(NotesNavigationCommand.OPEN, NotesNavigationCommandParser.parse("Открой заметки..."))
+        assertEquals(NotesNavigationCommand.OPEN, NotesNavigationCommandParser.parse("открой заметки открой заметки"))
+        assertEquals(NotesNavigationCommand.CLOSE, NotesNavigationCommandParser.parse("закрой заметку закрой заметку"))
     }
 
     @Test
@@ -37,6 +39,7 @@ class NotesNavigationCommandParserTest {
         assertNull(NotesNavigationCommandParser.parse("открой заметку о Владивостоке"))
         assertNull(NotesNavigationCommandParser.parse("закрой заметку после прочтения"))
         assertNull(NotesNavigationCommandParser.parse("открой заметки и найди встречу"))
+        assertNull(NotesNavigationCommandParser.parse("открой заметки открой заметку"))
         assertNull(NotesNavigationCommandParser.parse("Иван, пожалуйста, открой заметки"))
     }
 }
