@@ -1,28 +1,35 @@
 package com.ivan.ai.plugins.notes
 
-/** Explicit voice navigation commands. Save-note phrases are intentionally not matched. */
+import java.util.Locale
+
+/** Explicit voice/chat navigation commands. Save-note phrases are intentionally not matched. */
 enum class NotesNavigationCommand { OPEN, CLOSE }
 
 object NotesNavigationCommandParser {
+    private val noteNouns = setOf("заметку", "заметки", "пометку", "пометки")
+
+    /**
+     * Normalize speech and typed chat input identically before either can reach the LLM.
+     * Only the complete two-token command (or an exact duplicated Vosk result) is consumed.
+     */
     fun parse(input: String): NotesNavigationCommand? {
-        val normalized = input.trim()
-            .replace(Regex("^иван(?:[,;:–—.!?\\-]+)?\\s*", RegexOption.IGNORE_CASE), "")
-            .trim()
-            .trimStart(',', ';', ':', '–', '—', '-')
-            .trimEnd('.', '!', '?', ',', ':', ';', '–', '—', '-')
+        val normalized = input
+            .lowercase(Locale.ROOT)
+            .replace('ё', 'е')
+            .replace(Regex("^\\s*иван\\b"), "")
+            .replace(Regex("[\\p{P}\\p{S}]+"), " ")
             .trim()
             .replace(Regex("\\s+"), " ")
-        // Vosk may emit the same final phrase once as an utterance segment and again
-        // as its final result. Collapse only an exact duplicated navigation phrase;
-        // do not consume longer natural-language requests.
-        val commandText = normalized.lowercase().let { value ->
-            val words = value.split(" ")
-            if (words.size == 4 && words.take(2) == words.drop(2)) words.take(2).joinToString(" ")
-            else value
-        }
-        return when (commandText) {
-            "открой заметки", "открой заметку" -> NotesNavigationCommand.OPEN
-            "закрой заметки", "закрой заметку" -> NotesNavigationCommand.CLOSE
+        if (normalized.isBlank()) return null
+
+        val words = normalized.split(' ')
+        val commandWords = if (words.size == 4 &&
+            words.take(2) == words.drop(2)) words.take(2) else words
+        if (commandWords.size != 2 || commandWords[1] !in noteNouns) return null
+
+        return when (commandWords[0]) {
+            "открой" -> NotesNavigationCommand.OPEN
+            "закрой" -> NotesNavigationCommand.CLOSE
             else -> null
         }
     }
