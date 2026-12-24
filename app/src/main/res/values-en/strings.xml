@@ -308,7 +308,7 @@ Safety: the package contains only a JSON manifest and settings. It does not load
     <string name="ui_error_create_apk_file">Could not create the APK file.</string>
     <string name="ui_error_prepare_apk">Could not prepare the APK: %1$s</string>
     <string name="ui_error_open_notes_json">Could not open the notes JSON file.</string>
-    <string name="ui_error_notes_json_too_large">The notes JSON package exceeds 512 KiB.</string>
+    <string name="ui_error_notes_json_too_large">The notes JSON file exceeds the 5 MiB size limit.</string>
     <string name="ui_error_create_notes_json">Could not create the notes JSON file.</string>
     <string name="ui_error_open_radio_fullscreen">Could not open radio in full-screen mode: %1$s</string>
     <string name="ui_error_unsupported_uri">The selected URI is not supported.</string>
