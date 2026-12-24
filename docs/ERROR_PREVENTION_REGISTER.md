@@ -2901,3 +2901,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Prevention: a dedicated, non-exported BOOT_COMPLETED receiver reloads Notes and schedules only future reminders. It does not invoke or modify the timer engine/service.
 - Failure mode: the package command schema exposed a delete action, but chat/voice intent routing did not map it to a handler.
 - Prevention: explicit delete intents now resolve through NotesStore.delete; ambiguous titles are not deleted and instead request clarification. Successful deletes remove the matching Notes attachment directory. Regression tests cover command recognition and ordinary-question rejection.
+
+
+## 2026-12-24 — Notes reminder delivery permission and boot receiver safeguards
+
+- A boot receiver must guard the entire asynchronous restore operation, not only each individual alarm schedule. Always log store-read/reschedule failures, finish `goAsync()` in `finally`, and handle worker-thread start failure.
+- Android 13+ reminder creation must check `POST_NOTIFICATIONS` and request it from a foreground Activity before presenting the reminder picker. Also check app-level notification enablement; a granted runtime permission does not override notifications disabled in system settings.
+- Reminder delivery must log permission denial, disabled notification settings, and `notify()` exceptions rather than silently dropping the event.
+- These safeguards are Notes-only. Do not route Notes alarms through TimerEngine/TimerAlarmService or alter timer alarm semantics.
