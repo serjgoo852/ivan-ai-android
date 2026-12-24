@@ -164,6 +164,17 @@ class OverlayController(private val context: Context) {
         restorePendingUiState()
     }
 
+    private fun refreshTtsVoiceOptions(spinner: Spinner) {
+        val voices = voiceController.availableRussianVoices()
+        val labels = listOf(localizedContext().getString(R.string.tts_voice_system_default)) +
+            voices.map { it.displayName }
+        spinner.adapter = ArrayAdapter(localizedContext(), android.R.layout.simple_spinner_item, labels).also {
+            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        val selectedIndex = voices.indexOfFirst { it.id == selectedTtsVoiceId }
+        spinner.setSelection(if (selectedIndex >= 0) selectedIndex + 1 else 0)
+    }
+
     private fun localizedContext(): Context = AppLanguage.wrap(context)
 
     fun onLanguageChanged() {
@@ -467,6 +478,7 @@ class OverlayController(private val context: Context) {
         activationStatus.text = activationStatusText()
         settingsButton.setOnClickListener {
             settingsPanel.visibility = if (settingsPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            if (settingsPanel.visibility == View.VISIBLE) refreshTtsVoiceOptions(ttsVoiceSpinner)
         }
         addAttachmentButton.setOnClickListener { showAttachmentChooser() }
         activationFileButton.setOnClickListener { launchFilePicker(isActivation = true) }
@@ -497,20 +509,16 @@ class OverlayController(private val context: Context) {
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
-        val availableRussianVoices = voiceController.availableRussianVoices()
-        val voiceLabels = availableRussianVoices.map { it.displayName }
-        ttsVoiceSpinner.adapter = ArrayAdapter(localizedContext(), android.R.layout.simple_spinner_item, voiceLabels).also {
-            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        }
-        val selectedVoiceIndex = availableRussianVoices.indexOfFirst { it.id == selectedTtsVoiceId }
-        if (selectedVoiceIndex >= 0) ttsVoiceSpinner.setSelection(selectedVoiceIndex)
+        refreshTtsVoiceOptions(ttsVoiceSpinner)
         ttsVoiceSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, item: View?, position: Int, id: Long) {
-                val selected = availableRussianVoices.getOrNull(position) ?: return
-                selectedTtsVoiceId = selected.id
-                preferences.edit().putString(KEY_TTS_VOICE_ID, selected.id).apply()
-                voiceController.setRussianVoice(selected.id)
+                val selected = voiceController.availableRussianVoices().getOrNull(position - 1)
+                selectedTtsVoiceId = selected?.id
+                preferences.edit().apply {
+                    if (selected == null) remove(KEY_TTS_VOICE_ID) else putString(KEY_TTS_VOICE_ID, selected.id)
+                }.apply()
+                voiceController.setRussianVoice(selected?.id)
             }
         }
         pitchPreviewButton.setOnClickListener { voiceController.speak(localizedContext().getString(R.string.pitch_preview_text)) }
