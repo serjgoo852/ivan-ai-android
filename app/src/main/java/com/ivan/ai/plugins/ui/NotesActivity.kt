@@ -1,136 +1,236 @@
 package com.ivan.ai.plugins.ui
 
+import android.Manifest
+import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.Gravity
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
+import android.widget.*
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import com.ivan.ai.plugins.notes.NotesStore
+import androidx.core.content.FileProvider
+import com.ivan.ai.plugins.notes.*
+import com.ivan.ai.ui.VoiceController
+import com.ivan.ai.ui.VoiceUiState
+import org.json.JSONObject
+import java.io.File
+import java.security.MessageDigest
+import java.util.UUID
 
-/**
- * Standalone Notes screen. It reads the existing local store on demand and does not
- * subscribe to NotesStateFlow or modify the chat/overlay rendering path.
- */
 class NotesActivity : AppCompatActivity() {
-    private lateinit var notesContainer: LinearLayout
     private lateinit var store: NotesStore
-    private var receiverRegistered = false
-
+    private lateinit var list: LinearLayout
+    private var voice: VoiceController? = null
+    private var voiceButton: Button? = null
+    private var editor: EditText? = null
+    private var registered = false
+    private var pendingExport: Attachment? = null
+    private var picked: ((List<android.net.Uri>) -> Unit)? = null
+    private data class Attachment(val dir: File, val file: File, val name: String, val mime: String)
     private val closeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == NotesScreenController.ACTION_CLOSE_SCREEN && !isFinishing) {
-                finish()
-            }
+            if (intent?.action == NotesScreenController.ACTION_CLOSE_SCREEN) finish()
         }
     }
-
+    private val picker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        val callback = picked
+        picked = null
+        if (uris.isNotEmpty()) callback?.invoke(uris)
+    }
+    private val export = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val item = pendingExport
+        pendingExport = null
+        if (uri != null && item != null) runCatching {
+            val out = contentResolver.openOutputStream(uri) ?: error("Не удалось открыть файл")
+            out.use { output -> item.file.inputStream().use { it.copyTo(output) } }
+        }.onFailure { message(it.message ?: "Ошибка сохранения") }
+    }
+    private val mic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) toggleVoice() else message("Нет разрешения на микрофон")
+    }
+    private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
+    private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    private fun message(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
+    private fun button(label: String, action: () -> Unit) = Button(this).apply {
+        text = label
+        setOnClickListener { runCatching(action).onFailure { message(it.message ?: "Ошибка") } }
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = NotesStore(applicationContext)
-
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(16), dp(20), dp(16))
-        }
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        header.addView(TextView(this).apply {
-            text = "Заметки"
-            textSize = 24f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-        }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        header.addView(Button(this).apply {
-            text = "Закрыть"
-            setOnClickListener { finish() }
-        })
+        val root = column().apply { setPadding(dp(16), dp(12), dp(16), dp(12)) }
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        header.addView(TextView(this).apply { text = "Заметки"; textSize = 24f }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        header.addView(button("×") { finish() }.apply { contentDescription = "Закрыть заметки" })
         root.addView(header)
-
-        val scroll = ScrollView(this)
-        notesContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(8), 0, dp(8))
-        }
-        scroll.addView(notesContainer)
-        root.addView(scroll, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
+        root.addView(button("Новая заметка") { edit(null) })
+        voiceButton = button("Голос") { toggleVoice() }.also { root.addView(it) }
+        list = column()
+        root.addView(ScrollView(this).apply { addView(list) }, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
-        renderNotes()
+        render()
     }
-
     override fun onStart() {
         super.onStart()
-        if (!receiverRegistered) {
-            ContextCompat.registerReceiver(
-                this,
-                closeReceiver,
-                IntentFilter(NotesScreenController.ACTION_CLOSE_SCREEN),
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-            receiverRegistered = true
+        if (!registered) {
+            ContextCompat.registerReceiver(this, closeReceiver, IntentFilter(NotesScreenController.ACTION_CLOSE_SCREEN), ContextCompat.RECEIVER_NOT_EXPORTED)
+            registered = true
         }
-        renderNotes()
+        render()
     }
-
     override fun onStop() {
-        if (receiverRegistered) {
-            unregisterReceiver(closeReceiver)
-            receiverRegistered = false
-        }
+        if (registered) { unregisterReceiver(closeReceiver); registered = false }
         super.onStop()
     }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        renderNotes()
-    }
-
-    private fun renderNotes() {
-        if (!::notesContainer.isInitialized || !::store.isInitialized) return
-        notesContainer.removeAllViews()
-        val notes = store.all()
-        if (notes.isEmpty()) {
-            notesContainer.addView(TextView(this).apply {
-                text = "Заметок пока нет."
-                textSize = 16f
-                setPadding(0, dp(12), 0, dp(12))
-            })
-            return
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); render() }
+    override fun onDestroy() { voice?.destroy(); voice = null; super.onDestroy() }
+    private fun toggleVoice() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            mic.launch(Manifest.permission.RECORD_AUDIO); return
         }
-        notes.forEach { note ->
-            notesContainer.addView(TextView(this).apply {
-                // The title is normally derived from the first line of the body.
-                // Do not render that prefix twice (including truncated titles).
-                val body = note.text
-                val title = note.title.trim()
-                text = if (title.isBlank() || body.trimStart().startsWith(title, ignoreCase = true)) {
-                    body
-                } else {
-                    "$title\n$body"
+        val controller = voice ?: VoiceController(
+            context = this,
+            onRecognized = { phrase -> runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    when (NotesNavigationCommandParser.parse(phrase)) {
+                        NotesNavigationCommand.CLOSE -> finish()
+                        NotesNavigationCommand.OPEN -> message("Заметки уже открыты")
+                        null -> {
+                            val field = editor
+                            if (field != null) field.append((if (field.text.isNotBlank()) " " else "") + phrase)
+                            else message("Скажите «закрой заметки» или откройте редактор")
+                        }
+                    }
                 }
-                setSingleLine(false)
-                maxLines = Int.MAX_VALUE
-                ellipsize = null
-                textSize = 16f
-                setPadding(dp(12), dp(10), dp(12), dp(10))
-                setBackgroundColor(0xFFF2F4F7.toInt())
-            }, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(8) })
+            } },
+            onVoiceStateChanged = { state -> runOnUiThread {
+                voiceButton?.text = if (state == VoiceUiState.IDLE) "Голос" else "Остановить голос"
+            } },
+            onDiagnosticChanged = { diagnostic -> android.util.Log.i("IvanAI.NotesVoice", diagnostic) },
+            onSpeechStateChanged = {}
+        ).also { voice = it }
+        controller.toggleListening()
+    }
+    private fun folder(id: String): File {
+        val hash = MessageDigest.getInstance("SHA-256").digest(id.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        return File(File(filesDir, "notes_attachments"), hash)
+    }
+    private fun attachments(id: String): List<Attachment> = folder(id).listFiles().orEmpty().mapNotNull { dir ->
+        runCatching {
+            val meta = JSONObject(File(dir, "meta.json").readText())
+            val file = File(dir, "data")
+            if (!file.isFile) null else Attachment(dir, file, meta.getString("name"), meta.optString("mime", "application/octet-stream"))
+        }.getOrNull()
+    }
+    private fun importAttachment(id: String, uri: android.net.Uri) {
+        require(attachments(id).size < 32) { "Не более 32 вложений" }
+        var name = "Файл"
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) name = it.getString(0) ?: name
+        }
+        val dir = File(folder(id), UUID.randomUUID().toString())
+        check(dir.mkdirs()) { "Не удалось создать папку" }
+        try {
+            val file = File(dir, "data")
+            contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }
+                ?: error("Не удалось прочитать файл")
+            File(dir, "meta.json").writeText(JSONObject().put("name", name)
+                .put("mime", contentResolver.getType(uri) ?: "application/octet-stream").toString())
+        } catch (e: Exception) { dir.deleteRecursively(); throw e }
+    }
+    private fun open(item: Attachment) {
+        if (item.mime.startsWith("image/")) {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(item.file.path, bounds)
+            var sample = 1
+            while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) sample *= 2
+            val bitmap = BitmapFactory.decodeFile(item.file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+                ?: error("Не удалось открыть изображение")
+            val image = ImageView(this).apply { setImageBitmap(bitmap); adjustViewBounds = true; scaleType = ImageView.ScaleType.FIT_CENTER }
+            AlertDialog.Builder(this).setTitle(item.name).setView(image).setPositiveButton("Закрыть", null).show()
+        } else {
+            val uri = FileProvider.getUriForFile(this, packageName + ".notes.files", item.file)
+            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, item.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         }
     }
-
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
+    private fun render() {
+        if (!::list.isInitialized) return
+        list.removeAllViews()
+        val notes = store.all()
+        if (notes.isEmpty()) list.addView(TextView(this).apply { text = "Заметок пока нет." })
+        notes.forEach { note ->
+            val card = column().apply { setPadding(dp(12), dp(10), dp(12), dp(10)); setBackgroundColor(0xFFF2F4F7.toInt()) }
+            val title = note.title.trim()
+            val body = note.text
+            card.addView(TextView(this).apply {
+                text = if (title.isBlank() || body.trimStart().startsWith(title, true)) body else "$title\n$body"
+                textSize = 16f
+            })
+            attachments(note.id).forEach { item ->
+                card.addView(TextView(this).apply { text = "📎 " + item.name })
+                val row = LinearLayout(this@NotesActivity)
+                row.addView(button("Открыть") { open(item) })
+                row.addView(button("Скачать") { pendingExport = item; export.launch(item.name) })
+                row.addView(button("Удалить") {
+                    AlertDialog.Builder(this@NotesActivity).setMessage("Удалить вложение?")
+                        .setNegativeButton("Отмена", null).setPositiveButton("Удалить") { _, _ -> item.dir.deleteRecursively(); render() }.show()
+                })
+                card.addView(row)
+            }
+            card.addView(button("Редактировать / вложения") { edit(note) })
+            card.addView(button("Удалить заметку") {
+                AlertDialog.Builder(this).setMessage("Удалить заметку и её вложения?")
+                    .setNegativeButton("Отмена", null).setPositiveButton("Удалить") { _, _ ->
+                        if (store.delete(note.id) is NoteDeleteResult.Deleted) folder(note.id).deleteRecursively()
+                        render()
+                    }.show()
+            })
+            list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        }
+    }
+    private fun edit(note: NoteRecord?) {
+        val body = column().apply { setPadding(dp(12), dp(8), dp(12), dp(8)) }
+        val field = EditText(this).apply {
+            hint = "Текст заметки"; setText(note?.text.orEmpty()); minLines = 3
+            gravity = Gravity.TOP or Gravity.START
+        }
+        editor = field
+        body.addView(field)
+        var savedId: String? = note?.id
+        val staged = mutableListOf<android.net.Uri>()
+        val label = TextView(this)
+        body.addView(button("Добавить фото или документ") {
+            picked = { uris -> staged.addAll(uris); label.text = "Выбрано файлов: ${staged.size}" }
+            picker.launch(arrayOf("*/*"))
+        })
+        body.addView(label)
+        body.addView(button("Голосовой ввод") { toggleVoice() })
+        val dialog = AlertDialog.Builder(this).setTitle(if (note == null) "Новая заметка" else "Редактировать")
+            .setView(ScrollView(this).apply { addView(body) })
+            .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                runCatching {
+                    val text = field.text.toString().trim()
+                    require(text.isNotBlank()) { "Введите текст заметки" }
+                    val saved = savedId?.let { store.updateText(it, text) } ?: store.save(text)
+                    savedId = saved.id
+                    while (staged.isNotEmpty()) {
+                        importAttachment(saved.id, staged.first())
+                        staged.removeAt(0)
+                    }
+                }.onSuccess { dialog.dismiss(); render() }
+                 .onFailure { message(it.message ?: "Ошибка сохранения"); render() }
+            }
+        }
+        dialog.setOnDismissListener { editor = null; voice?.destroy(); voice = null; voiceButton?.text = "Голос" }
+        dialog.show()
+    }
 }

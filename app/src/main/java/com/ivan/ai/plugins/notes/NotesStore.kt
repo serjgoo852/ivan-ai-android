@@ -70,6 +70,18 @@ class NotesStore(context: Context) {
     }
 
     @Synchronized
+    fun updateText(id: String, text: String): NoteRecord {
+        val body = text.trim()
+        require(body.isNotBlank() && body.length <= 10000) { "Введите текст заметки (до 10 000 символов)." }
+        val current = readNotes()
+        val old = current.firstOrNull { it.id == id } ?: error("Заметка не найдена")
+        val updated = old.copy(title = body.lineSequence().first().trim().take(80).ifBlank { "Заметка" },
+            text = body, updatedAt = System.currentTimeMillis())
+        persist(current.map { if (it.id == id) updated else it })
+        return updated
+    }
+
+    @Synchronized
     fun search(query: String): List<NoteRecord> {
         return searchNotes(all(), query)
     }
