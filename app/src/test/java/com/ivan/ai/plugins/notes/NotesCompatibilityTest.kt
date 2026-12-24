@@ -29,6 +29,38 @@ class NotesCompatibilityTest {
         assertTrue(error?.message?.contains("занимает") == true)
     }
 
+    @Test fun rejectsTruncatedUtf8WithRussianMessageInsteadOfDecoderInternals() {
+        val malformed = byteArrayOf(0x7B, 0x22, 0x78, 0x22, 0x3A, 0x22, 0xC3.toByte())
+        val error = runCatching { NotesPackage.parse(malformed.inputStream()) }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("кодиров") == true)
+        assertFalse(error?.message?.contains("Input length") == true)
+    }
+
+    @Test fun rejectsMalformedJsonWithRussianMessage() {
+        val error = runCatching { NotesPackage.parse("{".byteInputStream()) }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("корректным JSON") == true)
+    }
+
+    @Test fun rejectsEmptyJsonFileWithRussianMessage() {
+        val error = runCatching { NotesPackage.parse(ByteArray(0).inputStream()) }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("пуст") == true)
+    }
+
+    @Test fun reportsUnreadableInputStreamWithRussianMessage() {
+        val broken = object : java.io.InputStream() {
+            override fun read(): Int = throw java.io.IOException("private provider error")
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+                throw java.io.IOException("private provider error")
+        }
+        val error = runCatching { NotesPackage.parse(broken) }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("Не удалось прочитать") == true)
+        assertFalse(error?.message?.contains("private provider error") == true)
+    }
+
     @Test fun oldPackageDefaultsAndRoundTrip() {
         val old = """{"plugin":{"id":"ivan.plugin.notes"},"notes":[{"id":"a","text":"Old","createdAt":1,"updatedAt":2}]}"""
         val note = NotesPackage.parse(old).notes.single()
