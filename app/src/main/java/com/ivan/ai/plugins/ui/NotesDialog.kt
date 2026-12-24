@@ -36,6 +36,11 @@ class NotesDialog(
     private fun button(label: String, action: () -> Unit) = Button(activity).apply {
         this.text = label
         isAllCaps = false
+        minHeight = dp(42)
+        setPadding(dp(12), dp(4), dp(12), dp(4))
+        textSize = 14f
+        setTextColor(0xFFFFFFFF.toInt())
+        background = activity.getDrawable(com.ivan.ai.R.drawable.bg_notes_action)
         setOnClickListener { action() }
     }
     private fun guarded(action: () -> Unit) {
