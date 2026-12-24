@@ -3792,3 +3792,11 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - В `NotesActivity` заменена тёмно-синяя подложка и тёмные карточки на светлую палитру приложения: `surface_main` (#EAF7FC), белые карточки с тонкой голубой обводкой, заголовки `navy_900`, основной текст `text_primary`, вторичный `text_secondary`, напоминания `emerald_500`.
 - Логика заметок, хранилище, голос, SAF, маршрутизация, таймеры и память не менялись.
 - Проверка компиляции/CI для этого изменения ещё не выполнена; APK не выдавать до зелёных проверок.
+
+
+## 2026-12-24 — Notes navigation parser test correction
+
+- Проверен фактический маршрут: распознанная голосовая команда проходит через `NotesNavigationCommandParser` и `NotesChatHandler`; OPEN добавляет `ChatMessageType.NOTES` карточку в чат, CLOSE удаляет её. `ChatAdapter` обновляет карточку по `NotesStateFlow`; кнопка закрытия карточки также удаляет её. Существующий `OverlayController` только прочитан, не изменялся.
+- Исправлен конфликт в `NotesChatIntentParserTest`: «включи заметки» и «выключи заметки» проверяются как алиасы OPEN/CLOSE, в соответствии с `NotesNavigationCommandParser`, а не как недостижимые Enable/Disable intents.
+- Изменён только JVM-тест парсера; `main`, OverlayController, ChatAdapter, хранилище заметок, SAF, applicationId, подпись, таймеры, радио, игры, конвертер и память не менялись.
+- CI для нового коммита и физическая проверка Huawei ещё не подтверждены; APK не выдавать до зелёных проверок и теста устройства.
