@@ -67,7 +67,7 @@ class VoiceController(
     // Session resources are handed to and released through the serialized ASR executor.
     private var speechService: SpeechService? = null
     private var voskRecognizer: Recognizer? = null
-    private val recognizedSegments = mutableListOf<String>()
+    private val transcriptAccumulator = VoskTranscriptAccumulator()
 
     // Accessed only from asrExecutor.
     private var voskModel: Model? = null
@@ -167,7 +167,7 @@ class VoiceController(
         val id = ++sessionCounter
         activeSessionId = id
         stopRequestedSessionId = null
-        recognizedSegments.clear()
+        transcriptAccumulator.clear()
         audioCallbackObserved = false
         recordAudioGranted = ContextCompat.checkSelfPermission(
             context,
@@ -365,25 +365,33 @@ class VoiceController(
             if (!isActive(id)) return
             val segment = parseVoskText(hypothesis, "text")
             if (segment.isNotBlank()) {
-                recognizedSegments.add(segment)
+                val assembled = transcriptAccumulator.append(segment)
                 currentStage = "Vosk utterance segment accepted"
-                Log.i(TAG, "VOSK_SEGMENT_ACCEPTED: sessionId=$id; chars=${segment.length}")
+                Log.i(
+                    TAG,
+                    "VOSK_SEGMENT_ACCEPTED: sessionId=$id; jsonChars=${hypothesis?.length ?: 0}; " +
+                        "segmentChars=${segment.length}; transcriptChars=${assembled.length}; segment=\"$segment\"; transcript=\"$assembled\""
+                )
             }
         }
 
         override fun onFinalResult(hypothesis: String?) {
             if (!isActive(id)) return
             val finalSegment = parseVoskText(hypothesis, "text")
-            if (finalSegment.isNotBlank()) recognizedSegments.add(finalSegment)
-            val recognizedText = recognizedSegments.joinToString(" ").trim()
+            val recognizedText = transcriptAccumulator.append(finalSegment)
             currentStage = "Vosk final result received"
-            Log.i(TAG, diagnostic(id, currentStage))
+            Log.i(
+                TAG,
+                "VOSK_FINAL_TRANSCRIPT: sessionId=$id; jsonChars=${hypothesis?.length ?: 0}; " +
+                    "finalSegmentChars=${finalSegment.length}; transcriptChars=${recognizedText.length}; " +
+                    "text=\"$recognizedText\"; ${diagnostic(id, currentStage)}"
+            )
             // The chat model needs substantially more RAM than the microphone capture path.
             // Deliver the recognized text only after the ASR worker has released Vosk's
             // native recognizer and model. finishRecognition completes on the main thread.
             finishRecognition(id, releaseModel = recognizedText.isNotBlank()) {
                 if (recognizedText.isNotBlank()) {
-                    Log.i(TAG, "VOSK_TEXT_ACCEPTED: sessionId=$id; chars=${recognizedText.length}")
+                    Log.i(TAG, "VOSK_TEXT_DELIVERED: sessionId=$id; chars=${recognizedText.length}; text=\"$recognizedText\"")
                     runCatching { onRecognized(recognizedText) }
                         .onFailure { failure ->
                             Log.e(TAG, "VOSK_RECOGNIZED_CALLBACK_FAILED: sessionId=$id", failure)
