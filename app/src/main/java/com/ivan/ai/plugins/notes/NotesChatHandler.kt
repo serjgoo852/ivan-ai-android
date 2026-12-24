@@ -27,7 +27,6 @@ object NotesChatHandler {
                 return "Заметки выключены."
             }
             NotesChatIntent.Close -> {
-                NotesScreenController.close(app)
                 return "Заметки закрыты."
             }
             else -> Unit
@@ -35,15 +34,7 @@ object NotesChatHandler {
         if (!prefs.isEnabled(id, true)) return "Заметки выключены. Скажите «включи заметки»."
         return try {
             when (command) {
-                NotesChatIntent.Open -> {
-                    Handler(Looper.getMainLooper()).post {
-                        runCatching { NotesScreenController.open(app) }.onFailure {
-                            Log.e("IvanAI.Notes", "NOTES_OPEN_FAILED", it)
-                            Toast.makeText(app, "Не удалось открыть заметки: ${it.message}", Toast.LENGTH_LONG).show()
-                        }
-                    }
-                    "Заметки открываются."
-                }
+                NotesChatIntent.Open -> "Заметки открыты в чате."
                 is NotesChatIntent.Save -> {
                     val parsed = NotesReminderTextParser.parse(command.text)
                     val store = NotesStore(app)
