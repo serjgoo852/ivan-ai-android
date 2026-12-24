@@ -832,7 +832,9 @@ class ChatAdapter(
         val localized = AppLanguage.wrap(holder.itemView.context)
         holder.notesTitle?.text = localized.getString(R.string.plugin_notes_card_title)
         holder.notesCount?.text = localized.getString(R.string.plugin_notes_card_count, snapshot.count)
-        holder.notesPreview?.text = snapshot.preview.ifBlank { localized.getString(R.string.plugin_notes_card_empty) }
+        holder.notesPreview?.text = snapshot.notes.take(5).joinToString("\n\n") { note ->
+            "• " + note.text.take(240)
+        }.ifBlank { localized.getString(R.string.plugin_notes_card_empty) }
         holder.notesOpen?.setDebouncedClickListener { com.ivan.ai.plugins.ui.NotesScreenController.open(holder.itemView.context) }
         holder.notesClose?.setDebouncedClickListener { closeNotesCard() }
     }
