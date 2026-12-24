@@ -24,10 +24,21 @@ class NotesActivity : AppCompatActivity() {
         importCallback = null
         if (uri == null || callback == null) return@registerForActivityResult
         runCatching {
-            val input = contentResolver.openInputStream(uri) ?: error(getString(R.string.ui_error_open_notes_json))
+            val input = try {
+                contentResolver.openInputStream(uri)
+            } catch (error: Exception) {
+                throw IllegalArgumentException(
+                    "Не удалось открыть выбранный JSON-файл. Проверьте доступ к файлу и повторите импорт.",
+                    error
+                )
+            } ?: throw IllegalArgumentException(getString(R.string.ui_error_open_notes_json))
             input.use { stream -> NotesPackage.parse(stream) }
-        }.onSuccess(callback).onFailure {
-            Toast.makeText(this, getString(R.string.plugin_notes_import_failed, it.message ?: it.javaClass.simpleName), Toast.LENGTH_LONG).show()
+        }.onSuccess(callback).onFailure { error ->
+            val detail = error.message
+                ?.takeUnless { it.contains("Input length", ignoreCase = true) }
+                ?: "Файл повреждён или сохранён не в UTF-8. Проверьте JSON и повторите импорт."
+            Toast.makeText(this, getString(R.string.plugin_notes_import_failed, detail), Toast.LENGTH_LONG).show()
+            Log.w("IvanAI.Notes", "NOTES_JSON_IMPORT_FAILED", error)
         }
     }
 
