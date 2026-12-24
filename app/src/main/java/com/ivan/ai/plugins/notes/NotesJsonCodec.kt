@@ -16,7 +16,17 @@ object NotesJsonCodec {
                 .put("updatedAt", note.updatedAt)
                 .put("tag", note.tag)
                 .put("pinned", note.pinned)
-                .put("reminderAt", note.reminderAt ?: JSONObject.NULL))
+                .put("reminderAt", note.reminderAt ?: JSONObject.NULL)
+                .put("attachments", JSONArray().apply {
+                    note.attachments.forEach { attachment ->
+                        put(JSONObject()
+                            .put("id", attachment.id)
+                            .put("fileName", attachment.fileName)
+                            .put("displayName", attachment.displayName)
+                            .put("mimeType", attachment.mimeType)
+                            .put("sizeBytes", attachment.sizeBytes))
+                    }
+                }))
         }
         return array.toString()
     }
@@ -33,9 +43,25 @@ object NotesJsonCodec {
             val updatedAt = item.optLong("updatedAt", createdAt).coerceAtLeast(createdAt)
             val tag = item.optString("tag", "").trim().take(80)
             require(id.isNotBlank() && text.isNotBlank() && !parsed.containsKey(id)) { "Некорректная запись заметки." }
+            val attachmentArray = item.optJSONArray("attachments")
+            val attachments = if (attachmentArray == null) emptyList() else {
+                require(attachmentArray.length() <= 32) { "Слишком много вложений в заметке." }
+                (0 until attachmentArray.length()).map { attachmentIndex ->
+                    val attachment = attachmentArray.getJSONObject(attachmentIndex)
+                    val fileName = attachment.getString("fileName").trim()
+                    require(fileName.matches(Regex("[A-Za-z0-9._-]{1,160}")) && !fileName.contains("..")) { "Некорректное имя файла вложения." }
+                    NoteAttachment(
+                        attachment.getString("id"), fileName,
+                        attachment.optString("displayName", fileName).trim().take(180),
+                        attachment.optString("mimeType", "application/octet-stream").trim().take(120),
+                        attachment.optLong("sizeBytes", 0L).coerceAtLeast(0L)
+                    )
+                }
+            }
             parsed[id] = NoteRecord(id, title, text, createdAt, updatedAt, tag,
                 item.optBoolean("pinned", false),
-                if (item.isNull("reminderAt")) null else item.optLong("reminderAt", 0L).takeIf { it > 0L })
+                if (item.isNull("reminderAt")) null else item.optLong("reminderAt", 0L).takeIf { it > 0L },
+                attachments)
         }
         return parsed.values.sortedWith(compareByDescending<NoteRecord> { it.pinned }.thenByDescending { it.updatedAt })
     }
