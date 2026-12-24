@@ -24,6 +24,9 @@ import com.ivan.ai.plugins.notes.NotesCommandParser
 import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.notes.NoteDeleteResult
+import com.ivan.ai.plugins.notes.NotesNavigationCommand
+import com.ivan.ai.plugins.notes.NotesNavigationCommandParser
+import com.ivan.ai.plugins.ui.NotesScreenController
 
 /**
  * Narrow chat intent router for installed plugins.
@@ -50,6 +53,26 @@ class ChatPluginRouter(context: Context) {
 
     fun tryHandle(prompt: String): ChatResult? {
         val normalized = prompt.trim()
+
+        // Navigation is app-level, not an installed-plugin/LLM command. Resolve it first
+        // so typed and speech-transcribed chat requests never become model echo prompts.
+        when (NotesNavigationCommandParser.parse(normalized)) {
+            NotesNavigationCommand.OPEN -> {
+                return runCatching {
+                    NotesScreenController.open(appContext)
+                    ChatResult(s(R.string.router_notes), "Открываю экран заметок.", isNotesCommand = true)
+                }.getOrElse {
+                    ChatResult(s(R.string.router_notes), "Не удалось открыть заметки: " +
+                        (it.message ?: it.javaClass.simpleName), isNotesCommand = true)
+                }
+            }
+            NotesNavigationCommand.CLOSE -> {
+                NotesScreenController.close(appContext)
+                return ChatResult(s(R.string.router_notes), "Закрываю экран заметок.", isNotesCommand = true)
+            }
+            null -> Unit
+        }
+
         val notesPackage = store.notesPackage()
         if (notesPackage != null && preferences.isEnabled(NotesPackage.PLUGIN_ID, true)) {
             // Keep app-owned natural-language aliases available even when an installed
