@@ -2886,3 +2886,10 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Voice command payload integrity: NotesActivity now extracts the payload from NotesChatIntent.Save before appending/saving, rather than persisting the spoken command wrapper. Spoken search/list intents are routed explicitly; regression test added.
 - Reminder import integrity: NotesStore.importPackage compares prior and imported reminder timestamps and schedules/cancels only changed reminder alarms. It does not call TimerEngine or TimerAlarmService.
 - Storage protection: attachment import streams data with hard limits (20 MB/file, 50 MB/note, 32 files/note) and deletes the partial attachment directory on failure.
+
+
+## 2026-12-24 — Notes voice result formatting
+
+- Failure mode: joining search/list results with an escaped backslash-n string displays `\n` text rather than separating results into readable paragraphs.
+- Prevention: UI text aggregation must use actual newline characters (`\n`) and have a focused review/test when constructing multi-result dialogs.
+- Fix applied in `NotesActivity.showVoiceResults`; no changes to other app subsystems. CI and Huawei verification remain pending.
