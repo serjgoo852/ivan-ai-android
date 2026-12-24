@@ -8,12 +8,15 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.provider.OpenableColumns
 import android.view.Gravity
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.ivan.ai.plugins.notes.*
@@ -30,6 +33,7 @@ class NotesActivity : AppCompatActivity() {
     private var voice: VoiceController? = null
     private var voiceButton: Button? = null
     private var editor: EditText? = null
+    private var selectedReminderAt: Long? = null
     private var registered = false
     private var pendingExport: Attachment? = null
     private var picked: ((List<android.net.Uri>) -> Unit)? = null
@@ -77,6 +81,13 @@ class NotesActivity : AppCompatActivity() {
     }
     private val mic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) toggleVoice() else message("Нет разрешения на микрофон")
+    }
+    private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted && NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            showReminderPicker()
+        } else {
+            showNotificationSettingsDialog()
+        }
     }
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -309,6 +320,54 @@ class NotesActivity : AppCompatActivity() {
             list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
     }
+    private fun requestNotificationPermissionThenPick() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            showNotificationSettingsDialog()
+            return
+        }
+        showReminderPicker()
+    }
+
+    private fun showNotificationSettingsDialog() {
+        AlertDialog.Builder(this)
+            .setMessage("Чтобы Иван показывал напоминания, разрешите уведомления для приложения.")
+            .setNegativeButton("Позже", null)
+            .setPositiveButton("Настройки") { _, _ ->
+                runCatching {
+                    startActivity(
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    )
+                }.onFailure {
+                    android.util.Log.e("IvanAI.Notes", "NOTIFICATION_SETTINGS_OPEN_FAILED", it)
+                    message("Не удалось открыть настройки уведомлений")
+                }
+            }
+            .show()
+    }
+
+    private fun showReminderPicker() {
+        val cal = java.util.Calendar.getInstance()
+        android.app.DatePickerDialog(this, { _, year, month, day ->
+            android.app.TimePickerDialog(this, { _, hour, minute ->
+                cal.set(year, month, day, hour, minute, 0)
+                cal.set(java.util.Calendar.MILLISECOND, 0)
+                if (cal.timeInMillis > System.currentTimeMillis()) {
+                    selectedReminderAt = cal.timeInMillis
+                    message("Время напоминания выбрано. Нажмите «Сохранить».")
+                } else {
+                    message("Выберите время в будущем")
+                }
+            }, cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE), true).show()
+        }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)).show()
+    }
+
     private fun edit(note: NoteRecord?) {
         val body = column().apply { setPadding(dp(12), dp(8), dp(12), dp(8)) }
         val field = EditText(this).apply {
@@ -318,6 +377,7 @@ class NotesActivity : AppCompatActivity() {
         editor = field
         body.addView(field)
         var reminderAt: Long? = note?.reminderAt
+        selectedReminderAt = reminderAt
         var savedId: String? = note?.id
         val staged = mutableListOf<android.net.Uri>()
         val label = TextView(this)
@@ -328,24 +388,15 @@ class NotesActivity : AppCompatActivity() {
         body.addView(label)
         val reminderLabel = TextView(this)
         fun showReminder() {
+            reminderAt = selectedReminderAt
             reminderLabel.text = reminderAt?.let { "Напоминание: " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) } ?: "Напоминание не установлено"
         }
         showReminder()
         body.addView(reminderLabel)
         body.addView(button("Установить напоминание") {
-            val cal = java.util.Calendar.getInstance().apply { if (reminderAt != null) timeInMillis = reminderAt!! }
-            android.app.DatePickerDialog(this, { _, year, month, day ->
-                android.app.TimePickerDialog(this, { _, hour, minute ->
-                    cal.set(year, month, day, hour, minute, 0)
-                    cal.set(java.util.Calendar.MILLISECOND, 0)
-                    if (cal.timeInMillis > System.currentTimeMillis()) {
-                        reminderAt = cal.timeInMillis
-                        showReminder()
-                    } else message("Выберите время в будущем")
-                }, cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE), true).show()
-            }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)).show()
+            requestNotificationPermissionThenPick()
         })
-        body.addView(button("Убрать напоминание") { reminderAt = null; showReminder() })
+        body.addView(button("Убрать напоминание") { reminderAt = null; selectedReminderAt = null; showReminder() })
         body.addView(button("Голосовой ввод") { toggleVoice() })
         val dialog = AlertDialog.Builder(this).setTitle(if (note == null) "Новая заметка" else "Редактировать")
             .setView(ScrollView(this).apply { addView(body) })
@@ -358,7 +409,7 @@ class NotesActivity : AppCompatActivity() {
                     val parsed = NotesReminderTextParser.parse(text)
                     val saved = savedId?.let { store.updateText(it, parsed.text) } ?: store.save(parsed.text)
                     savedId = saved.id
-                    val due = parsed.reminderAt ?: reminderAt
+                    val due = parsed.reminderAt ?: selectedReminderAt ?: reminderAt
                     if (due != note?.reminderAt) store.setReminder(saved.id, due)
                     while (staged.isNotEmpty()) {
                         importAttachment(saved.id, staged.first())
@@ -368,7 +419,7 @@ class NotesActivity : AppCompatActivity() {
                  .onFailure { message(it.message ?: "Ошибка сохранения"); render() }
             }
         }
-        dialog.setOnDismissListener { editor = null; voice?.destroy(); voice = null; voiceButton?.text = "Голос" }
+        dialog.setOnDismissListener { editor = null; selectedReminderAt = null; voice?.destroy(); voice = null; voiceButton?.text = "Голос" }
         dialog.show()
     }
 }
