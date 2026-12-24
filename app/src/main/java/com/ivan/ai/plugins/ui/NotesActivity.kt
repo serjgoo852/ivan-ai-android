@@ -73,6 +73,9 @@ class NotesActivity : AppCompatActivity() {
     // Keep multi-document SAF as the primary path (photos/screenshots and documents).
     // Huawei/OEM providers can reject ACTION_OPEN_DOCUMENT; fall back first to one
     // OpenDocument result and then to the platform GetContent contract.
+    // Keep multi-document SAF as the primary path (photos/screenshots and documents).
+    // Huawei/OEM providers can reject ACTION_OPEN_DOCUMENT; fall back to OpenDocument,
+    // then to the platform GetContent contract. All launchers belong to this Activity.
     private val attachmentPicker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) importPickedAttachments(uris)
         else clearPendingAttachmentPick()
@@ -91,11 +94,15 @@ class NotesActivity : AppCompatActivity() {
         }
     }
 
+    private fun clearPendingAttachmentPick() {
+        pendingAttachmentNoteId = null
+        pendingAttachmentCallback = null
+    }
+
     private fun importPickedAttachments(uris: List<android.net.Uri>) {
         val noteId = pendingAttachmentNoteId
         val callback = pendingAttachmentCallback
-        pendingAttachmentNoteId = null
-        pendingAttachmentCallback = null
+        clearPendingAttachmentPick()
         if (noteId == null || callback == null) {
             showAttachmentPickerError("selected URI received without an active note editor")
             return
@@ -139,8 +146,6 @@ class NotesActivity : AppCompatActivity() {
         }
         pendingAttachmentNoteId = noteId
         pendingAttachmentCallback = callback
-        // Defer to the Activity main loop; do not retain or launch through an application
-        // or foreground-service context.
         window.decorView.post {
             if (isFinishing || isDestroyed ||
                 !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
@@ -194,94 +199,7 @@ class NotesActivity : AppCompatActivity() {
         Log.e("IvanAI.Notes", "ATTACHMENT_PICKER_ERROR: " + reason)
         Toast.makeText(this, "Выбор файлов недоступен: " + reason, Toast.LENGTH_LONG).show()
     }
-    private fun clearPendingAttachmentPick() {
-        pendingAttachmentNoteId = null
-        pendingAttachmentCallback = null
-    }
 
-    private fun importPickedAttachment(uri: android.net.Uri) {
-        val noteId = pendingAttachmentNoteId
-        val callback = pendingAttachmentCallback
-        pendingAttachmentNoteId = null
-        pendingAttachmentCallback = null
-        if (noteId == null || callback == null) {
-            showAttachmentPickerError("selected URI received without an active note editor")
-            return
-        }
-        runCatching {
-            val directory = java.io.File(filesDir, "notes_attachments").apply {
-                if (!exists() && !mkdirs()) error("Не удалось создать папку вложений: " + absolutePath)
-            }.canonicalFile
-            val displayName = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else null
-            } ?: "attachment"
-            val safeDisplayName = displayName.substringAfterLast('/').take(180).ifBlank { "attachment" }
-            val extension = safeDisplayName.substringAfterLast('.', "").takeIf { it.matches(Regex("[A-Za-z0-9]{1,10}")) }
-            val fileName = java.util.UUID.randomUUID().toString() + (extension?.let { "." + it } ?: ".bin")
-            val target = java.io.File(directory, fileName).canonicalFile
-            require(target.parentFile == directory) { "Недопустимый путь файла вложения." }
-            val input = contentResolver.openInputStream(uri) ?: error("Не удалось прочитать выбранный файл: " + safeDisplayName)
-            input.use { source -> target.outputStream().use { source.copyTo(it) } }
-            val mime = contentResolver.getType(uri) ?: "application/octet-stream"
-            store.addAttachment(noteId, NoteAttachment(java.util.UUID.randomUUID().toString(), fileName, safeDisplayName, mime, target.length()))
-            store.loadForUi().firstOrNull { it.id == noteId }?.attachments.orEmpty()
-        }.onSuccess(callback).onFailure { error ->
-            Log.e("IvanAI.Notes", "ATTACHMENT_IMPORT_FAILED: uri=" + uri + "; noteId=" + noteId, error)
-            Toast.makeText(this, "Не удалось добавить вложение: " + (error.message ?: error.javaClass.simpleName), Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun launchAttachmentPicker(noteId: String, callback: (List<NoteAttachment>) -> Unit) {
-        if (isFinishing || isDestroyed || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
-            showAttachmentPickerError("NotesActivity is not in a live STARTED state")
-            return
-        }
-        pendingAttachmentNoteId = noteId
-        pendingAttachmentCallback = callback
-        // ActivityResult launchers must be invoked by this live Activity, never by the
-        // application/service context. Defer one main-loop turn so dialog/window changes
-        // cannot race the launch on vendor Android builds.
-        window.decorView.post {
-            if (isFinishing || isDestroyed ||
-                !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
-                clearPendingAttachmentPick()
-                showAttachmentPickerError("NotesActivity stopped before SAF picker launch")
-                return@post
-            }
-            try {
-                attachmentPicker.launch(arrayOf("*/*"))
-                Log.i("IvanAI.Notes", "ATTACHMENT_SAF_LAUNCH: action=OPEN_DOCUMENT; noteId=" + noteId)
-            } catch (error: ActivityNotFoundException) {
-                launchAttachmentFallback(noteId, error)
-            } catch (error: IllegalStateException) {
-                launchAttachmentFallback(noteId, error)
-            } catch (error: RuntimeException) {
-                launchAttachmentFallback(noteId, error)
-            }
-        }
-    }
-
-    private fun launchAttachmentFallback(noteId: String, primaryError: Throwable) {
-        try {
-            if (isFinishing || isDestroyed ||
-                !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
-                error("NotesActivity is no longer RESUMED")
-            }
-            attachmentFallbackPicker.launch("*/*")
-            Log.w("IvanAI.Notes", "ATTACHMENT_SAF_FALLBACK: action=GET_CONTENT; noteId=" + noteId +
-                "; primary=" + primaryError.javaClass.simpleName + ": " + primaryError.message, primaryError)
-        } catch (fallbackError: Throwable) {
-            pendingAttachmentNoteId = null
-            pendingAttachmentCallback = null
-            Log.e("IvanAI.Notes", "ATTACHMENT_PICKER_UNAVAILABLE: primary=" + primaryError.message + "; fallback=" + fallbackError.message, fallbackError)
-            showAttachmentPickerError("SAF: " + primaryError.javaClass.simpleName + ": " + primaryError.message + "; fallback: " + fallbackError.javaClass.simpleName + ": " + fallbackError.message)
-        }
-    }
-
-    private fun showAttachmentPickerError(reason: String) {
-        Log.e("IvanAI.Notes", "ATTACHMENT_PICKER_ERROR: " + reason)
-        Toast.makeText(this, "Выбор файлов недоступен: " + reason, Toast.LENGTH_LONG).show()
-    }
     private val attachmentDownloadPicker = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val attachment = pendingDownload
         pendingDownload = null
