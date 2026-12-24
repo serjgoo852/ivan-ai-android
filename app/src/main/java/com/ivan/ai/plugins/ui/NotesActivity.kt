@@ -39,10 +39,33 @@ class NotesActivity : AppCompatActivity() {
             if (intent?.action == NotesScreenController.ACTION_CLOSE_SCREEN) finish()
         }
     }
-    private val picker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+    private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val callback = picked
         picked = null
-        if (uris.isNotEmpty()) callback?.invoke(uris)
+        if (uri != null) callback?.invoke(listOf(uri))
+    }
+    private val fallbackPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val callback = picked
+        picked = null
+        val uri = result.data?.data
+        if (result.resultCode == android.app.Activity.RESULT_OK && uri != null) callback?.invoke(listOf(uri))
+    }
+    private fun pickAttachment() {
+        check(!isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+            "Экран заметок не активен"
+        }
+        try {
+            picker.launch(arrayOf("*/*"))
+        } catch (first: Exception) {
+            android.util.Log.w("IvanAI.Notes", "NOTES_OPEN_DOCUMENT_FAILED", first)
+            try {
+                fallbackPicker.launch(Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"))
+            } catch (second: Exception) {
+                picked = null
+                android.util.Log.e("IvanAI.Notes", "NOTES_PICKER_FAILED", second)
+                message("Не удалось открыть выбор файла: ${second.message ?: second.javaClass.simpleName}")
+            }
+        }
     }
     private val export = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val item = pendingExport
@@ -105,7 +128,16 @@ class NotesActivity : AppCompatActivity() {
                         null -> {
                             val field = editor
                             if (field != null) field.append((if (field.text.isNotBlank()) " " else "") + phrase)
-                            else message("Скажите «закрой заметки» или откройте редактор")
+                            else runCatching {
+                                val parsed = NotesReminderTextParser.parse(phrase)
+                                val saved = store.save(parsed.text)
+                                parsed.reminderAt?.let { store.setReminder(saved.id, it) }
+                                render()
+                                message("Заметка сохранена: ${saved.text}")
+                            }.onFailure {
+                                android.util.Log.e("IvanAI.NotesVoice", "VOICE_NOTE_SAVE_FAILED", it)
+                                message("Не удалось сохранить заметку: ${it.message}")
+                            }
                         }
                     }
                 }
@@ -214,7 +246,7 @@ class NotesActivity : AppCompatActivity() {
         val label = TextView(this)
         body.addView(button("Добавить фото или документ") {
             picked = { uris -> staged.addAll(uris); label.text = "Выбрано файлов: ${staged.size}" }
-            picker.launch(arrayOf("*/*"))
+            pickAttachment()
         })
         body.addView(label)
         val reminderLabel = TextView(this)

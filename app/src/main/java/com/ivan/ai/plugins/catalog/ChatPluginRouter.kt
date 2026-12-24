@@ -48,18 +48,8 @@ class ChatPluginRouter(context: Context) {
     fun tryHandle(prompt: String): ChatResult? {
         val normalized = prompt.trim()
 
-        // App-level Notes navigation is intercepted before any plugin or Gemma routing.
-        // An empty response prevents the recognized command from being echoed back.
-        when (NotesNavigationCommandParser.parse(normalized)) {
-            NotesNavigationCommand.OPEN -> {
-                NotesScreenController.open(appContext)
-                return ChatResult("Заметки", "")
-            }
-            NotesNavigationCommand.CLOSE -> {
-                NotesScreenController.close(appContext)
-                return ChatResult("Заметки", "")
-            }
-            null -> Unit
+        com.ivan.ai.plugins.notes.NotesChatHandler.handle(appContext, normalized)?.let {
+            return ChatResult("Заметки", it)
         }
         if (ToysCommandParser.looksLikeGameRequest(normalized)) {
             val pack = store.toysPackage()

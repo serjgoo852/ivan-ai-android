@@ -366,7 +366,16 @@ class VoiceController(
             finishRecognition(id, releaseModel = recognizedText.isNotBlank()) {
                 if (recognizedText.isNotBlank()) {
                     Log.i(TAG, "VOSK_TEXT_ACCEPTED: sessionId=$id; chars=${recognizedText.length}")
-                    runCatching { onRecognized(recognizedText) }
+                    // Only explicit Notes commands from the chat service bypass draft insertion.
+                    // All other speech and all ASR lifecycle handling remain unchanged.
+                    runCatching {
+                        val reply = if (context is com.ivan.ai.service.OverlayForegroundService)
+                            com.ivan.ai.plugins.notes.NotesChatHandler.handle(context, recognizedText)
+                        else null
+                        if (reply != null) {
+                            Toast.makeText(context, reply, Toast.LENGTH_LONG).show()
+                        } else onRecognized(recognizedText)
+                    }
                         .onFailure { failure ->
                             Log.e(TAG, "VOSK_RECOGNIZED_CALLBACK_FAILED: sessionId=$id", failure)
                             showDiagnostic("Речь распознана, но не удалось передать текст в чат.")
