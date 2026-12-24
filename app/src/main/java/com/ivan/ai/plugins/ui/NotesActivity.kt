@@ -4,6 +4,9 @@ import android.os.Bundle
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import androidx.appcompat.app.AppCompatActivity
 import com.ivan.ai.AppLanguage
 import com.ivan.ai.R
@@ -16,6 +19,13 @@ class NotesActivity : AppCompatActivity() {
     private lateinit var store: NotesStore
     private var importCallback: ((NotesPackage) -> Unit)? = null
     private var pendingExport: String? = null
+    private var closeReceiverRegistered = false
+
+    private val closeNotesReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            if (intent?.action == NotesScreenController.ACTION_CLOSE_SCREEN && !isFinishing) finish()
+        }
+    }
 
     private val importPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val callback = importCallback
@@ -57,6 +67,14 @@ class NotesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        NotesScreenController.hideOverlay(this)
+        ContextCompat.registerReceiver(
+            this,
+            closeNotesReceiver,
+            IntentFilter(NotesScreenController.ACTION_CLOSE_SCREEN),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        closeReceiverRegistered = true
         store = NotesStore(this)
         window.setBackgroundDrawableResource(R.color.surface_main)
         setContentView(FrameLayout(this))
@@ -76,6 +94,15 @@ class NotesActivity : AppCompatActivity() {
                 exportPicker.launch("ivan-notes.json")
             }
         ).show(openNoteId) { if (!isFinishing) finish() }
+    }
+
+    override fun onDestroy() {
+        if (closeReceiverRegistered) {
+            runCatching { unregisterReceiver(closeNotesReceiver) }
+            closeReceiverRegistered = false
+        }
+        NotesScreenController.restoreOverlay(this)
+        super.onDestroy()
     }
 
     override fun attachBaseContext(newBase: android.content.Context) {
