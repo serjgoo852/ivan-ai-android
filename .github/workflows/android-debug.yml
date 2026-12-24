@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/plugin-system-png
+      - feat/full-candidate-tts-notes
     paths:
       - "app/src/main/**"
       - "app/src/test/**"
@@ -25,6 +26,7 @@ on:
     branches:
       - main
       - feature/plugin-system-png
+      - feat/notes-plugin-ui
     paths:
       - "app/src/main/**"
       - "app/src/test/**"
