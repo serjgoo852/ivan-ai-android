@@ -369,7 +369,8 @@ class VoiceController(
                     // Only explicit Notes commands from the chat service bypass draft insertion.
                     // All other speech and all ASR lifecycle handling remain unchanged.
                     runCatching {
-                        val reply = if (context is com.ivan.ai.service.OverlayForegroundService)
+                        val reply = if (context is com.ivan.ai.service.OverlayForegroundService &&
+                            com.ivan.ai.plugins.notes.NotesNavigationCommandParser.parse(recognizedText) == null)
                             com.ivan.ai.plugins.notes.NotesChatHandler.handle(context, recognizedText)
                         else null
                         if (reply != null) {
