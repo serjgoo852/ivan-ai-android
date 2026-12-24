@@ -20,6 +20,14 @@ class NotesNavigationCommandParserTest {
     }
 
     @Test
+    fun handlesSpeechPunctuationAndAssistantPrefixVariants() {
+        assertEquals(NotesNavigationCommand.OPEN, NotesNavigationCommandParser.parse("Иван: открой заметки!"))
+        assertEquals(NotesNavigationCommand.OPEN, NotesNavigationCommandParser.parse("  ОТКРОЙ   ЗАМЕТКУ.  "))
+        assertEquals(NotesNavigationCommand.CLOSE, NotesNavigationCommandParser.parse("Иван — закрой заметки?"))
+        assertEquals(NotesNavigationCommand.CLOSE, NotesNavigationCommandParser.parse("иван закрой   заметку"))
+    }
+
+    @Test
     fun doesNotConsumeNoteCreationOrOrdinaryPhrases() {
         assertNull(NotesNavigationCommandParser.parse("запиши заметку купить молоко"))
         assertNull(NotesNavigationCommandParser.parse("создай заметку позвонить врачу"))
