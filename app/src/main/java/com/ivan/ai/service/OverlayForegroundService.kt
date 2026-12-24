@@ -68,6 +68,7 @@ class OverlayForegroundService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
         val fullscreenVisibilityAction = intent?.action == ACTION_HIDE_HANDLE_FOR_FULLSCREEN ||
+            intent?.action == ACTION_HIDE_OVERLAY_FOR_NOTES ||
             intent?.action == ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN
         if (!fullscreenVisibilityAction) overlayController?.showHandle()
         when (intent?.action) {
@@ -85,6 +86,7 @@ class OverlayForegroundService : Service() {
             }
             OverlayImportContract.ACTION_RESTORE_PANEL -> overlayController?.restorePanel()
             ACTION_HIDE_HANDLE_FOR_FULLSCREEN -> overlayController?.hideHandleForFullscreen()
+            ACTION_HIDE_OVERLAY_FOR_NOTES -> overlayController?.hideHandleForFullscreen(ensureHandle = false)
             ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN -> overlayController?.restoreHandleAfterFullscreen()
         }
         return START_STICKY
@@ -142,6 +144,7 @@ class OverlayForegroundService : Service() {
     companion object {
         const val ACTION_LANGUAGE_CHANGED = "com.ivan.ai.action.LANGUAGE_CHANGED"
         const val ACTION_HIDE_HANDLE_FOR_FULLSCREEN = "com.ivan.ai.action.HIDE_HANDLE_FOR_FULLSCREEN"
+        const val ACTION_HIDE_OVERLAY_FOR_NOTES = "com.ivan.ai.action.HIDE_OVERLAY_FOR_NOTES"
         const val ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN = "com.ivan.ai.action.RESTORE_HANDLE_AFTER_FULLSCREEN"
         private const val CHANNEL_ID = "ivan_ai_overlay"
         private const val NOTIFICATION_ID = 1001
