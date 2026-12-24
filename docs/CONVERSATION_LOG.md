@@ -3572,3 +3572,7 @@ Changes on `feat/notes-plugin-ui` / PR #52:
 - Rechecked typed and voice open/close routing. The existing Notes chat card and its Open/Close actions were not rewritten.
 
 No merge to main. No changes to ChatAdapter, OverlayController, MainActivity, AndroidManifest, applicationId/signing, TimerAlarmService/TimerEngine/USAGE_ALARM, LocalMemoryStore/ivan_memory.enc, camera/Gemma, radio, games or converter engines. CI for the latest source SHA has not yet been produced through the available GitHub connection; no APK is issued until green checks and device validation.
+
+2026-12-24 — Notes follow-up fixes
+
+User asked to continue completing Notes. Code review identified three gaps and they were fixed on feat/notes-plugin-ui: voice Save commands were storing the command prefix with the note; JSON-imported reminders were not being scheduled; SAF attachment imports had no byte limits. Added payload-aware voice Save/Search/List routing, reminder scheduling/cancellation during package import, and attachment caps (20 MB/file, 50 MB/note, 32 attachments/note) with partial-file cleanup. Added parser tests for spoken Search/List. PR #52 remains unmerged; no APK until CI is green and Huawei Nova 12s verification is completed.
