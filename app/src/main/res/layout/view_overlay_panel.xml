@@ -173,6 +173,49 @@
                 android:text="@string/pitch_reset"
                 android:textSize="9sp" />
         </LinearLayout>
+        <TextView
+            android:id="@+id/speechRateLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/speech_rate_label"
+            android:textColor="@color/navy_900"
+            android:textStyle="bold"
+            android:textSize="11sp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <SeekBar
+                android:id="@+id/speechRateSeekBar"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:max="30"
+                android:progress="15" />
+            <TextView
+                android:id="@+id/speechRateValueLabel"
+                android:layout_width="52dp"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="1.00x"
+                android:textColor="@color/navy_900"
+                android:textSize="11sp" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/ttsVoiceLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/tts_voice_label"
+            android:textColor="@color/navy_900"
+            android:textStyle="bold"
+            android:textSize="11sp" />
+        <Spinner
+            android:id="@+id/ttsVoiceSpinner"
+            android:layout_width="match_parent"
+            android:layout_height="42dp" />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

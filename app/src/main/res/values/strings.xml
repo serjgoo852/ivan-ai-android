@@ -97,6 +97,8 @@
     <string name="activation_test_mode_notice">Тестовый режим: проверка активации ещё не подключена. Включение интернета не означает активацию.</string>
     <string name="activation_not_verified_notice">Файл сохранён как кандидат на активацию. Подпись и лицензия пока не проверяются.</string>
     <string name="pitch_label">Тон голоса (0,50–1,50)</string>
+    <string name="speech_rate_label">Скорость речи (0,85–1,15)</string>
+    <string name="tts_voice_label">Русский голос</string>
     <string name="pitch_reset">Сброс</string>
     <string name="pitch_preview">Проверить голос</string>
     <string name="pitch_preview_text">Привет! Проверяем высоту моего голоса.</string>

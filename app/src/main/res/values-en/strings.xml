@@ -96,6 +96,8 @@
     <string name="activation_test_mode_notice">Test mode: activation verification is not connected yet. Enabling the internet does not activate the app.</string>
     <string name="activation_not_verified_notice">The file was saved as a possible activation file. Its signature and license are not verified.</string>
     <string name="pitch_label">Voice pitch (0.50–1.50)</string>
+    <string name="speech_rate_label">Speech rate (0.85–1.15)</string>
+    <string name="tts_voice_label">Russian voice</string>
     <string name="pitch_reset">Reset</string>
     <string name="pitch_preview">Preview voice</string>
     <string name="pitch_preview_text">Hello! Let\'s check my voice pitch.</string>
