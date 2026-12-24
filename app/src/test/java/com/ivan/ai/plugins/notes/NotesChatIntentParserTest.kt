@@ -15,6 +15,11 @@ class NotesChatIntentParserTest {
         assertEquals(NotesChatIntent.Search("купить хлеб"), NotesChatIntentParser.parse("Иван, найди заметку купить хлеб"))
         assertEquals(NotesChatIntent.ListAll, NotesChatIntentParser.parse("покажи мои заметки"))
     }
+    @Test fun deleteIntentIsParsedWithoutCapturingOrdinaryQuestions() {
+        assertEquals(NotesChatIntent.Delete("покупки"), NotesChatIntentParser.parse("Иван, удали заметку покупки"))
+        assertNull(NotesChatIntentParser.parse("как удалить заметку в телефоне"))
+    }
+
     @Test fun saveDoesNotBecomeNavigation() {
         assertEquals(NotesChatIntent.Save("купить хлеб"), NotesChatIntentParser.parse("Иван, запиши заметку купить хлеб"))
         assertEquals(NotesChatIntent.Save("позвонить завтра"), NotesChatIntentParser.parse("заметка: позвонить завтра"))
