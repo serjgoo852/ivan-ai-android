@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicLong
  */
 class DiagramPngFileStore(private val directory: File) {
     fun save(bytes: ByteArray): File {
-        require(bytes.isPng()) { "The renderer did not return a valid PNG file." }
+        require(isPng(bytes)) { "The renderer did not return a valid PNG file." }
         require(bytes.size <= MAX_PNG_BYTES) { "The generated PNG is too large." }
         if (!directory.exists() && !directory.mkdirs()) {
             throw IllegalStateException("Could not create the diagram storage directory.")
@@ -39,8 +39,8 @@ class DiagramPngFileStore(private val directory: File) {
         const val MAX_PNG_BYTES = 16 * 1024 * 1024
         private val sequence = AtomicLong()
 
-        fun ByteArray.isPng(): Boolean =
-            size >= PNG_SIGNATURE.size && PNG_SIGNATURE.indices.all { this[it] == PNG_SIGNATURE[it] }
+        private fun isPng(bytes: ByteArray): Boolean =
+            bytes.size >= PNG_SIGNATURE.size && PNG_SIGNATURE.indices.all { bytes[it] == PNG_SIGNATURE[it] }
 
         private val PNG_SIGNATURE = byteArrayOf(
             0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
