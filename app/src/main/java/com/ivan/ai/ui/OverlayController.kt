@@ -906,8 +906,11 @@ class OverlayController(private val context: Context) {
     }
 
     private fun handleRecognizedVoiceText(recognizedText: String) {
+        // Resolve navigation before consulting panelView/chatDraft or starting any model work.
         handler.post {
-            when (NotesNavigationCommandParser.parse(recognizedText)) {
+            val navigation = NotesNavigationCommandParser.parse(recognizedText)
+            Log.i("IvanAI.Notes", "VOICE_NAVIGATION_CHECK: command=" + navigation + "; chars=" + recognizedText.length)
+            when (navigation) {
                 NotesNavigationCommand.OPEN -> {
                     runCatching { NotesScreenController.open(context) }
                         .onFailure { Log.e("IvanAI.Notes", "VOICE_OPEN_NOTES_FAILED", it) }
@@ -915,6 +918,7 @@ class OverlayController(private val context: Context) {
                 }
                 NotesNavigationCommand.CLOSE -> {
                     NotesScreenController.close(context)
+                    Log.i("IvanAI.Notes", "VOICE_CLOSE_NOTES_REQUESTED")
                     return@post
                 }
                 null -> Unit
