@@ -81,7 +81,7 @@ object SchemaPngRenderer {
             )
         }
         val textWidth = nodeWidth - if (horizontal) 48f else 100f
-        val wrapped = nodes.map { wrapLabel(it, textPaint, textWidth, 5) }
+        val wrapped = nodes.map { wrapLabel(it, textPaint, textWidth, if (horizontal) 10 else 4) }
         val nodeHeights = wrapped.map { (48f + it.size * lineHeight + 28f).coerceAtLeast(136f) }
         val gap = if (horizontal) 48f else 64f
         val top = 170f
@@ -206,8 +206,8 @@ object SchemaPngRenderer {
     private fun drawArrow(canvas: Canvas, sx: Float, sy: Float, ex: Float, ey: Float, paint: Paint) {
         canvas.drawLine(sx, sy, ex, ey, paint)
         if (sx == ex) {
-            canvas.drawLine(ex, ey, ex - 13f, ey - 15f, paint)
-            canvas.drawLine(ex, ey, ex + 13f, ey - 15f, paint)
+            canvas.drawLine(ex, ey, ex - 13f, ey + 15f, paint)
+            canvas.drawLine(ex, ey, ex + 13f, ey + 15f, paint)
         } else {
             canvas.drawLine(ex, ey, ex - 15f, ey - 13f, paint)
             canvas.drawLine(ex, ey, ex - 15f, ey + 13f, paint)
