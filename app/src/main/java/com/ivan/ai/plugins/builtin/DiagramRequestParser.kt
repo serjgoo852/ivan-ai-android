@@ -31,8 +31,8 @@ object DiagramRequestParser {
         val body = normalized.substringAfter(':', "").trim()
         val nodes = if (body.isNotBlank()) {
             body.split(Regex("[\\n;]+"))
-                .map(String::trim)
-                .filter(String::isNotBlank)
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
                 .joinToString("\n")
         } else fallbackNodes.trim()
 
