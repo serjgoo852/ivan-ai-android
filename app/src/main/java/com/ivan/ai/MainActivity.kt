@@ -172,23 +172,9 @@ class MainActivity : AppCompatActivity() {
             onNotesPackageImported = null
             if (uri != null && callback != null) {
                 val result = runCatching {
-                    val bytes = java.io.ByteArrayOutputStream()
                     val input = contentResolver.openInputStream(uri)
                         ?: error(getString(R.string.ui_error_open_notes_json))
-                    input.use { stream ->
-                        val buffer = ByteArray(8192)
-                        var total = 0
-                        while (true) {
-                            val count = stream.read(buffer)
-                            if (count < 0) break
-                            total += count
-                            require(total <= com.ivan.ai.plugins.notes.NotesPackage.MAX_PACKAGE_BYTES) {
-                                getString(R.string.ui_error_notes_json_too_large)
-                            }
-                            bytes.write(buffer, 0, count)
-                        }
-                    }
-                    com.ivan.ai.plugins.notes.NotesPackage.parse(bytes.toString(Charsets.UTF_8.name()))
+                    input.use { stream -> com.ivan.ai.plugins.notes.NotesPackage.parse(stream) }
                 }
                 result.onSuccess(callback).onFailure { error ->
                     Log.e("IvanAI.Notes", "NOTES_PACKAGE_IMPORT_FAILED", error)
