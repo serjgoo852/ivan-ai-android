@@ -33,7 +33,6 @@ object DiagramRequestParser {
             body.split(Regex("[\\n;]+"))
                 .map(String::trim)
                 .filter(String::isNotBlank)
-                .take(SchemaPngRenderer.MAX_NODES)
                 .joinToString("\\n")
         } else fallbackNodes.trim()
 
