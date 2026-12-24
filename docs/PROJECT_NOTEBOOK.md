@@ -2561,3 +2561,13 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 - MediaStore writes now target `Pictures/IvanAI`, insert with `IS_PENDING=1`, copy bytes, explicitly flush and close the destination stream, reject empty source data, then publish with `IS_PENDING=0`. Failed writes attempt to delete the incomplete row and propagate the original exception.
 - The UI now reports the exception category (`SecurityException`, `FileNotFoundException`, `IOException` or the concrete class) and message in a Toast and logs the full exception; the save button remains disabled until completion.
 - Added a focused JVM/Robolectric test for reading the app-private `file://` source and rejecting unsupported schemes. Branch `feature/diagram-png-hardening` only; main, PR #52, Notes/ZIP and protected components are unchanged. CI pending.
+
+## 2026-12-24 — Freeze PNG diagram plugin checkpoint and catalog metadata
+
+- Зафиксировано состояние ветки `feature/diagram-png-hardening`: HEAD `cd33cc4e220768ee562abde7611032e76e39ff7f8d53ced797359890fad1b4a1`. Новые доработки плагинов на этом этапе прекращены.
+- Android Debug Build #1004 (`51572294045`) на точном HEAD завершился SUCCESS: JVM unit tests, проверка persistent signing secrets, debug APK assembly и artifact upload — PASS. Artifact `17762995178` (`ivan-ai-android-debug`), 100,774,059 bytes; ZIP SHA-256 `84019bfa68bdac66fa3c9bcadb98961e4c14cdef568d91b626dd65c94e2956ba`; expires 2026-12-31.
+- Каталоговый JSON `diagram.process-flow` остаётся data-only пакетом версии 1.0.0; сам манифест `plugins/packages/process-flow.json` не менялся. Обновлены только его описание/версия в каталоге и README: отдельный ZIP не нужен, поскольку шаблон импортируется JSON, а `schema_png` engine и ImageViewerDialog входят в APK.
+- `plugins/ready-to-install/ivan-notes-1.0.0.zip` не изменялся и не удалялся. Другие ZIP и `SHA256SUMS.txt` также не менялись.
+- Проверка GitHub compare от базы PR #52 head `c8ea8942f42ef853d6c1b969221c11e736bcd56afdffd1ebb24f2566fda71581` к текущему HEAD: 46 commits ahead, 0 behind; изменены 19 файлов PNG feature/test/docs/build-config. Изменение `app/build.gradle.kts` — только добавление Robolectric test dependency; `applicationId` и signing config совпадают с базой. Manifest, TimerEngine/TimerAlarmService/USAGE_ALARM, LocalMemoryStore/`ivan_memory.enc`, камера, радио, игры и конвертеры отсутствуют в diff.
+- `main` остался на `23e8eab5e323b7fc303bd3b93447454ac43b67946df627ddaaa70e9de324fe68`; PR #52 открыт, Draft, не merged. Слияния не выполнялось.
+- Это удалённая проверка GitHub commit/tree/diff; локальный рабочий каталог не подключён, поэтому локальный `git status` не заявляется. Рабочее состояние ветки на GitHub чистое относительно созданных коммитов.

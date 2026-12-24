@@ -4,11 +4,12 @@
     {
       "id": "diagram.process-flow",
       "title": "Шаблон: рабочий процесс",
-      "description": "Готовая блок-схема типового рабочего процесса.",
+      "description": "Data-only шаблон последовательной PNG-блок-схемы; встроенный движок поддерживает разбор шагов, вертикальные и горизонтальные стрелки и сохранение PNG из просмотрщика.",
       "packageFile": "process-flow.json",
+      "version": "1.0.0",
       "sha256": "3ccf58d71f4431d19a961152e25347a36cc902aefe55e622317ebb614dfb084e",
       "title_en": "Template: Workflow",
-      "description_en": "A ready-to-use flowchart for a typical workflow."
+      "description_en": "Data-only template for sequential PNG flowcharts; the built-in engine supports step parsing, vertical and horizontal arrows, and PNG export from the image viewer."
     },
     {
       "id": "ivan.plugin.converters",
