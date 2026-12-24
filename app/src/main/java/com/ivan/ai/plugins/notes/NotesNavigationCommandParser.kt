@@ -9,6 +9,7 @@ object NotesNavigationCommandParser {
     private val openWords = setOf("открой", "открыть", "включи", "включить")
     private val closeWords = setOf("закрой", "закрыть", "выключи", "выключить")
     private val noteNouns = setOf("заметку", "заметки")
+    private val harmlessWords = setOf("иван", "эй", "ну", "пожалуйста")
 
     fun normalize(input: String): String = input
         .lowercase(Locale.ROOT)
@@ -30,7 +31,7 @@ object NotesNavigationCommandParser {
             }
         }.distinct()
         if (commands.size != 1 || words.none { it in noteNouns }) return null
-        if (words.any { it !in openWords && it !in closeWords && it !in noteNouns }) return null
+        if (words.any { it !in openWords && it !in closeWords && it !in noteNouns && it !in harmlessWords }) return null
         return commands.single()
     }
 }

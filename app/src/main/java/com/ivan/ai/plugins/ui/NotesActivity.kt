@@ -109,7 +109,7 @@ class NotesActivity : AppCompatActivity() {
         }
         notes.forEach { note ->
             notesContainer.addView(TextView(this).apply {
-                text = note.title + "\\n" + note.text
+                text = note.title + "\n" + note.text
                 textSize = 16f
                 setPadding(dp(12), dp(10), dp(12), dp(10))
                 setBackgroundColor(0xFFF2F4F7.toInt())

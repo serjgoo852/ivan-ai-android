@@ -53,7 +53,7 @@ class ChatPluginRouter(context: Context) {
         when (NotesNavigationCommandParser.parse(normalized)) {
             NotesNavigationCommand.OPEN -> {
                 NotesScreenController.open(appContext)
-                return ChatResult(s(R.string.router_notes), "")
+                return ChatResult("Заметки", "")
             }
             NotesNavigationCommand.CLOSE -> {
                 NotesScreenController.close(appContext)
