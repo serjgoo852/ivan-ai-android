@@ -127,8 +127,8 @@ class NotesActivity : AppCompatActivity() {
             { json ->
                 pendingExport = json
                 exportPicker.launch("ivan-notes.json")
-            }
-        , onVoiceCommand = ::toggleNotesVoice
+            },
+            onVoiceCommand = ::toggleNotesVoice
         ).show(openNoteId) { if (!isFinishing) finish() }
     }
 
