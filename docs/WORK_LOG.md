@@ -3902,3 +3902,15 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - `NotesReminderReceiver` now logs when runtime permission/system notification settings block delivery and logs notification-post failures.
 - No changes to applicationId/signing, TimerAlarmService, TimerEngine, USAGE_ALARM, LocalMemoryStore, ivan_memory.enc, radio/game/converter engines, or main.
 - Changes are on `feat/notes-plugin-ui` / PR #52, based on requested review of HEAD `cc2b4e30`. CI must validate the resulting branch HEAD, not the earlier SHA; Huawei Nova 12s runtime verification remains pending.
+
+
+## 2026-12-24 — PNG diagram engine hardening (separate branch)
+
+- Work branch: `feature/diagram-png-hardening`, created from `feat/notes-plugin-ui` at `c8ea8942f42ef853d6c1b969221c11e736bcd56afdffd1ebb24f2566fda71581`. Code HEAD before journal update: `6e66f2ee97cc4382c7723bf2fce97449013e9b3d66f565b065fb06d314f4da31`.
+- Scope: existing `diagram.png` engine and chat routing only. No photo-editor features added. `main` was not changed; PR #52 remains open and Draft. No merge or APK distribution.
+- Chat routing now recognises explicit diagram requests, uses the installed process-flow template when matched, asks for block content instead of silently falling through when no blocks/template exist, and returns user-visible failures for renderer/output/storage errors.
+- Renderer retains legacy defaults (vertical direction, rounded blocks, blue palette) and accepts optional direction, shape and palette inputs. Added measured multi-line labels, title fitting, horizontal/vertical layouts, rectangular/rounded/oval blocks, and blue/green/amber/dark palettes. Existing plugin ID and version remain `diagram.png` / `1.0.0`.
+- Generated chat images are atomically stored under private `filesDir/ivan_diagram_images`, not `cacheDir`. Existing MainActivity SAF `CreateDocument("image/png")` export was retained unchanged.
+- Added Robolectric coverage for PNG signature/decode/dimensions, long-label wrapping, direction/shape/palette, validation failures, request parsing/clarification, and request → render → private file → chat file-URI decoding.
+- Changed files are limited to PNG renderer/plugin/router/dialog, PNG file store/request parser, Gradle test configuration, and focused PNG tests. Notes source files and `plugins/ready-to-install/ivan-notes-1.0.0.zip` were not changed. Protected application identity/signing, timer, memory, camera, radio, games and converter engine files were not changed.
+- Verification status: tests are authored but not executed. GitHub Actions returned no runs for the code HEAD on either `push` or `pull_request`; the local environment has no Gradle installation and cannot resolve GitHub to clone/run the wrapper. Therefore build/JVM status is **NOT VERIFIED**, not PASS. Huawei Nova 12s manual verification remains pending.
