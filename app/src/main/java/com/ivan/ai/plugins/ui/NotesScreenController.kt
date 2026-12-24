@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.ivan.ai.MainActivity
 
 /**
  * Single navigation entry point for Notes from chat cards, voice and plugin screens.
@@ -18,15 +19,23 @@ object NotesScreenController {
     fun open(context: Context, noteId: String? = null) {
         val appContext = context.applicationContext
         send(appContext, ACTION_HIDE_OVERLAY)
-        val intent = Intent(context, NotesActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (!noteId.isNullOrBlank()) putExtra(NotesActivity.EXTRA_NOTE_ID, noteId)
+        // Service-originated navigation is handed to MainActivity first.
+        val intent = if (context is Activity) {
+            Intent(context, NotesActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                if (!noteId.isNullOrBlank()) putExtra(NotesActivity.EXTRA_NOTE_ID, noteId)
+            }
+        } else {
+            Intent(context, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra(MainActivity.EXTRA_OPEN_NOTES_DIALOG, true)
+            }
         }
         runCatching { context.startActivity(intent) }
+            .onSuccess { Log.i("IvanAI.Notes", "NOTES_SCREEN_OPEN_REQUESTED: activityContext=" + (context is Activity)) }
             .onFailure {
                 send(appContext, ACTION_RESTORE_OVERLAY)
-                Log.e("IvanAI.Notes", "NOTES_SCREEN_OPEN_FAILED", it)
+                Log.e("IvanAI.Notes", "NOTES_SCREEN_OPEN_FAILED: activityContext=" + (context is Activity), it)
                 throw it
             }
     }
