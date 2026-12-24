@@ -27,9 +27,11 @@ class OverlayForegroundService : Service() {
         override fun onReceive(context: android.content.Context?, intent: Intent?) {
             when (intent?.action) {
                 com.ivan.ai.plugins.ui.NotesScreenController.ACTION_HIDE_OVERLAY ->
-                    overlayController?.hideHandleForFullscreen()
+                    runCatching { overlayController?.hideHandleForFullscreen() }
+                        .onFailure { android.util.Log.w("IvanAI.Notes", "OVERLAY_HIDE_FOR_NOTES_FAILED", it) }
                 com.ivan.ai.plugins.ui.NotesScreenController.ACTION_RESTORE_OVERLAY ->
-                    overlayController?.restoreHandleAfterFullscreen()
+                    runCatching { overlayController?.restoreHandleAfterFullscreen() }
+                        .onFailure { android.util.Log.w("IvanAI.Notes", "OVERLAY_RESTORE_AFTER_NOTES_FAILED", it) }
             }
         }
     }
