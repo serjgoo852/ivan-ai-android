@@ -300,7 +300,6 @@ data class NotesPackage(
                 parsed.values.sortedByDescending { it.updatedAt }
             )
         }
-}
 
         fun fromNotes(notes: List<NoteRecord>): NotesPackage =
             NotesPackage(NotesPluginMetadata(), mergeNotesById(emptyList(), notes))
