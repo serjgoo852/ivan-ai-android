@@ -76,7 +76,42 @@ class NotesStore(context: Context) {
     }
 
     @Synchronized
-    fun loadForUi(): List<NoteRecord> = readNotes()
+    fun loadForUi(): List<NoteRecord> = readNotes().also { publishSnapshot(it) }
+
+    /** Persist the attachment removal first, then delete its private file. A crash can leave an orphan,
+     * but can never restore a removed attachment from stale JSON. */
+    @Synchronized
+    fun removeAttachment(noteId: String, attachmentId: String): NoteRecord {
+        val current = readNotes()
+        val note = current.firstOrNull { it.id == noteId } ?: error("Заметка не найдена.")
+        val attachment = note.attachments.firstOrNull { it.id == attachmentId } ?: error("Вложение не найдено.")
+        val updated = note.copy(
+            attachments = note.attachments.filterNot { it.id == attachmentId },
+            updatedAt = System.currentTimeMillis()
+        )
+        persist(current.map { if (it.id == noteId) updated else it })
+        val attachmentDir = File(appContext.filesDir, "notes_attachments").canonicalFile
+        val target = File(attachmentDir, attachment.fileName).canonicalFile
+        require(target.parentFile == attachmentDir) { "Недопустимый путь вложения." }
+        if (target.exists() && !target.delete()) {
+            throw IllegalStateException("Вложение удалено из заметки, но файл не удалось удалить: " + attachment.displayName)
+        }
+        return updated
+    }
+
+    @Synchronized
+    fun addAttachment(noteId: String, attachment: NoteAttachment): NoteRecord {
+        require(attachment.fileName.matches(Regex("[A-Za-z0-9._-]{1,160}")) && !attachment.fileName.contains("..")) {
+            "Недопустимое имя файла вложения."
+        }
+        val current = readNotes()
+        val note = current.firstOrNull { it.id == noteId } ?: error("Заметка не найдена.")
+        require(note.attachments.size < 32) { "Можно добавить не более 32 вложений." }
+        require(note.attachments.none { it.id == attachment.id || it.fileName == attachment.fileName }) { "Это вложение уже добавлено." }
+        val updated = note.copy(attachments = note.attachments + attachment, updatedAt = System.currentTimeMillis())
+        persist(current.map { if (it.id == noteId) updated else it })
+        return updated
+    }
 
     @Synchronized
     fun update(id: String, text: String, pinned: Boolean): NoteRecord {
