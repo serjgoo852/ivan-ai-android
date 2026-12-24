@@ -187,7 +187,7 @@ class NotesDialog(
     private fun edit(note: NoteRecord?, done: () -> Unit) {
         var reminderAt: Long? = note?.reminderAt
         val body = column().apply { setPadding(dp(16), dp(8), dp(16), dp(8)) }
-        val this.text = EditText(activity).apply {
+        val text = EditText(activity).apply {
             hint = t("Текст заметки", "Note text")
             minLines = 4
             maxLines = 10
@@ -195,7 +195,7 @@ class NotesDialog(
             setText(note?.text.orEmpty())
         }
         val pin = CheckBox(activity).apply {
-            this.this.text = t("Закрепить заметку", "Pin note")
+            this.text = t("Закрепить заметку", "Pin note")
             isChecked = note?.pinned ?: false
         }
         val reminderLabel = TextView(activity).apply {
@@ -204,7 +204,7 @@ class NotesDialog(
             setPadding(0, dp(4), 0, dp(4))
         }
         fun renderReminder() {
-            reminderLabel.this.text = reminderAt?.let {
+            reminderLabel.text = reminderAt?.let {
                 t("Напоминание: ", "Reminder: ") +
                     DateFormat.getDateFormat(activity).format(Date(it)) + " " +
                     DateFormat.getTimeFormat(activity).format(Date(it))
