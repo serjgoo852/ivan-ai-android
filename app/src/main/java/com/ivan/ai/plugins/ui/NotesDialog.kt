@@ -25,7 +25,8 @@ class NotesDialog(
     private val activity: Activity,
     private val store: NotesStore,
     private val importNotes: (((NotesPackage) -> Unit) -> Unit),
-    private val exportNotes: (String) -> Unit
+    private val exportNotes: (String) -> Unit,
+    private val onVoiceCommand: () -> Unit = {}
 ) {
     private fun t(ru: String, en: String) = if (AppLanguage.current(activity) == "en") en else ru
     private fun dp(n: Int) = (n * activity.resources.displayMetrics.density).toInt()
@@ -56,6 +57,10 @@ class NotesDialog(
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFF17324F.toInt())
         }, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(button(t("🎤 Голос", "🎤 Voice")) { onVoiceCommand() }.apply {
+            minHeight = dp(44)
+            setPadding(dp(10), 0, dp(10), 0)
+        })
         header.addView(button(t("✕ Закрыть", "✕ Close")) { listDialog.dismiss() }.apply {
             minHeight = dp(44)
             setPadding(dp(12), 0, dp(12), 0)
