@@ -1,6 +1,8 @@
 package com.ivan.ai.plugins.ui
 
 import android.os.Bundle
+import android.net.Uri
+import android.util.Log
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,12 +45,42 @@ class NotesActivity : AppCompatActivity() {
         }
     }
 
-    // Keep new Notes picker registered after the original import/export launchers.
-    private var onAttachmentPicked: ((android.net.Uri?) -> Unit)? = null
-    private val attachmentPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    // Both launchers belong to this Activity (never to the dialog window).
+    // GetContent is the primary route on Huawei; OpenDocument is a SAF fallback.
+    private var onAttachmentPicked: ((Uri?) -> Unit)? = null
+    private val attachmentPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        deliverAttachmentResult(uri)
+    }
+    private val attachmentSafPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        deliverAttachmentResult(uri)
+    }
+
+    private fun deliverAttachmentResult(uri: Uri?) {
         val callback = onAttachmentPicked
         onAttachmentPicked = null
         callback?.invoke(uri)
+    }
+
+    private fun launchAttachmentPicker(imagesOnly: Boolean, callback: (Uri?) -> Unit) {
+        onAttachmentPicked = callback
+        val mimeType = if (imagesOnly) "image/*" else "*/*"
+        runCatching {
+            attachmentPicker.launch(mimeType)
+        }.onFailure { getContentError ->
+            Log.w("IvanAI.Notes", "GET_CONTENT_PICKER_FAILED; trying ACTION_OPEN_DOCUMENT", getContentError)
+            runCatching {
+                attachmentSafPicker.launch(arrayOf(mimeType))
+            }.onFailure { safError ->
+                onAttachmentPicked = null
+                callback(null)
+                Log.e("IvanAI.Notes", "NOTES_ATTACHMENT_PICKER_UNAVAILABLE", safError)
+                Toast.makeText(
+                    this,
+                    "Не удалось открыть выбор файлов. Проверьте доступность приложения «Файлы» и повторите попытку.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,14 +105,7 @@ class NotesActivity : AppCompatActivity() {
                 exportPicker.launch("ivan-notes.json")
             },
             onPickAttachment = { imagesOnly, callback ->
-                onAttachmentPicked = callback
-                runCatching {
-                    attachmentPicker.launch(if (imagesOnly) arrayOf("image/*") else arrayOf("*/*"))
-                }.onFailure {
-                    onAttachmentPicked = null
-                    callback(null)
-                    Toast.makeText(this, it.localizedMessage ?: getString(R.string.ui_error_open_selected_file), Toast.LENGTH_LONG).show()
-                }
+                window.decorView.post { launchAttachmentPicker(imagesOnly, callback) }
             }
         ).show(openNoteId) { if (!isFinishing) finish() }
     }
