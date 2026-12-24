@@ -30,8 +30,13 @@ object DiagramRequestParser {
 
         val body = normalized.substringAfter(':', "").trim()
         val nodes = if (body.isNotBlank()) {
-            body.split(Regex("[\\n;]+"))
-                .map { it.trim() }
+            body.replace("\r\n", "\n").replace('\r', '\n')
+                .split(Regex("[,;\\n]+"))
+                .map { part ->
+                    part.trim()
+                        .replace(Regex("^(?:[-*•▪◦]|\\d{1,2}[.)])\\s*"), "")
+                        .trim()
+                }
                 .filter { it.isNotBlank() }
                 .joinToString("\n")
         } else fallbackNodes.trim()

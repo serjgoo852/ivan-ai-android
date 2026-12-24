@@ -38,4 +38,37 @@ class DiagramRequestParserTest {
         val request = DiagramRequestParser.parse("Создай схему: $input")!!
         assertEquals(15, request.nodes.lines().size)
     }
+    @Test fun teaProcessRequestParsesFiveSequentialBlocks() {
+        val request = DiagramRequestParser.parse(
+            "Создай PNG-схему процесса приготовления чая: налить воду, вскипятить, положить чай, залить кипятком, дать настояться."
+        )!!
+
+        assertEquals(
+            listOf("налить воду", "вскипятить", "положить чай", "залить кипятком", "дать настояться."),
+            request.nodes.lines()
+        )
+        assertEquals(5, request.nodes.lines().size)
+    }
+
+    @Test fun parsesCommaSeparatedAndNumberedBulletStepsAfterColon() {
+        val request = DiagramRequestParser.parse(
+            "Создай схему процесса:\n1. Налить воду\n2) Вскипятить\n• Положить чай\n- Дать настояться"
+        )!!
+
+        assertEquals(
+            listOf("Налить воду", "Вскипятить", "Положить чай", "Дать настояться"),
+            request.nodes.lines()
+        )
+    }
+
+    @Test fun doesNotDropBlocksOrTruncateLongLabelsBeforeRendererValidation() {
+        val tooMany = (1..13).joinToString(", ") { "Блок $it" }
+        val request = DiagramRequestParser.parse("Создай схему: $tooMany")!!
+        assertEquals(13, request.nodes.lines().size)
+
+        val longLabel = "А".repeat(241)
+        val longRequest = DiagramRequestParser.parse("Создай схему: $longLabel")!!
+        assertEquals(longLabel, longRequest.nodes)
+    }
+
 }

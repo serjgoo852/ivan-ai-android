@@ -2527,3 +2527,10 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 
 
 - Final CI checkpoint for PNG hardening: Android Debug Build #996 (`51558443142`) SUCCESS on `ba13e194c36b53add4874518789b6a21ca9acc4b6201e02a324dd465357fa44f`; JVM unit tests, debug APK build, signing validation and artifact upload all succeeded. Artifact ID `17755763208`, ZIP SHA-256 `aee710d64d36115ad5e98819885cbf2b5d641abcd2d521461080d6110dab7fd5`. Do not distribute/install based on CI alone; Huawei Nova 12s device acceptance is still pending. main remains unchanged and PR #52 remains Draft.
+
+
+### PNG diagram parsing follow-up — 2026-12-24
+
+- Fixed comma-separated process descriptions: each comma/semicolon/newline-delimited item after the colon becomes an individual diagram node; leading numbered and bullet markers are stripped.
+- Added the exact tea-process regression (5 nodes), numbered/bulleted multiline coverage, and guards confirming the parser does not silently drop excess nodes or truncate overlong labels. Existing renderer validation remains authoritative for 1–12 nodes and 240 characters per label.
+- Branch: `feature/diagram-png-hardening`. No merge; PR #52 remains Draft; protected components and Notes ZIP remain untouched. Awaiting CI and Huawei retest.

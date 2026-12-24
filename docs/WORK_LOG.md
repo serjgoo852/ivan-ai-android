@@ -3930,3 +3930,12 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - CI artifact: ID `17755763208`, size `100,769,962` bytes, ZIP SHA-256 `aee710d64d36115ad5e98819885cbf2b5d641abcd2d521461080d6110dab7fd5`. Artifact is retained by Actions but is not being distributed; physical Huawei Nova 12s acceptance is still required.
 - The earlier run #995 failure was limited to the malformed newline fixture and was corrected before #996. No production-code change was needed for that test failure.
 - main remains unchanged; PR #52 remains Draft. The Notes plugin ZIP and protected runtime engines remain outside the diff.
+
+
+## 2026-12-24 — PNG diagram comma-separated step parsing regression
+
+- Huawei Nova 12s manual acceptance found that a natural-language process description after the colon was passed to the renderer as one block when steps were comma-separated.
+- Updated `DiagramRequestParser` to split the body after the colon on commas, semicolons and line breaks, and to remove leading numbered/bullet markers from each step.
+- Added regression coverage for the exact tea-process request (five blocks), numbered/bulleted multiline steps, and preservation of excess block counts/overlong labels for the renderer's existing 1–12 block and 240-character validation.
+- Scope remains `feature/diagram-png-hardening`; no changes to `main`, PR #52, Notes package, app identity/signing, timer/memory/camera/radio/game/converter components.
+- CI run for this fix is pending; Huawei retest required after fresh debug APK.
