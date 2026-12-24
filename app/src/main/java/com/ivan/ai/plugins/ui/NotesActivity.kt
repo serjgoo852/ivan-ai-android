@@ -140,7 +140,7 @@ class NotesActivity : AppCompatActivity() {
             context = this,
             onRecognized = { phrase -> runOnUiThread {
                 if (!isFinishing && !isDestroyed) {
-                    when (NotesChatIntentParser.parse(phrase)) {
+                    when (val command = NotesChatIntentParser.parse(phrase)) {
                         NotesChatIntent.Close -> finish()
                         NotesChatIntent.Open -> message("Заметки уже открыты")
                         NotesChatIntent.Enable -> {
@@ -152,20 +152,10 @@ class NotesActivity : AppCompatActivity() {
                             message("Заметки выключены")
                             finish()
                         }
-                        else -> {
-                            val field = editor
-                            if (field != null) field.append((if (field.text.isNotBlank()) " " else "") + phrase)
-                            else runCatching {
-                                val parsed = NotesReminderTextParser.parse(phrase)
-                                val saved = store.save(parsed.text)
-                                parsed.reminderAt?.let { store.setReminder(saved.id, it) }
-                                render()
-                                message("Заметка сохранена: ${saved.text}")
-                            }.onFailure {
-                                android.util.Log.e("IvanAI.NotesVoice", "VOICE_NOTE_SAVE_FAILED", it)
-                                message("Не удалось сохранить заметку: ${it.message}")
-                            }
-                        }
+                        is NotesChatIntent.Save -> appendOrSaveVoiceText(command.text)
+                        is NotesChatIntent.Search -> showVoiceResults("Результаты поиска", store.search(command.query).map { it.text })
+                        NotesChatIntent.ListAll -> showVoiceResults("Все заметки", store.all().map { it.text })
+                        else -> appendOrSaveVoiceText(phrase)
                     }
                 }
             } },
@@ -177,6 +167,32 @@ class NotesActivity : AppCompatActivity() {
         ).also { voice = it }
         controller.toggleListening()
     }
+    private fun appendOrSaveVoiceText(text: String) {
+        val value = text.trim()
+        if (value.isBlank()) return
+        val field = editor
+        if (field != null) {
+            field.append((if (field.text.isNotBlank()) " " else "") + value)
+            return
+        }
+        runCatching {
+            val parsed = NotesReminderTextParser.parse(value)
+            val saved = store.save(parsed.text)
+            parsed.reminderAt?.let { store.setReminder(saved.id, it) }
+            render()
+            message("Заметка сохранена: ${saved.text}")
+        }.onFailure {
+            android.util.Log.e("IvanAI.NotesVoice", "VOICE_NOTE_SAVE_FAILED", it)
+            message("Не удалось сохранить заметку: ${it.message}")
+        }
+    }
+
+    private fun showVoiceResults(title: String, values: List<String>) {
+        val content = values.take(30).joinToString("\\n\\n").ifBlank { "Ничего не найдено." }
+        AlertDialog.Builder(this).setTitle(title).setMessage(content)
+            .setPositiveButton("Закрыть", null).show()
+    }
+
     private fun folder(id: String): File {
         val hash = MessageDigest.getInstance("SHA-256").digest(id.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
         return File(File(filesDir, "notes_attachments"), hash)
