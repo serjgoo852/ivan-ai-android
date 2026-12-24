@@ -2,6 +2,7 @@ package com.ivan.ai.plugins.ui
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
@@ -391,7 +392,28 @@ class PluginManagerDialog(
             maxLines = 2
             isEnabled = enabled
             setOnClickListener {
-                NotesDialog(activity, notesStore, onImportNotesPackage, onExportNotesPackage).show()
+                // The manager owns a modal Activity window. Close it before moving
+                // to NotesActivity, which owns all SAF launchers for attachments.
+                dialog?.dismiss()
+                runCatching {
+                    activity.startService(Intent(
+                        activity,
+                        com.ivan.ai.service.OverlayForegroundService::class.java
+                    ).apply {
+                        action = com.ivan.ai.service.OverlayForegroundService.ACTION_HIDE_OVERLAY_FOR_NOTES
+                    })
+                }
+                runCatching {
+                    activity.startActivity(Intent(activity, NotesActivity::class.java).apply {
+                        putExtra(NotesActivity.EXTRA_RESTORE_OVERLAY, true)
+                    })
+                }.onFailure { error ->
+                    Toast.makeText(
+                        activity,
+                        "Не удалось открыть заметки: ${error.localizedMessage ?: error.javaClass.simpleName}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
         }, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginStart = dp(8) })
         actions.addView(Button(activity).apply {
