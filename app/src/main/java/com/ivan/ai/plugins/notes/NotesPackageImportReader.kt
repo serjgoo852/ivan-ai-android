@@ -40,6 +40,9 @@ object NotesPackageImportReader {
             // Stop as soon as a complete JSON opening is visible; the prefix remains bounded.
             val first = firstNonWhitespace(prefix, prefixSize)
             if (first >= 0) {
+                // A SAF provider may deliver a signature one byte at a time. Give a
+                // possible "%PDF-" header enough bytes to identify it before rejecting.
+                if (prefix[first] == '%'.code.toByte() && prefixSize < first + 5) continue
                 validateHeader(prefix, prefixSize, first)
                 break
             }
