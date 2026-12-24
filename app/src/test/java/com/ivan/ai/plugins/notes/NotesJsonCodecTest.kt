@@ -49,4 +49,13 @@ class NotesJsonCodecTest {
         val cleared = edited.copy(reminderAt = null)
         assertNull(NotesJsonCodec.decode(NotesJsonCodec.encode(listOf(cleared))).single().reminderAt)
     }
+    @Test fun reopeningNotesListKeepsEveryPersistedRecordAndOrder() {
+        val older = NoteRecord("older", "Старая", "Сохранённая запись", 1L, 10L)
+        val newer = NoteRecord("newer", "Новая", "Ещё одна запись", 2L, 20L, pinned = true)
+        val persisted = NotesJsonCodec.encode(listOf(newer, older))
+        val reopened = NotesJsonCodec.decode(persisted)
+        assertEquals(listOf("newer", "older"), reopened.map { it.id })
+        assertEquals("Сохранённая запись", reopened.last().text)
+    }
+
 }
