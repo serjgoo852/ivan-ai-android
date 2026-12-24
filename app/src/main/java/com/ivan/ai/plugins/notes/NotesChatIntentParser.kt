@@ -31,6 +31,8 @@ object NotesChatIntentParser {
             null -> Unit
         }
         val clean = input.trim().replace(Regex("""^(?:эй\s+)?иван[\s,.:!—-]+""", RegexOption.IGNORE_CASE), "").trim()
+        if (clean.equals("запиши заметку", true) || clean.equals("создай заметку", true) ||
+            clean.equals("добавь заметку", true) || clean.equals("заметка", true)) return null
         save.matchEntire(clean)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotBlank() }?.let {
             return NotesChatIntent.Save(it)
         }

@@ -122,10 +122,19 @@ class NotesActivity : AppCompatActivity() {
             context = this,
             onRecognized = { phrase -> runOnUiThread {
                 if (!isFinishing && !isDestroyed) {
-                    when (NotesNavigationCommandParser.parse(phrase)) {
-                        NotesNavigationCommand.CLOSE -> finish()
-                        NotesNavigationCommand.OPEN -> message("Заметки уже открыты")
-                        null -> {
+                    when (NotesChatIntentParser.parse(phrase)) {
+                        NotesChatIntent.Close -> finish()
+                        NotesChatIntent.Open -> message("Заметки уже открыты")
+                        NotesChatIntent.Enable -> {
+                            com.ivan.ai.plugins.core.PluginPreferences(this).setEnabled(NotesPackage.PLUGIN_ID, true)
+                            message("Заметки включены")
+                        }
+                        NotesChatIntent.Disable -> {
+                            com.ivan.ai.plugins.core.PluginPreferences(this).setEnabled(NotesPackage.PLUGIN_ID, false)
+                            message("Заметки выключены")
+                            finish()
+                        }
+                        else -> {
                             val field = editor
                             if (field != null) field.append((if (field.text.isNotBlank()) " " else "") + phrase)
                             else runCatching {
