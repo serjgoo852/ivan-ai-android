@@ -49,21 +49,14 @@ class NotesActivity : AppCompatActivity() {
         importCallback = null
         if (uri == null || callback == null) return@registerForActivityResult
         runCatching {
-            val output = ByteArrayOutputStream()
+            val displayName = contentResolver.query(
+                uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null
+            )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            val mimeType = contentResolver.getType(uri)
             val input = contentResolver.openInputStream(uri) ?: error(getString(R.string.ui_error_open_notes_json))
-            input.use { stream ->
-                val buffer = ByteArray(8192)
-                var total = 0
-                while (true) {
-                    val count = stream.read(buffer)
-                    if (count < 0) break
-                    total += count
-                    require(total <= NotesPackage.MAX_PACKAGE_BYTES) { getString(R.string.ui_error_notes_json_too_large) }
-                    output.write(buffer, 0, count)
-                }
-            }
-            NotesPackage.parse(output.toString(Charsets.UTF_8.name()))
+            input.use { stream -> com.ivan.ai.plugins.notes.NotesPackageImportReader.parse(stream, mimeType, displayName) }
         }.onSuccess(callback).onFailure {
+            Log.w("IvanAI.Notes", "NOTES_JSON_IMPORT_REJECTED: uri=$uri; reason=${it.message}", it)
             Toast.makeText(this, getString(R.string.plugin_notes_import_failed, it.message ?: it.javaClass.simpleName), Toast.LENGTH_LONG).show()
         }
     }
@@ -270,7 +263,7 @@ class NotesActivity : AppCompatActivity() {
             store,
             { callback ->
                 importCallback = callback
-                importPicker.launch(arrayOf("application/json", "text/*", "application/octet-stream", "*/*"))
+                importPicker.launch(arrayOf("application/json", "text/json", "application/octet-stream"))
             },
             { json ->
                 pendingExport = json
