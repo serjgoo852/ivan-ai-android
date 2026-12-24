@@ -875,7 +875,10 @@ class PluginManagerDialog(
                 text = activity.getString(if (installed) R.string.plugins_catalog_check_update else R.string.plugins_catalog_install)
                 isAllCaps = false
                 minHeight = dp(52)
-                setOnClickListener { installFromCatalog(entry, this) }
+                setOnClickListener {
+                    if (entry.id == NotesPackage.PLUGIN_ID) installNotesFromCatalog(entry, this)
+                    else installFromCatalog(entry, this)
+                }
             })
             content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         }
@@ -885,6 +888,53 @@ class PluginManagerDialog(
             .setView(scroll)
             .setPositiveButton(R.string.plugins_close, null)
             .show()
+    }
+
+    private fun installNotesFromCatalog(entry: PluginCatalogEntry, button: Button) {
+        button.isEnabled = false
+        button.text = activity.getString(R.string.plugins_catalog_downloading)
+        io.execute {
+            val result = runCatching {
+                val pack = PluginCatalogClient().downloadNotes(entry)
+                val previous = installedStore.notesPackage()
+                if (previous != null && compareVersions(pack.plugin.version, previous.plugin.version) <= 0) {
+                    null
+                } else {
+                    if (pack.notes.isNotEmpty()) notesStore.importPackage(pack)
+                    installedStore.installNotes(pack)
+                    notesStore.all()
+                    preferences.setEnabled(NotesPackage.PLUGIN_ID, true)
+                    pack.plugin.name to (previous != null)
+                }
+            }
+            main.post {
+                if (activity.isFinishing || activity.isDestroyed) return@post
+                result.onSuccess { update ->
+                    if (update == null) {
+                        button.isEnabled = true
+                        button.text = activity.getString(R.string.plugins_catalog_check_update)
+                        Toast.makeText(activity, R.string.plugins_catalog_no_update, Toast.LENGTH_LONG).show()
+                    } else {
+                        renderCards()
+                        button.isEnabled = true
+                        button.text = activity.getString(R.string.plugins_catalog_installed)
+                        Toast.makeText(
+                            activity,
+                            if (update.second) R.string.plugins_catalog_updated else R.string.plugins_catalog_success,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }.onFailure {
+                    button.isEnabled = true
+                    button.text = activity.getString(R.string.plugins_catalog_check_update)
+                    Toast.makeText(
+                        activity,
+                        activity.getString(R.string.plugins_catalog_error, it.message ?: ""),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
     }
 
     private fun installFromCatalog(entry: PluginCatalogEntry, button: Button) {
