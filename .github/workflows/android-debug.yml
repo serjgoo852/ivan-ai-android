@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/plugin-system-png
+      - feature/diagram-png-hardening
     paths:
       - "app/src/main/**"
       - "app/src/test/**"
