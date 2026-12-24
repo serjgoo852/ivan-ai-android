@@ -2,6 +2,7 @@ package com.ivan.ai.plugins.notes
 
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONException
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.nio.ByteBuffer
@@ -136,21 +137,31 @@ data class NotesPackage(
         )
 
         fun parse(input: InputStream): NotesPackage {
-            val output = ByteArrayOutputStream()
-            val buffer = ByteArray(16 * 1024)
-            var total = 0L
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                total += count.toLong()
-                if (total > MAX_PACKAGE_BYTES) {
-                    val actual = String.format(java.util.Locale.ROOT, "%.2f", total / (1024.0 * 1024.0))
-                    throw IllegalArgumentException("JSON-файл заметок занимает $actual МиБ; допустимый размер — 5 МиБ.")
+            val bytes = try {
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(16 * 1024)
+                var total = 0L
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count.toLong()
+                    if (total > MAX_PACKAGE_BYTES) {
+                        val actual = String.format(java.util.Locale.ROOT, "%.2f", total / (1024.0 * 1024.0))
+                        throw IllegalArgumentException("JSON-файл заметок занимает $actual МиБ; допустимый размер — 5 МиБ.")
+                    }
+                    output.write(buffer, 0, count)
                 }
-                output.write(buffer, 0, count)
+                require(total > 0L) { "Файл JSON-пакета заметок пуст." }
+                output.toByteArray()
+            } catch (error: IllegalArgumentException) {
+                throw error
+            } catch (error: Exception) {
+                throw IllegalArgumentException(
+                    "Не удалось прочитать файл JSON заметок. Проверьте доступ к файлу и повторите импорт.",
+                    error
+                )
             }
-            require(total > 0L) { "Файл JSON-пакета заметок пуст." }
-            return parseUtf8(output.toByteArray())
+            return parseUtf8(bytes)
         }
 
         fun parse(json: String): NotesPackage {
@@ -164,12 +175,26 @@ data class NotesPackage(
         }
 
         private fun parseUtf8(bytes: ByteArray): NotesPackage {
-            val decoded = Charsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT)
-                .decode(ByteBuffer.wrap(bytes)).toString()
-                .removePrefix("\uFEFF")
-            val root = JSONObject(decoded)
+            val decoded = try {
+                Charsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes)).toString()
+                    .removePrefix("\uFEFF")
+            } catch (error: java.nio.charset.CharacterCodingException) {
+                throw IllegalArgumentException(
+                    "Файл JSON заметок повреждён или имеет неверную кодировку. Сохраните его в UTF-8 и повторите импорт.",
+                    error
+                )
+            }
+            val root = try {
+                JSONObject(decoded)
+            } catch (error: JSONException) {
+                throw IllegalArgumentException(
+                    "Файл заметок не является корректным JSON. Проверьте его содержимое и повторите импорт.",
+                    error
+                )
+            }
             val metadata = root.getJSONObject("plugin")
             val id = metadata.getString("id").trim()
             require(id == PLUGIN_ID) { "Это не пакет плагина «Заметки»." }
