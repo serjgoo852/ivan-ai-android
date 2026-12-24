@@ -312,7 +312,7 @@
     <string name="ui_error_create_apk_file">Не удалось создать APK-файл.</string>
     <string name="ui_error_prepare_apk">Не удалось подготовить APK: %1$s</string>
     <string name="ui_error_open_notes_json">Не удалось открыть JSON-файл заметок.</string>
-    <string name="ui_error_notes_json_too_large">JSON-пакет заметок превышает 512 КиБ.</string>
+    <string name="ui_error_notes_json_too_large">JSON-файл заметок превышает допустимый размер 5 МиБ.</string>
     <string name="ui_error_create_notes_json">Не удалось создать JSON-файл заметок.</string>
     <string name="ui_error_open_radio_fullscreen">Не удалось открыть полноэкранное радио: %1$s</string>
     <string name="ui_error_unsupported_uri">Выбранный URI не поддерживается.</string>
