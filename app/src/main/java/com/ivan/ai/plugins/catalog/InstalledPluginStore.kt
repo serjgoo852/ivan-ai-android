@@ -4,6 +4,7 @@ import android.content.Context
 import java.io.File
 import org.json.JSONObject
 import com.ivan.ai.plugins.notes.NotesPackage
+import com.ivan.ai.plugins.notes.NotesStore
 
 class InstalledPluginStore(context: Context) {
     private val appContext = context.applicationContext
