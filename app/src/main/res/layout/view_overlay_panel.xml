@@ -105,14 +105,20 @@
             android:singleLine="true" />
     </LinearLayout>
 
-    <LinearLayout
+    <ScrollView
         android:id="@+id/settingsPanel"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="8dp"
+        android:layout_height="220dp"
+        android:fillViewport="false"
+        android:scrollbars="vertical"
         android:background="@drawable/bg_panel_left"
         android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="8dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -238,7 +244,8 @@
                 android:text="@string/stop_overlay_completely"
                 android:textSize="9sp" />
         </LinearLayout>
-    </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
 
     <FrameLayout
         android:id="@+id/avatarStage"
