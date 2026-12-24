@@ -466,34 +466,5 @@ class NotesDialog(
         }
     }
 
-        guarded {
-            val directory = java.io.File(activity.filesDir, "notes_attachments").canonicalFile
-            val file = java.io.File(directory, attachment.fileName).canonicalFile
-            require(file.parentFile == directory && file.isFile) { "Файл вложения не найден." }
-            val uri = androidx.core.content.FileProvider.getUriForFile(
-                activity, activity.packageName + ".fileprovider", file
-            )
-            if (attachment.mimeType.startsWith("image/")) {
-                val image = android.widget.ImageView(activity).apply {
-                    setImageURI(uri)
-                    adjustViewBounds = true
-                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                    setPadding(dp(8), dp(8), dp(8), dp(8))
-                }
-                AlertDialog.Builder(activity)
-                    .setTitle(attachment.displayName)
-                    .setView(ScrollView(activity).apply { addView(image) })
-                    .setPositiveButton("OK", null).show()
-            } else {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
-                    setDataAndType(uri, attachment.mimeType.ifBlank { "*/*" })
-                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    clipData = android.content.ClipData.newUri(activity.contentResolver, attachment.displayName, uri)
-                }
-                activity.startActivity(android.content.Intent.createChooser(intent, t("Открыть файл", "Open file")))
-            }
-        }
-    }
-
     companion object { private const val REQUEST_NOTIFICATIONS = 7301 }
 }

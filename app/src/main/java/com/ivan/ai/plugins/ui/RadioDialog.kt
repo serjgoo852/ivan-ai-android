@@ -840,7 +840,8 @@ class RadioDialog(
         activity.getSharedPreferences("radio_search_history", Context.MODE_PRIVATE).edit()
             .putString("queries", searchHistory.items().joinToString("\n")).apply()
         renderSearchHistory()
-        renderStations() = store.all().count { station ->
+        renderStations()
+        val localMatches = store.all().count { station ->
             station.name.contains(normalized, ignoreCase = true) || station.genre.contains(normalized, ignoreCase = true)
         }
         if (localMatches > 0) {
