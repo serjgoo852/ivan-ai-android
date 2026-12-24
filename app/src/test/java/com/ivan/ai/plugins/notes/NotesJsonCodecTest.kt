@@ -24,6 +24,16 @@ class NotesJsonCodecTest {
         assertEquals(emptyList<NoteAttachment>(), NotesJsonCodec.decode(legacy).single().attachments)
     }
 
+    @Test fun attachmentDeletionRemovesOnlySelectedItemAndSerializationKeepsTheRest() {
+        val first = NoteAttachment("a", "a_file.pdf", "a.pdf", "application/pdf", 100L)
+        val second = NoteAttachment("b", "b_image.png", "b.png", "image/png", 200L)
+        val note = NoteRecord("n", "title", "text", 1L, 2L, attachments = listOf(first, second))
+        val (updated, removed) = detachNoteAttachment(note, "a")
+        assertEquals(first, removed)
+        assertEquals(listOf(second), updated.attachments)
+        assertEquals(listOf(second), NotesJsonCodec.decode(NotesJsonCodec.encode(listOf(updated))).single().attachments)
+    }
+
     @Test fun removingAttachmentFromRecordCannotBeReintroducedByCodec() {
         val first = NoteAttachment("a", "a_file.pdf", "a.pdf", "application/pdf", 100L)
         val second = NoteAttachment("b", "b_image.png", "b.png", "image/png", 200L)
