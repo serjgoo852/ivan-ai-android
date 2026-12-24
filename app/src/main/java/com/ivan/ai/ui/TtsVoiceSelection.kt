@@ -10,7 +10,7 @@ object TtsVoiceSelection {
             .sortedBy { it.displayName.lowercase() }
 
     fun resolve(requestedId: String?, available: List<TtsVoiceOption>): TtsVoiceOption? {
-        val russian = russianVoices(available)
-        return russian.firstOrNull { it.id == requestedId } ?: russian.firstOrNull()
+        if (requestedId.isNullOrBlank()) return null
+        return russianVoices(available).firstOrNull { it.id == requestedId }
     }
 }
