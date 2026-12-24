@@ -13,6 +13,7 @@ import android.text.TextWatcher
 import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.WindowManager
+import android.util.Log
 import android.widget.*
 import androidx.core.content.ContextCompat
 import com.ivan.ai.AppLanguage
@@ -84,9 +85,15 @@ class NotesDialog(
 
         fun refresh() {
             val query = search.text.toString().trim()
-            val notes = store.loadForUi().filter {
+            val persistedNotes = store.loadForUi()
+            val notes = persistedNotes.filter {
                 query.isEmpty() || it.title.contains(query, true) || it.text.contains(query, true) || it.tag.contains(query, true)
             }
+            Log.i(
+                "IvanAI.Notes",
+                "NOTES_DIALOG_RENDER: persistedCount=${persistedNotes.size}; visibleCount=${notes.size}; " +
+                    "queryChars=${query.length}; openNoteId=${openNoteId.orEmpty()}"
+            )
             list.removeAllViews()
             if (notes.isEmpty()) list.addView(TextView(activity).apply {
                 this.text = t("Пока нет заметок. Нажмите «Новая», чтобы создать запись.", "No notes yet. Tap New to create one.")
