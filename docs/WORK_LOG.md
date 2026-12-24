@@ -3914,3 +3914,10 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Added Robolectric coverage for PNG signature/decode/dimensions, long-label wrapping, direction/shape/palette, validation failures, request parsing/clarification, and request → render → private file → chat file-URI decoding.
 - Changed files are limited to PNG renderer/plugin/router/dialog, PNG file store/request parser, Gradle test configuration, and focused PNG tests. Notes source files and `plugins/ready-to-install/ivan-notes-1.0.0.zip` were not changed. Protected application identity/signing, timer, memory, camera, radio, games and converter engine files were not changed.
 - Verification: added this branch to the existing `Android Debug Build` push filter only; workflow steps, Java/Gradle versions, and persistent signing validation were not changed. Run `51558087487` (`https://github.com/serjgoo852/ivan-ai-android/actions/runs/51558087487`) started on commit `2768f04b254b5d9101ff5eff686e4e3779669bdc3bc4c4fed0dc43e36b4a9112`; last observed state: `in_progress`, Gradle setup running, JVM tests not started. Build/JVM status remains **PENDING**, not PASS. Local Gradle/Android SDK are unavailable; Huawei Nova 12s manual verification remains pending.
+
+
+## 2026-12-24 — PNG CI follow-up: corrected test fixture
+
+- First Android Debug Build run #995 (`51558087487`) compiled production and test Kotlin sources, then completed 319 tests with one failure: `SchemaPngPluginTest.rejectsTooManyNodesWithValidationFailure` threw ClassCastException because its fixture used a literal backslash-n separator, creating one label instead of 13 nodes.
+- Root cause was isolated to test data, not renderer behavior. Corrected the fixture to join nodes with actual newline characters in commit `ba13e194c36b53add4874518789b6a21ca9acc4b6201e02a324dd465357fa44f`.
+- Second Android Debug Build run #996 (`51558443142`) is currently in progress at `Run JVM unit tests`; no conclusion or APK artifact is available yet. Do not report PASS until the run completes. Huawei Nova 12s verification remains pending.
