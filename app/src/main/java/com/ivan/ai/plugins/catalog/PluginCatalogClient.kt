@@ -13,7 +13,8 @@ data class PluginCatalogEntry(
     val packageFile: String,
     val sha256: String,
     val titleEn: String = "",
-    val descriptionEn: String = ""
+    val descriptionEn: String = "",
+    internal val sourceBaseUrl: String? = null
 )
 
 class PluginCatalogClient {
@@ -21,10 +22,29 @@ class PluginCatalogClient {
         private const val BASE_URL =
             "https://raw.githubusercontent.com/serjgoo852/ivan-ai-android/refs/heads/main/plugins/"
         private const val MAX_CATALOG_BYTES = 64 * 1024
+        // Transitional, checksum-verified source so Notes remains installable in PR builds
+        // before its catalog entry reaches main. Once main contains Notes, this is unused.
+        private const val NOTES_BOOTSTRAP_URL =
+            "https://raw.githubusercontent.com/serjgoo852/ivan-ai-android/refs/heads/feat/notes-plugin-ui/plugins/"
     }
 
     fun fetchCatalog(): List<PluginCatalogEntry> {
-        val root = JSONObject(readHttps(BASE_URL + "catalog.json", MAX_CATALOG_BYTES))
+        val primary = parseCatalog(
+            JSONObject(readHttps(BASE_URL + "catalog.json", MAX_CATALOG_BYTES)),
+            sourceBaseUrl = null
+        )
+        if (primary.any { it.id == NotesPackage.PLUGIN_ID }) return primary
+
+        val notesFallback = runCatching {
+            parseCatalog(
+                JSONObject(readHttps(NOTES_BOOTSTRAP_URL + "catalog.json", MAX_CATALOG_BYTES)),
+                sourceBaseUrl = NOTES_BOOTSTRAP_URL
+            ).singleOrNull { it.id == NotesPackage.PLUGIN_ID }
+        }.getOrNull()
+        return primary + listOfNotNull(notesFallback)
+    }
+
+    private fun parseCatalog(root: JSONObject, sourceBaseUrl: String?): List<PluginCatalogEntry> {
         val entries = root.getJSONArray("plugins")
         require(entries.length() in 1..PluginPackage.MAX_PACKAGES) { "Invalid catalog size." }
         return (0 until entries.length()).map { index ->
@@ -52,7 +72,8 @@ class PluginCatalogClient {
                 packageFile = file,
                 sha256 = hash,
                 titleEn = titleEn,
-                descriptionEn = descriptionEn
+                descriptionEn = descriptionEn,
+                sourceBaseUrl = sourceBaseUrl
             )
         }
     }
@@ -71,7 +92,7 @@ class PluginCatalogClient {
 
     fun downloadNotes(entry: PluginCatalogEntry): NotesPackage {
         require(entry.id == NotesPackage.PLUGIN_ID) { "Catalog entry is not the Notes plugin." }
-        val bytes = readHttps(BASE_URL + "packages/" + entry.packageFile, NotesPackage.MAX_PACKAGE_BYTES)
+        val bytes = readHttps((entry.sourceBaseUrl ?: BASE_URL) + "packages/" + entry.packageFile, NotesPackage.MAX_PACKAGE_BYTES)
             .toByteArray(Charsets.UTF_8)
         val actual = MessageDigest.getInstance("SHA-256").digest(bytes)
             .joinToString("") { "%02x".format(it) }
