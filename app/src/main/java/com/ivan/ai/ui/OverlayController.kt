@@ -1341,7 +1341,7 @@ class OverlayController(private val context: Context) {
         runCatching { launchContext.startActivity(intent) }
             .onFailure {
                 Log.e("IvanAI.Notes", "OPEN_NOTES_ACTIVITY_FAILED", it)
-                restoreHandleAfterFullscreen()
+                restoreOverlayAfterNotes()
                 android.widget.Toast.makeText(launchContext, "Не удалось открыть заметки.", android.widget.Toast.LENGTH_LONG).show()
             }
     }
