@@ -25,9 +25,10 @@ class TtsVoiceSelectionTest {
         assertEquals(listOf("ru-a", "ru-b"), TtsVoiceSelection.russianVoices(voices).map { it.id })
     }
 
-    @Test fun selectsRequestedRussianVoiceAndFallsBackWhenMissing() {
+    @Test fun selectsRequestedVoiceAndFallsBackToSystemDefaultWhenUnavailable() {
         assertEquals("ru-b", TtsVoiceSelection.resolve("ru-b", voices)?.id)
-        assertEquals("ru-a", TtsVoiceSelection.resolve("removed-id", voices)?.id)
-        assertNull(TtsVoiceSelection.resolve(null, listOf(voices.first())))
+        assertNull(TtsVoiceSelection.resolve("removed-id", voices))
+        assertNull(TtsVoiceSelection.resolve(null, voices))
+        assertNull(TtsVoiceSelection.resolve("en-us", voices))
     }
 }
