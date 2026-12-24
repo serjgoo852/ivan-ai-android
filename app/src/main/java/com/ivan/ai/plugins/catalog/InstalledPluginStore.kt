@@ -31,6 +31,16 @@ class InstalledPluginStore(context: Context) {
             }
             migration.edit().putBoolean("legacy_plugins_migrated", true).apply()
         }
+
+        // Restore the Notes package marker once for existing installations where the
+        // old plugin-list renderer omitted the Notes card. User note data is untouched.
+        val notesMigration = appContext.getSharedPreferences(
+            "ivan_notes_plugin_registration_v1", Context.MODE_PRIVATE
+        )
+        if (!notesMigration.getBoolean("notes_registration_restored", false)) {
+            if (notesPackage() == null) installNotes(NotesPackage.fromNotes(emptyList()))
+            notesMigration.edit().putBoolean("notes_registration_restored", true).apply()
+        }
     }
 
     @Synchronized
