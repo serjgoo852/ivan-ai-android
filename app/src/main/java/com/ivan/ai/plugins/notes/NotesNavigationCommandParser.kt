@@ -6,7 +6,7 @@ enum class NotesNavigationCommand { OPEN, CLOSE }
 object NotesNavigationCommandParser {
     fun parse(input: String): NotesNavigationCommand? {
         val normalized = input.trim()
-            .replace(Regex("^иван[, ]+", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("^иван(?:[, :—.!?\\-]+)?\\s*", RegexOption.IGNORE_CASE), "")
             .trim()
             .trimEnd('.', '!', '?', ',')
             .trim()
