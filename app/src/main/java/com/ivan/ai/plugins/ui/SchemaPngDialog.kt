@@ -42,6 +42,13 @@ class SchemaPngDialog(
             setText(initialNodes ?: context.getString(R.string.plugin_png_default_template_nodes))
         }
 
+        container.addView(title, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        container.addView(nodes, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(150)
+        ))
+
         fun addChoice(label: String, values: List<Pair<String, String>>): Spinner {
             container.addView(TextView(context).apply {
                 text = label
@@ -65,13 +72,6 @@ class SchemaPngDialog(
         val direction = addChoice("Направление", listOf("Вертикально" to "vertical", "Горизонтально" to "horizontal"))
         val shape = addChoice("Форма блоков", listOf("Скруглённые" to "rounded", "Прямоугольные" to "rectangle", "Овальные" to "oval"))
         val palette = addChoice("Цветовая тема", listOf("Синяя" to "blue", "Зелёная" to "green", "Янтарная" to "amber", "Тёмная" to "dark"))
-
-        container.addView(title, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
-        container.addView(nodes, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(150)
-        ))
 
         fun selectedValue(spinner: Spinner): String {
             @Suppress("UNCHECKED_CAST")
