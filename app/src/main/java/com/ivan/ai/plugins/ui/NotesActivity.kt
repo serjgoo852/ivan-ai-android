@@ -188,7 +188,7 @@ class NotesActivity : AppCompatActivity() {
     }
 
     private fun showVoiceResults(title: String, values: List<String>) {
-        val content = values.take(30).joinToString("\\n\\n").ifBlank { "Ничего не найдено." }
+        val content = values.take(30).joinToString("\n\n").ifBlank { "Ничего не найдено." }
         AlertDialog.Builder(this).setTitle(title).setMessage(content)
             .setPositiveButton("Закрыть", null).show()
     }
