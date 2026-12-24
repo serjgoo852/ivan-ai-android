@@ -24,8 +24,7 @@ import com.ivan.ai.databinding.ActivityMainBinding
 import com.ivan.ai.service.OverlayForegroundService
 import com.ivan.ai.service.OverlayImportContract
 import com.ivan.ai.plugins.ui.PluginManagerDialog
-import com.ivan.ai.plugins.ui.NotesDialog
-import com.ivan.ai.plugins.notes.NotesStore
+import com.ivan.ai.plugins.ui.NotesScreenController
 import com.ivan.ai.plugins.radio.RadioStationStore
 import com.ivan.ai.plugins.ui.RadioDialog
 
