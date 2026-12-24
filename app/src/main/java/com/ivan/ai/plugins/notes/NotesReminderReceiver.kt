@@ -67,3 +67,25 @@ class NotesReminderReceiver : BroadcastReceiver() {
         const val CHANNEL_NAME = "Напоминания о заметках"
     }
 }
+
+/** Rebuild app-private reminder alarms after Android clears them during reboot. */
+class NotesReminderBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
+        val pendingResult = goAsync()
+        Thread {
+            try {
+                NotesStore(context.applicationContext).all()
+                    .filter { it.reminderAt != null && it.reminderAt > System.currentTimeMillis() }
+                    .forEach { note ->
+                        runCatching { NotesReminderScheduler.schedule(context.applicationContext, note) }
+                            .onFailure { error ->
+                                android.util.Log.e("IvanAI.NotesReminder", "BOOT_RESCHEDULE_FAILED:${note.id}", error)
+                            }
+                    }
+            } finally {
+                pendingResult.finish()
+            }
+        }.start()
+    }
+}
