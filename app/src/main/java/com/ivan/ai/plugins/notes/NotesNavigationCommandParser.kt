@@ -8,6 +8,7 @@ object NotesNavigationCommandParser {
         val normalized = input.trim()
             .replace(Regex("^иван(?:[,;:–—.!?\\-]+)?\\s*", RegexOption.IGNORE_CASE), "")
             .trim()
+            .trimStart(',', ';', ':', '–', '—', '-')
             .trimEnd('.', '!', '?', ',', ':', ';', '–', '—', '-')
             .trim()
             .replace(Regex("\\s+"), " ")
