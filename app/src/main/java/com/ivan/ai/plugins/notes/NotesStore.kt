@@ -84,11 +84,8 @@ class NotesStore(context: Context) {
     fun removeAttachment(noteId: String, attachmentId: String): NoteRecord {
         val current = readNotes()
         val note = current.firstOrNull { it.id == noteId } ?: error("Заметка не найдена.")
-        val attachment = note.attachments.firstOrNull { it.id == attachmentId } ?: error("Вложение не найдено.")
-        val updated = note.copy(
-            attachments = note.attachments.filterNot { it.id == attachmentId },
-            updatedAt = System.currentTimeMillis()
-        )
+        val (detached, attachment) = detachNoteAttachment(note, attachmentId)
+        val updated = detached.copy(updatedAt = System.currentTimeMillis())
         persist(current.map { if (it.id == noteId) updated else it })
         val attachmentDir = File(appContext.filesDir, "notes_attachments").canonicalFile
         val target = File(attachmentDir, attachment.fileName).canonicalFile
