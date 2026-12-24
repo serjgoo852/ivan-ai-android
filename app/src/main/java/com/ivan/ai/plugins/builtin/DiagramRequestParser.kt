@@ -33,7 +33,7 @@ object DiagramRequestParser {
             body.split(Regex("[\\n;]+"))
                 .map(String::trim)
                 .filter(String::isNotBlank)
-                .joinToString("\\n")
+                .joinToString("\n")
         } else fallbackNodes.trim()
 
         val lower = normalized.lowercase(Locale.ROOT).replace('ё', 'е')
