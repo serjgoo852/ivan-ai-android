@@ -3857,3 +3857,16 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 
 - Состояние проверки: workflow `Android Debug Build` активен, но GitHub Actions не создал новые runs для последних коммитов `9fdccf46` и `9be99e47`; последний подтверждённый зелёный run относится к более раннему SHA `645e454a`. Текущий HEAD `18889f4c` не имеет подтверждённых CI checks. Ручной `workflow_dispatch` через доступные GitHub-действия недоступен; сборка и APK не подтверждены.
 - Сверка с `main`: ветка отстаёт на 3 коммита; отличия `main` после общего предка затрагивают только журналы/`GEMINI_MEMORY.md`/nightly summary, не исходный код. PR показывает `mergeable=false`; автоматический rebase или merge не выполнялся.
+ 
+## 2026-12-24 — Notes registration recovery, catalog bootstrap and transfer controls
+
+- Confirmed failure mode: `InstalledPluginStore` previously restored the Notes registration marker only once. If the marker was missing or corrupt after the one-time preference had been set, the Notes card disappeared permanently from the installed-plugin list.
+- Registration recovery now runs on each store initialization. A missing/corrupt marker is recreated with an empty Notes manifest only when the user has not explicitly uninstalled Notes. Explicit uninstall is persisted separately; a later package install clears that state.
+- After registration recovery, `NotesStore` republishes the Notes snapshot. This fixes the initialization-order case where `ChatAdapter` created `NotesStore` before `InstalledPluginStore`, without changing `ChatAdapter` or its rendering code. The actual note records remain in `ivan_notes.json`; this recovery touches only the plugin registration manifest.
+- The Notes plugin card now displays the current record count and has working JSON import/export actions. Import merges records by stable note ID and refreshes the chat state; export uses the existing SAF CreateDocument flow.
+- NotesActivity actions now share the light Ivan button treatment.
+- The catalog client now checks the stable `main` catalog first, then uses the checksum-verified Notes entry from `feat/notes-plugin-ui` only while Notes is absent from main. Once the PR catalog entry reaches main, the fallback is not used. Notes downloads validate SHA-256 and plugin identity.
+- Added `NotesPluginRegistrationPolicyTest` covering missing/corrupt registration, valid registration and explicit uninstall.
+- Typed and voice navigation routes were re-audited: typed command → `ChatPluginRouter` → `OverlayController` chat-card upsert; voice command → `handleRecognizedVoiceText` → Notes handler → same chat-card upsert. Existing `ChatAdapter` card open/close buttons remain unchanged.
+- Branch: `feat/notes-plugin-ui`; PR #52 remains open/draft. `main` was not modified or merged. Protected timer, memory, camera, radio, game and converter engines were not changed.
+- Latest code SHA before journal-only commits: `a635a1e54e3d7d0f10991cdcb2376b5481ea8ac3dfcc26d42ebbeb71c8f6fbb4`. No new workflow run has been created for this SHA through the available GitHub connection; therefore no APK is approved or supplied. Physical Huawei Nova 12s acceptance remains pending.
