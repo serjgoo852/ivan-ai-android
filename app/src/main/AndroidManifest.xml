@@ -53,6 +53,16 @@
         <activity
             android:name=".plugins.ui.NotesActivity"
             android:exported="false" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.ivan.ai.next.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/notes_file_paths" />
+        </provider>
         <receiver
             android:name=".plugins.notes.NotesReminderReceiver"
             android:enabled="true"
