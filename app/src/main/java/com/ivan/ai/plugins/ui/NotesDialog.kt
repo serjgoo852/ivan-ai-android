@@ -32,7 +32,7 @@ class NotesDialog(
     private val store: NotesStore,
     private val importNotes: (((NotesPackage) -> Unit) -> Unit),
     private val exportNotes: (String) -> Unit,
-    private val onPickAttachment: ((Boolean, (Uri?) -> Unit) -> Unit)? = null
+    private val onPickAttachment: (Boolean, (Uri?) -> Unit) -> Unit
 ) {
     private fun t(ru: String, en: String) = if (AppLanguage.current(activity) == "en") en else ru
     private fun dp(n: Int) = (n * activity.resources.displayMetrics.density).toInt()
@@ -274,12 +274,7 @@ class NotesDialog(
             })
         }
         fun pickAttachment(imagesOnly: Boolean) {
-            val picker = onPickAttachment
-            if (picker == null) {
-                Toast.makeText(activity, t("Выбор файлов недоступен.", "File picker unavailable."), Toast.LENGTH_LONG).show()
-                return
-            }
-            picker(imagesOnly) { uri ->
+            onPickAttachment(imagesOnly) { uri ->
                 if (uri != null) guarded {
                     require(attachments.size < NotesStore.MAX_ATTACHMENTS_PER_NOTE) {
                         t("Не более 20 вложений в одной заметке.", "A note can have up to 20 attachments.")
