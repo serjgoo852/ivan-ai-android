@@ -45,7 +45,7 @@ class NotesActivity : AppCompatActivity() {
 
     // Keep new Notes picker registered after the original import/export launchers.
     private var onAttachmentPicked: ((android.net.Uri?) -> Unit)? = null
-    private val attachmentPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    private val attachmentPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val callback = onAttachmentPicked
         onAttachmentPicked = null
         callback?.invoke(uri)
@@ -75,7 +75,7 @@ class NotesActivity : AppCompatActivity() {
             onPickAttachment = { imagesOnly, callback ->
                 onAttachmentPicked = callback
                 runCatching {
-                    attachmentPicker.launch(if (imagesOnly) "image/*" else "*/*")
+                    attachmentPicker.launch(if (imagesOnly) arrayOf("image/*") else arrayOf("*/*"))
                 }.onFailure {
                     onAttachmentPicked = null
                     callback(null)
