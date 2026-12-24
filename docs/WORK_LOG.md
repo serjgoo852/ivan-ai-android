@@ -3921,3 +3921,12 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - First Android Debug Build run #995 (`51558087487`) compiled production and test Kotlin sources, then completed 319 tests with one failure: `SchemaPngPluginTest.rejectsTooManyNodesWithValidationFailure` threw ClassCastException because its fixture used a literal backslash-n separator, creating one label instead of 13 nodes.
 - Root cause was isolated to test data, not renderer behavior. Corrected the fixture to join nodes with actual newline characters in commit `ba13e194c36b53add4874518789b6a21ca9acc4b6201e02a324dd465357fa44f`.
 - Second Android Debug Build run #996 (`51558443142`) is currently in progress at `Run JVM unit tests`; no conclusion or APK artifact is available yet. Do not report PASS until the run completes. Huawei Nova 12s verification remains pending.
+
+
+## 2026-12-24 — PNG hardening CI acceptance
+
+- Android Debug Build run #996: https://github.com/serjgoo852/ivan-ai-android/actions/runs/51558443142 — **SUCCESS** on source/test commit `ba13e194c36b53add4874518789b6a21ca9acc4b6201e02a324dd465357fa44f`.
+- `:app:testDebugUnitTest`: SUCCESS. Debug APK assembly: SUCCESS. Persistent signing-secret validation: SUCCESS. Artifact upload: SUCCESS.
+- CI artifact: ID `17755763208`, size `100,769,962` bytes, ZIP SHA-256 `aee710d64d36115ad5e98819885cbf2b5d641abcd2d521461080d6110dab7fd5`. Artifact is retained by Actions but is not being distributed; physical Huawei Nova 12s acceptance is still required.
+- The earlier run #995 failure was limited to the malformed newline fixture and was corrected before #996. No production-code change was needed for that test failure.
+- main remains unchanged; PR #52 remains Draft. The Notes plugin ZIP and protected runtime engines remain outside the diff.
