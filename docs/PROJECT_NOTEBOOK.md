@@ -2511,3 +2511,13 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 - Run details and raw logs: https://github.com/serjgoo852/ivan-ai-android/actions/runs/51465088277; artifacts are attached to this run.
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
+
+
+## 2026-12-24 — Current PNG diagram hardening checkpoint
+
+- Active isolated branch: `feature/diagram-png-hardening`, based on `feat/notes-plugin-ui` HEAD `c8ea8942f42ef853d6c1b969221c11e736bcd56afdffd1ebb24f2566fda71581`. The feature branch contains only PNG-diagram implementation, UI, routing, storage and focused test changes relative to that base.
+- Current scope is deliberately not a photo editor. PNG image manipulation from imported photos is deferred to a separate task after the Notes PR cleanup/merge.
+- Legacy `diagram.png` 1.0.0 calls remain supported through default input values. Optional controls: vertical/horizontal direction, rounded/rectangle/oval blocks, blue/green/amber/dark palette. Long labels wrap within bounded image dimensions.
+- Chat-generated PNG files are stored in app-private `filesDir/ivan_diagram_images` so saved chat history does not depend on cache retention. SAF export in MainActivity remains as it was.
+- main remains unchanged; PR #52 remains Draft; Notes plugin and its ZIP remain unchanged. Protected application identity/signing, timer, memory, camera, radio, game and converter engine files remain outside the diff.
+- CI and device validation are pending. No workflow run was returned for the current code commit; do not treat tests as passing and do not distribute an APK until Android Debug Build/JVM tests are green and Huawei Nova 12s acceptance is complete.
