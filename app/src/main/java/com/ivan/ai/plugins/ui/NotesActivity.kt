@@ -74,13 +74,21 @@ class NotesActivity : AppCompatActivity() {
     // Use the single-document SAF contract for broader vendor file-manager compatibility.
     // If ACTION_OPEN_DOCUMENT is not implemented, fall back to ACTION_GET_CONTENT.
     private val attachmentPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) importPickedAttachment(uri)
+        if (uri != null) importPickedAttachment(uri) else clearPendingAttachmentPick()
     }
 
     private val attachmentFallbackPicker = registerForActivityResult(StartActivityForResult()) { result: ActivityResult ->
         val uri = if (result.resultCode == RESULT_OK) result.data?.data else null
         if (uri != null) importPickedAttachment(uri)
-        else if (result.resultCode != RESULT_CANCELED) showAttachmentPickerError("fallback resultCode=" + result.resultCode)
+        else {
+            clearPendingAttachmentPick()
+            if (result.resultCode != RESULT_CANCELED) showAttachmentPickerError("fallback resultCode=" + result.resultCode)
+        }
+    }
+
+    private fun clearPendingAttachmentPick() {
+        pendingAttachmentNoteId = null
+        pendingAttachmentCallback = null
     }
 
     private fun importPickedAttachment(uri: android.net.Uri) {
