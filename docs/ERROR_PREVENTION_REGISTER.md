@@ -2871,3 +2871,12 @@ CI подтверждает компиляцию и упаковку. Отобр
 
 - Состояние проверки: workflow `Android Debug Build` активен, но GitHub Actions не создал новые runs для последних коммитов `9fdccf46` и `9be99e47`; последний подтверждённый зелёный run относится к более раннему SHA `645e454a`. Текущий HEAD `18889f4c` не имеет подтверждённых CI checks. Ручной `workflow_dispatch` через доступные GitHub-действия недоступен; сборка и APK не подтверждены.
 - Сверка с `main`: ветка отстаёт на 3 коммита; отличия `main` после общего предка затрагивают только журналы/`GEMINI_MEMORY.md`/nightly summary, не исходный код. PR показывает `mergeable=false`; автоматический rebase или merge не выполнялся.
+ 
+## 2026-12-24 — Notes registration marker must self-heal without undoing uninstall
+
+- Failure: a one-time `notes_registration_restored` preference could remain true while `ivan_plugins/ivan.plugin.notes.json` was absent/corrupt. The plugin manager then omitted Notes, and the chat snapshot could remain `installed=false`.
+- Prevention: validate the Notes manifest on every `InstalledPluginStore` initialization; recreate only when invalid/missing and not explicitly user-uninstalled. Persist explicit uninstall separately; clear it only after a successful Notes package install.
+- State-flow ordering: republish via `NotesStore` after marker recovery so a store created earlier by `ChatAdapter` cannot leave stale `NotesStateFlow` state. Do not change ChatAdapter rendering as a workaround.
+- Regression test: `NotesPluginRegistrationPolicyTest` covers the recovery/uninstall decision matrix.
+- Transfer UI: callbacks already supplied by MainActivity for Notes JSON import/export were previously not invoked by PluginManagerDialog. Keep these callbacks visibly wired; import must merge records and refresh state, export must invoke SAF.
+- Catalog source: use main as primary. The PR branch may be used only as a checksum-verified Notes fallback while main lacks the Notes entry; do not make other plugin packages depend on the feature branch.
