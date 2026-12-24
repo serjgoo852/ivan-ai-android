@@ -136,7 +136,7 @@ class ChatPluginRouter(context: Context) {
         val request = DiagramRequestParser.parse(
             prompt = normalized,
             fallbackTitle = downloaded?.templateTitle ?: s(R.string.router_diagram_title_request),
-            fallbackNodes = downloaded?.templateNodes?.joinToString("\\n").orEmpty()
+            fallbackNodes = downloaded?.templateNodes?.joinToString("\n").orEmpty()
         ) ?: return null
 
         if (request.nodes.isBlank()) {
