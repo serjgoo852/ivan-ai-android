@@ -197,7 +197,7 @@ data class NotesPackage(
                 parseDecodedJson(decoded)
             } catch (error: JSONException) {
                 throw IllegalArgumentException(
-                    "Структура JSON-файла заметок повреждена или не соответствует формату пакета. Проверьте файл и повторите импорт.",
+                    "Структура JSON-файла заметок не является корректным JSON или не соответствует формату пакета. Проверьте файл и повторите импорт.",
                     error
                 )
             } catch (error: IllegalArgumentException) {
