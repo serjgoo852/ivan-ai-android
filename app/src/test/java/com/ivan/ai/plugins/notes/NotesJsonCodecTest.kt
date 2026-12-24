@@ -14,6 +14,24 @@ class NotesJsonCodecTest {
         assertNull(NotesJsonCodec.decode(legacy).single().reminderAt)
     }
 
+    @Test fun attachmentsRoundTripAndLegacyNotesDefaultToNoAttachments() {
+        val attachment = NoteAttachment("att-1", "att-1_photo.jpg", "photo.jpg", "image/jpeg", 1234L)
+        val note = NoteRecord("note-1", "Фото", "Описание", 1L, 2L, attachments = listOf(attachment))
+        val decoded = NotesJsonCodec.decode(NotesJsonCodec.encode(listOf(note))).single()
+        assertEquals(listOf(attachment), decoded.attachments)
+
+        val legacy = """[{"id":"old","title":"Старая","text":"Без вложений","createdAt":1,"updatedAt":1}]"""
+        assertEquals(emptyList<NoteAttachment>(), NotesJsonCodec.decode(legacy).single().attachments)
+    }
+
+    @Test fun removingAttachmentFromRecordCannotBeReintroducedByCodec() {
+        val first = NoteAttachment("a", "a_file.pdf", "a.pdf", "application/pdf", 100L)
+        val second = NoteAttachment("b", "b_image.png", "b.png", "image/png", 200L)
+        val edited = NoteRecord("n", "title", "text", 1L, 2L, attachments = listOf(first, second))
+            .copy(attachments = listOf(second))
+        assertEquals(listOf(second), NotesJsonCodec.decode(NotesJsonCodec.encode(listOf(edited))).single().attachments)
+    }
+
     @Test fun editingAndClearingReminderIsPersisted() {
         val original = NoteRecord("a", "Встреча", "В 10", 1L, 1L, reminderAt = 1000L)
         val edited = original.copy(text = "В 11", reminderAt = 2000L)
