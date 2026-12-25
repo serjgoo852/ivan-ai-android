@@ -49,9 +49,9 @@
     {
       "id": "ivan.plugin.study-assistant-8-9",
       "title": "Учебный помощник 8–9",
-      "description": "Помощь школьникам 8–9 классов: объяснения, пошаговые разборы и мини-тесты по основным предметам.",
+      "description": "Помощь школьникам 8–9 классов: объяснения, пошаговые разборы и мини-тесты по предметам и учебным линиям.",
       "packageFile": "ivan-study-assistant-8-9.json",
-      "sha256": "7ea0ab1ad024d7bfcf68ab9316105056c00b2d7e7270981ccb68a0aa1dd68e83",
+      "sha256": "be61eee5ffe91c531a80140166dbee4298fc4e6112a95d65760cb510dc06eb9b",
       "title_en": "Study Assistant 8–9",
       "description_en": "Study support for grades 8–9: simple explanations, step-by-step solutions, and mini-tests across core subjects."
     },
