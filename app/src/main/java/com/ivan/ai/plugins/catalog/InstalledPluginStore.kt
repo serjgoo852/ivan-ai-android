@@ -18,6 +18,22 @@ internal object InstalledPluginStorePolicy {
         pack.id == PluginPackage.STUDY_ASSISTANT_PLUGIN_ID &&
             pack.engine == PluginPackage.ENGINE_STUDY_ASSISTANT
 
+    fun schemaPngOnly(packages: List<PluginPackage>): List<PluginPackage> =
+        packages.filter { it.engine == PluginPackage.ENGINE_SCHEMA_PNG }
+
+    fun findById(packages: List<PluginPackage>, id: String): PluginPackage? =
+        packages.firstOrNull { it.id == id }
+
+    fun compareVersions(left: String, right: String): Int {
+        val a = left.split(".").map { it.toIntOrNull() ?: 0 }
+        val b = right.split(".").map { it.toIntOrNull() ?: 0 }
+        for (index in 0 until maxOf(a.size, b.size)) {
+            val comparison = (a.getOrElse(index) { 0 }).compareTo(b.getOrElse(index) { 0 })
+            if (comparison != 0) return comparison
+        }
+        return 0
+    }
+
     fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes)
         .joinToString("") { "%02x".format(it) }
 }
@@ -123,10 +139,10 @@ class InstalledPluginStore(context: Context) {
     /** Only packages handled by the downloaded Schema-PNG adapter. */
     @Synchronized
     fun schemaPngPackages(): List<PluginPackage> =
-        all().filter { it.engine == PluginPackage.ENGINE_SCHEMA_PNG }
+        InstalledPluginStorePolicy.schemaPngOnly(all())
 
     @Synchronized
-    fun findById(id: String): PluginPackage? = all().firstOrNull { it.id == id }
+    fun findById(id: String): PluginPackage? = InstalledPluginStorePolicy.findById(all(), id)
 
     @Synchronized
     fun timerPackage(): PluginPackage? {
