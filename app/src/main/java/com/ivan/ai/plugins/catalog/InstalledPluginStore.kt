@@ -2,9 +2,25 @@ package com.ivan.ai.plugins.catalog
 
 import android.content.Context
 import java.io.File
+import java.security.MessageDigest
 import org.json.JSONObject
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.notes.NotesStore
+
+internal object InstalledPluginStorePolicy {
+    const val STUDY_ASSISTANT_ASSET_PATH = "plugins/ivan-study-assistant-8-9.json"
+    const val STUDY_ASSISTANT_SHA256 = "be61eee5ffe91c531a80140166dbee4298fc4e6112a95d65760cb510dc06eb9b"
+
+    fun shouldSeedStudyAssistant(installedIds: Set<String>, seedCompleted: Boolean): Boolean =
+        PluginPackage.STUDY_ASSISTANT_PLUGIN_ID !in installedIds && !seedCompleted
+
+    fun isStudyAssistant(pack: PluginPackage): Boolean =
+        pack.id == PluginPackage.STUDY_ASSISTANT_PLUGIN_ID &&
+            pack.engine == PluginPackage.ENGINE_STUDY_ASSISTANT
+
+    fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes)
+        .joinToString("") { "%02x".format(it) }
+}
 
 class InstalledPluginStore(context: Context) {
     private val appContext = context.applicationContext
@@ -52,10 +68,49 @@ class InstalledPluginStore(context: Context) {
             .putBoolean("notes_registration_restored", true)
             .apply()
 
+        seedStudyAssistantPackageIfNeeded()
+
         // Publish the repaired installation state after registration has settled.
         // ChatAdapter may construct NotesStore before this store; this refresh keeps
         // NotesStateFlow consistent without changing adapter rendering behavior.
         NotesStore(appContext)
+    }
+
+    /** All installed data-only packages, regardless of their compiled engine. */
+    private fun seedStudyAssistantPackageIfNeeded() {
+        val migration = appContext.getSharedPreferences(
+            "ivan_plugin_install_migration_v1", Context.MODE_PRIVATE
+        )
+        val seeded = migration.getBoolean("study_assistant_asset_seeded_v1", false)
+        val installedIds = directory.listFiles()
+            ?.filter { it.isFile && it.extension == "json" }
+            ?.mapNotNull { it.nameWithoutExtension }
+            ?.toSet()
+            .orEmpty()
+        if (!InstalledPluginStorePolicy.shouldSeedStudyAssistant(installedIds, seeded)) return
+
+        val bytes = appContext.assets.open(InstalledPluginStorePolicy.STUDY_ASSISTANT_ASSET_PATH).use { input ->
+            val output = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(4096)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= PluginPackage.MAX_PACKAGE_BYTES) { "Study assistant asset is too large." }
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        }
+        require(InstalledPluginStorePolicy.sha256(bytes) == InstalledPluginStorePolicy.STUDY_ASSISTANT_SHA256) {
+            "Study assistant asset checksum mismatch."
+        }
+        val pack = PluginPackage.parse(String(bytes, Charsets.UTF_8))
+        require(InstalledPluginStorePolicy.isStudyAssistant(pack)) {
+            "Study assistant asset has an unexpected plugin identity."
+        }
+        install(pack)
+        migration.edit().putBoolean("study_assistant_asset_seeded_v1", true).apply()
     }
 
     @Synchronized
@@ -63,8 +118,15 @@ class InstalledPluginStore(context: Context) {
         ?.filter { it.isFile && it.extension == "json" }
         ?.sortedBy { it.name }
         ?.mapNotNull { file -> runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }.getOrNull() }
-        ?.filter { it.engine == PluginPackage.ENGINE_SCHEMA_PNG }
         .orEmpty()
+
+    /** Only packages handled by the downloaded Schema-PNG adapter. */
+    @Synchronized
+    fun schemaPngPackages(): List<PluginPackage> =
+        all().filter { it.engine == PluginPackage.ENGINE_SCHEMA_PNG }
+
+    @Synchronized
+    fun findById(id: String): PluginPackage? = all().firstOrNull { it.id == id }
 
     @Synchronized
     fun timerPackage(): PluginPackage? {
