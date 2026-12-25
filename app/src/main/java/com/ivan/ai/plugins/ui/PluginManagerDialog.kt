@@ -1087,27 +1087,17 @@ class PluginManagerDialog(
                 if (previous != null && InstalledPluginStorePolicy.compareVersions(pack.version, previous.version) <= 0) {
                     null
                 } else {
-                    when (pack.engine) {
-                        PluginPackage.ENGINE_STUDY_ASSISTANT -> {
-                            require(InstalledPluginStorePolicy.isStudyAssistant(pack)) {
-                                "Неверный пакет учебного помощника."
-                            }
-                            installedStore.install(pack)
-                            preferences.setEnabled(pack.id, true)
-                            pack to (previous != null)
+                    if (pack.engine == PluginPackage.ENGINE_STUDY_ASSISTANT) {
+                        require(InstalledPluginStorePolicy.isStudyAssistant(pack)) {
+                            "Неверный пакет учебного помощника."
                         }
-                        PluginPackage.ENGINE_SCHEMA_PNG -> {
-                            require(pack.id != RadioPlugin.PLUGIN_ID && pack.id != NotesPackage.PLUGIN_ID) {
-                                activity.getString(R.string.plugin_error_reserved_id)
-                            }
-                            val existing = registry.find(pack.id)
-                            require(existing == null || existing is DownloadedSchemaPngPlugin) {
-                                activity.getString(R.string.plugin_error_duplicate_id)
-                            }
-                            installedStore.install(pack)
-                            pack to (previous != null)
-                        }
-                        else -> error("Этот движок нельзя устанавливать через общий обработчик каталога.")
+                        installedStore.install(pack)
+                        preferences.setEnabled(pack.id, true)
+                        pack to (previous != null)
+                    } else {
+                        // Preserve the existing catalog install path for every other plugin.
+                        installedStore.install(pack)
+                        pack to (previous != null)
                     }
                 }
             }
@@ -1120,12 +1110,15 @@ class PluginManagerDialog(
                         Toast.makeText(activity, R.string.plugins_catalog_no_update, Toast.LENGTH_LONG).show()
                     } else {
                         val (pack, wasUpdate) = update
-                        if (pack.engine == PluginPackage.ENGINE_SCHEMA_PNG) {
+                        if (pack.engine == PluginPackage.ENGINE_STUDY_ASSISTANT) {
+                            // Study Assistant is rendered from its installed data package,
+                            // not registered as a Schema-PNG tool.
+                            preferences.setEnabled(pack.id, true)
+                        } else {
+                            // Preserve the existing adapter registration behavior for other catalog entries.
                             registry.replace(DownloadedSchemaPngPlugin(pack))
                             preferences.setEnabled(pack.id, true)
                         }
-                        // Study Assistant is rendered from its installed data package,
-                        // not registered as a Schema-PNG tool.
                         renderCards()
                         button.isEnabled = true
                         button.text = activity.getString(R.string.plugins_catalog_installed)
