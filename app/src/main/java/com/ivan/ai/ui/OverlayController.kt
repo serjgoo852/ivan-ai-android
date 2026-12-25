@@ -50,6 +50,7 @@ import com.ivan.ai.llm.AssistantResourceStage
 import com.ivan.ai.plugins.catalog.ChatPluginRouter
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
 import com.ivan.ai.plugins.catalog.PluginPackage
+import com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.notes.NotesStore
@@ -918,6 +919,21 @@ class OverlayController(private val context: Context) {
     }
 
     private fun sendMessage(input: EditText) {
+        when (StudyAssistantNavigationCommand.parse(input.text.toString())) {
+            StudyAssistantNavigationCommand.Action.OPEN -> {
+                chatDraft.replaceText("")
+                input.text.clear()
+                launchStudyAssistant()
+                return
+            }
+            StudyAssistantNavigationCommand.Action.CLOSE -> {
+                input.text.clear()
+                chatDraft.replaceText("")
+                hidePanel()
+                return
+            }
+            null -> Unit
+        }
         if (!canStartChatSubmission(isGeneratingReply)) {
             Log.i("IvanGemma", "SEND_IGNORED: reason=reply_in_progress")
             return
@@ -942,6 +958,11 @@ class OverlayController(private val context: Context) {
 
     private fun handleRecognizedVoiceText(recognizedText: String) {
         handler.post {
+            when (StudyAssistantNavigationCommand.parse(recognizedText)) {
+                StudyAssistantNavigationCommand.Action.OPEN -> { launchStudyAssistant(); return@post }
+                StudyAssistantNavigationCommand.Action.CLOSE -> { hidePanel(); return@post }
+                null -> Unit
+            }
             val notesCommand = com.ivan.ai.plugins.notes.NotesNavigationCommandParser.parse(recognizedText)
             if (notesCommand != null) {
                 val reply = com.ivan.ai.plugins.notes.NotesChatHandler.handle(context, recognizedText)
@@ -1629,6 +1650,23 @@ class OverlayController(private val context: Context) {
         recycler.post {
             val count = recycler.adapter?.itemCount ?: 0
             if (count > 0) recycler.scrollToPosition(count - 1)
+        }
+    }
+
+    private fun launchStudyAssistant() {
+        stopCurrentResponse()
+        if (microphoneUiState == VoiceUiState.STARTING || microphoneUiState == VoiceUiState.LISTENING) {
+            voiceController.toggleListening()
+        }
+        val intent = Intent(context, com.ivan.ai.plugins.ui.StudyAssistantActivity::class.java).apply {
+            putExtra(com.ivan.ai.plugins.ui.StudyAssistantActivity.EXTRA_RESTORE_OVERLAY, true)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        hidePanel()
+        runCatching { context.startActivity(intent) }.onFailure { error ->
+            Log.e("IvanAI.StudyAssistant", "STUDY_ASSISTANT_LAUNCH_FAILED", error)
+            runCatching { showPanel() }
+            Toast.makeText(localizedContext(), "Не удалось открыть учебный помощник.", Toast.LENGTH_LONG).show()
         }
     }
 
