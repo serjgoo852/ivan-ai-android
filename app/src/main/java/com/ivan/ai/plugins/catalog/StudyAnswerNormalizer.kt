@@ -4,7 +4,7 @@ package com.ivan.ai.plugins.catalog
 object StudyAnswerNormalizer {
     fun normalize(raw: String): String {
         var text = raw.replace("\$\$", "").replace("\$", "")
-        text = text.replace("\\cdot", "·").replace("\\times", "×")
+        text = text.replace("\\cdot", "·").replace("\\times", "·")
         // Remove paired Markdown emphasis, without deleting arithmetic multiplication.
         text = text.replace(Regex("""\*\*([^*\n]+)\*\*"""), "$1")
         text = text.replace(Regex("""(?<![\w*])\*([^*\n]+)\*(?![\w*])"""), "$1")
