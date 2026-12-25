@@ -16,7 +16,7 @@ class StudyAssistantQaTest {
         val pack = manifest()
         val all = pack.studySubjects
         assertEquals(20, all.size)
-        assertEquals("1.2.0", manifest().version)
+        assertEquals("1.3.0", manifest().version)
         assertTrue(all.all { it.grades.isNotEmpty() && it.textbooks.isNotEmpty() })
         val eight = StudyAssistantQa.subjectsFor(all, 8).map { it.id }.toSet()
         val nine = StudyAssistantQa.subjectsFor(all, 9).map { it.id }.toSet()
