@@ -22,8 +22,8 @@ class StudyAssistantQaTest {
         val shared = setOf("literature-8-9", "geometry-7-9", "probability-statistics-7-9",
             "history-8-9", "chemistry-8-9", "biology-8-9", "informatics-8-9", "obzr-8-9")
         val separate = setOf("russian", "algebra", "social-studies", "physics", "geography", "english")
-        assertEquals(shared + separate.map { "$" + it + "-8" }, eight)
-        assertEquals(shared + separate.map { "$" + it + "-9" }, nine)
+        assertEquals(shared + separate.map { it + "-8" }, eight)
+        assertEquals(shared + separate.map { it + "-9" }, nine)
         assertEquals(all, PluginPackage.parse(pack.toJson()).studySubjects)
         assertEquals(eight, StudyAssistantQa.subjectsFor(all, 8).map { it.id }.toSet())
     }
