@@ -49,8 +49,10 @@ class StudyAssistantActivity : AppCompatActivity() {
     private lateinit var modeStepsButton: Button
     private lateinit var modeTestButton: Button
     private val subjects by lazy {
-        InstalledPluginStore(this).studyAssistantPackage()?.studySubjects
-            ?.takeIf { it.isNotEmpty() }
+        runCatching {
+            val manifest = File(filesDir, "ivan_plugins/${PluginPackage.STUDY_ASSISTANT_PLUGIN_ID}.json")
+            if (manifest.isFile) PluginPackage.parse(manifest.readText(Charsets.UTF_8)).studySubjects else emptyList()
+        }.getOrDefault(emptyList()).takeIf { it.isNotEmpty() }
             ?: listOf(
                 com.ivan.ai.plugins.catalog.StudySubject("math", "Математика / алгебра"),
                 com.ivan.ai.plugins.catalog.StudySubject("geometry", "Геометрия"),
