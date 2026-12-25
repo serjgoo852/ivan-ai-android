@@ -56,7 +56,7 @@ class StudyAssistantQaTest {
         assertTrue(gradeEightPrompt.contains("Поскольку D < 0, действительных корней нет"))
         assertTrue(gradeEightPrompt.contains("3 · 4"))
         assertFalse(gradeEightPrompt.contains("корней есть"))
-        assertFalse(gradeEightPrompt.contains("комплексные числа"))
+        assertTrue(gradeEightPrompt.contains("не упоминай комплексные числа"))
         assertFalse(gradeEightPrompt.contains("\\frac"))
         assertFalse(gradeEightPrompt.contains("\\sqrt"))
         assertFalse(gradeEightPrompt.contains("**"))
