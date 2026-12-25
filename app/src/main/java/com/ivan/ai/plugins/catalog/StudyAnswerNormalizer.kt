@@ -5,6 +5,10 @@ object StudyAnswerNormalizer {
     fun normalize(raw: String): String {
         var text = raw.replace("\$\$", "").replace("\$", "")
         text = text.replace("\\cdot", "·").replace("\\times", "×")
+        // Remove paired Markdown emphasis, without deleting arithmetic multiplication.
+        text = text.replace(Regex("""\*\*([^*\n]+)\*\*"""), "$1")
+        text = text.replace(Regex("""(?<![\w*])\*([^*\n]+)\*(?![\w*])"""), "$1")
+        text = text.replace(Regex("""(?<=\d)\s*\*\s*(?=\d)"""), " · ")
         // Read balanced braces, including nested fractions and roots.
         fun group(s: String, start: Int): Pair<String, Int>? {
             if (start >= s.length || s[start] != '{') return null
