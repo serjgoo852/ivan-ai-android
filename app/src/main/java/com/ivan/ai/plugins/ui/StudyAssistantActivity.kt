@@ -58,11 +58,13 @@ class StudyAssistantActivity : AppCompatActivity() {
         if (result.resultCode == RESULT_OK) {
             val recognized = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
             if (recognized.isNotBlank()) {
-                if (StudyAssistantNavigationCommand.parse(recognized) == StudyAssistantNavigationCommand.Action.CLOSE) {
-                    finish()
-                } else {
-                    questionInput.setText(listOf(questionInput.text.toString().trim(), recognized.trim()).filter { it.isNotBlank() }.joinToString(" "))
-                    questionInput.setSelection(questionInput.text.length)
+                when (StudyAssistantNavigationCommand.parse(recognized)) {
+                    StudyAssistantNavigationCommand.Action.CLOSE -> finish()
+                    StudyAssistantNavigationCommand.Action.OPEN -> Unit
+                    null -> {
+                        questionInput.setText(listOf(questionInput.text.toString().trim(), recognized.trim()).filter { it.isNotBlank() }.joinToString(" "))
+                        questionInput.setSelection(questionInput.text.length)
+                    }
                 }
             }
         }
@@ -232,6 +234,11 @@ class StudyAssistantActivity : AppCompatActivity() {
 
     private fun generateAnswer() {
         val question = questionInput.text?.toString()?.trim().orEmpty()
+        when (StudyAssistantNavigationCommand.parse(question)) {
+            StudyAssistantNavigationCommand.Action.CLOSE -> { finish(); return }
+            StudyAssistantNavigationCommand.Action.OPEN -> { toast("Учебный помощник уже открыт."); return }
+            null -> Unit
+        }
         if (question.isBlank()) {
             questionInput.error = "Напиши тему или задание"
             return
