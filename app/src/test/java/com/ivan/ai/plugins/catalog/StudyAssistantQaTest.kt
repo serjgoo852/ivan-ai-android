@@ -16,6 +16,7 @@ class StudyAssistantQaTest {
         val pack = manifest()
         val all = pack.studySubjects
         assertEquals(20, all.size)
+        assertEquals("1.2.0", manifest().version)
         assertTrue(all.all { it.grades.isNotEmpty() && it.textbooks.isNotEmpty() })
         val eight = StudyAssistantQa.subjectsFor(all, 8).map { it.id }.toSet()
         val nine = StudyAssistantQa.subjectsFor(all, 9).map { it.id }.toSet()
@@ -42,6 +43,39 @@ class StudyAssistantQaTest {
             }
         }
         assertTrue(StudyAssistantQa.prompt(8, "Алгебра", StudyAssistantQa.TEST, "Тема")!!.contains("пяти заданий"))
+        val gradeEightPrompt = StudyAssistantQa.prompt(8, "Алгебра — 8 класс", StudyAssistantQa.STEPS, "x² + 1 = 0")!!
+        assertTrue(gradeEightPrompt.contains("не упоминай комплексные числа"))
+        assertTrue(gradeEightPrompt.contains("D < 0"))
+        assertTrue(gradeEightPrompt.contains("действительных корней нет"))
+        assertTrue(gradeEightPrompt.contains("(-b ± √D) / (2a)"))
+        assertTrue(gradeEightPrompt.contains("без Markdown и LaTeX"))
+        assertTrue(gradeEightPrompt.contains("проверь его"))
+        assertFalse(gradeEightPrompt.contains("\\\\frac"))
+        assertFalse(gradeEightPrompt.contains("\\\\sqrt"))
+        assertFalse(gradeEightPrompt.contains("**"))
+        val gradeNinePrompt = StudyAssistantQa.prompt(9, "Алгебра — 9 класс", StudyAssistantQa.SIMPLE, "Тема")!!
+        assertTrue(gradeNinePrompt.contains("строго по программе 9 класса"))
+    }
+
+    @Test fun statusSubjectTitleDoesNotRepeatGrade() {
+        assertEquals("Алгебра", StudyAssistantQa.statusSubjectTitle("Алгебра — 8 класс"))
+        assertEquals("Русский язык", StudyAssistantQa.statusSubjectTitle("Русский язык — 9 класс"))
+        assertEquals("Химия", StudyAssistantQa.statusSubjectTitle("Химия — 8–9 классы"))
+        assertEquals("Геометрия", StudyAssistantQa.statusSubjectTitle("Геометрия"))
+    }
+
+    @Test fun manifestCarriesResponseRulesAndVersion() {
+        val path = "plugins/packages/ivan-study-assistant-8-9.json"
+        val file = listOf(File("../" + path), File(path)).first { it.isFile }
+        val root = JSONObject(file.readText(Charsets.UTF_8))
+        val rules = root.getJSONArray("response_rules")
+        assertTrue(rules.length() >= 6)
+        val text = (0 until rules.length()).joinToString("\\n") { rules.getString(it) }
+        assertTrue(text.contains("x²"))
+        assertTrue(text.contains("комплексные числа"))
+        assertTrue(text.contains("LaTeX"))
+        assertTrue(text.contains("Пошаговый разбор"))
+        assertEquals("1.2.0", root.getJSONObject("plugin").getString("version"))
     }
 
     @Test fun blankLongAndSpecialQuestions() {
