@@ -91,6 +91,14 @@ class InstalledPluginStore(context: Context) {
     }
 
     @Synchronized
+    fun studyAssistantPackage(): PluginPackage? {
+        val file = File(directory, PluginPackage.STUDY_ASSISTANT_PLUGIN_ID + ".json")
+        if (!file.isFile) return null
+        return runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }
+            .getOrNull()?.takeIf { it.engine == PluginPackage.ENGINE_STUDY_ASSISTANT }
+    }
+
+    @Synchronized
     fun radioPackage(): PluginPackage? {
         val file = File(directory, "builtin.radio.json")
         if (!file.isFile) return null
@@ -136,7 +144,7 @@ class InstalledPluginStore(context: Context) {
     @Synchronized
     fun install(plugin: PluginPackage) {
         require(plugin.id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "Invalid plugin id." }
-        require(plugin.engine in setOf(PluginPackage.ENGINE_SCHEMA_PNG, PluginPackage.ENGINE_RADIO, PluginPackage.ENGINE_TIMERS, PluginPackage.ENGINE_CONVERTERS, PluginPackage.ENGINE_TOYS)) {
+        require(plugin.engine in setOf(PluginPackage.ENGINE_SCHEMA_PNG, PluginPackage.ENGINE_RADIO, PluginPackage.ENGINE_TIMERS, PluginPackage.ENGINE_CONVERTERS, PluginPackage.ENGINE_TOYS, PluginPackage.ENGINE_STUDY_ASSISTANT)) {
             "Unsupported installed plugin engine."
         }
         writeAtomically(plugin.id, plugin.toJson())
