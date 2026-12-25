@@ -32,6 +32,7 @@ import com.ivan.ai.plugins.radio.RadioPlaybackState
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.ui.NotesScreenController
+import com.ivan.ai.plugins.ui.StudyAssistantActivity
 import com.ivan.ai.plugins.timers.TimerEngine
 import com.ivan.ai.plugins.timers.TimerCommand
 import com.ivan.ai.plugins.timers.TimerStateFlow
@@ -317,10 +318,11 @@ class PluginManagerDialog(
         renderTimerCard()
         renderConverterCard()
         renderToysCard()
+        renderStudyAssistantCard()
         if (::countLabel.isInitialized) {
             val count = registry.all().size + (if (installedStore.notesPackage() != null) 1 else 0) + listOfNotNull(
                 installedStore.timerPackage(), installedStore.convertersPackage(),
-                installedStore.toysPackage()
+                installedStore.toysPackage(), installedStore.studyAssistantPackage()
             ).size
             countLabel.text = AppLanguage.wrap(activity).getString(R.string.plugins_loaded_count, count)
         }
@@ -569,6 +571,67 @@ class PluginManagerDialog(
                     .setNegativeButton(R.string.plugins_cancel, null)
                     .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
                         ToyGameRuntime.close()
+                        installedStore.uninstall(pack.id)
+                        preferences.setEnabled(pack.id, false)
+                        renderCards()
+                    }.show()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(6) })
+        list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+    }
+
+    private fun renderStudyAssistantCard() {
+        val pack = installedStore.studyAssistantPackage() ?: return
+        val enabled = preferences.isEnabled(pack.id, true)
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = pluginCardBackground()
+        }
+        card.addView(TextView(activity).apply {
+            text = localizedPackTitle(pack)
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF17243A.toInt())
+        })
+        card.addView(TextView(activity).apply {
+            text = if (isEnglish()) "Grades 8–9 · ${pack.studySubjects.size} subjects · ${pack.version}"
+                else "8–9 классы · предметов: ${pack.studySubjects.size} · версия ${pack.version}"
+            textSize = 12f
+            setTextColor(if (enabled) 0xFF167A56.toInt() else 0xFF64748B.toInt())
+            setPadding(0, dp(4), 0, dp(8))
+        })
+        val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(Button(activity).apply {
+            text = activity.getString(if (enabled) R.string.plugins_toggle_off else R.string.plugins_toggle_on)
+            isAllCaps = false
+            minHeight = dp(52)
+            setOnClickListener {
+                preferences.setEnabled(pack.id, !preferences.isEnabled(pack.id, true))
+                renderCards()
+            }
+        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        actions.addView(Button(activity).apply {
+            text = if (isEnglish()) "Open" else "Открыть"
+            isAllCaps = false
+            minHeight = dp(52)
+            isEnabled = enabled
+            setOnClickListener {
+                dialog?.dismiss()
+                activity.startActivity(android.content.Intent(activity, StudyAssistantActivity::class.java))
+            }
+        }, LinearLayout.LayoutParams(0, dp(54), 1f).apply { marginStart = dp(8) })
+        card.addView(actions)
+        card.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugins_uninstall)
+            isAllCaps = false
+            minHeight = dp(46)
+            setOnClickListener {
+                AlertDialog.Builder(activity)
+                    .setTitle(R.string.plugins_uninstall_title)
+                    .setMessage(activity.getString(R.string.plugins_uninstall_confirm, localizedPackTitle(pack)))
+                    .setNegativeButton(R.string.plugins_cancel, null)
+                    .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
                         installedStore.uninstall(pack.id)
                         preferences.setEnabled(pack.id, false)
                         renderCards()
@@ -882,6 +945,13 @@ class PluginManagerDialog(
                         installedStore.install(pack)
                         registry.replace(RadioPlugin())
                         RadioPlaybackState.setInstalled(true)
+                        preferences.setEnabled(pack.id, true)
+                    }
+                    PluginPackage.ENGINE_STUDY_ASSISTANT -> {
+                        require(pack.id == PluginPackage.STUDY_ASSISTANT_PLUGIN_ID) {
+                            "Неверный ID учебного помощника."
+                        }
+                        installedStore.install(pack)
                         preferences.setEnabled(pack.id, true)
                     }
                     else -> error(activity.getString(R.string.plugin_error_unsupported_type))
