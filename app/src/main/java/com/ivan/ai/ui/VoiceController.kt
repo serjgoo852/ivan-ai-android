@@ -37,6 +37,8 @@ class VoiceController(
     private var speechEnabled = true
     private var ttsReady = false
     @Volatile private var currentPitch = TtsPitch.DEFAULT
+    @Volatile private var currentSpeechRate = TtsSpeechRate.DEFAULT
+    @Volatile private var selectedVoiceId: String? = null
     @Volatile private var activeUtteranceId: String? = null
 
     private val handler = Handler(Looper.getMainLooper())
@@ -74,6 +76,8 @@ class VoiceController(
             if (status == TextToSpeech.SUCCESS) {
                 val languageStatus = textToSpeech?.setLanguage(Locale("ru", "RU"))
                 textToSpeech?.setPitch(currentPitch)
+                textToSpeech?.setSpeechRate(currentSpeechRate)
+                applySelectedRussianVoice()
                 ttsReady = languageStatus != TextToSpeech.LANG_MISSING_DATA && languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
                 textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String) {
@@ -95,6 +99,35 @@ class VoiceController(
         val safePitch = TtsPitch.normalize(pitch)
         currentPitch = safePitch
         handler.post { textToSpeech?.setPitch(safePitch) }
+    }
+
+    fun setSpeechRate(rate: Float) {
+        val safeRate = TtsSpeechRate.normalize(rate)
+        currentSpeechRate = safeRate
+        handler.post { textToSpeech?.setSpeechRate(safeRate) }
+    }
+
+    fun setRussianVoice(voiceId: String?) {
+        selectedVoiceId = voiceId
+        handler.post { applySelectedRussianVoice() }
+    }
+
+    fun availableRussianVoices(): List<TtsVoiceOption> {
+        val engineVoices = textToSpeech?.voices.orEmpty()
+        return TtsVoiceSelection.russianVoices(engineVoices.map {
+            TtsVoiceOption(it.name, it.locale.toLanguageTag(), it.name.substringAfterLast("-"))
+        })
+    }
+
+    private fun applySelectedRussianVoice() {
+        val engine = textToSpeech ?: return
+        val options = engine.voices.orEmpty().map {
+            TtsVoiceOption(it.name, it.locale.toLanguageTag(), it.name)
+        }
+        val selected = TtsVoiceSelection.resolve(selectedVoiceId, options) ?: return
+        val platformVoice = engine.voices?.firstOrNull { it.name == selected.id } ?: return
+        runCatching { engine.setVoice(platformVoice) }
+            .onFailure { Log.w(TAG, "TTS voice selection failed; system default remains active", it) }
     }
 
     fun setSpeechEnabled(enabled: Boolean) {
@@ -366,7 +399,17 @@ class VoiceController(
             finishRecognition(id, releaseModel = recognizedText.isNotBlank()) {
                 if (recognizedText.isNotBlank()) {
                     Log.i(TAG, "VOSK_TEXT_ACCEPTED: sessionId=$id; chars=${recognizedText.length}")
-                    runCatching { onRecognized(recognizedText) }
+                    // Only explicit Notes commands from the chat service bypass draft insertion.
+                    // All other speech and all ASR lifecycle handling remain unchanged.
+                    runCatching {
+                        val reply = if (context is com.ivan.ai.service.OverlayForegroundService &&
+                            com.ivan.ai.plugins.notes.NotesNavigationCommandParser.parse(recognizedText) == null)
+                            com.ivan.ai.plugins.notes.NotesChatHandler.handle(context, recognizedText)
+                        else null
+                        if (reply != null) {
+                            Toast.makeText(context, reply, Toast.LENGTH_LONG).show()
+                        } else onRecognized(recognizedText)
+                    }
                         .onFailure { failure ->
                             Log.e(TAG, "VOSK_RECOGNIZED_CALLBACK_FAILED: sessionId=$id", failure)
                             showDiagnostic("Речь распознана, но не удалось передать текст в чат.")

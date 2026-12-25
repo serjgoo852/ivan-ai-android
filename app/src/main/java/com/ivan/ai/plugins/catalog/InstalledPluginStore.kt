@@ -4,10 +4,17 @@ import android.content.Context
 import java.io.File
 import org.json.JSONObject
 import com.ivan.ai.plugins.notes.NotesPackage
+import com.ivan.ai.plugins.notes.NotesStore
 
 class InstalledPluginStore(context: Context) {
     private val appContext = context.applicationContext
     private val directory = File(appContext.filesDir, "ivan_plugins").apply { mkdirs() }
+    private val notesRegistrationPreferences = appContext.getSharedPreferences(
+        "ivan_notes_plugin_registration_v1", Context.MODE_PRIVATE
+    )
+
+    private fun notesExplicitlyUninstalled(): Boolean =
+        notesRegistrationPreferences.getBoolean("notes_explicitly_uninstalled", false)
 
     init {
         // One-time migration: the previous app version shipped Radio and Notes as
@@ -26,11 +33,29 @@ class InstalledPluginStore(context: Context) {
                     )
                 )
             }
-            if (!isInstalled(NotesPackage.PLUGIN_ID)) {
+            if (!notesExplicitlyUninstalled() && notesPackage() == null) {
                 installNotes(NotesPackage.fromNotes(emptyList()))
             }
             migration.edit().putBoolean("legacy_plugins_migrated", true).apply()
         }
+
+        // Self-heal a missing or corrupt registration marker on every app start.
+        // An explicit user uninstall is persisted separately and is never undone.
+        if (NotesPluginRegistrationPolicy.shouldRestore(
+                packageIsValid = notesPackage() != null,
+                explicitlyUninstalled = notesExplicitlyUninstalled()
+            )
+        ) {
+            installNotes(NotesPackage.fromNotes(emptyList()))
+        }
+        notesRegistrationPreferences.edit()
+            .putBoolean("notes_registration_restored", true)
+            .apply()
+
+        // Publish the repaired installation state after registration has settled.
+        // ChatAdapter may construct NotesStore before this store; this refresh keeps
+        // NotesStateFlow consistent without changing adapter rendering behavior.
+        NotesStore(appContext)
     }
 
     @Synchronized
@@ -87,7 +112,13 @@ class InstalledPluginStore(context: Context) {
     fun uninstall(id: String): Boolean {
         require(id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "Invalid plugin id." }
         val target = File(directory, "$id.json")
-        return !target.exists() || target.delete()
+        val removed = !target.exists() || target.delete()
+        if (removed && id == NotesPackage.PLUGIN_ID) {
+            notesRegistrationPreferences.edit()
+                .putBoolean("notes_explicitly_uninstalled", true)
+                .apply()
+        }
+        return removed
     }
 
     @Synchronized
@@ -115,6 +146,10 @@ class InstalledPluginStore(context: Context) {
     fun installNotes(plugin: NotesPackage) {
         require(plugin.plugin.id == NotesPackage.PLUGIN_ID) { "Invalid notes plugin id." }
         writeAtomically(plugin.plugin.id, plugin.toJson())
+        notesRegistrationPreferences.edit()
+            .putBoolean("notes_explicitly_uninstalled", false)
+            .putBoolean("notes_registration_restored", true)
+            .apply()
     }
 
     private fun writeAtomically(id: String, json: String) {

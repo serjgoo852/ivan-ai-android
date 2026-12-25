@@ -19,6 +19,9 @@ import com.ivan.ai.plugins.converters.ConverterCommandParser
 import com.ivan.ai.plugins.converters.ConverterEngine
 import com.ivan.ai.plugins.converters.ConverterFormatter
 import com.ivan.ai.plugins.toys.ToysCommandParser
+import com.ivan.ai.plugins.notes.NotesNavigationCommand
+import com.ivan.ai.plugins.notes.NotesNavigationCommandParser
+import com.ivan.ai.plugins.ui.NotesScreenController
 
 /**
  * Narrow chat intent router for installed plugins.
@@ -44,6 +47,10 @@ class ChatPluginRouter(context: Context) {
 
     fun tryHandle(prompt: String): ChatResult? {
         val normalized = prompt.trim()
+
+        com.ivan.ai.plugins.notes.NotesChatHandler.handle(appContext, normalized)?.let {
+            return ChatResult("Заметки", it)
+        }
         if (ToysCommandParser.looksLikeGameRequest(normalized)) {
             val pack = store.toysPackage()
             if (pack == null) return ChatResult(s(R.string.router_toys), s(R.string.router_toys_missing))

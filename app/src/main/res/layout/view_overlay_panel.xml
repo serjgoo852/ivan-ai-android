@@ -42,7 +42,7 @@
                 android:text="@string/avatar_state_idle"
                 android:textColor="@color/text_secondary"
                 android:textSize="10sp" />
-        </LinearLayout>
+            </LinearLayout>
 
         <Button
             android:id="@+id/soundButton"
@@ -105,14 +105,20 @@
             android:singleLine="true" />
     </LinearLayout>
 
-    <LinearLayout
+    <ScrollView
         android:id="@+id/settingsPanel"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="8dp"
+        android:layout_height="0dp"
+        android:layout_weight="4"
+        android:fillViewport="false"
+        android:scrollbars="vertical"
         android:background="@drawable/bg_panel_left"
         android:visibility="gone">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="12dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -121,10 +127,10 @@
             <Button
                 android:id="@+id/activationFileButton"
                 android:layout_width="match_parent"
-                android:layout_height="42dp"
+                android:layout_height="48dp"
                 android:minWidth="0dp"
                 android:text="@string/activation_choose_file"
-                android:textSize="10sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
         <TextView
@@ -134,7 +140,7 @@
             android:layout_marginTop="4dp"
             android:text="@string/activation_status_default"
             android:textColor="@color/text_secondary"
-            android:textSize="10sp" />
+            android:textSize="13sp" />
 
         <TextView
             android:layout_width="match_parent"
@@ -144,7 +150,7 @@
             android:text="@string/pitch_label"
             android:textColor="@color/navy_900"
             android:textStyle="bold"
-            android:textSize="11sp" />
+            android:textSize="14sp" />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -164,15 +170,58 @@
                 android:gravity="center"
                 android:text="1.00"
                 android:textColor="@color/navy_900"
-                android:textSize="11sp" />
+                android:textSize="14sp" />
             <Button
                 android:id="@+id/pitchResetButton"
                 android:layout_width="64dp"
-                android:layout_height="38dp"
+                android:layout_height="48dp"
                 android:minWidth="0dp"
                 android:text="@string/pitch_reset"
-                android:textSize="9sp" />
+                android:textSize="12sp" />
         </LinearLayout>
+        <TextView
+            android:id="@+id/speechRateLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/speech_rate_label"
+            android:textColor="@color/navy_900"
+            android:textStyle="bold"
+            android:textSize="14sp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <SeekBar
+                android:id="@+id/speechRateSeekBar"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:max="30"
+                android:progress="15" />
+            <TextView
+                android:id="@+id/speechRateValueLabel"
+                android:layout_width="52dp"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="1.00x"
+                android:textColor="@color/navy_900"
+                android:textSize="14sp" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/ttsVoiceLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/tts_voice_label"
+            android:textColor="@color/navy_900"
+            android:textStyle="bold"
+            android:textSize="14sp" />
+        <Spinner
+            android:id="@+id/ttsVoiceSpinner"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -180,22 +229,23 @@
             <Button
                 android:id="@+id/pitchPreviewButton"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="48dp"
                 android:layout_weight="1"
                 android:minWidth="0dp"
                 android:text="@string/pitch_preview"
-                android:textSize="9sp" />
+                android:textSize="12sp" />
             <Button
                 android:id="@+id/stopOverlayButton"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:minWidth="0dp"
                 android:text="@string/stop_overlay_completely"
-                android:textSize="9sp" />
+                android:textSize="12sp" />
         </LinearLayout>
-    </LinearLayout>
+            </LinearLayout>
+    </ScrollView>
 
     <FrameLayout
         android:id="@+id/avatarStage"

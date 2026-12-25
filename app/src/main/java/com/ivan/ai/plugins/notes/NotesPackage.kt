@@ -9,7 +9,8 @@ data class NoteRecord(
     val text: String,
     val createdAt: Long,
     val updatedAt: Long,
-    val tag: String = ""
+    val tag: String = "",
+    val reminderAt: Long? = null
 )
 
 /**
@@ -93,6 +94,7 @@ data class NotesPackage(
                     .put("createdAt", note.createdAt)
                     .put("updatedAt", note.updatedAt)
                     .put("tag", note.tag)
+                    .put("reminderAt", note.reminderAt ?: JSONObject.NULL)
             )
         }
         return JSONObject().put("plugin", metadata).put("notes", noteArray).toString(2)
@@ -192,7 +194,7 @@ data class NotesPackage(
                 val createdAt = item.optLong("createdAt", now).coerceAtLeast(1L)
                 val updatedAt = item.optLong("updatedAt", createdAt).coerceAtLeast(createdAt)
                 val tag = item.optString("tag", "").trim().take(80)
-                parsed[noteId] = NoteRecord(noteId, title, text, createdAt, updatedAt, tag)
+                parsed[noteId] = NoteRecord(noteId, title, text, createdAt, updatedAt, tag, item.optLong("reminderAt", 0L).takeIf { it > 0 })
             }
             return NotesPackage(
                 NotesPluginMetadata(id = id, name = name, version = version, description = description,

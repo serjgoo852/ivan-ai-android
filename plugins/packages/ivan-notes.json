@@ -1,0 +1,12 @@
+{
+  "plugin": {
+    "id": "ivan.plugin.notes",
+    "name": "Заметки",
+    "name_en": "Notes",
+    "version": "1.0.0",
+    "description": "Локальный блокнот с поиском и закреплением заметок.",
+    "description_en": "Local notebook with search and pinned notes.",
+    "cardSchema": "notes.compact.v1"
+  },
+  "notes": []
+}

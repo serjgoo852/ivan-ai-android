@@ -31,6 +31,7 @@ import com.ivan.ai.plugins.radio.RadioPluginBridge
 import com.ivan.ai.plugins.radio.RadioPlaybackState
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.notes.NotesStore
+import com.ivan.ai.plugins.ui.NotesScreenController
 import com.ivan.ai.plugins.timers.TimerEngine
 import com.ivan.ai.plugins.timers.TimerCommand
 import com.ivan.ai.plugins.timers.TimerStateFlow
@@ -312,11 +313,12 @@ class PluginManagerDialog(
             }
             list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         }
+        renderNotesCard()
         renderTimerCard()
         renderConverterCard()
         renderToysCard()
         if (::countLabel.isInitialized) {
-            val count = registry.all().size + listOfNotNull(
+            val count = registry.all().size + (if (installedStore.notesPackage() != null) 1 else 0) + listOfNotNull(
                 installedStore.timerPackage(), installedStore.convertersPackage(),
                 installedStore.toysPackage()
             ).size
@@ -325,6 +327,178 @@ class PluginManagerDialog(
         if (::list.isInitialized) applyIvanPluginTheme(list)
     }
 
+
+    private fun renderNotesCard() {
+        val pluginId = NotesPackage.PLUGIN_ID
+        val metadata = installedStore.notesPackage()?.plugin ?: return
+        val enabled = preferences.isEnabled(pluginId, true)
+        val title = localizedPluginTitle(pluginId, activity.getString(R.string.plugin_notes_name))
+        val version = metadata.version.ifBlank { installedStore.installedVersion(pluginId) ?: "1.0.0" }
+
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = pluginCardBackground()
+        }
+        card.addView(TextView(activity).apply {
+            text = title
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF17243A.toInt())
+        })
+        card.addView(TextView(activity).apply {
+            text = activity.getString(
+                if (enabled) R.string.plugin_notes_status_enabled else R.string.plugin_notes_status_disabled,
+                notesStore.all().size
+            )
+            textSize = 12f
+            setTextColor(if (enabled) 0xFF176B50.toInt() else 0xFF536579.toInt())
+        })
+        card.addView(TextView(activity).apply {
+            text = activity.getString(R.string.plugin_notes_description)
+            textSize = 13f
+            setTextColor(0xFF526174.toInt())
+            setPadding(0, dp(4), 0, dp(4))
+        })
+        card.addView(TextView(activity).apply {
+            text = activity.getString(R.string.plugin_installed_version, version)
+            textSize = 12f
+            setTextColor(0xFF536579.toInt())
+            setPadding(0, dp(3), 0, dp(6))
+        })
+
+        val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(Button(activity).apply {
+            text = activity.getString(if (enabled) R.string.plugins_toggle_off else R.string.plugins_toggle_on)
+            isAllCaps = false
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            minHeight = dp(60)
+            maxLines = 2
+            setOnClickListener {
+                preferences.setEnabled(pluginId, !enabled)
+                renderCards()
+            }
+        }, LinearLayout.LayoutParams(0, dp(64), 1f))
+        actions.addView(Button(activity).apply {
+            text = if (isEnglish()) "Open notes" else "Открыть заметки"
+            isAllCaps = false
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            minHeight = dp(60)
+            maxLines = 2
+            isEnabled = enabled
+            setOnClickListener {
+                dialog?.dismiss()
+                runCatching { NotesScreenController.open(activity) }
+                    .onFailure {
+                        Toast.makeText(
+                            activity,
+                            it.message ?: "Не удалось открыть заметки.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+            }
+        }, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginStart = dp(8) })
+        actions.addView(Button(activity).apply {
+            text = localizedString(R.string.plugin_properties)
+            isAllCaps = false
+            textSize = 13f
+            minHeight = dp(60)
+            setOnClickListener {
+                showPluginProperties(title, localizedString(R.string.plugin_properties_notes))
+            }
+        }, LinearLayout.LayoutParams(0, dp(64), 0.9f).apply { marginStart = dp(8) })
+        card.addView(actions)
+
+        val transferActions = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        transferActions.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugin_notes_import_json)
+            isAllCaps = false
+            textSize = 13f
+            minHeight = dp(48)
+            background = pluginButtonBackground()
+            setTextColor(0xFF17243A.toInt())
+            setOnClickListener {
+                onImportNotesPackage { pack ->
+                    runCatching {
+                        require(pack.plugin.id == NotesPackage.PLUGIN_ID) {
+                            activity.getString(R.string.plugin_error_notes_package_id)
+                        }
+                        val imported = notesStore.importPackage(pack)
+                        notesStore.all()
+                        preferences.setEnabled(pluginId, true)
+                        imported
+                    }.onSuccess { imported ->
+                        renderCards()
+                        Toast.makeText(
+                            activity,
+                            activity.getString(R.string.plugin_notes_imported, imported),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }.onFailure { error ->
+                        Toast.makeText(
+                            activity,
+                            activity.getString(R.string.plugin_notes_import_failed, error.message ?: error.javaClass.simpleName),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        }, LinearLayout.LayoutParams(0, dp(50), 1f))
+        transferActions.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugin_notes_export_json)
+            isAllCaps = false
+            textSize = 13f
+            minHeight = dp(48)
+            background = pluginButtonBackground()
+            setTextColor(0xFF17243A.toInt())
+            setOnClickListener {
+                runCatching { notesStore.exportPackage() }
+                    .onSuccess(onExportNotesPackage)
+                    .onFailure { error ->
+                        Toast.makeText(
+                            activity,
+                            activity.getString(R.string.plugin_notes_export_failed) + " " +
+                                (error.message ?: error.javaClass.simpleName),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+            }
+        }, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(8) })
+        card.addView(transferActions)
+
+        card.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugins_uninstall)
+            isAllCaps = false
+            minHeight = dp(48)
+            setOnClickListener {
+                AlertDialog.Builder(activity)
+                    .setTitle(R.string.plugins_uninstall_title)
+                    .setMessage(activity.getString(R.string.plugins_uninstall_confirm, title))
+                    .setNegativeButton(R.string.plugins_cancel, null)
+                    .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
+                        if (installedStore.uninstall(pluginId)) {
+                            // The note records remain in ivan_notes.json; only the plugin marker is removed.
+                            notesStore.markPluginUninstalled()
+                            preferences.setEnabled(pluginId, false)
+                            renderCards()
+                            Toast.makeText(activity, R.string.plugins_uninstall_success, Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(activity, R.string.plugins_uninstall_failed, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    .show()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
+
+        list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+    }
 
     private fun renderToysCard() {
         val pack = installedStore.toysPackage() ?: return
@@ -770,7 +944,10 @@ class PluginManagerDialog(
                 text = activity.getString(if (installed) R.string.plugins_catalog_check_update else R.string.plugins_catalog_install)
                 isAllCaps = false
                 minHeight = dp(52)
-                setOnClickListener { installFromCatalog(entry, this) }
+                setOnClickListener {
+                    if (entry.id == NotesPackage.PLUGIN_ID) installNotesFromCatalog(entry, this)
+                    else installFromCatalog(entry, this)
+                }
             })
             content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         }
@@ -780,6 +957,53 @@ class PluginManagerDialog(
             .setView(scroll)
             .setPositiveButton(R.string.plugins_close, null)
             .show()
+    }
+
+    private fun installNotesFromCatalog(entry: PluginCatalogEntry, button: Button) {
+        button.isEnabled = false
+        button.text = activity.getString(R.string.plugins_catalog_downloading)
+        io.execute {
+            val result = runCatching {
+                val pack = PluginCatalogClient().downloadNotes(entry)
+                val previous = installedStore.notesPackage()
+                if (previous != null && compareVersions(pack.plugin.version, previous.plugin.version) <= 0) {
+                    null
+                } else {
+                    if (pack.notes.isNotEmpty()) notesStore.importPackage(pack)
+                    installedStore.installNotes(pack)
+                    notesStore.all()
+                    preferences.setEnabled(NotesPackage.PLUGIN_ID, true)
+                    pack.plugin.name to (previous != null)
+                }
+            }
+            main.post {
+                if (activity.isFinishing || activity.isDestroyed) return@post
+                result.onSuccess { update ->
+                    if (update == null) {
+                        button.isEnabled = true
+                        button.text = activity.getString(R.string.plugins_catalog_check_update)
+                        Toast.makeText(activity, R.string.plugins_catalog_no_update, Toast.LENGTH_LONG).show()
+                    } else {
+                        renderCards()
+                        button.isEnabled = true
+                        button.text = activity.getString(R.string.plugins_catalog_installed)
+                        Toast.makeText(
+                            activity,
+                            if (update.second) R.string.plugins_catalog_updated else R.string.plugins_catalog_success,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }.onFailure {
+                    button.isEnabled = true
+                    button.text = activity.getString(R.string.plugins_catalog_check_update)
+                    Toast.makeText(
+                        activity,
+                        activity.getString(R.string.plugins_catalog_error, it.message ?: ""),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
     }
 
     private fun installFromCatalog(entry: PluginCatalogEntry, button: Button) {
