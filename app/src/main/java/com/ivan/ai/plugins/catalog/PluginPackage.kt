@@ -6,6 +6,7 @@ import com.ivan.ai.plugins.converters.ConverterCategory
 import com.ivan.ai.plugins.converters.ConverterUnit
 
 data class TimerPreset(val id: String, val title: String, val durationSeconds: Int, val titleEn: String = "")
+data class StudySubject(val id: String, val title: String, val titleEn: String = "")
 
 /**
  * Data-only plugin package. It can select an engine already compiled into Ivan AI;
@@ -25,7 +26,8 @@ data class PluginPackage(
     val descriptionEn: String = "",
     val toyGames: List<String> = emptyList(),
     val toyMelodies: List<String> = listOf("classic", "calm", "retro"),
-    val toySoundEnabled: Boolean = true
+    val toySoundEnabled: Boolean = true,
+    val studySubjects: List<StudySubject> = emptyList()
 ) {
     companion object {
         const val FORMAT = "ivan-plugin-pack"
@@ -38,6 +40,8 @@ data class PluginPackage(
         const val ENGINE_CONVERTERS = "converters"
         const val TOYS_PLUGIN_ID = "ivan.plugin.toys"
         const val ENGINE_TOYS = "toys"
+        const val STUDY_ASSISTANT_PLUGIN_ID = "ivan.plugin.study-assistant-8-9"
+        const val ENGINE_STUDY_ASSISTANT = "study_assistant"
         private val REQUIRED_CONVERTER_CATEGORY_IDS = setOf(
             "length", "mass", "temperature", "volume", "area", "speed", "time", "digital"
         )
@@ -163,6 +167,27 @@ data class PluginPackage(
                     return PluginPackage(id, title, description, version, engine, converterCategories = categories,
                         titleEn = titleEn, descriptionEn = descriptionEn)
                 }
+                ENGINE_STUDY_ASSISTANT -> {
+                    require(id == STUDY_ASSISTANT_PLUGIN_ID) { "Неверный ID учебного помощника." }
+                    val items = obj.optJSONArray("subjects") ?: pluginObj.optJSONArray("subjects") ?: JSONArray()
+                    require(items.length() in 1..20) { "Учебный помощник должен содержать от 1 до 20 предметов." }
+                    val ids = mutableSetOf<String>()
+                    val subjects = (0 until items.length()).map { index ->
+                        val item = items.getJSONObject(index)
+                        val subjectId = item.getString("id").trim()
+                        val subjectTitle = item.getString("title").trim()
+                        val subjectTitleEn = item.optString("title_en", "").trim()
+                        require(subjectId.matches(Regex("[a-z][a-z0-9_-]{1,47}")) && ids.add(subjectId)) {
+                            "Некорректный или повторяющийся ID предмета."
+                        }
+                        require(subjectTitle.isNotBlank() && subjectTitle.length <= 64 && subjectTitleEn.length <= 64) {
+                            "Некорректное название предмета."
+                        }
+                        StudySubject(subjectId, subjectTitle, subjectTitleEn)
+                    }
+                    return PluginPackage(id, title, description, version, engine,
+                        titleEn = titleEn, descriptionEn = descriptionEn, studySubjects = subjects)
+                }
                 ENGINE_TOYS -> {
                     require(id == TOYS_PLUGIN_ID) { "У движка toys неверный ID плагина." }
                     val gamesJson = obj.optJSONArray("games") ?: pluginObj.optJSONArray("games") ?: JSONArray()
@@ -206,6 +231,15 @@ data class PluginPackage(
                                 .put("aliases", JSONArray(unit.aliases)).put("factor", unit.factor).put("offset", unit.offset))
                         }
                     }))
+                }
+            })
+        }
+        if (engine == ENGINE_STUDY_ASSISTANT) {
+            put("subjects", JSONArray().apply {
+                studySubjects.forEach { subject ->
+                    put(JSONObject().put("id", subject.id).put("title", subject.title).apply {
+                        if (subject.titleEn.isNotBlank()) put("title_en", subject.titleEn)
+                    })
                 }
             })
         }
