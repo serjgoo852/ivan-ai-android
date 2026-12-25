@@ -6,7 +6,14 @@ import com.ivan.ai.plugins.converters.ConverterCategory
 import com.ivan.ai.plugins.converters.ConverterUnit
 
 data class TimerPreset(val id: String, val title: String, val durationSeconds: Int, val titleEn: String = "")
-data class StudySubject(\n    val id: String,\n    val title: String,\n    val titleEn: String = "",\n    val grades: List<Int> = emptyList(),\n    val textbooks: List<String> = emptyList(),\n    val note: String = ""\n)
+data class StudySubject(
+    val id: String,
+    val title: String,
+    val titleEn: String = "",
+    val grades: List<Int> = emptyList(),
+    val textbooks: List<String> = emptyList(),
+    val note: String = ""
+)
 
 /**
  * Data-only plugin package. It can select an engine already compiled into Ivan AI;
