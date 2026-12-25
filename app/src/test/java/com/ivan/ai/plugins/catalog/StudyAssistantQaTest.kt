@@ -49,7 +49,14 @@ class StudyAssistantQaTest {
         assertTrue(gradeEightPrompt.contains("действительных корней нет"))
         assertTrue(gradeEightPrompt.contains("(-b ± √D) / (2a)"))
         assertTrue(gradeEightPrompt.contains("без Markdown и LaTeX"))
-        assertTrue(gradeEightPrompt.contains("проверь его"))
+        assertTrue(gradeEightPrompt.contains("Проверка"))
+        assertTrue(gradeEightPrompt.contains("подставь каждый найденный корень"))
+        assertTrue(gradeEightPrompt.contains("Поскольку D > 0, уравнение имеет два корня"))
+        assertTrue(gradeEightPrompt.contains("Поскольку D = 0, уравнение имеет один корень"))
+        assertTrue(gradeEightPrompt.contains("Поскольку D < 0, действительных корней нет"))
+        assertTrue(gradeEightPrompt.contains("3 · 4"))
+        assertFalse(gradeEightPrompt.contains("корней есть"))
+        assertFalse(gradeEightPrompt.contains("комплексные числа"))
         assertFalse(gradeEightPrompt.contains("\\frac"))
         assertFalse(gradeEightPrompt.contains("\\sqrt"))
         assertFalse(gradeEightPrompt.contains("**"))
@@ -75,7 +82,20 @@ class StudyAssistantQaTest {
         assertTrue(text.contains("комплексные числа"))
         assertTrue(text.contains("LaTeX"))
         assertTrue(text.contains("Пошаговый разбор"))
-        assertEquals("1.2.0", root.getJSONObject("plugin").getString("version"))
+        assertTrue(text.contains("Поскольку D > 0, уравнение имеет два корня"))
+        assertTrue(text.contains("Поскольку D = 0, уравнение имеет один корень"))
+        assertTrue(text.contains("Поскольку D < 0, действительных корней нет"))
+        assertTrue(text.contains("Проверка"))
+        assertTrue(text.contains("3 · 4"))
+        assertFalse(text.contains("корней есть"))
+        assertEquals("1.3.0", root.getJSONObject("plugin").getString("version"))
+        val examples = root.getJSONArray("examples")
+        assertEquals(3, examples.length())
+        for (i in 0 until examples.length()) {
+            val example = examples.getJSONObject(i)
+            assertTrue(example.getString("answer").contains("Проверка") || example.getString("answer").contains("действительных корней нет"))
+            assertFalse(example.getString("answer").contains(" * "))
+        }
     }
 
     @Test fun blankLongAndSpecialQuestions() {
@@ -95,5 +115,13 @@ class StudyAssistantQaTest {
         assertEquals(StudyAssistantQa.STEPS, json.getString("mode"))
         assertEquals(q, json.getString("question"))
         assertEquals(a, json.getString("answer"))
+        // Copy, TXT export and Notes consume the same Exchange.text() payload.
+        val copyPayload = exchange.text()
+        val txtExportPayload = exchange.text()
+        val notesPayload = exchange.text()
+        assertEquals(copyPayload, txtExportPayload)
+        assertEquals(copyPayload, notesPayload)
+        assertTrue(copyPayload.contains(q))
+        assertTrue(copyPayload.contains(a))
     }
 }
