@@ -18,8 +18,8 @@ class StudyAssistantPackageTest {
             "engine": "study_assistant"
           },
           "subjects": [
-            {"id":"math","title":"Математика / алгебра","title_en":"Math / Algebra"},
-            {"id":"physics","title":"Физика","title_en":"Physics"}
+            {"id":"math","title":"Алгебра — 8 класс","title_en":"Algebra — Grade 8","grades":[8],"textbooks":["Ю. Н. Макарычев — Алгебра, 8 класс"],"note":"Основная линия."},
+            {"id":"physics","title":"Физика — 8 класс","title_en":"Physics — Grade 8","grades":[8],"textbooks":["А. В. Пёрышкин — Физика, 8 класс"]}
           ]
         }
     """.trimIndent()
@@ -29,7 +29,10 @@ class StudyAssistantPackageTest {
         assertEquals(PluginPackage.STUDY_ASSISTANT_PLUGIN_ID, pack.id)
         assertEquals(PluginPackage.ENGINE_STUDY_ASSISTANT, pack.engine)
         assertEquals(listOf("math", "physics"), pack.studySubjects.map { it.id })
-        assertEquals("Math / Algebra", pack.studySubjects.first().titleEn)
+        assertEquals("Algebra — Grade 8", pack.studySubjects.first().titleEn)
+        assertEquals(listOf(8), pack.studySubjects.first().grades)
+        assertEquals(listOf("Ю. Н. Макарычев — Алгебра, 8 класс"), pack.studySubjects.first().textbooks)
+        assertEquals("Основная линия.", pack.studySubjects.first().note)
 
         val restored = PluginPackage.parse(pack.toJson())
         assertEquals(pack.studySubjects, restored.studySubjects)
