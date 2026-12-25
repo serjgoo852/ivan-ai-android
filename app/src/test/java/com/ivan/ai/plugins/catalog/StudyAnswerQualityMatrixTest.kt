@@ -76,7 +76,7 @@ class StudyAnswerQualityMatrixTest {
                         assertTrue(context, payload.contains("3 · 4"))
                         assertTrue(context, payload.contains("(a) / (b)"))
                         assertTrue(context, payload.contains("√(9)"))
-                        assertTrue(context, payload.contains("2 × 3"))
+                        assertTrue(context, payload.contains("2 · 3"))
                         assertTrue(context, payload.contains("2 · 4"))
                         assertTrue(context, payload.contains("Ответ"))
                         assertTrue(context, payload.contains("Проверка"))
