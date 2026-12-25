@@ -9,7 +9,7 @@ import com.ivan.ai.plugins.notes.NotesStore
 
 internal object InstalledPluginStorePolicy {
     const val STUDY_ASSISTANT_ASSET_PATH = "plugins/ivan-study-assistant-8-9.json"
-    const val STUDY_ASSISTANT_SHA256 = "002f5d2d07b354747b77b01be904fd56d8f7e331d03e6f072d58a077036ccb32"
+    const val STUDY_ASSISTANT_SHA256 = "2d5279de37c1fe84a1ebdc53839a8884390cb7bcc1b96beec3b590da0b527346"
 
     fun shouldSeedStudyAssistant(installedIds: Set<String>, seedCompleted: Boolean): Boolean =
         PluginPackage.STUDY_ASSISTANT_PLUGIN_ID !in installedIds && !seedCompleted
