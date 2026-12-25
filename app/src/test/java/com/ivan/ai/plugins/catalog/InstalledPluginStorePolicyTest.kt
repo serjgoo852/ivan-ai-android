@@ -23,7 +23,7 @@ class InstalledPluginStorePolicyTest {
         assertEquals(InstalledPluginStorePolicy.STUDY_ASSISTANT_SHA256, InstalledPluginStorePolicy.sha256(bytes))
         val pack = PluginPackage.parse(String(bytes, Charsets.UTF_8))
         assertTrue(InstalledPluginStorePolicy.isStudyAssistant(pack))
-        assertEquals("1.2.0", pack.version)
+        assertEquals("1.3.0", pack.version)
         assertEquals(20, pack.studySubjects.size)
     }
 
