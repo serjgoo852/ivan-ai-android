@@ -1,5 +1,7 @@
 package com.ivan.ai.plugins.catalog
 
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -34,21 +36,15 @@ class StudyAssistantPackageTest {
     }
 
     @Test fun rejectsDuplicateSubjectIds() {
-        val invalid = valid.replace(
-            """{"id":"physics","title":"Физика","title_en":"Physics"}""",
-            """{"id":"math","title":"Повтор","title_en":"Duplicate"}"""
-        )
+        val invalid = JSONObject(valid).put("subjects", JSONArray()
+            .put(JSONObject().put("id", "math").put("title", "Математика"))
+            .put(JSONObject().put("id", "math").put("title", "Повтор"))
+        ).toString()
         assertThrows(IllegalArgumentException::class.java) { PluginPackage.parse(invalid) }
     }
 
     @Test fun rejectsEmptySubjectList() {
-        val invalid = valid.replace(
-            """"subjects": [
-            {"id":"math","title":"Математика / алгебра","title_en":"Math / Algebra"},
-            {"id":"physics","title":"Физика","title_en":"Physics"}
-          ]""",
-            """"subjects": []"""
-        )
+        val invalid = JSONObject(valid).put("subjects", JSONArray()).toString()
         assertThrows(IllegalArgumentException::class.java) { PluginPackage.parse(invalid) }
     }
 }
