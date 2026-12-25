@@ -50,7 +50,7 @@ class StudyAssistantQaTest {
         assertTrue(gradeEightPrompt.contains("(-b ± √D) / (2a)"))
         assertTrue(gradeEightPrompt.contains("без Markdown и LaTeX"))
         assertTrue(gradeEightPrompt.contains("Проверка"))
-        assertTrue(gradeEightPrompt.contains("подставь каждый найденный корень"))
+        assertTrue(gradeEightPrompt.contains("Подставь каждый найденный корень"))
         assertTrue(gradeEightPrompt.contains("Поскольку D > 0, уравнение имеет два корня"))
         assertTrue(gradeEightPrompt.contains("Поскольку D = 0, уравнение имеет один корень"))
         assertTrue(gradeEightPrompt.contains("Поскольку D < 0, действительных корней нет"))
