@@ -47,7 +47,7 @@ class StudyAssistantActivity : AppCompatActivity() {
     private lateinit var grade9Button: Button
     private lateinit var modeSimpleButton: Button
     private lateinit var modeStepsButton: Button
-    private lateinit var modeTestButton
+    private lateinit var modeTestButton: Button
     private val subjects by lazy {
         InstalledPluginStore(this).studyAssistantPackage()?.studySubjects
             ?.takeIf { it.isNotEmpty() }
