@@ -55,7 +55,7 @@ class PluginManagerDialog(
         // Schema PNG is the protected core tool; Radio is registered while installed.
         register(SchemaPngPlugin())
         if (installedStore.isInstalled(RadioPlugin.PLUGIN_ID)) register(RadioPlugin())
-        installedStore.all().forEach { register(DownloadedSchemaPngPlugin(it)) }
+        installedStore.schemaPngPackages().forEach { register(DownloadedSchemaPngPlugin(it)) }
     }
     private val dispatcher = PluginToolDispatcher(registry, preferences)
     private val io = Executors.newSingleThreadExecutor()
@@ -121,7 +121,7 @@ class PluginManagerDialog(
         PluginPackage.CONVERTER_PLUGIN_ID -> installedStore.convertersPackage()?.let(::localizedPackTitle) ?: localizedString(R.string.plugin_converters_name)
         PluginPackage.TOYS_PLUGIN_ID -> installedStore.toysPackage()?.let(::localizedPackTitle) ?: activity.getString(R.string.plugin_toys_name)
         SchemaPngPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_png_name)
-        else -> installedStore.all().firstOrNull { it.id == id }?.let(::localizedPackTitle) ?: fallback
+        else -> installedStore.findById(id)?.let(::localizedPackTitle) ?: fallback
     }
 
     fun show() {
@@ -1082,12 +1082,33 @@ class PluginManagerDialog(
         io.execute {
             val result = runCatching {
                 val pack = PluginCatalogClient().download(entry)
-                val previous = installedStore.all().firstOrNull { it.id == pack.id }
+                require(pack.id == entry.id) { "Catalog plugin ID mismatch." }
+                val previous = installedStore.findById(pack.id)
                 if (previous != null && compareVersions(pack.version, previous.version) <= 0) {
                     null
                 } else {
-                    installedStore.install(pack)
-                    pack to (previous != null)
+                    when (pack.engine) {
+                        PluginPackage.ENGINE_STUDY_ASSISTANT -> {
+                            require(InstalledPluginStorePolicy.isStudyAssistant(pack)) {
+                                "Неверный пакет учебного помощника."
+                            }
+                            installedStore.install(pack)
+                            preferences.setEnabled(pack.id, true)
+                            pack to (previous != null)
+                        }
+                        PluginPackage.ENGINE_SCHEMA_PNG -> {
+                            require(pack.id != RadioPlugin.PLUGIN_ID && pack.id != NotesPackage.PLUGIN_ID) {
+                                activity.getString(R.string.plugin_error_reserved_id)
+                            }
+                            val existing = registry.find(pack.id)
+                            require(existing == null || existing is DownloadedSchemaPngPlugin) {
+                                activity.getString(R.string.plugin_error_duplicate_id)
+                            }
+                            installedStore.install(pack)
+                            pack to (previous != null)
+                        }
+                        else -> error("Этот движок нельзя устанавливать через общий обработчик каталога.")
+                    }
                 }
             }
             main.post {
@@ -1099,7 +1120,12 @@ class PluginManagerDialog(
                         Toast.makeText(activity, R.string.plugins_catalog_no_update, Toast.LENGTH_LONG).show()
                     } else {
                         val (pack, wasUpdate) = update
-                        registry.replace(DownloadedSchemaPngPlugin(pack))
+                        if (pack.engine == PluginPackage.ENGINE_SCHEMA_PNG) {
+                            registry.replace(DownloadedSchemaPngPlugin(pack))
+                            preferences.setEnabled(pack.id, true)
+                        }
+                        // Study Assistant is rendered from its installed data package,
+                        // not registered as a Schema-PNG tool.
                         renderCards()
                         button.isEnabled = true
                         button.text = activity.getString(R.string.plugins_catalog_installed)
