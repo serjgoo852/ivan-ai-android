@@ -59,6 +59,7 @@ class ChatAdapter(
     private val onReplaySpeech: ((String) -> Unit)? = null,
     private val onRadioAction: ((String) -> Unit)? = null,
     private val onOpenRadioWindow: (() -> Unit)? = null,
+    private val onOpenNotes: (() -> Unit)? = null,
     private val onNotesCardRemoved: (() -> Unit)? = null,
     private val onFullscreenVisibilityChanged: ((Boolean) -> Unit)? = null
 ) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder>() {
@@ -835,7 +836,7 @@ class ChatAdapter(
         holder.notesPreview?.text = snapshot.notes.take(5).joinToString("\n\n") { note ->
             "• " + note.text.take(240)
         }.ifBlank { localized.getString(R.string.plugin_notes_card_empty) }
-        holder.notesOpen?.setDebouncedClickListener { com.ivan.ai.plugins.ui.NotesScreenController.open(holder.itemView.context) }
+        holder.notesOpen?.setDebouncedClickListener { onOpenNotes?.invoke() }
         holder.notesClose?.setDebouncedClickListener { closeNotesCard() }
     }
 
