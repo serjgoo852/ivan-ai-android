@@ -1,0 +1,20 @@
+{
+  "format": "ivan-plugin-pack",
+  "plugin": {
+    "id": "ivan.plugin.study-assistant-8-9",
+    "name": "Учебный помощник 8–9",
+    "title_en": "Study Assistant 8–9",
+    "description": "Помощь школьникам 8–9 классов: объяснения, пошаговые разборы и мини-тесты по основным предметам.",
+    "description_en": "Study support for grades 8–9: simple explanations, step-by-step solutions, and mini-tests across core subjects.",
+    "version": "1.0.0",
+    "engine": "study_assistant"
+  },
+  "subjects": [
+    { "id": "math", "title": "Математика / алгебра", "title_en": "Math / Algebra" },
+    { "id": "geometry", "title": "Геометрия", "title_en": "Geometry" },
+    { "id": "physics", "title": "Физика", "title_en": "Physics" },
+    { "id": "chemistry", "title": "Химия", "title_en": "Chemistry" },
+    { "id": "russian-literature", "title": "Русский язык / литература", "title_en": "Russian / Literature" },
+    { "id": "history-social-studies", "title": "История / обществознание", "title_en": "History / Social Studies" }
+  ]
+}
