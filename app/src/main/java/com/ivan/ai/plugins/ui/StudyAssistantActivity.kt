@@ -3,6 +3,8 @@ package com.ivan.ai.plugins.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.speech.RecognizerIntent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -14,11 +16,13 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AppCompatActivity
 import com.ivan.ai.R
 import com.ivan.ai.llm.GemmaModelStore
@@ -45,6 +49,24 @@ class StudyAssistantActivity : AppCompatActivity() {
     private lateinit var answerView: TextView
     private lateinit var statusView: TextView
     private lateinit var generateButton: Button
+    private lateinit var clearQuestionButton: Button
+    private lateinit var voiceQuestionButton: Button
+    private lateinit var cancelButton: Button
+    private lateinit var progressBar: ProgressBar
+    @Volatile private var generationCancelled = false
+    private val speechInput = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val recognized = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (recognized.isNotBlank()) {
+                if (StudyAssistantNavigationCommand.parse(recognized) == StudyAssistantNavigationCommand.Action.CLOSE) {
+                    finish()
+                } else {
+                    questionInput.setText(listOf(questionInput.text.toString().trim(), recognized.trim()).filter { it.isNotBlank() }.joinToString(" "))
+                    questionInput.setSelection(questionInput.text.length)
+                }
+            }
+        }
+    }
     private lateinit var grade8Button: Button
     private lateinit var grade9Button: Button
     private lateinit var modeSimpleButton: Button
@@ -85,12 +107,15 @@ class StudyAssistantActivity : AppCompatActivity() {
             setPadding(dp(18), dp(16), dp(18), dp(18))
             setBackgroundColor(0xFFF3F7FA.toInt())
         }
-        root.addView(TextView(this).apply {
-            text = "Учебный помощник"
-            textSize = 23f
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        header.addView(TextView(this).apply {
+            text = "Учебный помощник 8–9"
+            textSize = 21f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFF17243A.toInt())
-        })
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(smallChip("Закрыть") { finish() })
+        root.addView(header)
         root.addView(TextView(this).apply {
             text = "Выбери класс, предмет и формат помощи."
             textSize = 14f
@@ -133,6 +158,20 @@ class StudyAssistantActivity : AppCompatActivity() {
             minimumHeight = dp(112)
         }
         root.addView(questionInput, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val questionActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        clearQuestionButton = smallChip("Очистить") { questionInput.text?.clear() }
+        voiceQuestionButton = smallChip("Микрофон") { startVoiceInput() }
+        questionActions.addView(clearQuestionButton, LinearLayout.LayoutParams(0, dp(42), 1f))
+        questionActions.addView(voiceQuestionButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(8) })
+        root.addView(questionActions, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(4) })
+        questionInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                clearQuestionButton.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
+            }
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+        clearQuestionButton.visibility = View.GONE
 
         generateButton = largeButton("Получить ответ") { generateAnswer() }
         root.addView(generateButton, LinearLayout.LayoutParams(-1, dp(56)).apply {
@@ -144,7 +183,13 @@ class StudyAssistantActivity : AppCompatActivity() {
             setTextColor(0xFF536579.toInt())
             setPadding(0, dp(8), 0, dp(6))
         }
-        root.addView(statusView)
+        val progressRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        progressBar = ProgressBar(this).apply { visibility = View.GONE; isIndeterminate = true }
+        progressRow.addView(progressBar, LinearLayout.LayoutParams(dp(28), dp(28)))
+        progressRow.addView(statusView, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
+        cancelButton = smallChip("Отмена") { cancelGeneration() }.apply { visibility = View.GONE }
+        progressRow.addView(cancelButton)
+        root.addView(progressRow)
 
         root.addView(sectionLabel("Ответ Ивана"))
         answerView = TextView(this).apply {
@@ -198,26 +243,41 @@ class StudyAssistantActivity : AppCompatActivity() {
         lastSubject = subject.title
         lastExchange = null
         val prompt = StudyAssistantQa.prompt(requestGrade, subject.title, requestMode, question) ?: return
+        generationCancelled = false
         answer = ""
         answerView.text = "Готовлю ответ…"
         statusView.text = "Проверяю локальную модель."
+        progressBar.visibility = View.VISIBLE
+        cancelButton.visibility = View.VISIBLE
         generateButton.isEnabled = false
         Thread {
             val model = GemmaModelStore.modelFile(this)
             if (!GemmaModelStore.isValid(model)) {
                 runOnUiThread {
+                    progressBar.visibility = View.GONE
+                    cancelButton.visibility = View.GONE
                     generateButton.isEnabled = true
                     statusView.text = "Локальная модель не найдена или не прошла проверку."
                     answerView.text = "Сначала установи модель в приложении Иван AI, затем вернись сюда."
                 }
                 return@Thread
             }
+            if (generationCancelled || isFinishing) return@Thread
             GemmaProvider.generate(
                 context = this,
                 modelFile = model,
                 prompt = prompt,
                 onlineSearchEnabled = false,
+                onPhaseChanged = { phase -> runOnUiThread {
+                    if (!generationCancelled) statusView.text = when (phase) {
+                        com.ivan.ai.llm.AssistantPhase.WRITING -> "Формирую ответ…"
+                        else -> "Подготавливаю ответ…"
+                    }
+                } },
                 onComplete = { result, error ->
+                    if (generationCancelled || isFinishing) return@generate
+                    progressBar.visibility = View.GONE
+                    cancelButton.visibility = View.GONE
                     generateButton.isEnabled = true
                     if (result.isNullOrBlank()) {
                         statusView.text = "Не удалось получить ответ."
@@ -231,6 +291,45 @@ class StudyAssistantActivity : AppCompatActivity() {
                 }
             )
         }.start()
+    }
+
+    private fun startVoiceInput() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Продиктуй тему или задание")
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+        if (intent.resolveActivity(packageManager) == null) {
+            toast("На устройстве нет доступного распознавания речи.")
+            return
+        }
+        runCatching { speechInput.launch(intent) }
+            .onFailure { toast(it.message ?: "Не удалось открыть голосовой ввод.") }
+    }
+
+    private fun cancelGeneration() {
+        if (!generateButton.isEnabled) {
+            generationCancelled = true
+            GemmaProvider.cancelGeneration()
+            progressBar.visibility = View.GONE
+            cancelButton.visibility = View.GONE
+            generateButton.isEnabled = true
+            statusView.text = "Генерация отменена."
+            answerView.text = "Ответ не сформирован. Можно изменить задание и повторить запрос."
+        }
+    }
+
+    override fun onDestroy() {
+        if (!generateButton.isEnabled) cancelGeneration()
+        if (intent.getBooleanExtra(EXTRA_RESTORE_OVERLAY, false) && !isChangingConfigurations) {
+            runCatching {
+                ContextCompat.startForegroundService(this, Intent(this, com.ivan.ai.service.OverlayForegroundService::class.java).apply {
+                    action = com.ivan.ai.service.OverlayImportContract.ACTION_RESTORE_PANEL
+                })
+            }
+        }
+        super.onDestroy()
     }
 
     private fun copyAnswer() {
@@ -281,6 +380,17 @@ class StudyAssistantActivity : AppCompatActivity() {
         setPadding(0, dp(14), 0, dp(7))
     }
 
+    private fun smallChip(label: String, action: () -> Unit) = Button(this).apply {
+        text = label
+        isAllCaps = false
+        textSize = 13f
+        minHeight = dp(40)
+        setTextColor(0xFF28566B.toInt())
+        background = rounded(0xFFE4EEF2.toInt(), 0xFFCAD8E2.toInt())
+        setPadding(dp(8), dp(4), dp(8), dp(4))
+        setOnClickListener { action() }
+    }
+
     private fun largeButton(label: String, action: () -> Unit) = Button(this).apply {
         text = label
         isAllCaps = false
@@ -307,6 +417,7 @@ class StudyAssistantActivity : AppCompatActivity() {
     private fun toast(value: String) = Toast.makeText(this, value, Toast.LENGTH_LONG).show()
 
     companion object {
+        const val EXTRA_RESTORE_OVERLAY = "com.ivan.ai.study.EXTRA_RESTORE_OVERLAY"
         private const val MODE_SIMPLE = StudyAssistantQa.SIMPLE
         private const val MODE_STEPS = StudyAssistantQa.STEPS
         private const val MODE_TEST = StudyAssistantQa.TEST
