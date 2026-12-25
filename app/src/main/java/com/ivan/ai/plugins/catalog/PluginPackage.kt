@@ -6,7 +6,7 @@ import com.ivan.ai.plugins.converters.ConverterCategory
 import com.ivan.ai.plugins.converters.ConverterUnit
 
 data class TimerPreset(val id: String, val title: String, val durationSeconds: Int, val titleEn: String = "")
-data class StudySubject(val id: String, val title: String, val titleEn: String = "")
+data class StudySubject(\n    val id: String,\n    val title: String,\n    val titleEn: String = "",\n    val grades: List<Int> = emptyList(),\n    val textbooks: List<String> = emptyList(),\n    val note: String = ""\n)
 
 /**
  * Data-only plugin package. It can select an engine already compiled into Ivan AI;
@@ -183,7 +183,22 @@ data class PluginPackage(
                         require(subjectTitle.isNotBlank() && subjectTitle.length <= 64 && subjectTitleEn.length <= 64) {
                             "Некорректное название предмета."
                         }
-                        StudySubject(subjectId, subjectTitle, subjectTitleEn)
+                        val gradesJson = item.optJSONArray("grades") ?: JSONArray()
+                        require(gradesJson.length() <= 3) { "Слишком много классов у предмета." }
+                        val grades = (0 until gradesJson.length()).map { gradesJson.getInt(it) }
+                        require(grades.distinct().size == grades.size && grades.all { it in 7..9 }) {
+                            "Некорректный список классов предмета."
+                        }
+                        val textbooksJson = item.optJSONArray("textbooks") ?: JSONArray()
+                        require(textbooksJson.length() <= 12) { "Слишком много учебников у предмета." }
+                        val textbooks = (0 until textbooksJson.length()).map { textbookIndex ->
+                            textbooksJson.getString(textbookIndex).trim().also {
+                                require(it.isNotBlank() && it.length <= 160) { "Некорректная запись учебника." }
+                            }
+                        }
+                        val note = item.optString("note", "").trim()
+                        require(note.length <= 240) { "Слишком длинное примечание к предмету." }
+                        StudySubject(subjectId, subjectTitle, subjectTitleEn, grades, textbooks, note)
                     }
                     return PluginPackage(id, title, description, version, engine,
                         titleEn = titleEn, descriptionEn = descriptionEn, studySubjects = subjects)
@@ -239,6 +254,9 @@ data class PluginPackage(
                 studySubjects.forEach { subject ->
                     put(JSONObject().put("id", subject.id).put("title", subject.title).apply {
                         if (subject.titleEn.isNotBlank()) put("title_en", subject.titleEn)
+                        if (subject.grades.isNotEmpty()) put("grades", JSONArray(subject.grades))
+                        if (subject.textbooks.isNotEmpty()) put("textbooks", JSONArray(subject.textbooks))
+                        if (subject.note.isNotBlank()) put("note", subject.note)
                     })
                 }
             })
