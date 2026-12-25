@@ -909,7 +909,7 @@ class PluginManagerDialog(
             is PluginInstallPayload.Data -> {
                 val pack = payload.pack
                 val previous = installedStore.installedVersion(pack.id)
-                require(previous == null || compareVersions(pack.version, previous) >= 0) {
+                require(previous == null || InstalledPluginStorePolicy.compareVersions(pack.version, previous) >= 0) {
                     activity.getString(R.string.plugin_error_older_version)
                 }
                 when (pack.engine) {
@@ -962,7 +962,7 @@ class PluginManagerDialog(
                 val pack = payload.pack
                 require(pack.plugin.id == NotesPackage.PLUGIN_ID) { activity.getString(R.string.plugin_error_notes_id) }
                 val previous = installedStore.installedVersion(pack.plugin.id)
-                require(previous == null || compareVersions(pack.plugin.version, previous) >= 0) {
+                require(previous == null || InstalledPluginStorePolicy.compareVersions(pack.plugin.version, previous) >= 0) {
                     activity.getString(R.string.plugin_error_older_notes_version)
                 }
                 notesStore.importPackage(pack)
@@ -1036,7 +1036,7 @@ class PluginManagerDialog(
             val result = runCatching {
                 val pack = PluginCatalogClient().downloadNotes(entry)
                 val previous = installedStore.notesPackage()
-                if (previous != null && compareVersions(pack.plugin.version, previous.plugin.version) <= 0) {
+                if (previous != null && InstalledPluginStorePolicy.compareVersions(pack.plugin.version, previous.plugin.version) <= 0) {
                     null
                 } else {
                     if (pack.notes.isNotEmpty()) notesStore.importPackage(pack)
@@ -1084,7 +1084,7 @@ class PluginManagerDialog(
                 val pack = PluginCatalogClient().download(entry)
                 require(pack.id == entry.id) { "Catalog plugin ID mismatch." }
                 val previous = installedStore.findById(pack.id)
-                if (previous != null && compareVersions(pack.version, previous.version) <= 0) {
+                if (previous != null && InstalledPluginStorePolicy.compareVersions(pack.version, previous.version) <= 0) {
                     null
                 } else {
                     when (pack.engine) {
@@ -1140,15 +1140,6 @@ class PluginManagerDialog(
         }
     }
 
-    private fun compareVersions(left: String, right: String): Int {
-        val a = left.split(".").map { it.toIntOrNull() ?: 0 }
-        val b = right.split(".").map { it.toIntOrNull() ?: 0 }
-        for (index in 0 until maxOf(a.size, b.size)) {
-            val comparison = (a.getOrElse(index) { 0 }).compareTo(b.getOrElse(index) { 0 })
-            if (comparison != 0) return comparison
-        }
-        return 0
-    }
 
     private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
 }
