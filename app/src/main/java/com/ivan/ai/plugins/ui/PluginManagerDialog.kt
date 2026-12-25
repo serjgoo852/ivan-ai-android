@@ -19,6 +19,7 @@ import com.ivan.ai.R
 import com.ivan.ai.plugins.builtin.SchemaPngPlugin
 import com.ivan.ai.plugins.catalog.DownloadedSchemaPngPlugin
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
+import com.ivan.ai.plugins.catalog.InstalledPluginStorePolicy
 import com.ivan.ai.plugins.catalog.PluginCatalogClient
 import com.ivan.ai.plugins.catalog.PluginCatalogEntry
 import com.ivan.ai.plugins.catalog.PluginPackage
