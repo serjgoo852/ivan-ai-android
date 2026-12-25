@@ -134,10 +134,9 @@ class StudyAssistantActivity : AppCompatActivity() {
             gravity = Gravity.TOP or Gravity.START
             setPadding(dp(12), dp(12), dp(12), dp(12))
             background = rounded(0xFFFFFFFF.toInt(), 0xFFCAD8E2.toInt())
+            minimumHeight = dp(112)
         }
-        root.addView(questionInput, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            minHeight = dp(112)
-        })
+        root.addView(questionInput, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         generateButton = largeButton("Получить ответ") { generateAnswer() }
         root.addView(generateButton, LinearLayout.LayoutParams(-1, dp(56)).apply {
@@ -160,11 +159,9 @@ class StudyAssistantActivity : AppCompatActivity() {
             setPadding(dp(14), dp(14), dp(14), dp(14))
             background = rounded(0xFFFFFFFF.toInt(), 0xFFCAD8E2.toInt())
             setTextIsSelectable(true)
-            textIsSelectable = true
+            minimumHeight = dp(130)
         }
-        root.addView(answerView, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            minHeight = dp(130)
-        })
+        root.addView(answerView, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         root.addView(sectionLabel("Действия с ответом"))
         val copy = largeButton("Копировать") { copyAnswer() }
