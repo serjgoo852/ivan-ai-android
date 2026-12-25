@@ -226,7 +226,7 @@ class StudyAssistantActivity : AppCompatActivity() {
                         answer = result.trim()
                         lastExchange = StudyAssistantQa.Exchange(requestGrade, subject.title, requestMode, question, answer)
                         answerView.text = answer
-                        statusView.text = "Готово · $requestGrade класс · ${subject.title}"
+                        statusView.text = "Готово · $requestGrade класс · ${StudyAssistantQa.statusSubjectTitle(subject.title)}"
                     }
                 }
             )
