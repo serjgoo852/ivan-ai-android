@@ -50,8 +50,8 @@ class StudyAssistantQaTest {
         assertTrue(gradeEightPrompt.contains("(-b ± √D) / (2a)"))
         assertTrue(gradeEightPrompt.contains("без Markdown и LaTeX"))
         assertTrue(gradeEightPrompt.contains("проверь его"))
-        assertFalse(gradeEightPrompt.contains("\\\\frac"))
-        assertFalse(gradeEightPrompt.contains("\\\\sqrt"))
+        assertFalse(gradeEightPrompt.contains("\\frac"))
+        assertFalse(gradeEightPrompt.contains("\\sqrt"))
         assertFalse(gradeEightPrompt.contains("**"))
         val gradeNinePrompt = StudyAssistantQa.prompt(9, "Алгебра — 9 класс", StudyAssistantQa.SIMPLE, "Тема")!!
         assertTrue(gradeNinePrompt.contains("строго по программе 9 класса"))
@@ -70,7 +70,7 @@ class StudyAssistantQaTest {
         val root = JSONObject(file.readText(Charsets.UTF_8))
         val rules = root.getJSONArray("response_rules")
         assertTrue(rules.length() >= 6)
-        val text = (0 until rules.length()).joinToString("\\n") { rules.getString(it) }
+        val text = (0 until rules.length()).joinToString("\n") { rules.getString(it) }
         assertTrue(text.contains("x²"))
         assertTrue(text.contains("комплексные числа"))
         assertTrue(text.contains("LaTeX"))
