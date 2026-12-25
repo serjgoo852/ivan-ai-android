@@ -16,7 +16,7 @@ class StudyAssistantQaTest {
         val pack = manifest()
         val all = pack.studySubjects
         assertEquals(20, all.size)
-        assertEquals("1.3.0", manifest().version)
+        assertEquals("1.3.1", manifest().version)
         assertTrue(all.all { it.grades.isNotEmpty() && it.textbooks.isNotEmpty() })
         val eight = StudyAssistantQa.subjectsFor(all, 8).map { it.id }.toSet()
         val nine = StudyAssistantQa.subjectsFor(all, 9).map { it.id }.toSet()
@@ -88,7 +88,7 @@ class StudyAssistantQaTest {
         assertTrue(text.contains("Проверка"))
         assertTrue(text.contains("3 · 4"))
         assertFalse(text.contains("корней есть"))
-        assertEquals("1.3.0", root.getJSONObject("plugin").getString("version"))
+        assertEquals("1.3.1", root.getJSONObject("plugin").getString("version"))
         val examples = root.getJSONArray("examples")
         assertEquals(3, examples.length())
         for (i in 0 until examples.length()) {
