@@ -28,6 +28,7 @@ import com.ivan.ai.R
 import com.ivan.ai.llm.GemmaModelStore
 import com.ivan.ai.llm.GemmaProvider
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
+import com.ivan.ai.plugins.catalog.StudyAnswerNormalizer
 import com.ivan.ai.plugins.catalog.StudyAssistantQa
 import com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand
 import com.ivan.ai.plugins.catalog.PluginPackage
@@ -48,6 +49,7 @@ class StudyAssistantActivity : AppCompatActivity() {
     private lateinit var subjectPicker: Spinner
     private lateinit var questionInput: EditText
     private lateinit var answerView: TextView
+    private lateinit var screenScroll: ScrollView
     private lateinit var statusView: TextView
     private lateinit var generateButton: Button
     private lateinit var clearQuestionButton: Button
@@ -226,11 +228,14 @@ class StudyAssistantActivity : AppCompatActivity() {
             else toast("Сначала получи ответ.")
         }, LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(10) })
 
-        return ScrollView(this).apply {
-            isFillViewport = true
+        screenScroll = ScrollView(this).apply {
+            isFillViewport = false
             clipToPadding = false
-            addView(root, ViewGroup.LayoutParams(-1, -2))
+            isVerticalScrollBarEnabled = true
+            descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            addView(root, ViewGroup.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
+        return screenScroll
     }
 
     private fun generateAnswer() {
@@ -291,10 +296,11 @@ class StudyAssistantActivity : AppCompatActivity() {
                         statusView.text = "Не удалось получить ответ."
                         answerView.text = error ?: "Попробуй ещё раз."
                     } else {
-                        answer = result.trim()
+                        answer = StudyAnswerNormalizer.normalize(result)
                         lastExchange = StudyAssistantQa.Exchange(requestGrade, subject.title, requestMode, question, answer)
                         answerView.text = answer
-                        statusView.text = "Готово · $requestGrade класс · ${StudyAssistantQa.statusSubjectTitle(subject.title)}"
+                        statusView.text = if (error != null) "Ответ может быть неполным: $error" else "Готово · $requestGrade класс · ${StudyAssistantQa.statusSubjectTitle(subject.title)}"
+                        screenScroll.post { screenScroll.smoothScrollTo(0, answerView.top) }
                     }
                 }
             )
