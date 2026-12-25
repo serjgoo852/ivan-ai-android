@@ -929,7 +929,7 @@ class OverlayController(private val context: Context) {
             StudyAssistantNavigationCommand.Action.CLOSE -> {
                 input.text.clear()
                 chatDraft.replaceText("")
-                hidePanel()
+                closeOverlayChat()
                 return
             }
             null -> Unit
@@ -960,7 +960,7 @@ class OverlayController(private val context: Context) {
         handler.post {
             when (StudyAssistantNavigationCommand.parse(recognizedText)) {
                 StudyAssistantNavigationCommand.Action.OPEN -> { launchStudyAssistant(); return@post }
-                StudyAssistantNavigationCommand.Action.CLOSE -> { hidePanel(); return@post }
+                StudyAssistantNavigationCommand.Action.CLOSE -> { closeOverlayChat(); return@post }
                 null -> Unit
             }
             val notesCommand = com.ivan.ai.plugins.notes.NotesNavigationCommandParser.parse(recognizedText)
@@ -1653,11 +1653,21 @@ class OverlayController(private val context: Context) {
         }
     }
 
-    private fun launchStudyAssistant() {
-        stopCurrentResponse()
+    private fun stopOverlayMicrophone() {
         if (microphoneUiState == VoiceUiState.STARTING || microphoneUiState == VoiceUiState.LISTENING) {
             voiceController.toggleListening()
         }
+    }
+
+    private fun closeOverlayChat() {
+        stopCurrentResponse()
+        stopOverlayMicrophone()
+        hidePanel()
+    }
+
+    private fun launchStudyAssistant() {
+        stopCurrentResponse()
+        stopOverlayMicrophone()
         val intent = Intent(context, com.ivan.ai.plugins.ui.StudyAssistantActivity::class.java).apply {
             putExtra(com.ivan.ai.plugins.ui.StudyAssistantActivity.EXTRA_RESTORE_OVERLAY, true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
