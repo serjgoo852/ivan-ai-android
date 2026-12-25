@@ -452,6 +452,7 @@ class OverlayController(private val context: Context) {
             ::replayAssistantSpeech,
             onRadioAction = { action -> runCatching { RadioPluginBridge.send(context, action) } },
             onOpenRadioWindow = ::openRadioWindow,
+            onOpenNotes = ::openNotesWindow,
             onNotesCardRemoved = ::persistChatMessages,
             onFullscreenVisibilityChanged = { fullscreen ->
                 if (fullscreen) hideHandleForFullscreen() else restoreHandleAfterFullscreen()
@@ -1320,6 +1321,18 @@ class OverlayController(private val context: Context) {
             chatMessages.add(card)
         }
         persistChatMessages()
+    }
+
+    private fun openNotesWindow() {
+        val restorePanel = panelAttached
+        // Remove the chat overlay before starting NotesActivity, otherwise the
+        // application overlay remains above the activity.
+        hidePanel()
+        runCatching { com.ivan.ai.plugins.ui.NotesScreenController.open(context) }
+            .onFailure { error ->
+                Log.e("IvanAI.Notes", "OPEN_NOTES_WINDOW_FAILED", error)
+                if (restorePanel) runCatching { showPanel() }
+            }
     }
 
     private fun openRadioWindow() {
