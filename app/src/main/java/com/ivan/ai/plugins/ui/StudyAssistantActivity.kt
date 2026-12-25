@@ -29,6 +29,7 @@ import com.ivan.ai.llm.GemmaModelStore
 import com.ivan.ai.llm.GemmaProvider
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
 import com.ivan.ai.plugins.catalog.StudyAssistantQa
+import com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand
 import com.ivan.ai.plugins.catalog.PluginPackage
 import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.notes.NotesPackage
