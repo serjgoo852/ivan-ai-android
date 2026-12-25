@@ -92,17 +92,16 @@ class InstalledPluginStore(context: Context) {
         NotesStore(appContext)
     }
 
-    /** All installed data-only packages, regardless of their compiled engine. */
     private fun seedStudyAssistantPackageIfNeeded() {
         val migration = appContext.getSharedPreferences(
             "ivan_plugin_install_migration_v1", Context.MODE_PRIVATE
         )
         val seeded = migration.getBoolean("study_assistant_asset_seeded_v1", false)
-        val installedIds = directory.listFiles()
-            ?.filter { it.isFile && it.extension == "json" }
-            ?.mapNotNull { it.nameWithoutExtension }
-            ?.toSet()
-            .orEmpty()
+        val installedIds = all().map { it.id }.toSet()
+        if (PluginPackage.STUDY_ASSISTANT_PLUGIN_ID in installedIds) {
+            if (!seeded) migration.edit().putBoolean("study_assistant_asset_seeded_v1", true).apply()
+            return
+        }
         if (!InstalledPluginStorePolicy.shouldSeedStudyAssistant(installedIds, seeded)) return
 
         val bytes = appContext.assets.open(InstalledPluginStorePolicy.STUDY_ASSISTANT_ASSET_PATH).use { input ->
@@ -129,6 +128,7 @@ class InstalledPluginStore(context: Context) {
         migration.edit().putBoolean("study_assistant_asset_seeded_v1", true).apply()
     }
 
+    /** All installed data-only packages, regardless of their compiled engine. */
     @Synchronized
     fun all(): List<PluginPackage> = directory.listFiles()
         ?.filter { it.isFile && it.extension == "json" }
