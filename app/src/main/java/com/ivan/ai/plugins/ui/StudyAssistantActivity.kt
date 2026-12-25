@@ -24,6 +24,7 @@ import com.ivan.ai.R
 import com.ivan.ai.llm.GemmaModelStore
 import com.ivan.ai.llm.GemmaProvider
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
+import com.ivan.ai.plugins.catalog.StudyAssistantQa
 import com.ivan.ai.plugins.catalog.PluginPackage
 import com.ivan.ai.plugins.core.PluginPreferences
 import com.ivan.ai.plugins.notes.NotesPackage
@@ -38,6 +39,7 @@ class StudyAssistantActivity : AppCompatActivity() {
     private var answer = ""
     private var lastQuestion = ""
     private var lastSubject = ""
+    private var lastExchange: StudyAssistantQa.Exchange? = null
     private lateinit var subjectPicker: Spinner
     private lateinit var questionInput: EditText
     private lateinit var answerView: TextView
@@ -98,21 +100,15 @@ class StudyAssistantActivity : AppCompatActivity() {
 
         root.addView(sectionLabel("Класс"))
         val grades = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        grade8Button = largeButton("8 класс") { grade = 8; updateGradeButtons() }
-        grade9Button = largeButton("9 класс") { grade = 9; updateGradeButtons() }
+        grade8Button = largeButton("8 класс") { grade = 8; updateGradeButtons(); updateSubjects() }
+        grade9Button = largeButton("9 класс") { grade = 9; updateGradeButtons(); updateSubjects() }
         grades.addView(grade8Button, LinearLayout.LayoutParams(0, dp(52), 1f))
         grades.addView(grade9Button, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(10) })
         root.addView(grades)
 
         root.addView(sectionLabel("Предмет"))
-        subjectPicker = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@StudyAssistantActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                subjects.map { it.title }
-            )
-            minimumHeight = dp(52)
-        }
+        subjectPicker = Spinner(this).apply { minimumHeight = dp(52) }
+        updateSubjects()
         root.addView(subjectPicker, LinearLayout.LayoutParams(-1, dp(54)))
 
         root.addView(sectionLabel("Режим"))
@@ -195,22 +191,13 @@ class StudyAssistantActivity : AppCompatActivity() {
             questionInput.error = "Напиши тему или задание"
             return
         }
-        val subject = subjects.getOrNull(subjectPicker.selectedItemPosition) ?: subjects.first()
+        val subject = StudyAssistantQa.subjectsFor(subjects, grade).getOrNull(subjectPicker.selectedItemPosition) ?: return
+        val requestGrade = grade
+        val requestMode = mode
         lastQuestion = question
         lastSubject = subject.title
-        val modeInstruction = when (mode) {
-            MODE_SIMPLE -> "Объясни просто, понятным языком для ученика $grade класса. Дай короткое определение, бытовую аналогию и один небольшой пример. Не перегружай терминами."
-            MODE_STEPS -> "Разбери задание строго по шагам: условие, что требуется найти, правило или формула, подстановка/рассуждение, вычисления и проверка результата. Объясни, почему выполняется каждый шаг."
-            else -> "Составь мини-тест из пяти заданий уровня $grade класса по теме. Не показывай ответы сразу. В конце попроси ученика прислать ответы для проверки."
-        }
-        val prompt = """
-Ты — учебный помощник для школьника. Класс: $grade. Предмет: ${subject.title}.
-Режим: ${when (mode) { MODE_SIMPLE -> "Объяснить просто"; MODE_STEPS -> "Пошаговый разбор"; else -> "Мини-тест" }}.
-$modeInstruction
-Отвечай на русском. Не выдумывай исходные данные. Если в условии не хватает сведений, задай один конкретный уточняющий вопрос.
-Задание ученика:
-$question
-""".trimIndent()
+        lastExchange = null
+        val prompt = StudyAssistantQa.prompt(requestGrade, subject.title, requestMode, question) ?: return
         answer = ""
         answerView.text = "Готовлю ответ…"
         statusView.text = "Проверяю локальную модель."
@@ -237,8 +224,9 @@ $question
                         answerView.text = error ?: "Попробуй ещё раз."
                     } else {
                         answer = result.trim()
+                        lastExchange = StudyAssistantQa.Exchange(requestGrade, subject.title, requestMode, question, answer)
                         answerView.text = answer
-                        statusView.text = "Готово · $grade класс · ${subject.title}"
+                        statusView.text = "Готово · $requestGrade класс · ${subject.title}"
                     }
                 }
             )
@@ -248,32 +236,30 @@ $question
     private fun copyAnswer() {
         if (answer.isBlank()) { toast("Пока нечего копировать."); return }
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("Ответ учебного помощника", answer))
+        clipboard.setPrimaryClip(ClipData.newPlainText("Учебный помощник", lastExchange?.text() ?: return))
         toast("Ответ скопирован.")
     }
 
     private fun saveToNotes() {
         if (answer.isBlank()) { toast("Сначала получи ответ."); return }
-        runCatching { NotesStore(this).save("Учебный помощник · $grade класс · $lastSubject\n\n$answer") }
+        runCatching { NotesStore(this).save(lastExchange?.text() ?: return) }
             .onSuccess { toast("Ответ сохранён в Заметки.") }
             .onFailure { toast(it.message ?: "Не удалось сохранить заметку.") }
     }
 
     private fun exportTo(uri: Uri, json: Boolean) {
         runCatching {
-            val payload = if (json) JSONObject()
-                .put("plugin", PluginPackage.STUDY_ASSISTANT_PLUGIN_ID)
-                .put("grade", grade)
-                .put("subject", lastSubject)
-                .put("mode", mode)
-                .put("question", lastQuestion)
-                .put("answer", answer)
-                .toString(2)
-            else "Учебный помощник 8–9\nКласс: $grade\nПредмет: $lastSubject\nРежим: $mode\n\nЗадание:\n$lastQuestion\n\nОтвет:\n$answer\n"
+            val exchange = lastExchange ?: error("Сначала получи ответ.")
+            val payload = if (json) exchange.json() else exchange.text()
             contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(payload) }
                 ?: error("Не удалось открыть выбранный файл.")
         }.onSuccess { toast("Файл сохранён.") }
             .onFailure { toast(it.message ?: "Ошибка экспорта.") }
+    }
+
+    private fun updateSubjects() {
+        val available = StudyAssistantQa.subjectsFor(subjects, grade)
+        subjectPicker.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, available.map { it.title })
     }
 
     private fun updateGradeButtons() {
@@ -321,8 +307,8 @@ $question
     private fun toast(value: String) = Toast.makeText(this, value, Toast.LENGTH_LONG).show()
 
     companion object {
-        private const val MODE_SIMPLE = "simple"
-        private const val MODE_STEPS = "steps"
-        private const val MODE_TEST = "test"
+        private const val MODE_SIMPLE = StudyAssistantQa.SIMPLE
+        private const val MODE_STEPS = StudyAssistantQa.STEPS
+        private const val MODE_TEST = StudyAssistantQa.TEST
     }
 }
