@@ -265,27 +265,47 @@ object GemmaProvider {
                     if (conversation != null) resetConversationInternal()
                 }
                 Log.i("IvanPerf", "stage=memory_snapshot elapsed_ms=${(System.nanoTime() - memoryStageStarted) / 1_000_000}; changed=$shouldRefreshMemory; revision=${memoryRevision ?: "text_fallback"}")
+                // Start search independently. GigaChat waits only briefly for optional
+                // search context, so a slow or failed search cannot hold its request hostage.
                 val onlineStarted = System.nanoTime()
-                val enrichedPrompt = OnlineContextProvider.enrichPrompt(
+                val onlineFuture = java.util.concurrent.CompletableFuture.supplyAsync {
+                    OnlineContextProvider.enrichPrompt(
+                        promptWithSessionDocument,
+                        onlineSearchEnabled,
+                        shouldCancel = { requestEpoch != generationCancellationEpoch.get() },
+                        onPhaseChanged = onPhaseChanged,
+                        onSiteActivity = onSiteActivityChanged
+                    )
+                }
+                val promptWithoutSearch = appendRetrievedMemory(
                     promptWithSessionDocument,
-                    onlineSearchEnabled,
-                    shouldCancel = { requestEpoch != generationCancellationEpoch.get() },
-                    onPhaseChanged = onPhaseChanged,
-                    onSiteActivity = onSiteActivityChanged
+                    nextRetrievalContext
                 )
-                val onlineElapsed = System.nanoTime() - onlineStarted
-                Log.i("IvanPerf", "stage=online_context elapsed_ms=${onlineElapsed / 1_000_000}; enabled=$onlineSearchEnabled")
-                if (requestEpoch != generationCancellationEpoch.get()) return@execute
-                val promptWithMemory = appendRetrievedMemory(enrichedPrompt, nextRetrievalContext)
 
                 // Plain text and voice requests use GigaChat first when configured.
-                // Search enrichment is optional; a failed/disabled search never blocks GigaChat.
+                // Search and GigaChat run independently; search context is included when
+                // it arrives promptly, otherwise GigaChat answers from the user request.
                 // Attachments stay on the local multimodal path.
                 if (imageBytes.isEmpty() && !hasDocumentAttachmentPrompt(promptWithSessionDocument) && GigaChatProvider.isConfigured()) {
                     try {
                         onPhaseChanged(AssistantPhase.WRITING)
-                        val remoteAnswer = GigaChatProvider.generate(promptWithMemory)
+                        val remoteFuture = java.util.concurrent.CompletableFuture.supplyAsync {
+                            val promptForRemote = try {
+                                onlineFuture.get(8, java.util.concurrent.TimeUnit.SECONDS)
+                            } catch (_: java.util.concurrent.TimeoutException) {
+                                promptWithoutSearch
+                            } catch (_: java.util.concurrent.ExecutionException) {
+                                promptWithoutSearch
+                            } catch (_: java.util.concurrent.CancellationException) {
+                                promptWithoutSearch
+                            }
+                            appendRetrievedMemory(promptForRemote, nextRetrievalContext).let(GigaChatProvider::generate)
+                        }
+                        val remoteAnswer = remoteFuture.get(65, java.util.concurrent.TimeUnit.SECONDS)
                         if (requestEpoch != generationCancellationEpoch.get()) return@execute
+                        if (!onlineFuture.isDone) OnlineContextProvider.cancelActiveRequest()
+                        val onlineElapsed = System.nanoTime() - onlineStarted
+                        Log.i("IvanPerf", "stage=online_context elapsed_ms=${onlineElapsed / 1_000_000}; enabled=$onlineSearchEnabled; concurrent=true")
                         rememberCompletedTurn(promptWithSessionDocument, remoteAnswer)
                         Log.i("IvanGemma", "REMOTE_PROVIDER_SUCCESS: provider=GigaChat; search_enabled=$onlineSearchEnabled")
                         setStatus(Status.READY)
@@ -296,6 +316,20 @@ object GemmaProvider {
                         Log.w("IvanGemma", "GigaChat unavailable; falling back to local Gemma: ${remoteError.javaClass.simpleName}: ${remoteError.message?.take(180)}")
                     }
                 }
+
+                val enrichedPrompt = try {
+                    onlineFuture.get(22, java.util.concurrent.TimeUnit.SECONDS)
+                } catch (_: java.util.concurrent.TimeoutException) {
+                    promptWithoutSearch
+                } catch (_: java.util.concurrent.ExecutionException) {
+                    promptWithoutSearch
+                } catch (_: java.util.concurrent.CancellationException) {
+                    promptWithoutSearch
+                }
+                val onlineElapsed = System.nanoTime() - onlineStarted
+                Log.i("IvanPerf", "stage=online_context elapsed_ms=${onlineElapsed / 1_000_000}; enabled=$onlineSearchEnabled; concurrent=true")
+                if (requestEpoch != generationCancellationEpoch.get()) return@execute
+                val promptWithMemory = appendRetrievedMemory(enrichedPrompt, nextRetrievalContext)
 
                 val initializeStarted = System.nanoTime()
                 if (conversation == null || loadedPath != modelFile.absolutePath) {
