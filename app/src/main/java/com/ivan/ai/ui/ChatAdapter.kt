@@ -2,6 +2,8 @@ package com.ivan.ai.ui
 
 import android.view.Gravity
 import android.content.Context
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.graphics.Rect
 import android.view.WindowManager
 import android.graphics.PixelFormat
@@ -267,6 +269,19 @@ class ChatAdapter(
             text = localized.getString(R.string.chat_listen)
             visibility = if (!message.isFromUser && onReplaySpeech != null) View.VISIBLE else View.GONE
             setOnClickListener { onReplaySpeech?.invoke(message.content) }
+        }
+        holder.copyMessageButton?.apply {
+            text = localized.getString(R.string.chat_copy)
+            visibility = if (!message.isFromUser && message.type != ChatMessageType.IMAGE && message.content.isNotBlank()) View.VISIBLE else View.GONE
+            setOnClickListener {
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Ivan AI", message.content))
+                    Toast.makeText(context, localized.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, localized.getString(R.string.chat_copy_failed), Toast.LENGTH_SHORT).show()
+                }
+            }
         }
         // Keep long-press text selection enabled for ordinary messages. Assigning
         // null here overrides the selection movement method installed by
@@ -895,6 +910,7 @@ class ChatAdapter(
         val messageAvatar: CharacterAvatarView? = replaceAvatarPlaceholder(itemView)
         val repeatButton: Button? = itemView.findViewById(R.id.repeatMessageButton)
         val replaySpeechButton: Button? = itemView.findViewById(R.id.replaySpeechButton)
+        val copyMessageButton: Button? = itemView.findViewById(R.id.copyMessageButton)
         val radioHeader: TextView? = itemView.findViewById(R.id.radioHeader)
         val radioStation: TextView? = itemView.findViewById(R.id.radioStationName)
         val radioStatus: TextView? = itemView.findViewById(R.id.radioStatus)
