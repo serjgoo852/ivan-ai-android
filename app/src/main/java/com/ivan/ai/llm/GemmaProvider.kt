@@ -366,6 +366,7 @@ object GemmaProvider {
     fun cancelGeneration() {
         generationCancellationEpoch.incrementAndGet()
         OnlineContextProvider.cancelActiveRequest()
+        GigaChatProvider.cancelActiveRequest()
         val generation = activeGeneration ?: return
         generation.cancelRequested.set(true)
         executor.execute {
