@@ -40,7 +40,7 @@ object StudyAnswerNormalizer {
             if (first == null) { i++; continue }
             val second = if (frac) group(text, first.second) else null
             if (frac && second == null) { i++; continue }
-            val replacement = if (frac) "(\${first.first}) / (\${second!!.first})" else "√(\${first.first})"
+            val replacement = if (frac) "(${first.first}) / (${second!!.first})" else "√(${first.first})"
             val end = second?.second ?: first.second
             text = text.substring(0, i) + replacement + text.substring(end)
             i++
