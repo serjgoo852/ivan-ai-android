@@ -18,6 +18,9 @@ internal object InstalledPluginStorePolicy {
         pack.id == PluginPackage.STUDY_ASSISTANT_PLUGIN_ID &&
             pack.engine == PluginPackage.ENGINE_STUDY_ASSISTANT
 
+    fun shouldUpgradeBundledStudyAssistant(installedVersion: String?, bundledVersion: String): Boolean =
+        installedVersion == null || compareVersions(bundledVersion, installedVersion) > 0
+
     fun schemaPngOnly(packages: List<PluginPackage>): List<PluginPackage> =
         packages.filter { it.engine == PluginPackage.ENGINE_SCHEMA_PNG }
 
@@ -120,7 +123,7 @@ class InstalledPluginStore(context: Context) {
             "Study assistant asset has an unexpected plugin identity."
         }
         val installed = studyAssistantPackage()
-        if (installed == null || InstalledPluginStorePolicy.compareVersions(pack.version, installed.version) > 0) {
+        if (InstalledPluginStorePolicy.shouldUpgradeBundledStudyAssistant(installed?.version, pack.version)) {
             install(pack)
         }
         migration.edit().putBoolean("study_assistant_asset_seeded_v1", true).apply()
