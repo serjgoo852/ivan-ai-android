@@ -268,16 +268,23 @@ object GemmaProvider {
                 // Start search independently. GigaChat waits only briefly for optional
                 // search context, so a slow or failed search cannot hold its request hostage.
                 val onlineStarted = System.nanoTime()
+                val requestHasAttachment = imageBytes.isNotEmpty() ||
+                    hasDocumentAttachmentPrompt(promptWithSessionDocument)
                 val onlineFuture = java.util.concurrent.CompletableFuture.supplyAsync {
                     OnlineContextProvider.enrichPrompt(
                         promptWithSessionDocument,
-                        onlineSearchEnabled,
+                        onlineSearchEnabled && !requestHasAttachment,
                         shouldCancel = { requestEpoch != generationCancellationEpoch.get() },
                         onPhaseChanged = onPhaseChanged,
                         onSiteActivity = onSiteActivityChanged
                     )
                 }
-                val promptWithoutSearch = promptWithSessionDocument
+                // Preserve trusted device date/time context on network fallback without
+                // sending document or image content to any external service.
+                val promptWithoutSearch = OnlineContextProvider.enrichPrompt(
+                    promptWithSessionDocument,
+                    onlineSearchEnabled = false
+                )
 
                 // Plain text and voice requests use GigaChat first when configured.
                 // Search and GigaChat run independently; search context is included when
