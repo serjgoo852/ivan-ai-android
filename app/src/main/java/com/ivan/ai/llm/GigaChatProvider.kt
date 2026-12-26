@@ -60,8 +60,13 @@ internal object GigaChatProvider {
     fun generate(
         context: Context,
         prompt: String,
-        onActivity: (AssistantGigaChatActivity) -> Unit = {}
+        onActivity: (AssistantGigaChatActivity) -> Unit = {},
+        shouldCancel: () -> Boolean = { false }
     ): String {
+        if (shouldCancel()) {
+            onActivity(AssistantGigaChatActivity(AssistantGigaChatStage.CANCELLED))
+            throw java.util.concurrent.CancellationException("GigaChat request cancelled before start")
+        }
         activeRequestCancelled = false
         fun emit(stage: AssistantGigaChatStage, detail: String = "") {
             onActivity(AssistantGigaChatActivity(stage, detail))
