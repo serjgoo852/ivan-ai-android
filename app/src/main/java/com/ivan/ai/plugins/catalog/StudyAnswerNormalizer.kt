@@ -4,12 +4,22 @@ package com.ivan.ai.plugins.catalog
 object StudyAnswerNormalizer {
     fun normalize(raw: String): String {
         var text = raw.replace("\$\$", "").replace("\$", "")
-        text = text.replace("\\cdot", "·").replace("\\times", "·")
-        // Remove paired Markdown emphasis, without deleting arithmetic multiplication.
+        text = text.replace("\\cdot", "·").replace("\\times", "×")
+            .replace("\\neq", "≠").replace("\\ne", "≠")
+            .replace("\\leq", "≤").replace("\\geq", "≥")
+            .replace("\\lt", "<").replace("\\gt", ">")
+            .replace("\\pm", "±").replace("\\infty", "∞")
+            .replace("\\left", "").replace("\\right", "")
+            .replace("\\,", " ").replace("\\;", " ").replace("\\!", "")
+            .replace("\\quad", " ").replace("\\qquad", " ")
+            .replace("\\displaystyle", "")
+        for (command in listOf("text", "mathrm", "mathbf", "mathit", "operatorname")) {
+            text = text.replace(Regex("\\\\$command\\s*\\{([^{}]*)\\}"), "$1")
+        }
         text = text.replace(Regex("""\*\*([^*\n]+)\*\*"""), "$1")
-        text = text.replace(Regex("""(?<![\w*])\*([^*\n]+)\*(?![\w*])"""), "$1")
-        text = text.replace(Regex("""(?<=\d)\s*\*\s*(?=\d)"""), " · ")
-        // Read balanced braces, including nested fractions and roots.
+            .replace(Regex("""(?<![\w*])\*([^*\n]+)\*(?![\w*])"""), "$1")
+            .replace("**", "").replace("\`", "")
+        text = text.replace(Regex("""(?<=\d)\s*\*\s*(?=\d)"""), " × ")
         fun group(s: String, start: Int): Pair<String, Int>? {
             if (start >= s.length || s[start] != '{') return null
             var depth = 1
@@ -30,13 +40,23 @@ object StudyAnswerNormalizer {
             if (first == null) { i++; continue }
             val second = if (frac) group(text, first.second) else null
             if (frac && second == null) { i++; continue }
-            val replacement = if (frac) "(${first.first}) / (${second!!.first})" else "√(${first.first})"
+            val replacement = if (frac) "(\${first.first}) / (\${second!!.first})" else "√(\${first.first})"
             val end = second?.second ?: first.second
             text = text.substring(0, i) + replacement + text.substring(end)
-            // Revisit nested commands inside the replacement.
             i++
         }
+        text = text.replace(Regex("""([A-Za-z0-9)])\s*\^\s*2\b"""), "$1²")
+            .replace(Regex("""x_\{?([12])\}?"""), "x$1")
+            .replace("x1", "x₁").replace("x2", "x₂")
+            .replace("√(D)", "√D")
         return text.replace("\\(", "").replace("\\)", "")
-            .replace("\\[", "").replace("\\]", "").trim()
+            .replace("\\[", "").replace("\\]", "")
+            .replace(Regex("""\\[A-Za-z]+"""), "")
+            .replace("\\", "")
+            .replace(Regex("""</?[A-Za-z][^>]*>"""), "")
+            .replace(Regex("""(?m)^\s*#{1,6}\s*"""), "")
+            .replace(Regex("""\{([^{}]*)\}"""), "$1")
+            .replace(Regex("""[ \t]{2,}"""), " ")
+            .trim()
     }
 }
