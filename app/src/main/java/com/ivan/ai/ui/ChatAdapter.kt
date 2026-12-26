@@ -277,9 +277,9 @@ class ChatAdapter(
                 val clipboard = holder.itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 if (clipboard != null) {
                     clipboard.setPrimaryClip(ClipData.newPlainText("Ivan AI", message.content))
-                    Toast.makeText(context, localized.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(holder.itemView.context, localized.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(context, localized.getString(R.string.chat_copy_failed), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(holder.itemView.context, localized.getString(R.string.chat_copy_failed), Toast.LENGTH_SHORT).show()
                 }
             }
         }
