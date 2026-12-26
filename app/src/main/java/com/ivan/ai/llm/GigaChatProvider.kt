@@ -45,10 +45,15 @@ internal object GigaChatProvider {
     @Volatile private var tokenExpiresAtMs: Long = 0L
     @Volatile private var configuredKeyFingerprint: Int = 0
     @Volatile private var cachedSslSocketFactory: SSLSocketFactory? = null
+    @Volatile private var activeConnection: HttpURLConnection? = null
 
     fun isConfigured(): Boolean = BuildConfig.GIGACHAT_AUTH_KEY.isNotBlank()
 
     fun clearConversation() = synchronized(lock) { history.clear() }
+
+    fun cancelActiveRequest() {
+        activeConnection?.disconnect()
+    }
 
     fun generate(context: Context, prompt: String): String {
         val key = BuildConfig.GIGACHAT_AUTH_KEY.trim()
@@ -136,7 +141,7 @@ internal object GigaChatProvider {
             val token = json.optString("access_token")
             check(token.isNotBlank()) { "Сервис авторизации GigaChat не вернул access_token." }
             val expiresAt = json.optLong("expires_at", 0L)
-            // Sber's current REST API returns expires_at as Unix milliseconds.
+            // The documented response uses Unix seconds; accept milliseconds defensively.
             tokenExpiresAtMs = if (expiresAt > 10_000_000_000L) expiresAt else expiresAt * 1000L
             if (tokenExpiresAtMs <= currentTime) tokenExpiresAtMs = currentTime + 29 * 60_000L
             accessToken = token
@@ -207,6 +212,7 @@ internal object GigaChatProvider {
             doOutput = true
             headers.forEach { (name, value) -> setRequestProperty(name, value) }
         }
+        activeConnection = connection
         try {
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
@@ -224,6 +230,7 @@ internal object GigaChatProvider {
             return responseText
         } finally {
             connection.disconnect()
+            if (activeConnection === connection) activeConnection = null
         }
     }
 }
