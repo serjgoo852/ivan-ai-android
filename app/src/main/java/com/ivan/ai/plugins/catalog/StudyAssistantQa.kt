@@ -68,7 +68,7 @@ object StudyAssistantQa {
                             Regex("(?is)\\nПроверка\\s*:? .*?$"), ""
                         ).trimEnd()
                         withoutOldCheck + "\n\n" + verification
-                    } else withHeading"
+                    } else withHeading
                 }
             }
             else -> {
@@ -110,7 +110,7 @@ object StudyAssistantQa {
             val first = a * root * root
             val second = b * root
             val sum = first + second + constant
-            "Для $label = \${n(root)}: \${n(a)} × \${n(root)}² \${if (b < 0) "−" else "+"} \${n(kotlin.math.abs(b))} × \${n(root)} \${if (constant < 0) "−" else "+"} \${n(kotlin.math.abs(constant))} = \${n(first)} \${if (second < 0) "−" else "+"} \${n(kotlin.math.abs(second))} \${if (constant < 0) "−" else "+"} \${n(kotlin.math.abs(constant))} = \${n(sum)}."
+            "Для $label = ${n(root)}: ${n(a)} × ${n(root)}² ${if (b < 0) "−" else "+"} ${n(kotlin.math.abs(b))} × ${n(root)} ${if (constant < 0) "−" else "+"} ${n(kotlin.math.abs(constant))} = ${n(first)} ${if (second < 0) "−" else "+"} ${n(kotlin.math.abs(second))} ${if (constant < 0) "−" else "+"} ${n(kotlin.math.abs(constant))} = ${n(sum)}."
         }
         return "Проверка:\n" + lines.joinToString("\n") +
             if (roots.size == 2) "\nОба корня верны." else "\nКорень верен."
