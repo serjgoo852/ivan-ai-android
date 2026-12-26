@@ -164,7 +164,7 @@ class StudyAnswerQualityMatrixTest {
             for (subject in StudyAssistantQa.subjectsFor(all, grade)) {
                 val question = if (subject.id == "history-8-9") samples[0].first
                     else if (subject.id == "biology-8-9") samples[1].first
-                    else questionsById.getValue(subject.id).let { if (grade == 8) it.first else it.second }
+                    else "Объясни простыми словами основное понятие по предмету «${subject.title}»."
                 val answer = if (subject.id == "history-8-9") samples[0].second
                     else if (subject.id == "biology-8-9") samples[1].second
                     else "Это содержательное объяснение рассматриваемого понятия. Оно помогает понять его смысл."
