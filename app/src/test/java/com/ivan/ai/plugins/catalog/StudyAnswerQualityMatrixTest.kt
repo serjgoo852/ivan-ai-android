@@ -97,6 +97,24 @@ class StudyAnswerQualityMatrixTest {
         assertEquals(120, cases)
     }
 
+
+    @Test fun allModesNeverReturnAnEmptyCardAndQuadraticStepsAreComplete() {
+        val question = "x² - 5x + 6 = 0"
+        val simple = StudyAssistantQa.formatAnswer(StudyAssistantQa.SIMPLE, "", question)
+        assertTrue(simple.contains("Объяснение"))
+        assertTrue(simple.contains("Итог:"))
+        val steps = StudyAssistantQa.formatAnswer(StudyAssistantQa.STEPS, "D = 1", question)
+        assertTrue(steps.contains("x₁ = 3"))
+        assertTrue(steps.contains("x₂ = 2"))
+        assertTrue(steps.contains("Ответ:"))
+        assertTrue(steps.contains("Проверка:"))
+        assertTrue(steps.contains("3² − 5 · 3 + 6 = 0"))
+        assertTrue(steps.contains("2² − 5 · 2 + 6 = 0"))
+        val test = StudyAssistantQa.formatAnswer(StudyAssistantQa.TEST, "Мини-тест:", "Квадратные уравнения")
+        assertTrue(test.contains("самопроверка", ignoreCase = true))
+        assertTrue(test.contains("1."))
+    }
+
     @Test fun quadraticExamplesAndNoComplexNumbers() {
         val prompt = StudyAssistantQa.prompt(8, "Алгебра", StudyAssistantQa.STEPS, "x² + 1 = 0")!!
         assertTrue(prompt.contains("действительных корней нет"))
