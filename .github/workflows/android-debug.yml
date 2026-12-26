@@ -169,7 +169,7 @@ jobs:
           import urllib.request
           import xml.etree.ElementTree as ET
 
-          query = "Android developer documentation"
+          query = "OpenAI"
           encoded = urllib.parse.quote(query)
           headers = {
               "User-Agent": "Mozilla/5.0 (compatible; IvanAI-CI/1.0)",
@@ -251,7 +251,7 @@ jobs:
                       diagnostics = (
                           f"bytes={len(body)}; anchors={anchor_count}; "
                           f"h3={source.lower().count('<h3')}; result_class={source.lower().count('result__a')}; "
-                          f"sample={sample[:220]!r}"
+                          f"rss_items={source.lower().count('<item>')}; sample={sample[:220]!r}"
                       )
                       print(f"{name} search: reachable, but no parser-compatible results ({diagnostics})")
               except Exception as error:
