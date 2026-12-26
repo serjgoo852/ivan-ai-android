@@ -15,7 +15,7 @@ class StudyAssistantModeTest {
         assertTrue(prompts[0].contains("1–2 короткие содержательные фразы"))
         assertTrue(prompts[1].contains("Дано"))
         assertTrue(prompts[1].contains("Проверка"))
-        assertTrue(prompts[1].contains("умножение — «·»"))
+        assertTrue(prompts[1].contains("умножение — «×»"))
         assertTrue(prompts[2].contains("пяти заданий"))
         assertTrue(prompts[2].contains("варианты А, Б, В"))
         assertTrue(prompts[2].contains("Не показывай ответы"))
