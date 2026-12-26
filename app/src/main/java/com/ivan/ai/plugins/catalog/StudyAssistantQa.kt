@@ -28,8 +28,8 @@ object StudyAssistantQa {
         val formatted = when (mode) {
             SIMPLE -> {
                 val body = normalized.removePrefix("Объяснение:").trim()
-                val echo = body.replace(Regex("[\\\\s−–-]"), "").equals(
-                    sourceQuestion.replace(Regex("[\\\\s−–-]"), ""), ignoreCase = true)
+                fun compact(value: String) = value.filterNot { it.isWhitespace() || it in "−–-" }
+                val echo = compact(body).equals(compact(sourceQuestion), ignoreCase = true)
                 // Descriptive answers need not contain a numeric result or an "Итог:" marker.
                 // Keep the model's explanation intact, including a natural-language conclusion.
                 if (body.isBlank() || echo) fallbackAnswer(SIMPLE, sourceQuestion, subject)
