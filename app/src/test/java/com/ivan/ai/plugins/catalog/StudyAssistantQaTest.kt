@@ -64,6 +64,22 @@ class StudyAssistantQaTest {
         assertTrue(gradeNinePrompt.contains("строго по программе 9 класса"))
     }
 
+    @Test fun inputMarkerIsRemovedAndQuadraticVerificationSubstitutesBothRoots() {
+        assertEquals("Реши x² = 4", StudyAssistantQa.cleanInput("· Реши x² = 4"))
+        assertEquals("Реши x² = 4", StudyAssistantQa.cleanInput("•Реши x² = 4"))
+        assertEquals("3 · 4", StudyAssistantQa.cleanInput("3 · 4"))
+
+        val result = StudyAssistantQa.formatAnswer(
+            StudyAssistantQa.STEPS,
+            "Пошаговый разбор:\nДано: 2x² - 7x + 3 = 0.\nОтвет: x₁ = 0.5, x₂ = 3.\nПроверка: подставь найденное значение в исходное условие.",
+            "2x² - 7x + 3 = 0",
+            "Алгебра"
+        )
+        assertTrue(result.contains("Для x₁ = 0.5: 2 × 0.5² − 7 × 0.5 + 3 = 0.5 − 3.5 + 3 = 0."))
+        assertTrue(result.contains("Для x₂ = 3: 2 × 3² − 7 × 3 + 3 = 18 − 21 + 3 = 0."))
+        assertFalse(result.contains("подставь найденное значение"))
+    }
+
     @Test fun statusSubjectTitleDoesNotRepeatGrade() {
         assertEquals("Алгебра", StudyAssistantQa.statusSubjectTitle("Алгебра — 8 класс"))
         assertEquals("Русский язык", StudyAssistantQa.statusSubjectTitle("Русский язык — 9 класс"))
