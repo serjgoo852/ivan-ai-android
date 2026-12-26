@@ -1,6 +1,8 @@
 import java.io.File
 import java.net.URL
 import java.security.MessageDigest
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
 
 plugins {
     alias(libs.plugins.android.application)
@@ -70,6 +72,7 @@ android {
     }
 
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/voskAssets"))
+    sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("generated/gigachatCert/res"))
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -164,6 +167,56 @@ val downloadVoskRussianModel by tasks.registering {
     }
 }
 
+val gigachatRootCaFile = layout.buildDirectory.file(
+    "generated/gigachatCert/res/raw/russian_trusted_root_ca.crt"
+)
+val GIGACHAT_ROOT_CA_URL =
+    "https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt"
+val GIGACHAT_ROOT_CA_SHA256 =
+    "D26D2D0231B7C39F92CC738512BA54103519E4405D68B5BD703E9788CA8ECF31"
+
+fun isVerifiedGigaChatRootCa(file: File): Boolean = runCatching {
+    if (!file.isFile || file.length() !in 1_000L..20_000L) return@runCatching false
+    val certificate = file.inputStream().use {
+        CertificateFactory.getInstance("X.509").generateCertificate(it) as X509Certificate
+    }
+    val fingerprint = MessageDigest.getInstance("SHA-256")
+        .digest(certificate.encoded)
+        .joinToString("") { "%02X".format(it) }
+    certificate.basicConstraints >= 0 &&
+        certificate.subjectX500Principal.name.contains("Russian Trusted Root CA") &&
+        fingerprint == GIGACHAT_ROOT_CA_SHA256
+}.getOrDefault(false)
+
+val downloadGigaChatRootCa by tasks.registering {
+    outputs.file(gigachatRootCaFile)
+    outputs.upToDateWhen { isVerifiedGigaChatRootCa(gigachatRootCaFile.get().asFile) }
+    doLast {
+        val certificateFile = gigachatRootCaFile.get().asFile
+        if (!isVerifiedGigaChatRootCa(certificateFile)) {
+            certificateFile.delete()
+            certificateFile.parentFile.mkdirs()
+            val connection = URL(GIGACHAT_ROOT_CA_URL).openConnection().apply {
+                connectTimeout = 15_000
+                readTimeout = 30_000
+                setRequestProperty("User-Agent", "IvanAI-Android-Build")
+            }
+            connection.getInputStream().use { input ->
+                certificateFile.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            if (!isVerifiedGigaChatRootCa(certificateFile)) {
+                certificateFile.delete()
+                throw GradleException(
+                    "GigaChat root CA download failed fingerprint/CA validation. TLS verification remains enabled."
+                )
+            }
+            logger.lifecycle("Official GigaChat root CA downloaded and SHA-256 verified.")
+        } else {
+            logger.lifecycle("Verified cached GigaChat root CA.")
+        }
+    }
+}
+
 tasks.named("preBuild").configure {
-    dependsOn(downloadVoskRussianModel)
+    dependsOn(downloadVoskRussianModel, downloadGigaChatRootCa)
 }
