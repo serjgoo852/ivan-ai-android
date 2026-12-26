@@ -50,6 +50,7 @@ import com.ivan.ai.llm.AssistantResourceStage
 import com.ivan.ai.plugins.catalog.ChatPluginRouter
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
 import com.ivan.ai.plugins.catalog.PluginPackage
+import com.ivan.ai.plugins.catalog.StudyAssistantChatRouter
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.notes.NotesStore
@@ -78,6 +79,7 @@ class OverlayController(private val context: Context) {
     }
     private val requestPreparationEpoch = AtomicLong(0L)
     private var microphoneButton: Button? = null
+    private var studyAssistantLaunchInProgress = false
     private var stopButton: Button? = null
     private var isGeneratingReply = false
     private var isSpeechPlaying = false
@@ -918,6 +920,15 @@ class OverlayController(private val context: Context) {
     }
 
     private fun sendMessage(input: EditText) {
+        if (StudyAssistantChatRouter.onSubmit(
+                input.text.toString(),
+                onOpen = {
+                    chatDraft.replaceText("")
+                    input.text.clear()
+                    launchStudyAssistant()
+                },
+                onClose = { returnToOverlayChat(input) }
+            )) return
         if (!canStartChatSubmission(isGeneratingReply)) {
             Log.i("IvanGemma", "SEND_IGNORED: reason=reply_in_progress")
             return
@@ -942,19 +953,15 @@ class OverlayController(private val context: Context) {
 
     private fun handleRecognizedVoiceText(recognizedText: String) {
         handler.post {
-            val notesCommand = com.ivan.ai.plugins.notes.NotesNavigationCommandParser.parse(recognizedText)
-            if (notesCommand != null) {
-                val reply = com.ivan.ai.plugins.notes.NotesChatHandler.handle(context, recognizedText)
-                if (reply != null) {
-                    if (com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(NotesPackage.PLUGIN_ID, true)) showNotesNavigation(notesCommand)
-                    Toast.makeText(context, reply, Toast.LENGTH_SHORT).show()
-                    return@post
-                }
-            }
-            val updated = chatDraft.appendRecognizedText(recognizedText)
-            val input = panelView?.findViewById<EditText>(R.id.chatInput)
-            input?.setText(updated)
-            input?.setSelection(input.text.length)
+            // Dictation never launches an Activity. The same submit router handles
+            // the visible draft after the user presses Send/Enter.
+            if (StudyAssistantChatRouter.onDictation(recognizedText) { text ->
+                    val updated = chatDraft.appendRecognizedText(text)
+                    val input = panelView?.findViewById<EditText>(R.id.chatInput)
+                    input?.setText(updated)
+                    input?.setSelection(input.text.length)
+                }) return@post
+
         }
     }
 
@@ -1632,6 +1639,51 @@ class OverlayController(private val context: Context) {
         }
     }
 
+    private fun stopOverlayMicrophone() {
+        if (microphoneUiState == VoiceUiState.STARTING || microphoneUiState == VoiceUiState.LISTENING) {
+            voiceController.toggleListening()
+        }
+    }
+
+    private fun returnToOverlayChat(input: EditText) {
+        stopCurrentResponse()
+        stopOverlayMicrophone()
+        input.text?.clear()
+        input.clearFocus()
+        chatDraft.replaceText("")
+        panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.let { recycler ->
+            recycler.stopScroll()
+            recycler.post {
+                val count = recycler.adapter?.itemCount ?: 0
+                if (count > 0) recycler.scrollToPosition(count - 1)
+            }
+        }
+        microphoneUiState = VoiceUiState.IDLE
+        updateMicrophoneButtonVisual()
+    }
+
+    private fun launchStudyAssistant() {
+        if (studyAssistantLaunchInProgress) return
+        studyAssistantLaunchInProgress = true
+        stopCurrentResponse()
+        stopOverlayMicrophone()
+        val intent = Intent(context, com.ivan.ai.plugins.ui.StudyAssistantActivity::class.java).apply {
+            putExtra(com.ivan.ai.plugins.ui.StudyAssistantActivity.EXTRA_RESTORE_OVERLAY, true)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        try {
+            // Start the Activity first. Only detach the overlay after Android accepts
+            // the launch, avoiding a blank overlay when startActivity fails.
+            context.startActivity(intent)
+            hidePanel()
+        } catch (error: RuntimeException) {
+            studyAssistantLaunchInProgress = false
+            Log.e("IvanAI.StudyAssistant", "STUDY_ASSISTANT_LAUNCH_FAILED", error)
+            runCatching { showPanel() }
+            Toast.makeText(localizedContext(), "Не удалось открыть учебный помощник.", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun openLink(url: String) {
         if (url.isBlank() || url.any { it.isWhitespace() || it.isISOControl() }) return
 
@@ -1661,7 +1713,22 @@ class OverlayController(private val context: Context) {
     }
 
     fun restorePanel() {
+        studyAssistantLaunchInProgress = false
+        stopOverlayMicrophone()
         showPanel()
+        val restoredView = panelView ?: return
+        restoredView.post {
+            val input = restoredView.findViewById<EditText>(R.id.chatInput)
+            input?.text?.clear()
+            input?.clearFocus()
+            chatDraft.replaceText("")
+            val recycler = restoredView.findViewById<RecyclerView>(R.id.chatRecyclerView)
+            recycler?.stopScroll()
+            val count = recycler?.adapter?.itemCount ?: 0
+            if (count > 0) recycler?.scrollToPosition(count - 1)
+            microphoneUiState = VoiceUiState.IDLE
+            updateMicrophoneButtonVisual()
+        }
     }
 
     private fun hidePanel() {

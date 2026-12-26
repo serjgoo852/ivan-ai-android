@@ -19,6 +19,7 @@ import com.ivan.ai.R
 import com.ivan.ai.plugins.builtin.SchemaPngPlugin
 import com.ivan.ai.plugins.catalog.DownloadedSchemaPngPlugin
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
+import com.ivan.ai.plugins.catalog.InstalledPluginStorePolicy
 import com.ivan.ai.plugins.catalog.PluginCatalogClient
 import com.ivan.ai.plugins.catalog.PluginCatalogEntry
 import com.ivan.ai.plugins.catalog.PluginPackage
@@ -32,6 +33,7 @@ import com.ivan.ai.plugins.radio.RadioPlaybackState
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.notes.NotesStore
 import com.ivan.ai.plugins.ui.NotesScreenController
+import com.ivan.ai.plugins.ui.StudyAssistantActivity
 import com.ivan.ai.plugins.timers.TimerEngine
 import com.ivan.ai.plugins.timers.TimerCommand
 import com.ivan.ai.plugins.timers.TimerStateFlow
@@ -54,7 +56,7 @@ class PluginManagerDialog(
         // Schema PNG is the protected core tool; Radio is registered while installed.
         register(SchemaPngPlugin())
         if (installedStore.isInstalled(RadioPlugin.PLUGIN_ID)) register(RadioPlugin())
-        installedStore.all().forEach { register(DownloadedSchemaPngPlugin(it)) }
+        installedStore.schemaPngPackages().forEach { register(DownloadedSchemaPngPlugin(it)) }
     }
     private val dispatcher = PluginToolDispatcher(registry, preferences)
     private val io = Executors.newSingleThreadExecutor()
@@ -120,7 +122,7 @@ class PluginManagerDialog(
         PluginPackage.CONVERTER_PLUGIN_ID -> installedStore.convertersPackage()?.let(::localizedPackTitle) ?: localizedString(R.string.plugin_converters_name)
         PluginPackage.TOYS_PLUGIN_ID -> installedStore.toysPackage()?.let(::localizedPackTitle) ?: activity.getString(R.string.plugin_toys_name)
         SchemaPngPlugin.PLUGIN_ID -> activity.getString(R.string.plugin_png_name)
-        else -> installedStore.all().firstOrNull { it.id == id }?.let(::localizedPackTitle) ?: fallback
+        else -> installedStore.findById(id)?.let(::localizedPackTitle) ?: fallback
     }
 
     fun show() {
@@ -317,10 +319,11 @@ class PluginManagerDialog(
         renderTimerCard()
         renderConverterCard()
         renderToysCard()
+        renderStudyAssistantCard()
         if (::countLabel.isInitialized) {
             val count = registry.all().size + (if (installedStore.notesPackage() != null) 1 else 0) + listOfNotNull(
                 installedStore.timerPackage(), installedStore.convertersPackage(),
-                installedStore.toysPackage()
+                installedStore.toysPackage(), installedStore.studyAssistantPackage()
             ).size
             countLabel.text = AppLanguage.wrap(activity).getString(R.string.plugins_loaded_count, count)
         }
@@ -569,6 +572,67 @@ class PluginManagerDialog(
                     .setNegativeButton(R.string.plugins_cancel, null)
                     .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
                         ToyGameRuntime.close()
+                        installedStore.uninstall(pack.id)
+                        preferences.setEnabled(pack.id, false)
+                        renderCards()
+                    }.show()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(6) })
+        list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+    }
+
+    private fun renderStudyAssistantCard() {
+        val pack = installedStore.studyAssistantPackage() ?: return
+        val enabled = preferences.isEnabled(pack.id, true)
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = pluginCardBackground()
+        }
+        card.addView(TextView(activity).apply {
+            text = localizedPackTitle(pack)
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF17243A.toInt())
+        })
+        card.addView(TextView(activity).apply {
+            text = if (isEnglish()) "Grades 8–9 · ${pack.studySubjects.size} subjects · ${pack.version}"
+                else "8–9 классы · предметов: ${pack.studySubjects.size} · версия ${pack.version}"
+            textSize = 12f
+            setTextColor(if (enabled) 0xFF167A56.toInt() else 0xFF64748B.toInt())
+            setPadding(0, dp(4), 0, dp(8))
+        })
+        val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(Button(activity).apply {
+            text = activity.getString(if (enabled) R.string.plugins_toggle_off else R.string.plugins_toggle_on)
+            isAllCaps = false
+            minHeight = dp(52)
+            setOnClickListener {
+                preferences.setEnabled(pack.id, !preferences.isEnabled(pack.id, true))
+                renderCards()
+            }
+        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        actions.addView(Button(activity).apply {
+            text = if (isEnglish()) "Open" else "Открыть"
+            isAllCaps = false
+            minHeight = dp(52)
+            isEnabled = enabled
+            setOnClickListener {
+                dialog?.dismiss()
+                activity.startActivity(android.content.Intent(activity, StudyAssistantActivity::class.java))
+            }
+        }, LinearLayout.LayoutParams(0, dp(54), 1f).apply { marginStart = dp(8) })
+        card.addView(actions)
+        card.addView(Button(activity).apply {
+            text = activity.getString(R.string.plugins_uninstall)
+            isAllCaps = false
+            minHeight = dp(46)
+            setOnClickListener {
+                AlertDialog.Builder(activity)
+                    .setTitle(R.string.plugins_uninstall_title)
+                    .setMessage(activity.getString(R.string.plugins_uninstall_confirm, localizedPackTitle(pack)))
+                    .setNegativeButton(R.string.plugins_cancel, null)
+                    .setPositiveButton(R.string.plugins_uninstall) { _, _ ->
                         installedStore.uninstall(pack.id)
                         preferences.setEnabled(pack.id, false)
                         renderCards()
@@ -846,7 +910,7 @@ class PluginManagerDialog(
             is PluginInstallPayload.Data -> {
                 val pack = payload.pack
                 val previous = installedStore.installedVersion(pack.id)
-                require(previous == null || compareVersions(pack.version, previous) >= 0) {
+                require(previous == null || InstalledPluginStorePolicy.compareVersions(pack.version, previous) >= 0) {
                     activity.getString(R.string.plugin_error_older_version)
                 }
                 when (pack.engine) {
@@ -884,6 +948,13 @@ class PluginManagerDialog(
                         RadioPlaybackState.setInstalled(true)
                         preferences.setEnabled(pack.id, true)
                     }
+                    PluginPackage.ENGINE_STUDY_ASSISTANT -> {
+                        require(pack.id == PluginPackage.STUDY_ASSISTANT_PLUGIN_ID) {
+                            "Неверный ID учебного помощника."
+                        }
+                        installedStore.install(pack)
+                        preferences.setEnabled(pack.id, true)
+                    }
                     else -> error(activity.getString(R.string.plugin_error_unsupported_type))
                 }
                 return pack.title
@@ -892,7 +963,7 @@ class PluginManagerDialog(
                 val pack = payload.pack
                 require(pack.plugin.id == NotesPackage.PLUGIN_ID) { activity.getString(R.string.plugin_error_notes_id) }
                 val previous = installedStore.installedVersion(pack.plugin.id)
-                require(previous == null || compareVersions(pack.plugin.version, previous) >= 0) {
+                require(previous == null || InstalledPluginStorePolicy.compareVersions(pack.plugin.version, previous) >= 0) {
                     activity.getString(R.string.plugin_error_older_notes_version)
                 }
                 notesStore.importPackage(pack)
@@ -966,7 +1037,7 @@ class PluginManagerDialog(
             val result = runCatching {
                 val pack = PluginCatalogClient().downloadNotes(entry)
                 val previous = installedStore.notesPackage()
-                if (previous != null && compareVersions(pack.plugin.version, previous.plugin.version) <= 0) {
+                if (previous != null && InstalledPluginStorePolicy.compareVersions(pack.plugin.version, previous.plugin.version) <= 0) {
                     null
                 } else {
                     if (pack.notes.isNotEmpty()) notesStore.importPackage(pack)
@@ -1012,12 +1083,23 @@ class PluginManagerDialog(
         io.execute {
             val result = runCatching {
                 val pack = PluginCatalogClient().download(entry)
-                val previous = installedStore.all().firstOrNull { it.id == pack.id }
-                if (previous != null && compareVersions(pack.version, previous.version) <= 0) {
+                require(pack.id == entry.id) { "Catalog plugin ID mismatch." }
+                val previous = installedStore.findById(pack.id)
+                if (previous != null && InstalledPluginStorePolicy.compareVersions(pack.version, previous.version) <= 0) {
                     null
                 } else {
-                    installedStore.install(pack)
-                    pack to (previous != null)
+                    if (pack.engine == PluginPackage.ENGINE_STUDY_ASSISTANT) {
+                        require(InstalledPluginStorePolicy.isStudyAssistant(pack)) {
+                            "Неверный пакет учебного помощника."
+                        }
+                        installedStore.install(pack)
+                        preferences.setEnabled(pack.id, true)
+                        pack to (previous != null)
+                    } else {
+                        // Preserve the existing catalog install path for every other plugin.
+                        installedStore.install(pack)
+                        pack to (previous != null)
+                    }
                 }
             }
             main.post {
@@ -1029,7 +1111,15 @@ class PluginManagerDialog(
                         Toast.makeText(activity, R.string.plugins_catalog_no_update, Toast.LENGTH_LONG).show()
                     } else {
                         val (pack, wasUpdate) = update
-                        registry.replace(DownloadedSchemaPngPlugin(pack))
+                        if (pack.engine == PluginPackage.ENGINE_STUDY_ASSISTANT) {
+                            // Study Assistant is rendered from its installed data package,
+                            // not registered as a Schema-PNG tool.
+                            preferences.setEnabled(pack.id, true)
+                        } else {
+                            // Preserve the existing adapter registration behavior for other catalog entries.
+                            registry.replace(DownloadedSchemaPngPlugin(pack))
+                            preferences.setEnabled(pack.id, true)
+                        }
                         renderCards()
                         button.isEnabled = true
                         button.text = activity.getString(R.string.plugins_catalog_installed)
@@ -1044,15 +1134,6 @@ class PluginManagerDialog(
         }
     }
 
-    private fun compareVersions(left: String, right: String): Int {
-        val a = left.split(".").map { it.toIntOrNull() ?: 0 }
-        val b = right.split(".").map { it.toIntOrNull() ?: 0 }
-        for (index in 0 until maxOf(a.size, b.size)) {
-            val comparison = (a.getOrElse(index) { 0 }).compareTo(b.getOrElse(index) { 0 })
-            if (comparison != 0) return comparison
-        }
-        return 0
-    }
 
     private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
 }

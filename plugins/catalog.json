@@ -47,6 +47,15 @@
       "description_en": "Background timers with pause and completion notifications."
     },
     {
+      "id": "ivan.plugin.study-assistant-8-9",
+      "title": "Учебный помощник 8–9",
+      "description": "Помощь школьникам 8–9 классов: объяснения, пошаговые разборы и мини-тесты по предметам и учебным линиям.",
+      "packageFile": "ivan-study-assistant-8-9.json",
+      "sha256": "2d5279de37c1fe84a1ebdc53839a8884390cb7bcc1b96beec3b590da0b527346",
+      "title_en": "Study Assistant 8–9",
+      "description_en": "Study support for grades 8–9: simple explanations, step-by-step solutions, and mini-tests across core subjects."
+    },
+    {
       "id": "ivan.plugin.notes",
       "title": "Заметки",
       "description": "Локальный блокнот с поиском и закреплением заметок.",

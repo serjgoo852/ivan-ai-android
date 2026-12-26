@@ -53,6 +53,9 @@ sealed class PluginInstallPayload {
                 engine == PluginPackage.ENGINE_TOYS ->
                     Data(PluginPackage.parse(json))
 
+                engine == PluginPackage.ENGINE_STUDY_ASSISTANT ->
+                    Data(PluginPackage.parse(json))
+
                 else -> error(
                     "Плагин ${pluginId.ifBlank { "(без id)" }} пока не поддерживается этой сборкой"
                 )

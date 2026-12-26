@@ -2,9 +2,44 @@ package com.ivan.ai.plugins.catalog
 
 import android.content.Context
 import java.io.File
+import java.security.MessageDigest
 import org.json.JSONObject
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.notes.NotesStore
+
+internal object InstalledPluginStorePolicy {
+    const val STUDY_ASSISTANT_ASSET_PATH = "plugins/ivan-study-assistant-8-9.json"
+    const val STUDY_ASSISTANT_SHA256 = "2d5279de37c1fe84a1ebdc53839a8884390cb7bcc1b96beec3b590da0b527346"
+
+    fun shouldSeedStudyAssistant(installedIds: Set<String>, seedCompleted: Boolean): Boolean =
+        PluginPackage.STUDY_ASSISTANT_PLUGIN_ID !in installedIds && !seedCompleted
+
+    fun isStudyAssistant(pack: PluginPackage): Boolean =
+        pack.id == PluginPackage.STUDY_ASSISTANT_PLUGIN_ID &&
+            pack.engine == PluginPackage.ENGINE_STUDY_ASSISTANT
+
+    fun shouldUpgradeBundledStudyAssistant(installedVersion: String?, bundledVersion: String): Boolean =
+        installedVersion == null || compareVersions(bundledVersion, installedVersion) > 0
+
+    fun schemaPngOnly(packages: List<PluginPackage>): List<PluginPackage> =
+        packages.filter { it.engine == PluginPackage.ENGINE_SCHEMA_PNG }
+
+    fun findById(packages: List<PluginPackage>, id: String): PluginPackage? =
+        packages.firstOrNull { it.id == id }
+
+    fun compareVersions(left: String, right: String): Int {
+        val a = left.split(".").map { it.toIntOrNull() ?: 0 }
+        val b = right.split(".").map { it.toIntOrNull() ?: 0 }
+        for (index in 0 until maxOf(a.size, b.size)) {
+            val comparison = (a.getOrElse(index) { 0 }).compareTo(b.getOrElse(index) { 0 })
+            if (comparison != 0) return comparison
+        }
+        return 0
+    }
+
+    fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes)
+        .joinToString("") { "%02x".format(it) }
+}
 
 class InstalledPluginStore(context: Context) {
     private val appContext = context.applicationContext
@@ -52,19 +87,63 @@ class InstalledPluginStore(context: Context) {
             .putBoolean("notes_registration_restored", true)
             .apply()
 
+        seedStudyAssistantPackageIfNeeded()
+
         // Publish the repaired installation state after registration has settled.
         // ChatAdapter may construct NotesStore before this store; this refresh keeps
         // NotesStateFlow consistent without changing adapter rendering behavior.
         NotesStore(appContext)
     }
 
+    private fun seedStudyAssistantPackageIfNeeded() {
+        val migration = appContext.getSharedPreferences(
+            "ivan_plugin_install_migration_v1", Context.MODE_PRIVATE
+        )
+        // Read and validate the bundled manifest on every store initialization.
+        // Older installed packages are upgraded in place; newer user-installed
+        // versions are never downgraded. This also repairs stale restored app data.
+        val bytes = appContext.assets.open(InstalledPluginStorePolicy.STUDY_ASSISTANT_ASSET_PATH).use { input ->
+            val output = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(4096)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= PluginPackage.MAX_PACKAGE_BYTES) { "Study assistant asset is too large." }
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        }
+        require(InstalledPluginStorePolicy.sha256(bytes) == InstalledPluginStorePolicy.STUDY_ASSISTANT_SHA256) {
+            "Study assistant asset checksum mismatch."
+        }
+        val pack = PluginPackage.parse(String(bytes, Charsets.UTF_8))
+        require(InstalledPluginStorePolicy.isStudyAssistant(pack)) {
+            "Study assistant asset has an unexpected plugin identity."
+        }
+        val installed = studyAssistantPackage()
+        if (InstalledPluginStorePolicy.shouldUpgradeBundledStudyAssistant(installed?.version, pack.version)) {
+            install(pack)
+        }
+        migration.edit().putBoolean("study_assistant_asset_seeded_v1", true).apply()
+    }
+
+    /** All installed data-only packages, regardless of their compiled engine. */
     @Synchronized
     fun all(): List<PluginPackage> = directory.listFiles()
         ?.filter { it.isFile && it.extension == "json" }
         ?.sortedBy { it.name }
         ?.mapNotNull { file -> runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }.getOrNull() }
-        ?.filter { it.engine == PluginPackage.ENGINE_SCHEMA_PNG }
         .orEmpty()
+
+    /** Only packages handled by the downloaded Schema-PNG adapter. */
+    @Synchronized
+    fun schemaPngPackages(): List<PluginPackage> =
+        InstalledPluginStorePolicy.schemaPngOnly(all())
+
+    @Synchronized
+    fun findById(id: String): PluginPackage? = InstalledPluginStorePolicy.findById(all(), id)
 
     @Synchronized
     fun timerPackage(): PluginPackage? {
@@ -88,6 +167,14 @@ class InstalledPluginStore(context: Context) {
         if (!file.isFile) return null
         return runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }
             .getOrNull()?.takeIf { it.engine == PluginPackage.ENGINE_TOYS }
+    }
+
+    @Synchronized
+    fun studyAssistantPackage(): PluginPackage? {
+        val file = File(directory, PluginPackage.STUDY_ASSISTANT_PLUGIN_ID + ".json")
+        if (!file.isFile) return null
+        return runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }
+            .getOrNull()?.takeIf { it.engine == PluginPackage.ENGINE_STUDY_ASSISTANT }
     }
 
     @Synchronized
@@ -136,7 +223,7 @@ class InstalledPluginStore(context: Context) {
     @Synchronized
     fun install(plugin: PluginPackage) {
         require(plugin.id.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "Invalid plugin id." }
-        require(plugin.engine in setOf(PluginPackage.ENGINE_SCHEMA_PNG, PluginPackage.ENGINE_RADIO, PluginPackage.ENGINE_TIMERS, PluginPackage.ENGINE_CONVERTERS, PluginPackage.ENGINE_TOYS)) {
+        require(plugin.engine in setOf(PluginPackage.ENGINE_SCHEMA_PNG, PluginPackage.ENGINE_RADIO, PluginPackage.ENGINE_TIMERS, PluginPackage.ENGINE_CONVERTERS, PluginPackage.ENGINE_TOYS, PluginPackage.ENGINE_STUDY_ASSISTANT)) {
             "Unsupported installed plugin engine."
         }
         writeAtomically(plugin.id, plugin.toJson())

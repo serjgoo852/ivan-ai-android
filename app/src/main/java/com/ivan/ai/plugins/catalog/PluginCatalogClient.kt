@@ -1,5 +1,6 @@
 package com.ivan.ai.plugins.catalog
 
+import com.ivan.ai.BuildConfig
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -19,8 +20,12 @@ data class PluginCatalogEntry(
 
 class PluginCatalogClient {
     companion object {
-        private const val BASE_URL =
+        private const val RELEASE_BASE_URL =
             "https://raw.githubusercontent.com/serjgoo852/ivan-ai-android/refs/heads/main/plugins/"
+        private const val DEBUG_BASE_URL =
+            "https://raw.githubusercontent.com/serjgoo852/ivan-ai-android/refs/heads/feature/study-assistant-8-9/plugins/"
+        private val BASE_URL: String
+            get() = if (BuildConfig.DEBUG) DEBUG_BASE_URL else RELEASE_BASE_URL
         private const val MAX_CATALOG_BYTES = 64 * 1024
         // Transitional, checksum-verified source so Notes remains installable in PR builds
         // before its catalog entry reaches main. Once main contains Notes, this is unused.
@@ -31,7 +36,7 @@ class PluginCatalogClient {
     fun fetchCatalog(): List<PluginCatalogEntry> {
         val primary = parseCatalog(
             JSONObject(readHttps(BASE_URL + "catalog.json", MAX_CATALOG_BYTES)),
-            sourceBaseUrl = null
+            sourceBaseUrl = BASE_URL
         )
         if (primary.any { it.id == NotesPackage.PLUGIN_ID }) return primary
 
@@ -79,7 +84,7 @@ class PluginCatalogClient {
     }
 
     fun download(entry: PluginCatalogEntry): PluginPackage {
-        val bytes = readHttps(BASE_URL + "packages/" + entry.packageFile, PluginPackage.MAX_PACKAGE_BYTES)
+        val bytes = readHttps((entry.sourceBaseUrl ?: BASE_URL) + "packages/" + entry.packageFile, PluginPackage.MAX_PACKAGE_BYTES)
             .toByteArray(Charsets.UTF_8)
         val actual = MessageDigest.getInstance("SHA-256").digest(bytes)
             .joinToString("") { "%02x".format(it) }

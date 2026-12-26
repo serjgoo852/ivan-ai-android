@@ -89,7 +89,10 @@ object GemmaProvider {
     private const val DOCUMENT_OUTPUT_TOKENS = 768
     // Image-only answers are short; preserve more context capacity for vision input.
     private const val IMAGE_OUTPUT_TOKENS = 256
+    // Study answers need room for full derivations, roots and the final verification step.
+    private const val STUDY_ASSISTANT_OUTPUT_TOKENS = 1_024
     private const val GENERATION_TIMEOUT_MS = 120_000L
+    private const val STUDY_ASSISTANT_TIMEOUT_MS = 180_000L
     private const val CONTEXT_ROLLOVER_TOKENS = 1_150
     private const val CONTEXT_SAFETY_TOKENS = 128
     // Reserve multimodal context not represented in cached token count until image submission.
@@ -607,13 +610,17 @@ object GemmaProvider {
         if (requestEpoch != generationCancellationEpoch.get()) return
         val prepareStartedAt = System.nanoTime()
         val hasDocumentAttachment = hasDocumentAttachmentPrompt(originalPrompt)
-        val outputTokenLimit = selectOutputTokenLimit(
+        val baseOutputTokenLimit = selectOutputTokenLimit(
             hasDocumentAttachment,
             imageBytes.isNotEmpty(),
             MAX_OUTPUT_TOKENS,
             DOCUMENT_OUTPUT_TOKENS,
             IMAGE_OUTPUT_TOKENS
         )
+        val isStudyAssistantRequest = originalPrompt.contains("Ты — учебный помощник для школьника.")
+        val outputTokenLimit = if (isStudyAssistantRequest && imageBytes.isEmpty() && !hasDocumentAttachment)
+            STUDY_ASSISTANT_OUTPUT_TOKENS else baseOutputTokenLimit
+        val generationTimeoutMs = if (isStudyAssistantRequest) STUDY_ASSISTANT_TIMEOUT_MS else GENERATION_TIMEOUT_MS
         val promptWithDocumentGuidance = addDocumentResponseGuidance(enrichedPrompt, hasDocumentAttachment)
         val promptWithImageGuidance = addImageResponseGuidance(promptWithDocumentGuidance, imageBytes.isNotEmpty())
         val (boundedConversation, boundedPrompt) = prepareBoundedInput(
@@ -637,7 +644,7 @@ object GemmaProvider {
                     runCatching { resetConversationInternal() }
                     activeGeneration = null
                     busy = false
-                    val message = "Локальная генерация превысила лимит ожидания 120 секунд. Сеанс обновлён; повторите запрос."
+                    val message = "Локальная генерация превысила лимит ожидания ${generationTimeoutMs / 1_000} секунд. Сеанс обновлён; повторите запрос."
                     val partial = finalizeGeneratedText(output.toString())
                     if (partial.length >= 24) rememberCompletedTurn(originalPrompt, partial)
                     setStatus(Status.READY)
@@ -646,7 +653,7 @@ object GemmaProvider {
             }
         }
         generation.timeout = timeout
-        mainHandler.postDelayed(timeout, GENERATION_TIMEOUT_MS)
+        mainHandler.postDelayed(timeout, generationTimeoutMs)
         try {
             boundedConversation.sendMessageAsync(
                 buildMultimodalContents(boundedPrompt, imageBytes),
