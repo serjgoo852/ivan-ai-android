@@ -46,16 +46,28 @@ internal object GigaChatProvider {
     @Volatile private var configuredKeyFingerprint: Int = 0
     @Volatile private var cachedSslSocketFactory: SSLSocketFactory? = null
     @Volatile private var activeConnection: HttpURLConnection? = null
+    @Volatile private var activeRequestCancelled: Boolean = false
 
     fun isConfigured(): Boolean = BuildConfig.GIGACHAT_AUTH_KEY.isNotBlank()
 
     fun clearConversation() = synchronized(lock) { history.clear() }
 
     fun cancelActiveRequest() {
+        activeRequestCancelled = true
         activeConnection?.disconnect()
     }
 
-    fun generate(context: Context, prompt: String): String {
+    fun generate(
+        context: Context,
+        prompt: String,
+        onActivity: (AssistantGigaChatActivity) -> Unit = {}
+    ): String {
+        activeRequestCancelled = false
+        fun emit(stage: AssistantGigaChatStage, detail: String = "") {
+            onActivity(AssistantGigaChatActivity(stage, detail))
+        }
+        emit(AssistantGigaChatStage.CONNECTING)
+        try {
         val key = BuildConfig.GIGACHAT_AUTH_KEY.trim()
         check(key.isNotEmpty()) { "GigaChat не настроен: отсутствует ключ авторизации в тестовой сборке." }
         val fingerprint = key.hashCode()
@@ -69,7 +81,12 @@ internal object GigaChatProvider {
         }
 
         val appContext = context.applicationContext
-        val token = validAccessToken(appContext, key)
+        val token = validAccessToken(
+            appContext,
+            key,
+            onAuthorizationStarted = { emit(AssistantGigaChatStage.AUTHORIZING) },
+            onAuthorizationResponse = { emit(AssistantGigaChatStage.AUTHENTICATING) }
+        )
         val requestMessages = synchronized(lock) {
             val messages = JSONArray()
             messages.put(JSONObject().put("role", "system").put(
@@ -89,6 +106,7 @@ internal object GigaChatProvider {
             .put("stream", false)
             .put("repetition_penalty", 1.0)
 
+        emit(AssistantGigaChatStage.SENDING)
         val response = request(
             appContext,
             API_URL,
@@ -98,7 +116,8 @@ internal object GigaChatProvider {
                 "Content-Type" to "application/json",
                 "Accept" to "application/json"
             ),
-            payload.toString()
+            payload.toString(),
+            onResponseReceived = { emit(AssistantGigaChatStage.READING) }
         )
         val root = JSONObject(response)
         val answer = root.optJSONArray("choices")
@@ -108,6 +127,7 @@ internal object GigaChatProvider {
             ?.trim()
             .orEmpty()
         check(answer.isNotBlank()) { "GigaChat вернул пустой ответ." }
+        emit(AssistantGigaChatStage.RECEIVED)
 
         synchronized(lock) {
             history.add(ChatMessage("user", prompt))
@@ -116,15 +136,29 @@ internal object GigaChatProvider {
         }
         Log.i(TAG, "GigaChat response received: chars=${answer.length}")
         return answer
+        } catch (error: Throwable) {
+            val cancelled = activeRequestCancelled || error is InterruptedException
+            emit(
+                if (cancelled) AssistantGigaChatStage.CANCELLED else AssistantGigaChatStage.FAILED,
+                if (cancelled) "" else error.message.orEmpty().take(180)
+            )
+            throw error
+        }
     }
 
-    private fun validAccessToken(context: Context, key: String): String {
+    private fun validAccessToken(
+        context: Context,
+        key: String,
+        onAuthorizationStarted: () -> Unit,
+        onAuthorizationResponse: () -> Unit
+    ): String {
         val now = System.currentTimeMillis()
         accessToken?.takeIf { now < tokenExpiresAtMs - TOKEN_REFRESH_MARGIN_MS }?.let { return it }
         synchronized(lock) {
             val currentTime = System.currentTimeMillis()
             accessToken?.takeIf { currentTime < tokenExpiresAtMs - TOKEN_REFRESH_MARGIN_MS }?.let { return it }
             val body = "scope=" + URLEncoder.encode("GIGACHAT_API_PERS", Charsets.UTF_8.name())
+            onAuthorizationStarted()
             val response = request(
                 context,
                 AUTH_URL,
@@ -135,7 +169,8 @@ internal object GigaChatProvider {
                     "Accept" to "application/json",
                     "RqUID" to UUID.randomUUID().toString()
                 ),
-                body
+                body,
+                onResponseReceived = onAuthorizationResponse
             )
             val json = JSONObject(response)
             val token = json.optString("access_token")
@@ -198,7 +233,8 @@ internal object GigaChatProvider {
         endpoint: String,
         method: String,
         headers: Map<String, String>,
-        body: String
+        body: String,
+        onResponseReceived: () -> Unit = {}
     ): String {
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             if (this is javax.net.ssl.HttpsURLConnection) {
@@ -216,6 +252,7 @@ internal object GigaChatProvider {
         try {
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
+            onResponseReceived()
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val responseText = stream?.use { input ->
                 BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { it.readText() }
