@@ -16,6 +16,23 @@ object StudyAssistantQa {
         return RequestKey(grade, subject.trim(), mode, question.trim())
     }
 
+    // A model or speech recognizer may return only punctuation (e.g. "·").
+    // Do not mistake it for an answer or a question. Preserve real formulas.
+    fun hasContent(value: String): Boolean = value.any { it.isLetterOrDigit() }
+
+    fun simpleAnswerUsable(raw: String?, question: String): Boolean {
+        if (raw == null) return false
+        val body = StudyAnswerNormalizer.normalize(raw).removePrefix("Объяснение:").trim()
+        fun compact(value: String) = value.filter { it.isLetterOrDigit() }.lowercase()
+        return hasContent(body) && compact(body) != compact(question)
+    }
+
+    fun simpleRetryPrompt(grade: Int, subject: String, question: String): String =
+        "Ты — учебный помощник для школьника. Класс: $grade. Предмет: $subject.\n" +
+        "Ответь по-русски на вопрос ученика: объясни смысл в двух коротких предложениях. " +
+        "Если это задача, укажи ответ и почему он верен. Не повторяй вопрос. " +
+        "Не пиши заголовки, разметку или отдельные знаки.\nВопрос: $question"
+
     fun formatAnswer(mode: String, raw: String, question: String = "", subject: String = ""): String {
         require(mode in setOf(SIMPLE, STEPS, TEST))
         val normalized = StudyAnswerNormalizer.normalize(raw)
@@ -24,7 +41,7 @@ object StudyAssistantQa {
             if (mode == STEPS) return knownQuadraticSolution()
             if (mode == SIMPLE) return "Объяснение:\nДискриминант равен 1, поэтому уравнение имеет два действительных корня. По формуле корней получаем 3 и 2.\nИтог: x₁ = 3, x₂ = 2."
         }
-        if (normalized.isBlank()) return fallbackAnswer(mode, sourceQuestion, subject)
+        if (!hasContent(normalized)) return fallbackAnswer(mode, sourceQuestion, subject)
         val formatted = when (mode) {
             SIMPLE -> {
                 val body = normalized.removePrefix("Объяснение:").trim()
@@ -32,7 +49,7 @@ object StudyAssistantQa {
                 val echo = compact(body).equals(compact(sourceQuestion), ignoreCase = true)
                 // Descriptive answers need not contain a numeric result or an "Итог:" marker.
                 // Keep the model's explanation intact, including a natural-language conclusion.
-                if (body.isBlank() || echo) fallbackAnswer(SIMPLE, sourceQuestion, subject)
+                if (!simpleAnswerUsable(body, sourceQuestion) || echo) fallbackAnswer(SIMPLE, sourceQuestion, subject)
                 else body
             }
             STEPS -> {
@@ -126,7 +143,7 @@ object StudyAssistantQa {
     fun prompt(grade: Int, subject: String, mode: String, input: String): String? {
         require(grade == 8 || grade == 9)
         val question = input.trim()
-        if (question.isBlank()) return null
+        if (!hasContent(question)) return null
         val instruction = when (mode) {
             SIMPLE -> "Формат: 1–2 короткие содержательные фразы с объяснением и кратким выводом по смыслу. Для теоретических, исторических и описательных вопросов объясни причины, признаки или процесс обычными словами; вывод может быть частью текста, без метки «Итог:» и без чисел. Не повторяй вопрос вместо объяснения. Не оформляй как пошаговое решение или тест. Если дано уравнение, дай правильный числовой результат и кратко поясни его."
             STEPS -> "Формат: «Дано», «Найти», «Разбор» с нумерованными шагами, «Ответ», «Проверка». Покажи формулы, подстановку и вычисления; умножение — «×» между множителями. Только если требуется решать квадратное уравнение (не для мини-теста): вычисли D. Не останавливайся на D: найди все действительные корни по формуле, если они есть. Выполни шаг «Проверка». Подставь каждый найденный корень в исходное уравнение; если корней нет, проверь знак D. Не заменяй решение тестом."
