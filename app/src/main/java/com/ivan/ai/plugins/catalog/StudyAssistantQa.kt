@@ -65,7 +65,7 @@ object StudyAssistantQa {
                     val verification = quadraticVerification(sourceQuestion)
                     if (verification != null) {
                         val withoutOldCheck = withHeading.replace(
-                            Regex("(?is)\\nПроверка\\s*:? .*?$"), ""
+                            Regex("(?is)\\nПроверка\\s*:?\\s*.*$"), ""
                         ).trimEnd()
                         withoutOldCheck + "\n\n" + verification
                     } else withHeading
