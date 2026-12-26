@@ -268,11 +268,14 @@ class ChatAdapter(
             visibility = if (!message.isFromUser && onReplaySpeech != null) View.VISIBLE else View.GONE
             setOnClickListener { onReplaySpeech?.invoke(message.content) }
         }
+        // Keep long-press text selection enabled for ordinary messages. Assigning
+        // null here overrides the selection movement method installed by
+        // setTextIsSelectable(true), which prevents users from selecting/copying replies.
         holder.messageText.movementMethod =
             if (onLinkClick != null && parsedText.links.isNotEmpty()) {
                 LinkMovementMethod.getInstance()
             } else {
-                null
+                android.text.method.ArrowKeyMovementMethod.getInstance()
             }
         holder.messageText.linksClickable = onLinkClick != null && parsedText.links.isNotEmpty()
 
