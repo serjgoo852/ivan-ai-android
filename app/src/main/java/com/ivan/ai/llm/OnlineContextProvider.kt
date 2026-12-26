@@ -691,19 +691,19 @@ object OnlineContextProvider {
 
     private fun parseGenericSearchHtml(html: String, engine: String): List<SearchItem> {
         val results = mutableListOf<SearchItem>()
-        val anchorPattern = Regex("""(?is)<a\\b([^>]*)>(.*?)</a\\s*>""")
+        val anchorPattern = Regex("""(?is)<a\b([^>]*)>(.*?)</a\s*>""")
         for (match in anchorPattern.findAll(html)) {
             val attributes = match.groupValues[1]
             val inner = match.groupValues[2]
             val isResultTitle = when (engine) {
-                "google" -> Regex("""(?is)<h3\\b""").containsMatchIn(inner) ||
+                "google" -> Regex("""(?is)<h3\b""").containsMatchIn(inner) ||
                     attributes.contains("LC20lb", ignoreCase = true)
                 "yandex" -> attributes.contains("OrganicTitle-Link", ignoreCase = true) ||
                     attributes.contains("OrganicText", ignoreCase = true)
                 else -> false
             }
             if (!isResultTitle) continue
-            val rawHref = Regex("""(?is)\\bhref=["']([^"']+)["']""")
+            val rawHref = Regex("""(?is)\bhref=["']([^"']+)["']""")
                 .find(attributes)?.groupValues?.get(1) ?: continue
             val decoded = rawHref.replace("&amp;", "&")
             val parsed = Uri.parse(decoded)
