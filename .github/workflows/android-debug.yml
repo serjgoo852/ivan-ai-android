@@ -245,7 +245,13 @@ jobs:
                       passed.append(name)
                       print(f"{name} search: SUCCESS ({count} parsed results)")
                   else:
-                      print(f"{name} search: reachable, but no parser-compatible results")
+                      source = body.decode("utf-8", "replace")
+                      diagnostics = (
+                          f"bytes={len(body)}; anchors={len(re.findall(r'(?i)<a\\b', source))}; "
+                          f"h3={source.lower().count('<h3')}; result_class={source.lower().count('result__a')}; "
+                          f"sample={re.sub(r'\\s+', ' ', source[:220])[:220]!r}"
+                      )
+                      print(f"{name} search: reachable, but no parser-compatible results ({diagnostics})")
               except Exception as error:
                   print(f"{name} search: unavailable ({type(error).__name__})")
           if not passed:
