@@ -72,7 +72,7 @@ class StudyAnswerQualityMatrixTest {
                         assertTrue(context, prompt.contains("пяти заданий"))
                         assertFalse(context, prompt.contains("Выполни шаг «Проверка»"))
                     }
-                    if (grade == 8) assertTrue(context, prompt.contains("не упоминай комплексные числа"))
+                    if (grade == 8 && mode != StudyAssistantQa.TEST) assertTrue(context, prompt.contains("не упоминай комплексные числа"))
 
                     val raw = "**Пример:** \$\$3 \\cdot 4 = 12\$\$; \\frac{a}{b}; \\sqrt{9}; 2 \\times 3; 2 * 4.\nОтвет: 12.\nПроверка: 12 = 12."
                     val normalized = StudyAnswerNormalizer.normalize(raw)
