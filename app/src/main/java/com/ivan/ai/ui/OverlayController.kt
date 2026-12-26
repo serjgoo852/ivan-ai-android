@@ -970,9 +970,7 @@ class OverlayController(private val context: Context) {
 
     private fun handleRecognizedVoiceText(recognizedText: String) {
         handler.post {
-            if (com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand.parse(recognizedText) == com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand.Action.OPEN &&
-                com.ivan.ai.plugins.catalog.InstalledPluginStore(context).studyAssistantPackage() != null &&
-                com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(com.ivan.ai.plugins.catalog.PluginPackage.STUDY_ASSISTANT_PLUGIN_ID, true)) {
+            if (shouldOpenStudyAssistant(recognizedText)) {
                 launchStudyAssistant()
                 return@post
             }
@@ -1043,6 +1041,13 @@ class OverlayController(private val context: Context) {
             return
         }
 
+        // Handle explicit navigation before ChatPluginRouter: navigation commands
+        // are not plugin tool calls and must not depend on pluginResult being non-null.
+        if (imageUris.isEmpty() && documentUris.isEmpty() && shouldOpenStudyAssistant(prompt)) {
+            handler.post { launchStudyAssistant() }
+            return
+        }
+
         val preparationEpoch = requestPreparationEpoch.incrementAndGet()
         memoryPreparationExecutor.execute {
             val preparationStartedAt = SystemClock.elapsedRealtimeNanos()
@@ -1052,13 +1057,6 @@ class OverlayController(private val context: Context) {
                     handler.post {
                         if (preparationEpoch != requestPreparationEpoch.get()) return@post
                         isGeneratingReply = false
-                        val studyOpen = com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand.parse(prompt) == com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand.Action.OPEN &&
-                            com.ivan.ai.plugins.catalog.InstalledPluginStore(context).studyAssistantPackage() != null &&
-                            com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(com.ivan.ai.plugins.catalog.PluginPackage.STUDY_ASSISTANT_PLUGIN_ID, true)
-                        if (studyOpen) {
-                            launchStudyAssistant()
-                            return@post
-                        }
                         val notesNavigation = com.ivan.ai.plugins.notes.NotesNavigationCommandParser.parse(prompt)
                         if (notesNavigation != null && com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(NotesPackage.PLUGIN_ID, true)) {
                             showNotesNavigation(notesNavigation)
@@ -1711,6 +1709,14 @@ class OverlayController(private val context: Context) {
             if (restorePanel) runCatching { showPanel() }
         }
     }
+
+    private fun shouldOpenStudyAssistant(text: String): Boolean =
+        com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand.parse(text) ==
+            com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand.Action.OPEN &&
+            com.ivan.ai.plugins.catalog.InstalledPluginStore(context).studyAssistantPackage() != null &&
+            com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(
+                com.ivan.ai.plugins.catalog.PluginPackage.STUDY_ASSISTANT_PLUGIN_ID, true
+            )
 
     private fun launchStudyAssistant() {
         stopCurrentResponse()
