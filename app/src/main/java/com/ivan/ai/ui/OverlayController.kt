@@ -44,6 +44,7 @@ import com.ivan.ai.llm.OnlineContextProvider
 import com.ivan.ai.llm.GemmaProvider
 import com.ivan.ai.llm.AssistantPhase
 import com.ivan.ai.llm.AssistantSiteActivity
+import com.ivan.ai.llm.AssistantGigaChatActivity
 import com.ivan.ai.llm.AssistantActivityEvent
 import com.ivan.ai.llm.AssistantResourceActivity
 import com.ivan.ai.llm.AssistantResourceStage
@@ -1204,6 +1205,9 @@ class OverlayController(private val context: Context) {
                     },
                     onSiteActivityChanged = { activity ->
                         handler.post { addAssistantSiteActivity(activity) }
+                    },
+                    onGigaChatActivityChanged = { activity ->
+                        handler.post { addAssistantGigaChatActivity(activity) }
                     }
                 ) { answer, error ->
                     if (shouldIgnoreBusyGenerationNotice(
@@ -1546,6 +1550,14 @@ class OverlayController(private val context: Context) {
         // This is the user's requested navigation trail, not just a latest-state summary.
         if (assistantActivityEvents.lastOrNull()?.site != activity) {
             assistantActivityEvents.add(AssistantActivityEvent(site = activity))
+            while (assistantActivityEvents.size > 32) assistantActivityEvents.removeAt(0)
+        }
+        updateAssistantActivityPanel()
+    }
+
+    private fun addAssistantGigaChatActivity(activity: AssistantGigaChatActivity) {
+        if (assistantActivityEvents.lastOrNull()?.gigaChat != activity) {
+            assistantActivityEvents.add(AssistantActivityEvent(gigaChat = activity))
             while (assistantActivityEvents.size > 32) assistantActivityEvents.removeAt(0)
         }
         updateAssistantActivityPanel()
