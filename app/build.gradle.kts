@@ -12,6 +12,13 @@ android {
     compileSdk = 34
 
     defaultConfig {
+        val proxyUrl = providers.gradleProperty("ivanAiProxyUrl")
+            .orElse(providers.environmentVariable("IVAN_AI_PROXY_URL"))
+            .orElse("")
+            .get()
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+        buildConfigField("String", "IVAN_AI_PROXY_URL", "\"$proxyUrl\"")
         applicationId = "com.ivan.ai.next"
         minSdk = 26
         targetSdk = 34
