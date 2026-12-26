@@ -307,7 +307,8 @@ object GemmaProvider {
                             GigaChatProvider.generate(
                                 context.applicationContext,
                                 appendRetrievedMemory(promptForRemote, nextRetrievalContext),
-                                onActivity = onGigaChatActivityChanged
+                                onActivity = onGigaChatActivityChanged,
+                                shouldCancel = { requestEpoch != generationCancellationEpoch.get() }
                             )
                         }
                         val remoteAnswer = remoteFuture.get(65, java.util.concurrent.TimeUnit.SECONDS)
