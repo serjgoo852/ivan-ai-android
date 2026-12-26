@@ -25,15 +25,21 @@ object StudyAssistantQa {
         val formatted = when (mode) {
             SIMPLE -> {
                 val body = normalized.removePrefix("Объяснение:").trim()
-                val concise = body.lines().take(8).joinToString("\n").trim()
-                if (concise.contains("Итог:", ignoreCase = true)) concise
-                else concise + "\nИтог: " + concise.lineSequence().lastOrNull().orEmpty().trim()
+                if (body.isBlank()) fallbackAnswer(SIMPLE, sourceQuestion)
+                else {
+                    val concise = body.lines().take(8).joinToString("\n").trim()
+                    if (concise.contains("Итог:", ignoreCase = true)) concise
+                    else concise + "\nИтог: " + concise.lineSequence().lastOrNull().orEmpty().trim()
+                }
             }
             STEPS -> {
                 val body = normalized.removePrefix("Пошаговый разбор:").trim()
-                val withHeading = if (body.startsWith("Дано", ignoreCase = true)) body else "Разбор:\n" + body
-                if (withHeading.contains("Проверка", ignoreCase = true)) withHeading
-                else withHeading + "\nПроверка: подставь найденное значение в исходное условие и сравни обе части."
+                if (body.isBlank()) fallbackAnswer(STEPS, sourceQuestion)
+                else {
+                    val withHeading = if (body.startsWith("Дано", ignoreCase = true)) body else "Разбор:\n" + body
+                    if (withHeading.contains("Проверка", ignoreCase = true)) withHeading
+                    else withHeading + "\nПроверка: подставь найденное значение в исходное условие и сравни обе части."
+                }"
             }
             else -> {
                 val body = normalized.removePrefix("Мини-тест:").trim()
