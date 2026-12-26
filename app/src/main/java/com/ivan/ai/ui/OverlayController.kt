@@ -634,10 +634,10 @@ class OverlayController(private val context: Context) {
 
         input.requestFocus()
         val editable = input.text
-        val selectionStart = input.selectionStart.coerceIn(0, editable.length)
-        val selectionEnd = input.selectionEnd.coerceIn(0, editable.length)
-        val replaceStart = minOf(selectionStart, selectionEnd)
-        val replaceEnd = maxOf(selectionStart, selectionEnd)
+        val selectionStart = input.selectionStart.takeIf { it >= 0 } ?: editable.length
+        val selectionEnd = input.selectionEnd.takeIf { it >= 0 } ?: selectionStart
+        val replaceStart = minOf(selectionStart, selectionEnd).coerceIn(0, editable.length)
+        val replaceEnd = maxOf(selectionStart, selectionEnd).coerceIn(0, editable.length)
         editable.replace(replaceStart, replaceEnd, pastedText)
         input.setSelection(replaceStart + pastedText.length)
     }
