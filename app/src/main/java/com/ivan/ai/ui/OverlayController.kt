@@ -50,7 +50,7 @@ import com.ivan.ai.llm.AssistantResourceStage
 import com.ivan.ai.plugins.catalog.ChatPluginRouter
 import com.ivan.ai.plugins.catalog.InstalledPluginStore
 import com.ivan.ai.plugins.catalog.PluginPackage
-import com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand
+import com.ivan.ai.plugins.catalog.StudyAssistantChatRouter
 import com.ivan.ai.plugins.notes.NotesPackage
 import com.ivan.ai.plugins.radio.RadioPlugin
 import com.ivan.ai.plugins.notes.NotesStore
@@ -920,19 +920,15 @@ class OverlayController(private val context: Context) {
     }
 
     private fun sendMessage(input: EditText) {
-        when (StudyAssistantNavigationCommand.parse(input.text.toString())) {
-            StudyAssistantNavigationCommand.Action.OPEN -> {
-                chatDraft.replaceText("")
-                input.text.clear()
-                launchStudyAssistant()
-                return
-            }
-            StudyAssistantNavigationCommand.Action.CLOSE -> {
-                returnToOverlayChat(input)
-                return
-            }
-            null -> Unit
-        }
+        if (StudyAssistantChatRouter.onSubmit(
+                input.text.toString(),
+                onOpen = {
+                    chatDraft.replaceText("")
+                    input.text.clear()
+                    launchStudyAssistant()
+                },
+                onClose = { returnToOverlayChat(input) }
+            )) return
         if (!canStartChatSubmission(isGeneratingReply)) {
             Log.i("IvanGemma", "SEND_IGNORED: reason=reply_in_progress")
             return
@@ -957,14 +953,14 @@ class OverlayController(private val context: Context) {
 
     private fun handleRecognizedVoiceText(recognizedText: String) {
         handler.post {
-            when (StudyAssistantNavigationCommand.parse(recognizedText)) {
-                StudyAssistantNavigationCommand.Action.OPEN -> { launchStudyAssistant(); return@post }
-                StudyAssistantNavigationCommand.Action.CLOSE -> {
-                    panelView?.findViewById<EditText>(R.id.chatInput)?.let(::returnToOverlayChat)
-                    return@post
-                }
-                null -> Unit
-            }
+            // Dictation never launches an Activity. The same submit router handles
+            // the visible draft after the user presses Send/Enter.
+            if (StudyAssistantChatRouter.onDictation(recognizedText) { text ->
+                    val updated = chatDraft.appendRecognizedText(text)
+                    val input = panelView?.findViewById<EditText>(R.id.chatInput)
+                    input?.setText(updated)
+                    input?.setSelection(input.text.length)
+                }) return@post
             val notesCommand = com.ivan.ai.plugins.notes.NotesNavigationCommandParser.parse(recognizedText)
             if (notesCommand != null) {
                 val reply = com.ivan.ai.plugins.notes.NotesChatHandler.handle(context, recognizedText)
