@@ -277,10 +277,7 @@ object GemmaProvider {
                         onSiteActivity = onSiteActivityChanged
                     )
                 }
-                val promptWithoutSearch = appendRetrievedMemory(
-                    promptWithSessionDocument,
-                    nextRetrievalContext
-                )
+                val promptWithoutSearch = promptWithSessionDocument
 
                 // Plain text and voice requests use GigaChat first when configured.
                 // Search and GigaChat run independently; search context is included when
