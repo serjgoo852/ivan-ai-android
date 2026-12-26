@@ -1714,7 +1714,6 @@ class OverlayController(private val context: Context) {
 
     private fun launchStudyAssistant() {
         stopCurrentResponse()
-        stopOverlayMicrophone()
         val intent = Intent(context, com.ivan.ai.plugins.ui.StudyAssistantActivity::class.java).apply {
             putExtra(com.ivan.ai.plugins.ui.StudyAssistantActivity.EXTRA_RESTORE_OVERLAY, true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
