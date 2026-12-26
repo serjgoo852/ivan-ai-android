@@ -961,19 +961,7 @@ class OverlayController(private val context: Context) {
                     input?.setText(updated)
                     input?.setSelection(input.text.length)
                 }) return@post
-            val notesCommand = com.ivan.ai.plugins.notes.NotesNavigationCommandParser.parse(recognizedText)
-            if (notesCommand != null) {
-                val reply = com.ivan.ai.plugins.notes.NotesChatHandler.handle(context, recognizedText)
-                if (reply != null) {
-                    if (com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(NotesPackage.PLUGIN_ID, true)) showNotesNavigation(notesCommand)
-                    Toast.makeText(context, reply, Toast.LENGTH_SHORT).show()
-                    return@post
-                }
-            }
-            val updated = chatDraft.appendRecognizedText(recognizedText)
-            val input = panelView?.findViewById<EditText>(R.id.chatInput)
-            input?.setText(updated)
-            input?.setSelection(input.text.length)
+
         }
     }
 
