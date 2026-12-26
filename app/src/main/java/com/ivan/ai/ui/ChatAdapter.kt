@@ -313,6 +313,21 @@ class ChatAdapter(
             visibility = if (!message.isFromUser && onReplaySpeech != null) View.VISIBLE else View.GONE
             setOnClickListener { onReplaySpeech?.invoke(message.content) }
         }
+        holder.copyMessageButton?.apply {
+            contentDescription = localized.getString(android.R.string.copy)
+            visibility = if (!message.isFromUser && message.content.isNotBlank()) View.VISIBLE else View.GONE
+            setOnClickListener {
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                    as? android.content.ClipboardManager
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(
+                        android.content.ClipData.newPlainText("Ivan AI", message.content)
+                    )
+                    Toast.makeText(context, localized.getString(android.R.string.copy), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
         // Keep long-press text selection enabled for ordinary messages. Assigning
         // null here overrides the selection movement method installed by
         // setTextIsSelectable(true), which prevents users from selecting/copying replies.
@@ -938,6 +953,7 @@ class ChatAdapter(
         val messageAvatar: CharacterAvatarView? = replaceAvatarPlaceholder(itemView)
         val repeatButton: Button? = itemView.findViewById(R.id.repeatMessageButton)
         val replaySpeechButton: Button? = itemView.findViewById(R.id.replaySpeechButton)
+        val copyMessageButton: Button? = itemView.findViewById(R.id.copyMessageButton)
         val radioHeader: TextView? = itemView.findViewById(R.id.radioHeader)
         val radioStation: TextView? = itemView.findViewById(R.id.radioStationName)
         val radioStatus: TextView? = itemView.findViewById(R.id.radioStatus)
