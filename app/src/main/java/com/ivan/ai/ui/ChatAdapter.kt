@@ -264,7 +264,8 @@ class ChatAdapter(
             setOnClickListener { onRepeatMessage?.invoke(message.content) }
         }
         holder.replaySpeechButton?.apply {
-            text = localized.getString(R.string.chat_listen)
+            text = "🔇"
+            contentDescription = localized.getString(R.string.chat_listen)
             visibility = if (!message.isFromUser && onReplaySpeech != null) View.VISIBLE else View.GONE
             setOnClickListener { onReplaySpeech?.invoke(message.content) }
         }
