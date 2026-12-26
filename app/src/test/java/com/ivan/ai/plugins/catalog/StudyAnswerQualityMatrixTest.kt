@@ -76,7 +76,7 @@ class StudyAnswerQualityMatrixTest {
                     }
                     if (grade == 8) assertTrue(context, prompt.contains("не упоминай комплексные числа"))
 
-                    val raw = """**Пример:** ${'
+                    val raw = "**Пример:** \$\$3 \\cdot 4 = 12\$\$; \\frac{a}{b}; \\sqrt{9}; 2 \\times 3; 2 * 4.\nОтвет: 12.\nПроверка: 12 = 12."
                     val normalized = StudyAnswerNormalizer.normalize(raw)
                     val exchange = StudyAssistantQa.Exchange(grade, subject.title, mode, question, normalized)
                     val json = JSONObject(exchange.json())
