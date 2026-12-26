@@ -169,7 +169,7 @@ jobs:
           import urllib.request
           import xml.etree.ElementTree as ET
 
-          query = "Ivan AI internet connectivity test"
+          query = "Android developer documentation"
           encoded = urllib.parse.quote(query)
           headers = {
               "User-Agent": "Mozilla/5.0 (compatible; IvanAI-CI/1.0)",
