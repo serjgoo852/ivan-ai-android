@@ -74,14 +74,14 @@ class StudyAnswerQualityMatrixTest {
                     }
                     if (grade == 8) assertTrue(context, prompt.contains("не упоминай комплексные числа"))
 
-                    val raw = "**Пример:** \$\$3 \\cdot 4 = 12\\$\\$; \\frac{a}{b}; \\sqrt{9}; 2 \\times 3; 2 * 4.\\nОтвет: 12.\\nПроверка: 12 = 12."
+                    val raw = "**Пример:** \$\$3 \\cdot 4 = 12\$\$; \\frac{a}{b}; \\sqrt{9}; 2 \\times 3; 2 * 4.\nОтвет: 12.\nПроверка: 12 = 12."
                     val normalized = StudyAnswerNormalizer.normalize(raw)
                     val exchange = StudyAssistantQa.Exchange(grade, subject.title, mode, question, normalized)
                     val json = JSONObject(exchange.json())
                     assertEquals(context, normalized, json.getString("answer"))
                     assertEquals(context, normalized, StudyAnswerNormalizer.normalize(normalized))
                     for (payload in listOf(normalized, exchange.text(), json.getString("answer"))) {
-                        for (bad in listOf("\\\$", "\\\\frac", "\\\\sqrt", "\\\\cdot", "\\\\times", "*")) {
+                        for (bad in listOf("\\\$", "\\frac", "\\sqrt", "\\cdot", "\\times", "*")) {
                             assertFalse("$context: $bad", payload.contains(bad))
                         }
                         assertTrue(context, payload.contains("3 · 4"))
