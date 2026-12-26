@@ -66,7 +66,7 @@ internal object GigaChatProvider {
         }
 
         val payload = JSONObject()
-            .put("model", "GigaChat")
+            .put("model", "GigaChat-3-Ultra")
             .put("messages", requestMessages)
             .put("stream", false)
             .put("repetition_penalty", 1.0)
