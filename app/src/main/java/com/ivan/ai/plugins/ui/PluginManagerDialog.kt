@@ -321,7 +321,7 @@ class PluginManagerDialog(
         if (::countLabel.isInitialized) {
             val count = registry.all().size + (if (installedStore.notesPackage() != null) 1 else 0) + listOfNotNull(
                 installedStore.timerPackage(), installedStore.convertersPackage(),
-                installedStore.toysPackage()
+                installedStore.toysPackage(), installedStore.studyAssistantPackage()
             ).size
             countLabel.text = AppLanguage.wrap(activity).getString(R.string.plugins_loaded_count, count)
         }
