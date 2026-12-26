@@ -258,6 +258,50 @@ class ChatAdapter(
         ) View.GONE else View.VISIBLE
         holder.messageText.text = displayText
         holder.messageText.setTextIsSelectable(true)
+        // Provide an explicit Copy command in Android's native text-selection toolbar.
+        // This keeps copying available even on devices where the default selection
+        // toolbar omits the action for selectable TextViews inside RecyclerView.
+        holder.messageText.customSelectionActionModeCallback =
+            object : android.view.ActionMode.Callback {
+                override fun onCreateActionMode(
+                    mode: android.view.ActionMode,
+                    menu: android.view.Menu
+                ): Boolean {
+                    menu.add(
+                        android.view.Menu.NONE,
+                        android.R.id.copy,
+                        android.view.Menu.NONE,
+                        localized.getString(android.R.string.copy)
+                    )
+                    return true
+                }
+
+                override fun onPrepareActionMode(
+                    mode: android.view.ActionMode,
+                    menu: android.view.Menu
+                ): Boolean = true
+
+                override fun onActionItemClicked(
+                    mode: android.view.ActionMode,
+                    item: android.view.MenuItem
+                ): Boolean {
+                    if (item.itemId != android.R.id.copy) return false
+                    val start = holder.messageText.selectionStart
+                    val end = holder.messageText.selectionEnd
+                    if (start < 0 || end <= start) return false
+                    val selected = holder.messageText.text.subSequence(start, end).toString()
+                    val clipboard = holder.itemView.context.getSystemService(
+                        Context.CLIPBOARD_SERVICE
+                    ) as? android.content.ClipboardManager ?: return false
+                    clipboard.setPrimaryClip(
+                        android.content.ClipData.newPlainText("Ivan AI", selected)
+                    )
+                    mode.finish()
+                    return true
+                }
+
+                override fun onDestroyActionMode(mode: android.view.ActionMode) = Unit
+            }
         holder.repeatButton?.apply {
             text = localized.getString(R.string.chat_repeat)
             visibility = if (message.isFromUser && message.type == ChatMessageType.TEXT && onRepeatMessage != null) View.VISIBLE else View.GONE
