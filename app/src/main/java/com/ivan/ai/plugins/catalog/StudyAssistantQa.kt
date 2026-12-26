@@ -8,6 +8,19 @@ object StudyAssistantQa {
     const val STEPS = "steps"
     const val TEST = "test"
 
+    // No answer cache is used by the screen. Any future cache must use the full key.
+    data class RequestKey(val grade: Int, val subject: String, val mode: String, val question: String)
+
+    fun requestKey(grade: Int, subject: String, mode: String, question: String): RequestKey {
+        require(mode in setOf(SIMPLE, STEPS, TEST))
+        return RequestKey(grade, subject.trim(), mode, question.trim())
+    }
+
+    fun formatAnswer(mode: String, raw: String): String {
+        require(mode in setOf(SIMPLE, STEPS, TEST))
+        return StudyAnswerNormalizer.normalize(raw)
+    }
+
     data class Exchange(val grade: Int, val subject: String, val mode: String,
         val question: String, val answer: String) {
         fun text() = "Учебный помощник 8–9\nКласс: $grade\nПредмет: $subject\nРежим: $mode\n\nВопрос:\n$question\n\nОтвет:\n$answer\n"
@@ -29,9 +42,9 @@ object StudyAssistantQa {
         val question = input.trim()
         if (question.isBlank()) return null
         val instruction = when (mode) {
-            SIMPLE -> "Объясни тему простым школьным языком для ученика $grade класса. Дай точное определение и один короткий пример по теме. Не добавляй искусственные бытовые аналогии."
-            STEPS -> "Реши именно задание ученика полностью и строго по шагам: запиши, что дано и что требуется найти; назови правило; покажи подстановку и вычисления; сформулируй ответ. После вычисления D обязательно вычисли все корни, напиши «Ответ», затем отдельный шаг «Проверка» с подстановкой каждого корня. Не останавливайся на D. Пиши компактно, но не пропускай эти шаги. Подставь каждый найденный корень в исходное уравнение или условие и покажи вычисление. Если условие неполное, задай один уточняющий вопрос."
-            TEST -> "Составь мини-тест из пяти заданий уровня $grade класса по выбранному предмету и теме. Не показывай ответы сразу. В конце попроси ученика прислать ответы для проверки."
+            SIMPLE -> "Формат: короткое объяснение простыми словами, один наглядный пример и строка «Итог:». Не оформляй как пошаговое решение или тест. Если дано уравнение, дай правильный результат и кратко поясни его."
+            STEPS -> "Формат: «Дано», «Найти», «Разбор» с нумерованными шагами, «Ответ», «Проверка». Покажи формулы, подстановку и вычисления; умножение — «·». Только если требуется решать квадратное уравнение (не для мини-теста): вычисли D, затем все действительные корни по формуле, если они есть. В «Проверка» подставь каждый корень в исходное уравнение; если корней нет, проверь знак D. Не заменяй решение тестом."
+            TEST -> "Формат: мини-тест из пяти заданий по теме для $grade класса, пронумеруй 1–5. Для каждого дай вопрос и варианты А, Б, В с одним верным вариантом. Не показывай ответы, ключ, решение или проверку до ответа ученика. В конце попроси прислать номера и выбранные буквы."
             else -> throw IllegalArgumentException("Unknown mode")
         }
         val label = when (mode) { SIMPLE -> "Объяснить просто"; STEPS -> "Пошаговый разбор"; else -> "Мини-тест" }
