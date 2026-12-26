@@ -225,29 +225,42 @@ object OnlineContextProvider {
             else -> buildDeviceTimeContext()
         }
         val onlineContext = when {
-            cityTimeRequest ->
-                "Запрос о местном времени: точное значение уже находится в доверенном контексте устройства. " +
-                    "Не запускай поиск и не подменяй его временем часового пояса телефона."
-            currentDateRequest ->
-                "Запрос о текущей дате: точная локальная дата и время уже находятся в доверенном контексте устройства. " +
-                    "Не запускай поиск. Ответь по указанным системным значениям, не используй дату из памяти или старых реплик."
-            deterministicMathContext != null -> deterministicMathContext
             !onlineSearchEnabled ->
                 "Онлайн-поиск выключен пользователем. Не утверждай, что проверял свежие данные; " +
                     "обозначь, если для ответа нужны актуальные сведения из сети."
             isCancelled() -> "Сетевой запрос отменён пользователем."
-            !requiresFreshData(userPrompt) ->
-                "Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных."
+            userPrompt.isBlank() -> "Пустой запрос: поиск не запускался."
             else -> {
+                // User requirement: launch web search for every non-empty text/voice
+                // request. Device time/date and deterministic math remain authoritative
+                // when the search snippets are irrelevant or conflict with them.
                 requestDeadline = NetworkDeadline.after(NETWORK_BUDGET_MS)
                 onPhaseChanged(AssistantPhase.SEARCHING)
                 activeNetworkDeadline.set(requestDeadline)
-                try { fetchRelevantContext(userPrompt, isCancelled, onPhaseChanged, onSiteActivity) } finally { activeNetworkDeadline.remove() }
+                val searchResult = try {
+                    fetchRelevantContext(userPrompt, isCancelled, onPhaseChanged, onSiteActivity)
+                } finally {
+                    activeNetworkDeadline.remove()
+                }
+                when {
+                    cityTimeRequest ->
+                        "Запрос о местном времени: точное значение находится в доверенном контексте устройства. " +
+                            "Не подменяй его поисковой выдачей.\nСправочный поиск:\n$searchResult"
+                    currentDateRequest ->
+                        "Запрос о текущей дате: точное значение находится в доверенном контексте устройства. " +
+                            "Не используй дату из поисковой выдачи.\nСправочный поиск:\n$searchResult"
+                    deterministicMathContext != null ->
+                        deterministicMathContext + "\nДополнительный поиск по запросу:\n" + searchResult
+                    else -> searchResult
+                }
             }
         }
         val finalOnlineContext = when {
-            onlineSearchEnabled && requiresFreshData(userPrompt) && (shouldCancel() || networkCancellationEpoch.get() != requestNetworkEpoch) -> "Сетевой запрос отменён пользователем или выключен переключателем. Свежие данные не получены."
-            onlineSearchEnabled && requiresFreshData(userPrompt) && requestDeadline?.isExpired() == true -> "Общий бюджет сетевого этапа исчерпан (20 секунд). Свежие данные не подтверждены."
+            onlineSearchEnabled && userPrompt.isNotBlank() &&
+                (shouldCancel() || networkCancellationEpoch.get() != requestNetworkEpoch) ->
+                "Сетевой запрос отменён пользователем или выключен переключателем. Свежие данные не получены."
+            onlineSearchEnabled && userPrompt.isNotBlank() && requestDeadline?.isExpired() == true ->
+                "Общий бюджет сетевого этапа исчерпан (20 секунд). Свежие данные не подтверждены."
             else -> onlineContext
         }
 
@@ -434,11 +447,21 @@ object OnlineContextProvider {
         val collectedItems = mutableListOf<SearchItem>()
         for (searchQuery in searchQueries) {
             if (shouldCancel()) throw CancellationException("Запрос отменён.")
-            val providerResults = listOf(
-                runOptionalSearchSource(shouldCancel) { searchSearxng(searchQuery, shouldCancel) },
-                runOptionalSearchSource(shouldCancel) { searchDuckDuckGo(searchQuery, shouldCancel) },
-                runOptionalSearchSource(shouldCancel) { searchBing(searchQuery, shouldCancel) }
-            )
+            val googleResults = runOptionalSearchSource(shouldCancel) {
+                searchGoogle(searchQuery, shouldCancel)
+            }
+            val yandexResults = runOptionalSearchSource(shouldCancel) {
+                searchYandex(searchQuery, shouldCancel)
+            }
+            val preferredResults = listOf(googleResults, yandexResults)
+            val fallbackResults = if (contactRequest || preferredResults.all { it.isEmpty() }) {
+                listOf(
+                    runOptionalSearchSource(shouldCancel) { searchSearxng(searchQuery, shouldCancel) },
+                    runOptionalSearchSource(shouldCancel) { searchDuckDuckGo(searchQuery, shouldCancel) },
+                    runOptionalSearchSource(shouldCancel) { searchBing(searchQuery, shouldCancel) }
+                )
+            } else emptyList()
+            val providerResults = preferredResults + fallbackResults
             // Round-robin results so a full SearXNG page cannot crowd out DDG/Bing.
             for (resultIndex in 0 until MAX_RESULTS) {
                 providerResults.forEach { results ->
@@ -636,6 +659,76 @@ object OnlineContextProvider {
         )
         if (isAntiBotPage(html)) return emptyList()
         return parseResults(html)
+    }
+
+    /** Google HTML search is a best-effort public fallback; no API key or GMS is used. */
+    private fun searchGoogle(query: String, shouldCancel: () -> Boolean): List<SearchItem> {
+        val encoded = URLEncoder.encode(query, "UTF-8")
+        val html = requestText(
+            "https://www.google.com/search?q=$encoded&num=8&hl=ru",
+            "text/html,application/xhtml+xml",
+            shouldCancel,
+            connectTimeoutMs = 1_800,
+            readTimeoutMs = 2_500
+        )
+        if (isAntiBotPage(html)) return emptyList()
+        return parseGenericSearchHtml(html, "google")
+    }
+
+    /** Yandex HTML search is a best-effort public source; parser rejects navigation links. */
+    private fun searchYandex(query: String, shouldCancel: () -> Boolean): List<SearchItem> {
+        val encoded = URLEncoder.encode(query, "UTF-8")
+        val html = requestText(
+            "https://yandex.com/search/?text=$encoded",
+            "text/html,application/xhtml+xml",
+            shouldCancel,
+            connectTimeoutMs = 1_800,
+            readTimeoutMs = 2_500
+        )
+        if (isAntiBotPage(html)) return emptyList()
+        return parseGenericSearchHtml(html, "yandex")
+    }
+
+    private fun parseGenericSearchHtml(html: String, engine: String): List<SearchItem> {
+        val results = mutableListOf<SearchItem>()
+        val anchorPattern = Regex("""(?is)<a\b([^>]*)>(.*?)</a\s*>""")
+        for (match in anchorPattern.findAll(html)) {
+            val attributes = match.groupValues[1]
+            val inner = match.groupValues[2]
+            val isResultTitle = when (engine) {
+                "google" -> Regex("""(?is)<h3\b""").containsMatchIn(inner) ||
+                    attributes.contains("LC20lb", ignoreCase = true)
+                "yandex" -> attributes.contains("OrganicTitle-Link", ignoreCase = true) ||
+                    attributes.contains("OrganicText", ignoreCase = true)
+                else -> false
+            }
+            if (!isResultTitle) continue
+            val rawHref = Regex("""(?is)\bhref=["']([^"']+)["']""")
+                .find(attributes)?.groupValues?.get(1) ?: continue
+            val decoded = rawHref.replace("&amp;", "&")
+            val parsed = Uri.parse(decoded)
+            val target = when {
+                engine == "google" -> parsed.getQueryParameter("q")
+                    ?: parsed.getQueryParameter("url")
+                    ?: decoded
+                engine == "yandex" -> parsed.getQueryParameter("url") ?: decoded
+                else -> decoded
+            }
+            val url = target.takeIf { isHttpUrl(it) } ?: continue
+            val host = Uri.parse(url).host.orEmpty().lowercase(Locale.ROOT)
+            if (host == "google.com" || host.endsWith(".google.com") ||
+                host == "yandex.com" || host.endsWith(".yandex.com") ||
+                host == "yandex.ru" || host.endsWith(".yandex.ru")
+            ) continue
+            val title = sanitizeExternalText(inner).take(140)
+            if (title.length < 4) continue
+            val snippet = sanitizeExternalText(
+                html.substring(match.range.last + 1, minOf(html.length, match.range.last + 1 + 1_200))
+            ).take(220)
+            results += SearchItem(title, snippet, url.take(220))
+            if (results.size >= MAX_RESULTS) break
+        }
+        return results.distinctBy { it.url }
     }
 
     /** Bing's public RSS endpoint provides structured results without an API key. */

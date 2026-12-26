@@ -61,6 +61,7 @@
             android:name=".CameraCaptureActivity"
             android:exported="false" />
 
+        <activity android:name=".plugins.ui.StudyAssistantActivity" android:exported="false" />
         <activity
             android:name=".plugins.ui.NotesActivity"
             android:exported="false" />

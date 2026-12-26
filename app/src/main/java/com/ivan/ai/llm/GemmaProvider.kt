@@ -200,6 +200,7 @@ object GemmaProvider {
         clearImageContext: Boolean = false,
         onPhaseChanged: (AssistantPhase) -> Unit = {},
         onSiteActivityChanged: (AssistantSiteActivity) -> Unit = {},
+        onGigaChatActivityChanged: (AssistantGigaChatActivity) -> Unit = {},
         onComplete: (String?, String?) -> Unit
     ) {
         // The actual image payload is authoritative: a new photo replaces a retained
@@ -255,6 +256,7 @@ object GemmaProvider {
                 )
                 if (memoryRevision != null) activeMemoryRevision = memoryRevision
                 if (shouldRefreshMemory) {
+                    GigaChatProvider.clearConversation()
                     activeMemoryContext = nextMemoryContext
                     if (recentHistory.isNotEmpty()) {
                         val removedTurns = recentHistory.size / 2
@@ -264,24 +266,93 @@ object GemmaProvider {
                     if (conversation != null) resetConversationInternal()
                 }
                 Log.i("IvanPerf", "stage=memory_snapshot elapsed_ms=${(System.nanoTime() - memoryStageStarted) / 1_000_000}; changed=$shouldRefreshMemory; revision=${memoryRevision ?: "text_fallback"}")
+                // Start search independently. GigaChat waits only briefly for optional
+                // search context, so a slow or failed search cannot hold its request hostage.
+                val onlineStarted = System.nanoTime()
+                val requestHasAttachment = imageBytes.isNotEmpty() || sessionImageContext.hasImages() ||
+                    hasDocumentAttachmentPrompt(promptWithSessionDocument)
+                val onlineFuture = java.util.concurrent.CompletableFuture.supplyAsync {
+                    OnlineContextProvider.enrichPrompt(
+                        promptWithSessionDocument,
+                        onlineSearchEnabled && !requestHasAttachment,
+                        shouldCancel = { requestEpoch != generationCancellationEpoch.get() },
+                        onPhaseChanged = onPhaseChanged,
+                        onSiteActivity = onSiteActivityChanged
+                    )
+                }
+                // Preserve trusted device date/time context on network fallback without
+                // sending document or image content to any external service.
+                val promptWithoutSearch = OnlineContextProvider.enrichPrompt(
+                    promptWithSessionDocument,
+                    onlineSearchEnabled = false
+                )
+
+                // Plain text and voice requests use GigaChat first when configured.
+                // Search and GigaChat run independently; search context is included when
+                // it arrives promptly, otherwise GigaChat answers from the user request.
+                // Attachments stay on the local multimodal path.
+                if (!requestHasAttachment && GigaChatProvider.isConfigured()) {
+                    try {
+                        onPhaseChanged(AssistantPhase.WRITING)
+                        val remoteFuture = java.util.concurrent.CompletableFuture.supplyAsync {
+                            val promptForRemote = try {
+                                onlineFuture.get(8, java.util.concurrent.TimeUnit.SECONDS)
+                            } catch (_: java.util.concurrent.TimeoutException) {
+                                promptWithoutSearch
+                            } catch (_: java.util.concurrent.ExecutionException) {
+                                promptWithoutSearch
+                            } catch (_: java.util.concurrent.CancellationException) {
+                                promptWithoutSearch
+                            }
+                            GigaChatProvider.generate(
+                                context.applicationContext,
+                                appendRetrievedMemory(promptForRemote, nextRetrievalContext),
+                                onActivity = onGigaChatActivityChanged,
+                                shouldCancel = { requestEpoch != generationCancellationEpoch.get() }
+                            )
+                        }
+                        val remoteAnswer = remoteFuture.get(65, java.util.concurrent.TimeUnit.SECONDS)
+                        if (requestEpoch != generationCancellationEpoch.get()) return@execute
+                        if (!onlineFuture.isDone) OnlineContextProvider.cancelActiveRequest()
+                        val onlineElapsed = System.nanoTime() - onlineStarted
+                        Log.i("IvanPerf", "stage=online_context elapsed_ms=${onlineElapsed / 1_000_000}; enabled=$onlineSearchEnabled; concurrent=true")
+                        rememberCompletedTurn(promptWithSessionDocument, remoteAnswer)
+                        Log.i("IvanGemma", "REMOTE_PROVIDER_SUCCESS: provider=GigaChat; search_enabled=$onlineSearchEnabled")
+                        setStatus(Status.READY)
+                        deliver(onComplete, remoteAnswer, null)
+                        return@execute
+                    } catch (remoteError: Throwable) {
+                        if (requestEpoch != generationCancellationEpoch.get()) return@execute
+                        onGigaChatActivityChanged(
+                            AssistantGigaChatActivity(
+                                AssistantGigaChatStage.FALLBACK,
+                                "GigaChat недоступен; продолжаю на локальной модели."
+                            )
+                        )
+                        Log.w("IvanGemma", "GigaChat unavailable; falling back to local Gemma: ${remoteError.javaClass.simpleName}: ${remoteError.message?.take(180)}")
+                    }
+                }
+
+                val enrichedPrompt = try {
+                    onlineFuture.get(22, java.util.concurrent.TimeUnit.SECONDS)
+                } catch (_: java.util.concurrent.TimeoutException) {
+                    promptWithoutSearch
+                } catch (_: java.util.concurrent.ExecutionException) {
+                    promptWithoutSearch
+                } catch (_: java.util.concurrent.CancellationException) {
+                    promptWithoutSearch
+                }
+                val onlineElapsed = System.nanoTime() - onlineStarted
+                Log.i("IvanPerf", "stage=online_context elapsed_ms=${onlineElapsed / 1_000_000}; enabled=$onlineSearchEnabled; concurrent=true")
+                if (requestEpoch != generationCancellationEpoch.get()) return@execute
+                val promptWithMemory = appendRetrievedMemory(enrichedPrompt, nextRetrievalContext)
+
                 val initializeStarted = System.nanoTime()
                 if (conversation == null || loadedPath != modelFile.absolutePath) {
                     initializeInternal(context.applicationContext, modelFile)
                 }
                 Log.i("IvanPerf", "stage=model_session_check elapsed_ms=${(System.nanoTime() - initializeStarted) / 1_000_000}; initialized=${conversation != null}")
                 if (requestEpoch != generationCancellationEpoch.get()) return@execute
-                val onlineStarted = System.nanoTime()
-                val enrichedPrompt = OnlineContextProvider.enrichPrompt(
-                    promptWithSessionDocument,
-                    onlineSearchEnabled,
-                    shouldCancel = { requestEpoch != generationCancellationEpoch.get() },
-                    onPhaseChanged = onPhaseChanged,
-                    onSiteActivity = onSiteActivityChanged
-                )
-                val onlineElapsed = System.nanoTime() - onlineStarted
-                Log.i("IvanPerf", "stage=online_context elapsed_ms=${onlineElapsed / 1_000_000}; enabled=$onlineSearchEnabled")
-                if (requestEpoch != generationCancellationEpoch.get()) return@execute
-                val promptWithMemory = appendRetrievedMemory(enrichedPrompt, nextRetrievalContext)
                 val activeConversation = conversation ?: error("Сеанс локальной модели не создан.")
                 if (clearImageContext && imageBytes.isEmpty()) sessionImageContext.clear()
                 val requestImageBytes = sessionImageContext.resolve(imageBytes)
@@ -314,6 +385,7 @@ object GemmaProvider {
     fun cancelGeneration() {
         generationCancellationEpoch.incrementAndGet()
         OnlineContextProvider.cancelActiveRequest()
+        GigaChatProvider.cancelActiveRequest()
         val generation = activeGeneration ?: return
         generation.cancelRequested.set(true)
         executor.execute {

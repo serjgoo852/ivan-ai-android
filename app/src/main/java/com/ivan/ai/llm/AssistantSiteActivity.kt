@@ -36,8 +36,26 @@ data class AssistantResourceActivity(
     val detail: String = ""
 )
 
+enum class AssistantGigaChatStage(val icon: String, val labelRes: Int) {
+    CONNECTING("☁️", R.string.assistant_gigachat_connecting),
+    AUTHORIZING("🔐", R.string.assistant_gigachat_authorizing),
+    AUTHENTICATING("🔑", R.string.assistant_gigachat_authenticating),
+    SENDING("📤", R.string.assistant_gigachat_sending),
+    READING("📥", R.string.assistant_gigachat_reading),
+    RECEIVED("✓", R.string.assistant_gigachat_received),
+    FAILED("⚠️", R.string.assistant_gigachat_failed),
+    CANCELLED("⏹", R.string.assistant_gigachat_cancelled),
+    FALLBACK("↩", R.string.assistant_gigachat_fallback)
+}
+
+data class AssistantGigaChatActivity(
+    val stage: AssistantGigaChatStage,
+    val detail: String = ""
+)
+
 data class AssistantActivityEvent(
     val phase: AssistantPhase? = null,
     val site: AssistantSiteActivity? = null,
-    val resource: AssistantResourceActivity? = null
+    val resource: AssistantResourceActivity? = null,
+    val gigaChat: AssistantGigaChatActivity? = null
 )

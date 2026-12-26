@@ -258,23 +258,84 @@ class ChatAdapter(
         ) View.GONE else View.VISIBLE
         holder.messageText.text = displayText
         holder.messageText.setTextIsSelectable(true)
+        // Provide an explicit Copy command in Android's native text-selection toolbar.
+        // This keeps copying available even on devices where the default selection
+        // toolbar omits the action for selectable TextViews inside RecyclerView.
+        holder.messageText.customSelectionActionModeCallback =
+            object : android.view.ActionMode.Callback {
+                override fun onCreateActionMode(
+                    mode: android.view.ActionMode,
+                    menu: android.view.Menu
+                ): Boolean {
+                    menu.add(
+                        android.view.Menu.NONE,
+                        android.R.id.copy,
+                        android.view.Menu.NONE,
+                        localized.getString(android.R.string.copy)
+                    )
+                    return true
+                }
+
+                override fun onPrepareActionMode(
+                    mode: android.view.ActionMode,
+                    menu: android.view.Menu
+                ): Boolean = true
+
+                override fun onActionItemClicked(
+                    mode: android.view.ActionMode,
+                    item: android.view.MenuItem
+                ): Boolean {
+                    if (item.itemId != android.R.id.copy) return false
+                    val start = holder.messageText.selectionStart
+                    val end = holder.messageText.selectionEnd
+                    if (start < 0 || end <= start) return false
+                    val selected = holder.messageText.text.subSequence(start, end).toString()
+                    val clipboard = holder.itemView.context.getSystemService(
+                        Context.CLIPBOARD_SERVICE
+                    ) as? android.content.ClipboardManager ?: return false
+                    clipboard.setPrimaryClip(
+                        android.content.ClipData.newPlainText("Ivan AI", selected)
+                    )
+                    mode.finish()
+                    return true
+                }
+
+                override fun onDestroyActionMode(mode: android.view.ActionMode) = Unit
+            }
         holder.repeatButton?.apply {
             text = localized.getString(R.string.chat_repeat)
             visibility = if (message.isFromUser && message.type == ChatMessageType.TEXT && onRepeatMessage != null) View.VISIBLE else View.GONE
             setOnClickListener { onRepeatMessage?.invoke(message.content) }
         }
         holder.replaySpeechButton?.apply {
-            text = localized.getString(R.string.chat_listen)
+            text = "🔇"
+            contentDescription = localized.getString(R.string.chat_listen)
             visibility = if (!message.isFromUser && onReplaySpeech != null) View.VISIBLE else View.GONE
             setOnClickListener { onReplaySpeech?.invoke(message.content) }
         }
-        holder.messageText.movementMethod =
-            if (onLinkClick != null && parsedText.links.isNotEmpty()) {
-                LinkMovementMethod.getInstance()
-            } else {
-                null
+        holder.copyMessageButton?.apply {
+            contentDescription = localized.getString(android.R.string.copy)
+            visibility = if (!message.isFromUser && message.content.isNotBlank()) View.VISIBLE else View.GONE
+            setOnClickListener {
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                    as? android.content.ClipboardManager
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(
+                        android.content.ClipData.newPlainText("Ivan AI", message.content)
+                    )
+                    Toast.makeText(context, localized.getString(android.R.string.copy), Toast.LENGTH_SHORT).show()
+                }
             }
-        holder.messageText.linksClickable = onLinkClick != null && parsedText.links.isNotEmpty()
+        }
+
+        // Keep long-press text selection enabled for ordinary messages. Assigning
+        // null here overrides the selection movement method installed by
+        // setTextIsSelectable(true), which prevents users from selecting/copying replies.
+        // Keep Android's text-selection movement method for every message.
+        // Link taps are handled by the touch listener below so LinkMovementMethod
+        // cannot replace the selection/copy toolbar on long press.
+        holder.messageText.movementMethod = android.text.method.ArrowKeyMovementMethod.getInstance()
+        holder.messageText.linksClickable = false
 
         // Floating overlay + RecyclerView can intercept TextView link taps on some
         // Android builds. Handle taps on the actual span directly, while leaving
@@ -892,6 +953,7 @@ class ChatAdapter(
         val messageAvatar: CharacterAvatarView? = replaceAvatarPlaceholder(itemView)
         val repeatButton: Button? = itemView.findViewById(R.id.repeatMessageButton)
         val replaySpeechButton: Button? = itemView.findViewById(R.id.replaySpeechButton)
+        val copyMessageButton: Button? = itemView.findViewById(R.id.copyMessageButton)
         val radioHeader: TextView? = itemView.findViewById(R.id.radioHeader)
         val radioStation: TextView? = itemView.findViewById(R.id.radioStationName)
         val radioStatus: TextView? = itemView.findViewById(R.id.radioStatus)
