@@ -251,11 +251,12 @@ class StudyAssistantActivity : AppCompatActivity() {
         }
         val subject = StudyAssistantQa.subjectsFor(subjects, grade).getOrNull(subjectPicker.selectedItemPosition) ?: return
         val requestGrade = grade
-        val requestMode = mode
+        val request = StudyAssistantQa.requestKey(requestGrade, subject.title, mode, question)
+        val requestMode = request.mode
         lastQuestion = question
         lastSubject = subject.title
         lastExchange = null
-        val prompt = StudyAssistantQa.prompt(requestGrade, subject.title, requestMode, question) ?: return
+        val prompt = StudyAssistantQa.prompt(request.grade, request.subject, request.mode, request.question) ?: return
         generationCancelled = false
         answer = ""
         answerView.text = "Готовлю ответ…"
@@ -296,7 +297,7 @@ class StudyAssistantActivity : AppCompatActivity() {
                         statusView.text = "Не удалось получить ответ."
                         answerView.text = error ?: "Попробуй ещё раз."
                     } else {
-                        answer = StudyAnswerNormalizer.normalize(result)
+                        answer = StudyAssistantQa.formatAnswer(request.mode, result)
                         lastExchange = StudyAssistantQa.Exchange(requestGrade, subject.title, requestMode, question, answer)
                         answerView.text = answer
                         statusView.text = if (error != null) "Ответ может быть неполным: $error" else "Готово · $requestGrade класс · ${StudyAssistantQa.statusSubjectTitle(subject.title)}"
