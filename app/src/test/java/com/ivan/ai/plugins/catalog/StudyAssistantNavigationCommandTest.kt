@@ -26,6 +26,26 @@ class StudyAssistantNavigationCommandTest {
         }
     }
 
+    @Test fun acceptsNaturalOpenVariantsAndGradeSuffixes() {
+        listOf(
+            "Открой учебный помощник 8–9",
+            "Открой учебного помощника 8-9",
+            "Открой приложение учебный помощник",
+            "Открой мне приложение учебного помощника",
+            "Запусти учебник",
+            "Запустить учебного помощника",
+            "Покажи учебный помощник",
+            "Показать приложение учебный помощник",
+            "Перейди в учебный помощник",
+            "Иван, открой пожалуйста приложение учебный помощник 8–9",
+            "Учебный помощник",
+            "Учебного помощника"
+        ).forEach { phrase ->
+            assertEquals("open variant: $phrase", StudyAssistantNavigationCommand.Action.OPEN,
+                StudyAssistantNavigationCommand.parse(phrase))
+        }
+    }
+
     @Test fun parsesRepeatedVoiceSegmentsAndPoliteWrappers() {
         listOf(
             "Иван, открой учебник",
@@ -63,7 +83,8 @@ class StudyAssistantNavigationCommandTest {
             "Открой плагины",
             "Вернись к решению задачи",
             "Закрой окно с ответом",
-            "Покажи учебник",
+            "Покажи учебник по алгебре",
+            "Открой учебный помощник и объясни квадратные уравнения",
             ""
         ).forEach { phrase ->
             assertNull("unexpected command: $phrase", StudyAssistantNavigationCommand.parse(phrase))
