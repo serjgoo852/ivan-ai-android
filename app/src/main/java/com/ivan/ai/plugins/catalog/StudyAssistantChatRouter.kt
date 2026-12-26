@@ -1,12 +1,9 @@
 package com.ivan.ai.plugins.catalog
 
-/** Study navigation is dispatched only on explicit chat submission.
- * A recognized navigation phrase is inserted into the draft for confirmation.
- * Other dictation continues through the existing chat/notes pipeline.
- */
+/** Dictation only edits the draft. Navigation requires explicit submission. */
 object StudyAssistantChatRouter {
     fun onDictation(text: String, insertDraft: (String) -> Unit): Boolean {
-        if (StudyAssistantNavigationCommand.parse(text) == null) return false
+        if (text.isBlank()) return false
         insertDraft(text)
         return true
     }
