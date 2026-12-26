@@ -43,5 +43,9 @@ class InstalledPluginStorePolicyTest {
         assertTrue(InstalledPluginStorePolicy.compareVersions("1.1.0", "1.0.0") > 0)
         assertEquals(0, InstalledPluginStorePolicy.compareVersions("1.1.0", "1.1.0"))
         assertTrue(InstalledPluginStorePolicy.compareVersions("1.0.9", "1.1.0") < 0)
+        assertTrue(InstalledPluginStorePolicy.shouldUpgradeBundledStudyAssistant("1.1.0", "1.3.1"))
+        assertFalse(InstalledPluginStorePolicy.shouldUpgradeBundledStudyAssistant("1.3.1", "1.3.1"))
+        assertFalse(InstalledPluginStorePolicy.shouldUpgradeBundledStudyAssistant("1.4.0", "1.3.1"))
+        assertTrue(InstalledPluginStorePolicy.shouldUpgradeBundledStudyAssistant(null, "1.3.1"))
     }
 }
