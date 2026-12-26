@@ -1,12 +1,17 @@
 package com.ivan.ai.plugins.catalog
 
 import org.json.JSONObject
+import kotlin.math.sqrt
 
 /** Pure question/answer logic shared by the screen and JVM tests. */
 object StudyAssistantQa {
     const val SIMPLE = "simple"
     const val STEPS = "steps"
     const val TEST = "test"
+
+    fun cleanInput(value: String): String {
+        return if (value.isNotEmpty() && value[0] in charArrayOf('·', '•', '∙', '⋅')) value.drop(1).trimStart() else value
+    }
 
     // No answer cache is used by the screen. Any future cache must use the full key.
     data class RequestKey(val grade: Int, val subject: String, val mode: String, val question: String)
@@ -57,8 +62,13 @@ object StudyAssistantQa {
                 if (body.isBlank()) fallbackAnswer(STEPS, sourceQuestion)
                 else {
                     val withHeading = if (body.startsWith("Дано", ignoreCase = true)) body else "Разбор:\n" + body
-                    if (withHeading.contains("Проверка", ignoreCase = true)) withHeading
-                    else withHeading + "\nПроверка: подставь найденное значение в исходное условие и сравни обе части."
+                    val verification = quadraticVerification(sourceQuestion)
+                    if (verification != null) {
+                        val withoutOldCheck = withHeading.replace(
+                            Regex("(?is)\\nПроверка\\s*:? .*?$"), ""
+                        ).trimEnd()
+                        withoutOldCheck + "\n\n" + verification
+                    } else withHeading"
                 }
             }
             else -> {
@@ -71,6 +81,39 @@ object StudyAssistantQa {
         }
         val heading = when (mode) { SIMPLE -> "Объяснение"; STEPS -> "Пошаговый разбор"; else -> "Мини-тест" }
         return if (formatted.startsWith(heading, ignoreCase = true)) formatted else "$heading:\n$formatted"
+    }
+
+    private fun quadraticVerification(question: String): String? {
+        val normalized = question.replace('−', '-').replace(',', '.')
+        val match = Regex("""([+-]?\s*\d*)\s*x(?:²|\^2)\s*([+-]\s*\d*)\s*x\s*([+-]\s*\d+)\s*=\s*0""")
+            .find(normalized) ?: return null
+        fun coefficient(token: String?, default: Double): Double {
+            val value = token?.replace(" ", "") ?: return default
+            if (value.isEmpty() || value == "+") return default
+            if (value == "-") return -default
+            return value.toDoubleOrNull() ?: default
+        }
+        val a = coefficient(match.groupValues[1].takeIf { it.isNotBlank() }, 1.0)
+        val b = coefficient(match.groupValues[2].takeIf { it.isNotBlank() }, 1.0)
+        val constant = coefficient(match.groupValues[3], 0.0)
+        if (a == 0.0) return null
+        val discriminant = b * b - 4.0 * a * constant
+        if (discriminant < 0.0) return "Проверка: D < 0, поэтому действительных корней нет."
+        val rootD = sqrt(discriminant)
+        if (kotlin.math.abs(rootD - kotlin.math.round(rootD)) > 1e-8) return null
+        val roots = if (rootD == 0.0) listOf(-b / (2.0 * a))
+            else listOf((-b - rootD) / (2.0 * a), (-b + rootD) / (2.0 * a))
+        fun n(value: Double): String = if (kotlin.math.abs(value - kotlin.math.round(value)) < 1e-8)
+            kotlin.math.round(value).toLong().toString() else value.toString()
+        val lines = roots.mapIndexed { index, root ->
+            val label = if (roots.size == 1) "x" else if (index == 0) "x₁" else "x₂"
+            val first = a * root * root
+            val second = b * root
+            val sum = first + second + constant
+            "Для $label = \${n(root)}: \${n(a)} × \${n(root)}² \${if (b < 0) "−" else "+"} \${n(kotlin.math.abs(b))} × \${n(root)} \${if (constant < 0) "−" else "+"} \${n(kotlin.math.abs(constant))} = \${n(first)} \${if (second < 0) "−" else "+"} \${n(kotlin.math.abs(second))} \${if (constant < 0) "−" else "+"} \${n(kotlin.math.abs(constant))} = \${n(sum)}."
+        }
+        return "Проверка:\n" + lines.joinToString("\n") +
+            if (roots.size == 2) "\nОба корня верны." else "\nКорень верен."
     }
 
     private fun isKnownQuadratic(question: String): Boolean {
@@ -142,7 +185,7 @@ object StudyAssistantQa {
 
     fun prompt(grade: Int, subject: String, mode: String, input: String): String? {
         require(grade == 8 || grade == 9)
-        val question = input.trim()
+        val question = cleanInput(input).trim()
         if (!hasContent(question)) return null
         val instruction = when (mode) {
             SIMPLE -> "Формат: 1–2 короткие содержательные фразы с объяснением и кратким выводом по смыслу. Для теоретических, исторических и описательных вопросов объясни причины, признаки или процесс обычными словами; вывод может быть частью текста, без метки «Итог:» и без чисел. Не повторяй вопрос вместо объяснения. Не оформляй как пошаговое решение или тест. Если дано уравнение, дай правильный числовой результат и кратко поясни его."
