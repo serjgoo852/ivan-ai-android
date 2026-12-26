@@ -76,7 +76,153 @@ class StudyAnswerQualityMatrixTest {
                     }
                     if (grade == 8) assertTrue(context, prompt.contains("не упоминай комплексные числа"))
 
-                    val raw = "**Пример:** \\$\\$3 \\\\cdot 4 = 12\\$\\$; \\\\frac{a}{b}; \\\\sqrt{9}; 2 \\\\times 3; 2 * 4.\\nОтвет: 12.\\nПроверка: 12 = 12."
+                    val raw = """**Пример:** ${'
+                    val normalized = StudyAnswerNormalizer.normalize(raw)
+                    val exchange = StudyAssistantQa.Exchange(grade, subject.title, mode, question, normalized)
+                    val json = JSONObject(exchange.json())
+                    assertEquals(context, normalized, json.getString("answer"))
+                    assertEquals(context, normalized, StudyAnswerNormalizer.normalize(normalized))
+                    for (payload in listOf(normalized, exchange.text(), json.getString("answer"))) {
+                        for (bad in listOf("\\$", "\\frac", "\\sqrt", "\\cdot", "\\times", "*")) {
+                            assertFalse("$context: $bad", payload.contains(bad))
+                        }
+                        assertTrue(context, payload.contains("3 · 4"))
+                        assertTrue(context, payload.contains("(a) / (b)"))
+                        assertTrue(context, payload.contains("√(9)"))
+                        assertTrue(context, payload.contains("2 · 3"))
+                        assertTrue(context, payload.contains("2 · 4"))
+                    }
+                    cases++
+                }
+            }
+        }
+        assertEquals(120, cases)
+    }
+
+    @Test fun quadraticExamplesAndNoComplexNumbers() {
+        val prompt = StudyAssistantQa.prompt(8, "Алгебра", StudyAssistantQa.STEPS, "x² + 1 = 0")!!
+        assertTrue(prompt.contains("действительных корней нет"))
+        assertTrue(prompt.contains("не упоминай комплексные числа"))
+        assertTrue(prompt.contains("Не останавливайся на D"))
+        assertTrue(prompt.contains("Проверка"))
+        assertTrue(prompt.contains("Не пиши «корней есть»."))
+        val text = StudyAnswerNormalizer.normalize("D = 1. x₁ = 2; x₂ = 3. Ответ: 2 и 3. Проверка: 2² − 5 · 2 + 6 = 0; 3² − 5 · 3 + 6 = 0.")
+        assertTrue(text.contains("x₁ = 2"))
+        assertTrue(text.contains("x₂ = 3"))
+        assertTrue(text.contains("Проверка"))
+    }
+}
+}${'
+                    val normalized = StudyAnswerNormalizer.normalize(raw)
+                    val exchange = StudyAssistantQa.Exchange(grade, subject.title, mode, question, normalized)
+                    val json = JSONObject(exchange.json())
+                    assertEquals(context, normalized, json.getString("answer"))
+                    assertEquals(context, normalized, StudyAnswerNormalizer.normalize(normalized))
+                    for (payload in listOf(normalized, exchange.text(), json.getString("answer"))) {
+                        for (bad in listOf("\\$", "\\\\frac", "\\\\sqrt", "\\\\cdot", "\\\\times", "*")) {
+                            assertFalse("$context: $bad", payload.contains(bad))
+                        }
+                        assertTrue(context, payload.contains("3 · 4"))
+                        assertTrue(context, payload.contains("(a) / (b)"))
+                        assertTrue(context, payload.contains("√(9)"))
+                        assertTrue(context, payload.contains("2 · 3"))
+                        assertTrue(context, payload.contains("2 · 4"))
+                    }
+                    cases++
+                }
+            }
+        }
+        assertEquals(120, cases)
+    }
+
+    @Test fun quadraticExamplesAndNoComplexNumbers() {
+        val prompt = StudyAssistantQa.prompt(8, "Алгебра", StudyAssistantQa.STEPS, "x² + 1 = 0")!!
+        assertTrue(prompt.contains("действительных корней нет"))
+        assertTrue(prompt.contains("не упоминай комплексные числа"))
+        assertTrue(prompt.contains("Не останавливайся на D"))
+        assertTrue(prompt.contains("Проверка"))
+        assertFalse(prompt.contains("корней есть"))
+        val text = StudyAnswerNormalizer.normalize("D = 1. x₁ = 2; x₂ = 3. Ответ: 2 и 3. Проверка: 2² − 5 · 2 + 6 = 0; 3² − 5 · 3 + 6 = 0.")
+        assertTrue(text.contains("x₁ = 2"))
+        assertTrue(text.contains("x₂ = 3"))
+        assertTrue(text.contains("Проверка"))
+    }
+}
+}3 \cdot 4 = 12${'
+                    val normalized = StudyAnswerNormalizer.normalize(raw)
+                    val exchange = StudyAssistantQa.Exchange(grade, subject.title, mode, question, normalized)
+                    val json = JSONObject(exchange.json())
+                    assertEquals(context, normalized, json.getString("answer"))
+                    assertEquals(context, normalized, StudyAnswerNormalizer.normalize(normalized))
+                    for (payload in listOf(normalized, exchange.text(), json.getString("answer"))) {
+                        for (bad in listOf("\\$", "\\\\frac", "\\\\sqrt", "\\\\cdot", "\\\\times", "*")) {
+                            assertFalse("$context: $bad", payload.contains(bad))
+                        }
+                        assertTrue(context, payload.contains("3 · 4"))
+                        assertTrue(context, payload.contains("(a) / (b)"))
+                        assertTrue(context, payload.contains("√(9)"))
+                        assertTrue(context, payload.contains("2 · 3"))
+                        assertTrue(context, payload.contains("2 · 4"))
+                    }
+                    cases++
+                }
+            }
+        }
+        assertEquals(120, cases)
+    }
+
+    @Test fun quadraticExamplesAndNoComplexNumbers() {
+        val prompt = StudyAssistantQa.prompt(8, "Алгебра", StudyAssistantQa.STEPS, "x² + 1 = 0")!!
+        assertTrue(prompt.contains("действительных корней нет"))
+        assertTrue(prompt.contains("не упоминай комплексные числа"))
+        assertTrue(prompt.contains("Не останавливайся на D"))
+        assertTrue(prompt.contains("Проверка"))
+        assertFalse(prompt.contains("корней есть"))
+        val text = StudyAnswerNormalizer.normalize("D = 1. x₁ = 2; x₂ = 3. Ответ: 2 и 3. Проверка: 2² − 5 · 2 + 6 = 0; 3² − 5 · 3 + 6 = 0.")
+        assertTrue(text.contains("x₁ = 2"))
+        assertTrue(text.contains("x₂ = 3"))
+        assertTrue(text.contains("Проверка"))
+    }
+}
+}${'
+                    val normalized = StudyAnswerNormalizer.normalize(raw)
+                    val exchange = StudyAssistantQa.Exchange(grade, subject.title, mode, question, normalized)
+                    val json = JSONObject(exchange.json())
+                    assertEquals(context, normalized, json.getString("answer"))
+                    assertEquals(context, normalized, StudyAnswerNormalizer.normalize(normalized))
+                    for (payload in listOf(normalized, exchange.text(), json.getString("answer"))) {
+                        for (bad in listOf("\\$", "\\\\frac", "\\\\sqrt", "\\\\cdot", "\\\\times", "*")) {
+                            assertFalse("$context: $bad", payload.contains(bad))
+                        }
+                        assertTrue(context, payload.contains("3 · 4"))
+                        assertTrue(context, payload.contains("(a) / (b)"))
+                        assertTrue(context, payload.contains("√(9)"))
+                        assertTrue(context, payload.contains("2 · 3"))
+                        assertTrue(context, payload.contains("2 · 4"))
+                    }
+                    cases++
+                }
+            }
+        }
+        assertEquals(120, cases)
+    }
+
+    @Test fun quadraticExamplesAndNoComplexNumbers() {
+        val prompt = StudyAssistantQa.prompt(8, "Алгебра", StudyAssistantQa.STEPS, "x² + 1 = 0")!!
+        assertTrue(prompt.contains("действительных корней нет"))
+        assertTrue(prompt.contains("не упоминай комплексные числа"))
+        assertTrue(prompt.contains("Не останавливайся на D"))
+        assertTrue(prompt.contains("Проверка"))
+        assertFalse(prompt.contains("корней есть"))
+        val text = StudyAnswerNormalizer.normalize("D = 1. x₁ = 2; x₂ = 3. Ответ: 2 и 3. Проверка: 2² − 5 · 2 + 6 = 0; 3² − 5 · 3 + 6 = 0.")
+        assertTrue(text.contains("x₁ = 2"))
+        assertTrue(text.contains("x₂ = 3"))
+        assertTrue(text.contains("Проверка"))
+    }
+}
+}; \frac{a}{b}; \sqrt{9}; 2 \times 3; 2 * 4.
+Ответ: 12.
+Проверка: 12 = 12."""
                     val normalized = StudyAnswerNormalizer.normalize(raw)
                     val exchange = StudyAssistantQa.Exchange(grade, subject.title, mode, question, normalized)
                     val json = JSONObject(exchange.json())
