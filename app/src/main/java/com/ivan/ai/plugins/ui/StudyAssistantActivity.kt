@@ -60,7 +60,7 @@ class StudyAssistantActivity : AppCompatActivity() {
     private val speechInput = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
             val recognized = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-            if (recognized.isNotBlank()) {
+            if (StudyAssistantQa.hasContent(recognized)) {
                 when (StudyAssistantNavigationCommand.parse(recognized)) {
                     StudyAssistantNavigationCommand.Action.CLOSE -> finish()
                     StudyAssistantNavigationCommand.Action.OPEN -> Unit
@@ -245,7 +245,8 @@ class StudyAssistantActivity : AppCompatActivity() {
             StudyAssistantNavigationCommand.Action.OPEN -> { toast("Учебный помощник уже открыт."); return }
             null -> Unit
         }
-        if (question.isBlank()) {
+        if (!StudyAssistantQa.hasContent(question)) {
+            questionInput.text?.clear()
             questionInput.error = "Напиши тему или задание"
             return
         }
@@ -277,10 +278,11 @@ class StudyAssistantActivity : AppCompatActivity() {
                 return@Thread
             }
             if (generationCancelled || isFinishing) return@Thread
+            fun generate(retry: Boolean) {
             GemmaProvider.generate(
                 context = this,
                 modelFile = model,
-                prompt = prompt,
+                prompt = if (retry) StudyAssistantQa.simpleRetryPrompt(request.grade, request.subject, request.question) else prompt,
                 onlineSearchEnabled = false,
                 onPhaseChanged = { phase -> runOnUiThread {
                     if (!generationCancelled) statusView.text = when (phase) {
@@ -290,6 +292,12 @@ class StudyAssistantActivity : AppCompatActivity() {
                 } },
                 onComplete = { result, error ->
                     if (generationCancelled || isFinishing) return@generate
+                    if (!retry && requestMode == MODE_SIMPLE &&
+                        !StudyAssistantQa.simpleAnswerUsable(result, request.question)) {
+                        statusView.text = "Повторяю запрос в кратком формате…"
+                        generate(true)
+                        return@generate
+                    }
                     progressBar.visibility = View.GONE
                     cancelButton.visibility = View.GONE
                     generateButton.isEnabled = true
@@ -305,6 +313,8 @@ class StudyAssistantActivity : AppCompatActivity() {
                     }
                 }
             )
+            }
+            generate(false)
         }.start()
     }
 
