@@ -200,6 +200,7 @@ object GemmaProvider {
         clearImageContext: Boolean = false,
         onPhaseChanged: (AssistantPhase) -> Unit = {},
         onSiteActivityChanged: (AssistantSiteActivity) -> Unit = {},
+        onGigaChatActivityChanged: (AssistantGigaChatActivity) -> Unit = {},
         onComplete: (String?, String?) -> Unit
     ) {
         // The actual image payload is authoritative: a new photo replaces a retained
@@ -303,7 +304,11 @@ object GemmaProvider {
                             } catch (_: java.util.concurrent.CancellationException) {
                                 promptWithoutSearch
                             }
-                            GigaChatProvider.generate(context.applicationContext, appendRetrievedMemory(promptForRemote, nextRetrievalContext))
+                            GigaChatProvider.generate(
+                                context.applicationContext,
+                                appendRetrievedMemory(promptForRemote, nextRetrievalContext),
+                                onActivity = onGigaChatActivityChanged
+                            )
                         }
                         val remoteAnswer = remoteFuture.get(65, java.util.concurrent.TimeUnit.SECONDS)
                         if (requestEpoch != generationCancellationEpoch.get()) return@execute
@@ -317,6 +322,12 @@ object GemmaProvider {
                         return@execute
                     } catch (remoteError: Throwable) {
                         if (requestEpoch != generationCancellationEpoch.get()) return@execute
+                        onGigaChatActivityChanged(
+                            AssistantGigaChatActivity(
+                                AssistantGigaChatStage.FALLBACK,
+                                "GigaChat недоступен; продолжаю на локальной модели."
+                            )
+                        )
                         Log.w("IvanGemma", "GigaChat unavailable; falling back to local Gemma: ${remoteError.javaClass.simpleName}: ${remoteError.message?.take(180)}")
                     }
                 }
