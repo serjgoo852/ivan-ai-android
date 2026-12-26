@@ -274,7 +274,7 @@ class ChatAdapter(
             text = localized.getString(R.string.chat_copy)
             visibility = if (!message.isFromUser && message.type != ChatMessageType.IMAGE && message.content.isNotBlank()) View.VISIBLE else View.GONE
             setOnClickListener {
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                val clipboard = holder.itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 if (clipboard != null) {
                     clipboard.setPrimaryClip(ClipData.newPlainText("Ivan AI", message.content))
                     Toast.makeText(context, localized.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
