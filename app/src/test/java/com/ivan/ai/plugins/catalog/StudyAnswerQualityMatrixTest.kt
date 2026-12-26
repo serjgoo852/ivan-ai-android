@@ -148,4 +148,41 @@ class StudyAnswerQualityMatrixTest {
         assertEquals(clean, StudyAnswerNormalizer.normalize(clean))
     }
 
+
+    @Test fun descriptiveSimpleAnswersAcrossAllSelectableLines() {
+        val all = manifest().studySubjects
+        val samples = listOf(
+            "Почему началась Первая мировая война?" to
+                "Причинами стали соперничество держав и система союзов. Поводом стало убийство Франца Фердинанда.",
+            "Чем растительная клетка отличается от животной?" to
+                "У растительной клетки есть клеточная стенка и хлоропласты. У животной клетки их нет.",
+            "Объясни простыми словами, как происходит фотосинтез." to
+                "Растение использует свет, воду и углекислый газ для образования сахаров. При этом выделяется кислород."
+        )
+        var count = 0
+        for (grade in listOf(8, 9)) {
+            for (subject in StudyAssistantQa.subjectsFor(all, grade)) {
+                val question = if (subject.id == "history-8-9") samples[0].first
+                    else if (subject.id == "biology-8-9") samples[1].first
+                    else questionsById.getValue(subject.id).let { if (grade == 8) it.first else it.second }
+                val answer = if (subject.id == "history-8-9") samples[0].second
+                    else if (subject.id == "biology-8-9") samples[1].second
+                    else "Это содержательное объяснение рассматриваемого понятия. Оно помогает понять его смысл."
+                val context = "$grade / ${subject.id}"
+                val prompt = StudyAssistantQa.prompt(grade, subject.title, StudyAssistantQa.SIMPLE, question)!!
+                assertTrue(context, prompt.contains("кратким выводом"))
+                val formatted = StudyAssistantQa.formatAnswer(StudyAssistantQa.SIMPLE, answer, question, subject.title)
+                assertTrue(context, formatted.contains(answer))
+                assertFalse(context, formatted.contains("не удалось"))
+                assertFalse(context, formatted.contains("Итог:"))
+                count++
+            }
+        }
+        assertEquals(28, count)
+        for ((question, answer) in samples) {
+            val result = StudyAssistantQa.formatAnswer(StudyAssistantQa.SIMPLE, answer, question, "Биология")
+            assertTrue(result.contains(answer))
+            assertFalse(result.contains("не удалось"))
+        }
+    }
 }
