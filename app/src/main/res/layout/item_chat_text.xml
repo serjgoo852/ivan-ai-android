@@ -31,21 +31,6 @@
             android:textColor="@color/text_primary"
             android:textSize="14sp"
             android:textIsSelectable="true" />
-
-        <Button
-            android:id="@+id/copyMessageButton"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_gravity="end"
-            android:layout_marginTop="6dp"
-            android:minWidth="76dp"
-            android:minHeight="0dp"
-            android:paddingHorizontal="12dp"
-            android:background="@drawable/bg_button_light"
-            android:text="@string/chat_copy"
-            android:textColor="@color/blue_700"
-            android:textSize="11sp"
-            android:visibility="gone" />
     </LinearLayout>
 
     <Button
