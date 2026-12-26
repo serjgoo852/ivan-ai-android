@@ -1,5 +1,6 @@
 package com.ivan.ai.llm
 
+import com.ivan.ai.BuildConfig
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
