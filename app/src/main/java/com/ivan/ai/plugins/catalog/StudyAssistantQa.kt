@@ -28,13 +28,12 @@ object StudyAssistantQa {
         val formatted = when (mode) {
             SIMPLE -> {
                 val body = normalized.removePrefix("Объяснение:").trim()
-                val parts = body.split(Regex("(?i)Итог:"), limit = 2)
-                val explanation = parts.first().trim()
-                val result = parts.getOrNull(1)?.trim().orEmpty()
-                val echo = explanation.replace(Regex("[\\s−–-]"), "").equals(
-                    sourceQuestion.replace(Regex("[\\s−–-]"), ""), ignoreCase = true)
-                if (explanation.isBlank() || result.isBlank() || echo) fallbackAnswer(SIMPLE, sourceQuestion, subject)
-                else explanation + "\nИтог: " + result
+                val echo = body.replace(Regex("[\\\\s−–-]"), "").equals(
+                    sourceQuestion.replace(Regex("[\\\\s−–-]"), ""), ignoreCase = true)
+                // Descriptive answers need not contain a numeric result or an "Итог:" marker.
+                // Keep the model's explanation intact, including a natural-language conclusion.
+                if (body.isBlank() || echo) fallbackAnswer(SIMPLE, sourceQuestion, subject)
+                else body
             }
             STEPS -> {
                 val body = normalized.removePrefix("Пошаговый разбор:").trim()
@@ -99,7 +98,7 @@ object StudyAssistantQa {
     )
 
     private fun fallbackAnswer(mode: String, question: String, subject: String = ""): String = when (mode) {
-        SIMPLE -> "Объяснение: не удалось сформировать объяснение и итог.\nУточни условие или повтори запрос."
+        SIMPLE -> "Объяснение: не удалось сформировать ответ.\nУточни условие или повтори запрос."
         STEPS -> "Пошаговый разбор: не удалось сформировать решение.\nУточни условие или повтори запрос."
         else -> {
             val item = practice.entries.firstOrNull { subject.startsWith(it.key, ignoreCase = true) }
@@ -129,7 +128,7 @@ object StudyAssistantQa {
         val question = input.trim()
         if (question.isBlank()) return null
         val instruction = when (mode) {
-            SIMPLE -> "Формат: 1–2 короткие фразы с сутью объяснения и отдельная строка «Итог:» с конкретным ответом или результатом. Не повторяй условие вместо объяснения. Не оставляй итог пустым. Не оформляй как пошаговое решение или тест. Если дано уравнение, дай правильный результат и кратко поясни его."
+            SIMPLE -> "Формат: 1–2 короткие содержательные фразы с объяснением и кратким выводом по смыслу. Для теоретических, исторических и описательных вопросов объясни причины, признаки или процесс обычными словами; вывод может быть частью текста, без метки «Итог:» и без чисел. Не повторяй вопрос вместо объяснения. Не оформляй как пошаговое решение или тест. Если дано уравнение, дай правильный числовой результат и кратко поясни его."
             STEPS -> "Формат: «Дано», «Найти», «Разбор» с нумерованными шагами, «Ответ», «Проверка». Покажи формулы, подстановку и вычисления; умножение — «·». Только если требуется решать квадратное уравнение (не для мини-теста): вычисли D. Не останавливайся на D: найди все действительные корни по формуле, если они есть. Выполни шаг «Проверка». Подставь каждый найденный корень в исходное уравнение; если корней нет, проверь знак D. Не заменяй решение тестом."
             TEST -> "Формат: мини-тест из пяти заданий по теме для $grade класса, пронумеруй 1–5. Для каждого дай конкретный вопрос по содержанию задания и выбранному предмету и варианты А, Б, В с одним верным вариантом. Не используй шаблон «по теме» и не копируй запрос ученика вместо вопроса. Не показывай ответы, ключ, решение или проверку до ответа ученика. В конце попроси прислать номера и выбранные буквы."
             else -> throw IllegalArgumentException("Unknown mode")
