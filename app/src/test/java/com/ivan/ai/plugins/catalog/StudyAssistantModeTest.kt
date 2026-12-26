@@ -11,8 +11,8 @@ class StudyAssistantModeTest {
         assertEquals(3, keys.toSet().size)
         val prompts = keys.map { StudyAssistantQa.prompt(it.grade, it.subject, it.mode, it.question)!! }
         assertEquals(3, prompts.toSet().size)
-        assertTrue(prompts[0].contains("Итог:"))
-        assertTrue(prompts[0].contains("1–2 короткие фразы"))
+        assertTrue(prompts[0].contains("кратким выводом"))
+        assertTrue(prompts[0].contains("1–2 короткие содержательные фразы"))
         assertTrue(prompts[1].contains("Дано"))
         assertTrue(prompts[1].contains("Проверка"))
         assertTrue(prompts[1].contains("умножение — «·»"))
