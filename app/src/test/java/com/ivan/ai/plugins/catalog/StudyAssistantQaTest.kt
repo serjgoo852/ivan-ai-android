@@ -54,7 +54,7 @@ class StudyAssistantQaTest {
         assertTrue(gradeEightPrompt.contains("Поскольку D > 0, уравнение имеет два корня"))
         assertTrue(gradeEightPrompt.contains("Поскольку D = 0, уравнение имеет один корень"))
         assertTrue(gradeEightPrompt.contains("Поскольку D < 0, действительных корней нет"))
-        assertTrue(gradeEightPrompt.contains("3 · 4"))
+        assertTrue(gradeEightPrompt.contains("3 × 4"))
         assertTrue(gradeEightPrompt.contains("Не пиши «корней есть»."))
         assertTrue(gradeEightPrompt.contains("не упоминай комплексные числа"))
         assertFalse(gradeEightPrompt.contains("\\frac"))
