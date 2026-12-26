@@ -39,7 +39,7 @@ object StudyAssistantQa {
                     val withHeading = if (body.startsWith("Дано", ignoreCase = true)) body else "Разбор:\n" + body
                     if (withHeading.contains("Проверка", ignoreCase = true)) withHeading
                     else withHeading + "\nПроверка: подставь найденное значение в исходное условие и сравни обе части."
-                }"
+                }
             }
             else -> {
                 val body = normalized.removePrefix("Мини-тест:").trim()
