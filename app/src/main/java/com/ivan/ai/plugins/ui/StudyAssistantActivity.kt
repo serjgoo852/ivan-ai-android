@@ -65,7 +65,7 @@ class StudyAssistantActivity : AppCompatActivity() {
                     StudyAssistantNavigationCommand.Action.CLOSE -> finish()
                     StudyAssistantNavigationCommand.Action.OPEN -> Unit
                     null -> {
-                        questionInput.setText(listOf(questionInput.text.toString().trim(), recognized.trim()).filter { it.isNotBlank() }.joinToString(" "))
+                        questionInput.setText(StudyAssistantQa.cleanInput(listOf(questionInput.text.toString().trim(), recognized.trim()).filter { it.isNotBlank() }.joinToString(" ")))
                         questionInput.setSelection(questionInput.text.length)
                     }
                 }
@@ -174,7 +174,12 @@ class StudyAssistantActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 clearQuestionButton.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
             }
-            override fun afterTextChanged(s: android.text.Editable?) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) {
+                if (s != null) {
+                    val cleaned = StudyAssistantQa.cleanInput(s.toString())
+                    if (cleaned != s.toString()) s.replace(0, s.length, cleaned)
+                }
+            }
         })
         clearQuestionButton.visibility = View.GONE
 
