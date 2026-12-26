@@ -18,6 +18,7 @@ import com.ivan.ai.llm.AssistantPhase
 import com.ivan.ai.llm.AssistantSiteActivity
 import com.ivan.ai.llm.AssistantResourceActivity
 import com.ivan.ai.llm.AssistantResourceStage
+import com.ivan.ai.llm.AssistantGigaChatActivity
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
@@ -79,6 +80,7 @@ class AssistantActivityPanel(
                 event.phase != null -> addPhaseRow(event.phase)
                 event.site != null -> addSiteRow(event.site)
                 event.resource != null -> addResourceRow(event.resource)
+                event.gigaChat != null -> addGigaChatRow(event.gigaChat)
             }
         }
     }
@@ -146,6 +148,40 @@ class AssistantActivityPanel(
             row.isClickable = true
             row.setOnClickListener { onOpenSite(activity.url) }
         }
+        timeline.addView(row)
+    }
+
+    private fun addGigaChatRow(activity: AssistantGigaChatActivity) {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(3), 0, dp(3))
+        }
+        row.addView(TextView(context).apply {
+            text = activity.stage.icon
+            textSize = 17f
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(dp(32), dp(28)))
+        row.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(context).apply {
+                text = "GigaChat"
+                textSize = 11f
+                setTextColor(context.getColor(R.color.text_primary))
+            })
+            addView(TextView(context).apply {
+                val label = context.getString(activity.stage.labelRes)
+                text = if (activity.detail.isBlank()) label else "$label · ${activity.detail.take(180)}"
+                textSize = 10f
+                setTextColor(context.getColor(
+                    if (activity.stage == com.ivan.ai.llm.AssistantGigaChatStage.FAILED) R.color.error
+                    else R.color.blue_700
+                ))
+                maxLines = 2
+            })
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(8)
+        })
         timeline.addView(row)
     }
 
