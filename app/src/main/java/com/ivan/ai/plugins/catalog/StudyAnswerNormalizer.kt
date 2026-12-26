@@ -4,7 +4,7 @@ package com.ivan.ai.plugins.catalog
 object StudyAnswerNormalizer {
     fun normalize(raw: String): String {
         var text = raw.replace("\$\$", "").replace("\$", "")
-        text = text.replace("\\cdot", "·").replace("\\times", "×")
+        text = text.replace("\\cdot", "·").replace("\\times", "·")
             .replace("\\neq", "≠").replace("\\ne", "≠")
             .replace("\\leq", "≤").replace("\\geq", "≥")
             .replace("\\lt", "<").replace("\\gt", ">")
