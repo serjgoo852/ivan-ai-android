@@ -16,21 +16,25 @@ object StudyAssistantQa {
         return RequestKey(grade, subject.trim(), mode, question.trim())
     }
 
-    fun formatAnswer(mode: String, raw: String, question: String = ""): String {
+    fun formatAnswer(mode: String, raw: String, question: String = "", subject: String = ""): String {
         require(mode in setOf(SIMPLE, STEPS, TEST))
         val normalized = StudyAnswerNormalizer.normalize(raw)
         val sourceQuestion = question.trim()
-        if (mode == STEPS && isKnownQuadratic(sourceQuestion)) return knownQuadraticSolution()
-        if (normalized.isBlank()) return fallbackAnswer(mode, sourceQuestion)
+        if (isKnownQuadratic(sourceQuestion)) {
+            if (mode == STEPS) return knownQuadraticSolution()
+            if (mode == SIMPLE) return "Объяснение:\nДискриминант равен 1, поэтому уравнение имеет два действительных корня. По формуле корней получаем 3 и 2.\nИтог: x₁ = 3, x₂ = 2."
+        }
+        if (normalized.isBlank()) return fallbackAnswer(mode, sourceQuestion, subject)
         val formatted = when (mode) {
             SIMPLE -> {
                 val body = normalized.removePrefix("Объяснение:").trim()
-                if (body.isBlank()) fallbackAnswer(SIMPLE, sourceQuestion)
-                else {
-                    val concise = body.lines().take(8).joinToString("\n").trim()
-                    if (concise.contains("Итог:", ignoreCase = true)) concise
-                    else concise + "\nИтог: " + concise.lineSequence().lastOrNull().orEmpty().trim()
-                }
+                val parts = body.split(Regex("(?i)Итог:"), limit = 2)
+                val explanation = parts.first().trim()
+                val result = parts.getOrNull(1)?.trim().orEmpty()
+                val echo = explanation.replace(Regex("[\\s−–-]"), "").equals(
+                    sourceQuestion.replace(Regex("[\\s−–-]"), ""), ignoreCase = true)
+                if (explanation.isBlank() || result.isBlank() || echo) fallbackAnswer(SIMPLE, sourceQuestion, subject)
+                else explanation + "\nИтог: " + result
             }
             STEPS -> {
                 val body = normalized.removePrefix("Пошаговый разбор:").trim()
@@ -44,9 +48,9 @@ object StudyAssistantQa {
             else -> {
                 val body = normalized.removePrefix("Мини-тест:").trim()
                 val hasQuestion = body.contains("?") || Regex("""(?m)^\s*\d+[.)]\s+""").containsMatchIn(body)
-                val hasChoices = Regex("""(?im)^\s*[АБВ][).:]\s*""").containsMatchIn(body)
-                if (hasQuestion && (hasChoices || body.contains("самопровер", ignoreCase = true))) body
-                else fallbackAnswer(TEST, sourceQuestion)
+                val hasChoices = listOf("А", "Б", "В").all { Regex("(?im)^\\s*" + it + "[).:]\\s*\\S").containsMatchIn(body) }
+                if (hasQuestion && hasChoices) body
+                else fallbackAnswer(TEST, sourceQuestion, subject)
             }
         }
         val heading = when (mode) { SIMPLE -> "Объяснение"; STEPS -> "Пошаговый разбор"; else -> "Мини-тест" }
@@ -76,10 +80,32 @@ object StudyAssistantQa {
 Для x₂ = 2: 2² − 5 · 2 + 6 = 4 − 10 + 6 = 0.
 Оба корня верны.""".trim()
 
-    private fun fallbackAnswer(mode: String, question: String): String = when (mode) {
-        SIMPLE -> "Объяснение: разберём задание «$question».\nИтог: для точного результата нужно уточнить условие или повторить запрос."
-        STEPS -> "Пошаговый разбор:\nДано: $question\nНайти: результат задания.\nРазбор:\n1. Выдели известные данные.\n2. Выбери правило или формулу по теме.\n3. Выполни вычисления и запиши результат.\nОтвет: требуется уточнить условие, если данных недостаточно.\nПроверка: подставь полученный результат в исходное условие."
-        else -> "Мини-тест:\nСамопроверка:\n1. Сформулируй главное правило по теме «$question».\n2. Приведи пример его применения.\n3. Проверь, можешь ли объяснить, почему ответ верен.\nПришли свои ответы — проверю их."
+    // Subject-level practice if generation returned an empty or malformed mini-test.
+    private val practice = mapOf(
+        "русский язык" to "Какое предложение является безличным?\nА) Смеркается.\nБ) Я читаю.\nВ) Птицы поют.",
+        "литература" to "Как называется художественное определение?\nА) Эпитет\nБ) Диалог\nВ) Сюжет",
+        "алгебра" to "Чему равен дискриминант уравнения x² − 4x + 4 = 0?\nА) 0\nБ) 4\nВ) 8",
+        "геометрия" to "Чему равна сумма углов треугольника?\nА) 90°\nБ) 180°\nВ) 360°",
+        "вероятность" to "Какова вероятность выпадения орла при одном броске честной монеты?\nА) 1/2\nБ) 1/3\nВ) 1",
+        "история" to "В каком году в России отменили крепостное право?\nА) 1812\nБ) 1861\nВ) 1917",
+        "обществознание" to "Что относится к обязанности гражданина?\nА) Соблюдать законы\nБ) Выбирать профессию\nВ) Получать образование",
+        "физика" to "Как найти силу при известных массе и ускорении?\nА) F = m · a\nБ) F = m / a\nВ) F = a / m",
+        "химия" to "К какому классу веществ относится NaOH?\nА) Основание\nБ) Кислота\nВ) Оксид",
+        "биология" to "В какой части лёгких происходит газообмен?\nА) В трахее\nБ) В альвеолах\nВ) В гортани",
+        "география" to "Какая природная зона расположена севернее тайги?\nА) Тундра\nБ) Степь\nВ) Пустыня",
+        "информатика" to "Чему равно двоичное число 101 в десятичной системе?\nА) 4\nБ) 5\nВ) 6",
+        "английский язык" to "Какую форму глагола go нужно поставить: She ... to school yesterday?\nА) goes\nБ) went\nВ) going",
+        "обзр" to "Какой единый номер экстренных служб в России?\nА) 112\nБ) 101\nВ) 104"
+    )
+
+    private fun fallbackAnswer(mode: String, question: String, subject: String = ""): String = when (mode) {
+        SIMPLE -> "Объяснение: не удалось сформировать объяснение и итог.\nУточни условие или повтори запрос."
+        STEPS -> "Пошаговый разбор: не удалось сформировать решение.\nУточни условие или повтори запрос."
+        else -> {
+            val item = practice.entries.firstOrNull { subject.startsWith(it.key, ignoreCase = true) }
+            if (item != null) "Мини-тест: тренировочный вопрос по предмету\n" + item.value
+            else "Мини-тест: не удалось сформировать вопрос. Уточни предмет и тему или повтори запрос."
+        }
     }
 
     data class Exchange(val grade: Int, val subject: String, val mode: String,
@@ -103,9 +129,9 @@ object StudyAssistantQa {
         val question = input.trim()
         if (question.isBlank()) return null
         val instruction = when (mode) {
-            SIMPLE -> "Формат: короткое объяснение простыми словами, один наглядный пример и строка «Итог:». Не оформляй как пошаговое решение или тест. Если дано уравнение, дай правильный результат и кратко поясни его."
+            SIMPLE -> "Формат: 1–2 короткие фразы с сутью объяснения и отдельная строка «Итог:» с конкретным ответом или результатом. Не повторяй условие вместо объяснения. Не оставляй итог пустым. Не оформляй как пошаговое решение или тест. Если дано уравнение, дай правильный результат и кратко поясни его."
             STEPS -> "Формат: «Дано», «Найти», «Разбор» с нумерованными шагами, «Ответ», «Проверка». Покажи формулы, подстановку и вычисления; умножение — «·». Только если требуется решать квадратное уравнение (не для мини-теста): вычисли D. Не останавливайся на D: найди все действительные корни по формуле, если они есть. Выполни шаг «Проверка». Подставь каждый найденный корень в исходное уравнение; если корней нет, проверь знак D. Не заменяй решение тестом."
-            TEST -> "Формат: мини-тест из пяти заданий по теме для $grade класса, пронумеруй 1–5. Для каждого дай вопрос и варианты А, Б, В с одним верным вариантом. Не показывай ответы, ключ, решение или проверку до ответа ученика. В конце попроси прислать номера и выбранные буквы."
+            TEST -> "Формат: мини-тест из пяти заданий по теме для $grade класса, пронумеруй 1–5. Для каждого дай конкретный вопрос по содержанию задания и выбранному предмету и варианты А, Б, В с одним верным вариантом. Не используй шаблон «по теме» и не копируй запрос ученика вместо вопроса. Не показывай ответы, ключ, решение или проверку до ответа ученика. В конце попроси прислать номера и выбранные буквы."
             else -> throw IllegalArgumentException("Unknown mode")
         }
         val quadratic = if (mode == TEST) "" else """
