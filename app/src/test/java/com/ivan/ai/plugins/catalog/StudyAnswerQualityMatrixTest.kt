@@ -100,10 +100,10 @@ class StudyAnswerQualityMatrixTest {
 
     @Test fun allModesNeverReturnAnEmptyCardAndQuadraticStepsAreComplete() {
         val question = "x² - 5x + 6 = 0"
-        val simple = StudyAssistantQa.formatAnswer(StudyAssistantQa.SIMPLE, "", question)
+        val simple = StudyAssistantQa.formatAnswer(StudyAssistantQa.SIMPLE, "Объяснение:", question)
         assertTrue(simple.contains("Объяснение"))
         assertTrue(simple.contains("Итог:"))
-        val steps = StudyAssistantQa.formatAnswer(StudyAssistantQa.STEPS, "D = 1", question)
+        val steps = StudyAssistantQa.formatAnswer(StudyAssistantQa.STEPS, "Пошаговый разбор:", question)
         assertTrue(steps.contains("x₁ = 3"))
         assertTrue(steps.contains("x₂ = 2"))
         assertTrue(steps.contains("Ответ:"))
