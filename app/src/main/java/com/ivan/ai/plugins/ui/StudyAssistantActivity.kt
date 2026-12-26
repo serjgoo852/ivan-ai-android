@@ -297,7 +297,7 @@ class StudyAssistantActivity : AppCompatActivity() {
                         statusView.text = "Не удалось получить ответ."
                         answerView.text = error ?: "Попробуй ещё раз."
                     } else {
-                        answer = StudyAssistantQa.formatAnswer(request.mode, result, request.question)
+                        answer = StudyAssistantQa.formatAnswer(request.mode, result, request.question, request.subject)
                         lastExchange = StudyAssistantQa.Exchange(requestGrade, subject.title, requestMode, question, answer)
                         answerView.text = answer
                         statusView.text = if (error != null) "Ответ может быть неполным: $error" else "Готово · $requestGrade класс · ${StudyAssistantQa.statusSubjectTitle(subject.title)}"
