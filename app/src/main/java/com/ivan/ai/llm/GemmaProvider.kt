@@ -290,7 +290,7 @@ object GemmaProvider {
                 // Search and GigaChat run independently; search context is included when
                 // it arrives promptly, otherwise GigaChat answers from the user request.
                 // Attachments stay on the local multimodal path.
-                if (imageBytes.isEmpty() && !hasDocumentAttachmentPrompt(promptWithSessionDocument) && GigaChatProvider.isConfigured()) {
+                if (!requestHasAttachment && GigaChatProvider.isConfigured()) {
                     try {
                         onPhaseChanged(AssistantPhase.WRITING)
                         val remoteFuture = java.util.concurrent.CompletableFuture.supplyAsync {
