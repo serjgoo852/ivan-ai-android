@@ -18,7 +18,15 @@ object StudyAssistantQa {
 
     fun formatAnswer(mode: String, raw: String): String {
         require(mode in setOf(SIMPLE, STEPS, TEST))
-        return StudyAnswerNormalizer.normalize(raw)
+        val normalized = StudyAnswerNormalizer.normalize(raw)
+        if (normalized.isBlank()) return normalized
+        val heading = when (mode) {
+            SIMPLE -> "Объяснение"
+            STEPS -> "Пошаговый разбор"
+            else -> "Мини-тест"
+        }
+        return if (normalized.startsWith(heading, ignoreCase = true)) normalized
+            else "$heading:\n$normalized"
     }
 
     data class Exchange(val grade: Int, val subject: String, val mode: String,
