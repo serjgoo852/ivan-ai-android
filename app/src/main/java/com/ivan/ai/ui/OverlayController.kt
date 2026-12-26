@@ -79,6 +79,7 @@ class OverlayController(private val context: Context) {
     }
     private val requestPreparationEpoch = AtomicLong(0L)
     private var microphoneButton: Button? = null
+    private var studyAssistantLaunchInProgress = false
     private var stopButton: Button? = null
     private var isGeneratingReply = false
     private var isSpeechPlaying = false
@@ -927,9 +928,7 @@ class OverlayController(private val context: Context) {
                 return
             }
             StudyAssistantNavigationCommand.Action.CLOSE -> {
-                input.text.clear()
-                chatDraft.replaceText("")
-                closeOverlayChat()
+                returnToOverlayChat(input)
                 return
             }
             null -> Unit
@@ -960,7 +959,10 @@ class OverlayController(private val context: Context) {
         handler.post {
             when (StudyAssistantNavigationCommand.parse(recognizedText)) {
                 StudyAssistantNavigationCommand.Action.OPEN -> { launchStudyAssistant(); return@post }
-                StudyAssistantNavigationCommand.Action.CLOSE -> { closeOverlayChat(); return@post }
+                StudyAssistantNavigationCommand.Action.CLOSE -> {
+                    panelView?.findViewById<EditText>(R.id.chatInput)?.let(::returnToOverlayChat)
+                    return@post
+                }
                 null -> Unit
             }
             val notesCommand = com.ivan.ai.plugins.notes.NotesNavigationCommandParser.parse(recognizedText)
@@ -1659,21 +1661,39 @@ class OverlayController(private val context: Context) {
         }
     }
 
-    private fun closeOverlayChat() {
+    private fun returnToOverlayChat(input: EditText) {
         stopCurrentResponse()
         stopOverlayMicrophone()
-        hidePanel()
+        input.text?.clear()
+        input.clearFocus()
+        chatDraft.replaceText("")
+        panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)?.let { recycler ->
+            recycler.stopScroll()
+            recycler.post {
+                val count = recycler.adapter?.itemCount ?: 0
+                if (count > 0) recycler.scrollToPosition(count - 1)
+            }
+        }
+        microphoneUiState = VoiceUiState.IDLE
+        updateMicrophoneButtonVisual()
     }
 
     private fun launchStudyAssistant() {
+        if (studyAssistantLaunchInProgress) return
+        studyAssistantLaunchInProgress = true
         stopCurrentResponse()
         stopOverlayMicrophone()
         val intent = Intent(context, com.ivan.ai.plugins.ui.StudyAssistantActivity::class.java).apply {
             putExtra(com.ivan.ai.plugins.ui.StudyAssistantActivity.EXTRA_RESTORE_OVERLAY, true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
-        hidePanel()
-        runCatching { context.startActivity(intent) }.onFailure { error ->
+        try {
+            // Start the Activity first. Only detach the overlay after Android accepts
+            // the launch, avoiding a blank overlay when startActivity fails.
+            context.startActivity(intent)
+            hidePanel()
+        } catch (error: RuntimeException) {
+            studyAssistantLaunchInProgress = false
             Log.e("IvanAI.StudyAssistant", "STUDY_ASSISTANT_LAUNCH_FAILED", error)
             runCatching { showPanel() }
             Toast.makeText(localizedContext(), "Не удалось открыть учебный помощник.", Toast.LENGTH_LONG).show()
@@ -1709,7 +1729,22 @@ class OverlayController(private val context: Context) {
     }
 
     fun restorePanel() {
+        studyAssistantLaunchInProgress = false
+        stopOverlayMicrophone()
         showPanel()
+        val restoredView = panelView ?: return
+        restoredView.post {
+            val input = restoredView.findViewById<EditText>(R.id.chatInput)
+            input?.text?.clear()
+            input?.clearFocus()
+            chatDraft.replaceText("")
+            val recycler = restoredView.findViewById<RecyclerView>(R.id.chatRecyclerView)
+            recycler?.stopScroll()
+            val count = recycler?.adapter?.itemCount ?: 0
+            if (count > 0) recycler?.scrollToPosition(count - 1)
+            microphoneUiState = VoiceUiState.IDLE
+            updateMicrophoneButtonVisual()
+        }
     }
 
     private fun hidePanel() {
