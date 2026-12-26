@@ -1,6 +1,8 @@
 package com.ivan.ai.llm
 
 import com.ivan.ai.BuildConfig
+import android.content.Context
+import com.ivan.ai.R
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
@@ -10,6 +12,15 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
+import java.security.KeyStore
+import java.security.cert.CertificateException
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManager
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
 
 /**
  * Direct GigaChat REST client for the test APK.
@@ -33,12 +44,13 @@ internal object GigaChatProvider {
     @Volatile private var accessToken: String? = null
     @Volatile private var tokenExpiresAtMs: Long = 0L
     @Volatile private var configuredKeyFingerprint: Int = 0
+    @Volatile private var cachedSslSocketFactory: SSLSocketFactory? = null
 
     fun isConfigured(): Boolean = BuildConfig.GIGACHAT_AUTH_KEY.isNotBlank()
 
     fun clearConversation() = synchronized(lock) { history.clear() }
 
-    fun generate(prompt: String): String {
+    fun generate(context: Context, prompt: String): String {
         val key = BuildConfig.GIGACHAT_AUTH_KEY.trim()
         check(key.isNotEmpty()) { "GigaChat не настроен: отсутствует ключ авторизации в тестовой сборке." }
         val fingerprint = key.hashCode()
@@ -51,7 +63,8 @@ internal object GigaChatProvider {
             }
         }
 
-        val token = validAccessToken(key)
+        val appContext = context.applicationContext
+        val token = validAccessToken(appContext, key)
         val requestMessages = synchronized(lock) {
             val messages = JSONArray()
             messages.put(JSONObject().put("role", "system").put(
@@ -72,6 +85,7 @@ internal object GigaChatProvider {
             .put("repetition_penalty", 1.0)
 
         val response = request(
+            appContext,
             API_URL,
             "POST",
             mapOf(
@@ -99,7 +113,7 @@ internal object GigaChatProvider {
         return answer
     }
 
-    private fun validAccessToken(key: String): String {
+    private fun validAccessToken(context: Context, key: String): String {
         val now = System.currentTimeMillis()
         accessToken?.takeIf { now < tokenExpiresAtMs - TOKEN_REFRESH_MARGIN_MS }?.let { return it }
         synchronized(lock) {
@@ -107,6 +121,7 @@ internal object GigaChatProvider {
             accessToken?.takeIf { currentTime < tokenExpiresAtMs - TOKEN_REFRESH_MARGIN_MS }?.let { return it }
             val body = "scope=" + URLEncoder.encode("GIGACHAT_API_PERS", Charsets.UTF_8.name())
             val response = request(
+                context,
                 AUTH_URL,
                 "POST",
                 mapOf(
@@ -129,13 +144,63 @@ internal object GigaChatProvider {
         }
     }
 
+    private fun trustedSocketFactory(context: Context): SSLSocketFactory {
+        cachedSslSocketFactory?.let { return it }
+        synchronized(lock) {
+            cachedSslSocketFactory?.let { return it }
+            val certificate = context.resources.openRawResource(R.raw.russian_trusted_root_ca).use {
+                CertificateFactory.getInstance("X.509").generateCertificate(it) as X509Certificate
+            }
+
+            val defaultFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+            defaultFactory.init(null as KeyStore?)
+            val systemTrust = defaultFactory.trustManagers.filterIsInstance<X509TrustManager>().single()
+
+            val extraKeyStore = KeyStore.getInstance(KeyStore.getDefaultType()).apply {
+                load(null, null)
+                setCertificateEntry("russian_trusted_root_ca", certificate)
+            }
+            val extraFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+            extraFactory.init(extraKeyStore)
+            val extraTrust = extraFactory.trustManagers.filterIsInstance<X509TrustManager>().single()
+
+            val combinedTrust = object : X509TrustManager {
+                override fun getAcceptedIssuers(): Array<X509Certificate> =
+                    (systemTrust.acceptedIssuers.asList() + extraTrust.acceptedIssuers.asList())
+                        .distinctBy { it.subjectX500Principal.name }
+                        .toTypedArray()
+
+                override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String) {
+                    systemTrust.checkClientTrusted(chain, authType)
+                }
+
+                override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String) {
+                    try {
+                        systemTrust.checkServerTrusted(chain, authType)
+                    } catch (systemError: CertificateException) {
+                        extraTrust.checkServerTrusted(chain, authType)
+                    }
+                }
+            }
+            return SSLContext.getInstance("TLS").apply {
+                init(null, arrayOf<TrustManager>(combinedTrust), null)
+            }.socketFactory.also { cachedSslSocketFactory = it }
+        }
+    }
+
     private fun request(
+        context: Context,
         endpoint: String,
         method: String,
         headers: Map<String, String>,
         body: String
     ): String {
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            if (this is javax.net.ssl.HttpsURLConnection) {
+                // Add only the official Russian Trusted Root CA for GigaChat requests.
+                // System roots remain trusted and hostname verification stays enabled.
+                sslSocketFactory = trustedSocketFactory(context)
+            }
             requestMethod = method
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS
