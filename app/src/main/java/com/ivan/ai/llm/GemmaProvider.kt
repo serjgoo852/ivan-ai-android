@@ -268,7 +268,7 @@ object GemmaProvider {
                 // Start search independently. GigaChat waits only briefly for optional
                 // search context, so a slow or failed search cannot hold its request hostage.
                 val onlineStarted = System.nanoTime()
-                val requestHasAttachment = imageBytes.isNotEmpty() ||
+                val requestHasAttachment = imageBytes.isNotEmpty() || sessionImageContext.hasImages() ||
                     hasDocumentAttachmentPrompt(promptWithSessionDocument)
                 val onlineFuture = java.util.concurrent.CompletableFuture.supplyAsync {
                     OnlineContextProvider.enrichPrompt(
