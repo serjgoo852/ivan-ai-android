@@ -3,6 +3,7 @@ package com.ivan.ai.ui
 import android.content.Context
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.ClipboardManager
 import android.net.Uri
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
@@ -436,6 +437,7 @@ class OverlayController(private val context: Context) {
         val settingsButton = view.findViewById<Button>(R.id.settingsButton)
         val settingsPanel = view.findViewById<View>(R.id.settingsPanel)
         val addAttachmentButton = view.findViewById<Button>(R.id.addAttachmentButton)
+        val pasteClipboardButton = view.findViewById<Button>(R.id.pasteClipboardButton)
         val activationFileButton = view.findViewById<Button>(R.id.activationFileButton)
         val activationStatus = view.findViewById<TextView>(R.id.activationStatus)
         val pitchSeekBar = view.findViewById<SeekBar>(R.id.pitchSeekBar)
@@ -479,6 +481,7 @@ class OverlayController(private val context: Context) {
             if (settingsPanel.visibility == View.VISIBLE) refreshTtsVoiceOptions(ttsVoiceSpinner)
         }
         addAttachmentButton.setOnClickListener { showAttachmentChooser() }
+        pasteClipboardButton.setOnClickListener { pasteClipboardIntoInput(input) }
         activationFileButton.setOnClickListener { launchFilePicker(isActivation = true) }
         pitchSeekBar.max = TtsPitch.MAX_PROGRESS - TtsPitch.MIN_PROGRESS
         pitchSeekBar.progress = ((pitchValue * 100f).toInt() - TtsPitch.MIN_PROGRESS).coerceIn(0, pitchSeekBar.max)
@@ -613,6 +616,30 @@ class OverlayController(private val context: Context) {
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
         }
+    }
+
+    private fun pasteClipboardIntoInput(input: EditText) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val clip = clipboard?.primaryClip
+        if (clip == null || clip.itemCount == 0) {
+            Toast.makeText(localizedContext(), R.string.clipboard_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val pastedText = clip.getItemAt(0).coerceToText(context)?.toString().orEmpty()
+        if (pastedText.isEmpty()) {
+            Toast.makeText(localizedContext(), R.string.clipboard_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        input.requestFocus()
+        val editable = input.text
+        val selectionStart = input.selectionStart.coerceIn(0, editable.length)
+        val selectionEnd = input.selectionEnd.coerceIn(0, editable.length)
+        val replaceStart = minOf(selectionStart, selectionEnd)
+        val replaceEnd = maxOf(selectionStart, selectionEnd)
+        editable.replace(replaceStart, replaceEnd, pastedText)
+        input.setSelection(replaceStart + pastedText.length)
     }
 
     private fun showAttachmentChooser() {
