@@ -970,6 +970,12 @@ class OverlayController(private val context: Context) {
 
     private fun handleRecognizedVoiceText(recognizedText: String) {
         handler.post {
+            if (com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand.parse(recognizedText) == com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand.Action.OPEN &&
+                com.ivan.ai.plugins.catalog.InstalledPluginStore(context).studyAssistantPackage() != null &&
+                com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(com.ivan.ai.plugins.catalog.PluginPackage.STUDY_ASSISTANT_PLUGIN_ID, true)) {
+                launchStudyAssistant()
+                return@post
+            }
             val notesCommand = com.ivan.ai.plugins.notes.NotesNavigationCommandParser.parse(recognizedText)
             if (notesCommand != null) {
                 val reply = com.ivan.ai.plugins.notes.NotesChatHandler.handle(context, recognizedText)
@@ -1046,6 +1052,13 @@ class OverlayController(private val context: Context) {
                     handler.post {
                         if (preparationEpoch != requestPreparationEpoch.get()) return@post
                         isGeneratingReply = false
+                        val studyOpen = com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand.parse(prompt) == com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand.Action.OPEN &&
+                            com.ivan.ai.plugins.catalog.InstalledPluginStore(context).studyAssistantPackage() != null &&
+                            com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(com.ivan.ai.plugins.catalog.PluginPackage.STUDY_ASSISTANT_PLUGIN_ID, true)
+                        if (studyOpen) {
+                            launchStudyAssistant()
+                            return@post
+                        }
                         val notesNavigation = com.ivan.ai.plugins.notes.NotesNavigationCommandParser.parse(prompt)
                         if (notesNavigation != null && com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(NotesPackage.PLUGIN_ID, true)) {
                             showNotesNavigation(notesNavigation)
@@ -1696,6 +1709,22 @@ class OverlayController(private val context: Context) {
             if (restorePanel) runCatching { showPanel() }
         } catch (_: RuntimeException) {
             if (restorePanel) runCatching { showPanel() }
+        }
+    }
+
+    private fun launchStudyAssistant() {
+        stopCurrentResponse()
+        stopOverlayMicrophone()
+        val intent = Intent(context, com.ivan.ai.plugins.ui.StudyAssistantActivity::class.java).apply {
+            putExtra(com.ivan.ai.plugins.ui.StudyAssistantActivity.EXTRA_RESTORE_OVERLAY, true)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        try {
+            context.startActivity(intent)
+            hidePanel()
+        } catch (error: RuntimeException) {
+            Log.e("IvanAI.StudyAssistant", "STUDY_ASSISTANT_LAUNCH_FAILED", error)
+            Toast.makeText(context, "Не удалось открыть учебный помощник.", Toast.LENGTH_LONG).show()
         }
     }
 
