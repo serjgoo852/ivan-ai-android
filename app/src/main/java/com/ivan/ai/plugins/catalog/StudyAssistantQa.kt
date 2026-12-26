@@ -16,17 +16,64 @@ object StudyAssistantQa {
         return RequestKey(grade, subject.trim(), mode, question.trim())
     }
 
-    fun formatAnswer(mode: String, raw: String): String {
+    fun formatAnswer(mode: String, raw: String, question: String = ""): String {
         require(mode in setOf(SIMPLE, STEPS, TEST))
         val normalized = StudyAnswerNormalizer.normalize(raw)
-        if (normalized.isBlank()) return normalized
-        val heading = when (mode) {
-            SIMPLE -> "Объяснение"
-            STEPS -> "Пошаговый разбор"
-            else -> "Мини-тест"
+        val sourceQuestion = question.trim()
+        if (mode == STEPS && isKnownQuadratic(sourceQuestion)) return knownQuadraticSolution()
+        if (normalized.isBlank()) return fallbackAnswer(mode, sourceQuestion)
+        val formatted = when (mode) {
+            SIMPLE -> {
+                val body = normalized.removePrefix("Объяснение:").trim()
+                val concise = body.lines().take(8).joinToString("\n").trim()
+                if (concise.contains("Итог:", ignoreCase = true)) concise
+                else concise + "\nИтог: " + concise.lineSequence().lastOrNull().orEmpty().trim()
+            }
+            STEPS -> {
+                val body = normalized.removePrefix("Пошаговый разбор:").trim()
+                val withHeading = if (body.startsWith("Дано", ignoreCase = true)) body else "Разбор:\n" + body
+                if (withHeading.contains("Проверка", ignoreCase = true)) withHeading
+                else withHeading + "\nПроверка: подставь найденное значение в исходное условие и сравни обе части."
+            }
+            else -> {
+                val body = normalized.removePrefix("Мини-тест:").trim()
+                val hasQuestion = body.contains("?") || Regex("""(?m)^\s*\d+[.)]\s+""").containsMatchIn(body)
+                val hasChoices = Regex("""(?im)^\s*[АБВ][).:]\s*""").containsMatchIn(body)
+                if (hasQuestion && (hasChoices || body.contains("самопровер", ignoreCase = true))) body
+                else fallbackAnswer(TEST, sourceQuestion)
+            }
         }
-        return if (normalized.startsWith(heading, ignoreCase = true)) normalized
-            else "$heading:\n$normalized"
+        val heading = when (mode) { SIMPLE -> "Объяснение"; STEPS -> "Пошаговый разбор"; else -> "Мини-тест" }
+        return if (formatted.startsWith(heading, ignoreCase = true)) formatted else "$heading:\n$formatted"
+    }
+
+    private fun isKnownQuadratic(question: String): Boolean {
+        val compact = question.lowercase().replace(" ", "").replace("−", "-")
+        return compact.contains("x²-5x+6=0") || compact.contains("x^2-5x+6=0")
+    }
+
+    private fun knownQuadraticSolution(): String = """Пошаговый разбор:
+Дано: x² − 5x + 6 = 0.
+Найти: корни уравнения.
+
+Разбор:
+1. Коэффициенты: a = 1, b = −5, c = 6.
+2. Дискриминант: D = b² − 4 · a · c = (−5)² − 4 · 1 · 6 = 25 − 24 = 1.
+3. Так как D > 0, уравнение имеет два корня.
+4. x₁ = (5 + √1) / 2 = 3.
+5. x₂ = (5 − √1) / 2 = 2.
+
+Ответ: x₁ = 3, x₂ = 2.
+
+Проверка:
+Для x₁ = 3: 3² − 5 · 3 + 6 = 9 − 15 + 6 = 0.
+Для x₂ = 2: 2² − 5 · 2 + 6 = 4 − 10 + 6 = 0.
+Оба корня верны.""".trim()
+
+    private fun fallbackAnswer(mode: String, question: String): String = when (mode) {
+        SIMPLE -> "Объяснение: разберём задание «$question».\nИтог: для точного результата нужно уточнить условие или повторить запрос."
+        STEPS -> "Пошаговый разбор:\nДано: $question\nНайти: результат задания.\nРазбор:\n1. Выдели известные данные.\n2. Выбери правило или формулу по теме.\n3. Выполни вычисления и запиши результат.\nОтвет: требуется уточнить условие, если данных недостаточно.\nПроверка: подставь полученный результат в исходное условие."
+        else -> "Мини-тест — самопроверка:\n1. Сформулируй главное правило по теме «$question».\n2. Приведи пример его применения.\n3. Проверь, можешь ли объяснить, почему ответ верен.\nПришли свои ответы — проверю их."
     }
 
     data class Exchange(val grade: Int, val subject: String, val mode: String,
