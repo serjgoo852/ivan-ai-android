@@ -225,29 +225,42 @@ object OnlineContextProvider {
             else -> buildDeviceTimeContext()
         }
         val onlineContext = when {
-            cityTimeRequest ->
-                "Запрос о местном времени: точное значение уже находится в доверенном контексте устройства. " +
-                    "Не запускай поиск и не подменяй его временем часового пояса телефона."
-            currentDateRequest ->
-                "Запрос о текущей дате: точная локальная дата и время уже находятся в доверенном контексте устройства. " +
-                    "Не запускай поиск. Ответь по указанным системным значениям, не используй дату из памяти или старых реплик."
-            deterministicMathContext != null -> deterministicMathContext
             !onlineSearchEnabled ->
                 "Онлайн-поиск выключен пользователем. Не утверждай, что проверял свежие данные; " +
                     "обозначь, если для ответа нужны актуальные сведения из сети."
             isCancelled() -> "Сетевой запрос отменён пользователем."
-            !requiresFreshData(userPrompt) ->
-                "Онлайн-поиск включён, но для этого запроса не запускался: запрос не требует свежих сетевых данных."
+            userPrompt.isBlank() -> "Пустой запрос: поиск не запускался."
             else -> {
+                // User requirement: launch web search for every non-empty text/voice
+                // request. Device time/date and deterministic math remain authoritative
+                // when the search snippets are irrelevant or conflict with them.
                 requestDeadline = NetworkDeadline.after(NETWORK_BUDGET_MS)
                 onPhaseChanged(AssistantPhase.SEARCHING)
                 activeNetworkDeadline.set(requestDeadline)
-                try { fetchRelevantContext(userPrompt, isCancelled, onPhaseChanged, onSiteActivity) } finally { activeNetworkDeadline.remove() }
+                val searchResult = try {
+                    fetchRelevantContext(userPrompt, isCancelled, onPhaseChanged, onSiteActivity)
+                } finally {
+                    activeNetworkDeadline.remove()
+                }
+                when {
+                    cityTimeRequest ->
+                        "Запрос о местном времени: точное значение находится в доверенном контексте устройства. " +
+                            "Не подменяй его поисковой выдачей.\nСправочный поиск:\n$searchResult"
+                    currentDateRequest ->
+                        "Запрос о текущей дате: точное значение находится в доверенном контексте устройства. " +
+                            "Не используй дату из поисковой выдачи.\nСправочный поиск:\n$searchResult"
+                    deterministicMathContext != null ->
+                        deterministicMathContext + "\nДополнительный поиск по запросу:\n" + searchResult
+                    else -> searchResult
+                }
             }
         }
         val finalOnlineContext = when {
-            onlineSearchEnabled && requiresFreshData(userPrompt) && (shouldCancel() || networkCancellationEpoch.get() != requestNetworkEpoch) -> "Сетевой запрос отменён пользователем или выключен переключателем. Свежие данные не получены."
-            onlineSearchEnabled && requiresFreshData(userPrompt) && requestDeadline?.isExpired() == true -> "Общий бюджет сетевого этапа исчерпан (20 секунд). Свежие данные не подтверждены."
+            onlineSearchEnabled && userPrompt.isNotBlank() &&
+                (shouldCancel() || networkCancellationEpoch.get() != requestNetworkEpoch) ->
+                "Сетевой запрос отменён пользователем или выключен переключателем. Свежие данные не получены."
+            onlineSearchEnabled && userPrompt.isNotBlank() && requestDeadline?.isExpired() == true ->
+                "Общий бюджет сетевого этапа исчерпан (20 секунд). Свежие данные не подтверждены."
             else -> onlineContext
         }
 
