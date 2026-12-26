@@ -174,7 +174,7 @@ class AssistantActivityPanel(
                 text = if (activity.detail.isBlank()) label else "$label · ${activity.detail.take(180)}"
                 textSize = 10f
                 setTextColor(context.getColor(
-                    if (activity.stage == com.ivan.ai.llm.AssistantGigaChatStage.FAILED) R.color.error
+                    if (activity.stage == com.ivan.ai.llm.AssistantGigaChatStage.FAILED) R.color.text_secondary
                     else R.color.blue_700
                 ))
                 maxLines = 2
