@@ -89,9 +89,11 @@ internal object GigaChatProvider {
         val token = validAccessToken(
             appContext,
             key,
+            shouldCancel,
             onAuthorizationStarted = { emit(AssistantGigaChatStage.AUTHORIZING) },
             onAuthorizationResponse = { emit(AssistantGigaChatStage.AUTHENTICATING) }
         )
+        throwIfCancelled(shouldCancel)
         val requestMessages = synchronized(lock) {
             val messages = JSONArray()
             messages.put(JSONObject().put("role", "system").put(
@@ -122,8 +124,10 @@ internal object GigaChatProvider {
                 "Accept" to "application/json"
             ),
             payload.toString(),
-            onResponseReceived = { emit(AssistantGigaChatStage.READING) }
+            onResponseReceived = { emit(AssistantGigaChatStage.READING) },
+            shouldCancel = shouldCancel
         )
+        throwIfCancelled(shouldCancel)
         val root = JSONObject(response)
         val answer = root.optJSONArray("choices")
             ?.optJSONObject(0)
@@ -142,7 +146,8 @@ internal object GigaChatProvider {
         Log.i(TAG, "GigaChat response received: chars=${answer.length}")
         return answer
         } catch (error: Throwable) {
-            val cancelled = activeRequestCancelled || error is InterruptedException
+            val cancelled = activeRequestCancelled || shouldCancel() ||
+                error is InterruptedException || error is java.util.concurrent.CancellationException
             emit(
                 if (cancelled) AssistantGigaChatStage.CANCELLED else AssistantGigaChatStage.FAILED,
                 if (cancelled) "" else error.message.orEmpty().take(180)
@@ -154,9 +159,11 @@ internal object GigaChatProvider {
     private fun validAccessToken(
         context: Context,
         key: String,
+        shouldCancel: () -> Boolean,
         onAuthorizationStarted: () -> Unit,
         onAuthorizationResponse: () -> Unit
     ): String {
+        throwIfCancelled(shouldCancel)
         val now = System.currentTimeMillis()
         accessToken?.takeIf { now < tokenExpiresAtMs - TOKEN_REFRESH_MARGIN_MS }?.let { return it }
         synchronized(lock) {
@@ -175,8 +182,10 @@ internal object GigaChatProvider {
                     "RqUID" to UUID.randomUUID().toString()
                 ),
                 body,
-                onResponseReceived = onAuthorizationResponse
+                onResponseReceived = onAuthorizationResponse,
+                shouldCancel = shouldCancel
             )
+            throwIfCancelled(shouldCancel)
             val json = JSONObject(response)
             val token = json.optString("access_token")
             check(token.isNotBlank()) { "Сервис авторизации GigaChat не вернул access_token." }
@@ -233,14 +242,22 @@ internal object GigaChatProvider {
         }
     }
 
+    private fun throwIfCancelled(shouldCancel: () -> Boolean) {
+        if (activeRequestCancelled || shouldCancel()) {
+            throw java.util.concurrent.CancellationException("GigaChat request cancelled")
+        }
+    }
+
     private fun request(
         context: Context,
         endpoint: String,
         method: String,
         headers: Map<String, String>,
         body: String,
-        onResponseReceived: () -> Unit = {}
+        onResponseReceived: () -> Unit = {},
+        shouldCancel: () -> Boolean = { false }
     ): String {
+        throwIfCancelled(shouldCancel)
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             if (this is javax.net.ssl.HttpsURLConnection) {
                 // Add only the official Russian Trusted Root CA for GigaChat requests.
@@ -255,9 +272,12 @@ internal object GigaChatProvider {
         }
         activeConnection = connection
         try {
+            throwIfCancelled(shouldCancel)
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            throwIfCancelled(shouldCancel)
             val status = connection.responseCode
             onResponseReceived()
+            throwIfCancelled(shouldCancel)
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val responseText = stream?.use { input ->
                 BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { it.readText() }
