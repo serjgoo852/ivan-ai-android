@@ -96,14 +96,9 @@ class InstalledPluginStore(context: Context) {
         val migration = appContext.getSharedPreferences(
             "ivan_plugin_install_migration_v1", Context.MODE_PRIVATE
         )
-        val seeded = migration.getBoolean("study_assistant_asset_seeded_v1", false)
-        val installedIds = all().map { it.id }.toSet()
-        if (PluginPackage.STUDY_ASSISTANT_PLUGIN_ID in installedIds) {
-            if (!seeded) migration.edit().putBoolean("study_assistant_asset_seeded_v1", true).apply()
-            return
-        }
-        if (!InstalledPluginStorePolicy.shouldSeedStudyAssistant(installedIds, seeded)) return
-
+        // Read and validate the bundled manifest on every store initialization.
+        // Older installed packages are upgraded in place; newer user-installed
+        // versions are never downgraded. This also repairs stale restored app data.
         val bytes = appContext.assets.open(InstalledPluginStorePolicy.STUDY_ASSISTANT_ASSET_PATH).use { input ->
             val output = java.io.ByteArrayOutputStream()
             val buffer = ByteArray(4096)
@@ -124,7 +119,10 @@ class InstalledPluginStore(context: Context) {
         require(InstalledPluginStorePolicy.isStudyAssistant(pack)) {
             "Study assistant asset has an unexpected plugin identity."
         }
-        install(pack)
+        val installed = studyAssistantPackage()
+        if (installed == null || InstalledPluginStorePolicy.compareVersions(pack.version, installed.version) > 0) {
+            install(pack)
+        }
         migration.edit().putBoolean("study_assistant_asset_seeded_v1", true).apply()
     }
 
