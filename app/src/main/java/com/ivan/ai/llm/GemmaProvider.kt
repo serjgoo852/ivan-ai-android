@@ -296,7 +296,7 @@ object GemmaProvider {
                             } catch (_: java.util.concurrent.CancellationException) {
                                 promptWithoutSearch
                             }
-                            appendRetrievedMemory(promptForRemote, nextRetrievalContext).let(GigaChatProvider::generate)
+                            GigaChatProvider.generate(context.applicationContext, appendRetrievedMemory(promptForRemote, nextRetrievalContext))
                         }
                         val remoteAnswer = remoteFuture.get(65, java.util.concurrent.TimeUnit.SECONDS)
                         if (requestEpoch != generationCancellationEpoch.get()) return@execute
