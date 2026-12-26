@@ -102,7 +102,7 @@ class StudyAnswerQualityMatrixTest {
         val question = "x² - 5x + 6 = 0"
         val simple = StudyAssistantQa.formatAnswer(StudyAssistantQa.SIMPLE, "Объяснение:", question)
         assertTrue(simple.contains("Объяснение"))
-        assertTrue(simple.contains("Итог:"))
+        assertTrue(simple.contains("Итог: x₁ = 3, x₂ = 2"))
         val steps = StudyAssistantQa.formatAnswer(StudyAssistantQa.STEPS, "Пошаговый разбор:", question)
         assertTrue(steps.contains("x₁ = 3"))
         assertTrue(steps.contains("x₂ = 2"))
@@ -110,9 +110,9 @@ class StudyAnswerQualityMatrixTest {
         assertTrue(steps.contains("Проверка:"))
         assertTrue(steps.contains("3² − 5 · 3 + 6 = 9 − 15 + 6 = 0"))
         assertTrue(steps.contains("2² − 5 · 2 + 6 = 4 − 10 + 6 = 0"))
-        val test = StudyAssistantQa.formatAnswer(StudyAssistantQa.TEST, "Мини-тест:", "Квадратные уравнения")
-        assertTrue(test.contains("самопроверка", ignoreCase = true))
-        assertTrue(test.contains("1."))
+        val test = StudyAssistantQa.formatAnswer(StudyAssistantQa.TEST, "Мини-тест:", "Квадратные уравнения", "Алгебра")
+        assertTrue(test.contains("?"))
+        assertTrue(test.contains("А)"))
     }
 
     @Test fun quadraticExamplesAndNoComplexNumbers() {
@@ -127,4 +127,25 @@ class StudyAnswerQualityMatrixTest {
         assertTrue(text.contains("x₂ = 3"))
         assertTrue(text.contains("Проверка"))
     }
+
+    @Test fun subjectFallbacksAndFormulaSanitizer() {
+        val all = manifest().studySubjects
+        for (subject in all) {
+            val question = questionsById.getValue(subject.id).first
+            val prompt = StudyAssistantQa.prompt(8, subject.title, StudyAssistantQa.TEST, question)!!
+            assertTrue(subject.id, prompt.contains("конкретный вопрос"))
+            val result = StudyAssistantQa.formatAnswer(StudyAssistantQa.TEST, "Мини-тест:", question, subject.title)
+            assertTrue(subject.id, result.contains("?"))
+            for (choice in listOf("А)", "Б)", "В)")) assertTrue(subject.id, result.contains(choice))
+            assertFalse(subject.id, result.contains("по теме «"))
+            assertFalse(subject.id, result.contains("Ответ:"))
+        }
+        val raw = "\\(\\frac{1}{2} \\cdot \\sqrt{9} \\times 2\\)\n**Итог:** 3 * 2"
+        val clean = StudyAnswerNormalizer.normalize(raw)
+        assertTrue(clean.contains("(1) / (2) · √(9) · 2"))
+        assertTrue(clean.contains("Итог: 3 · 2"))
+        assertFalse(clean.contains("\\"))
+        assertEquals(clean, StudyAnswerNormalizer.normalize(clean))
+    }
+
 }
