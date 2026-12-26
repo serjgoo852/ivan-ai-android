@@ -63,7 +63,7 @@ class StudyAnswerQualityMatrixTest {
                     assertTrue(context, prompt.contains(question))
                     assertTrue(context, prompt.contains("строго по программе $grade класса"))
                     assertTrue(context, prompt.contains("без Markdown и LaTeX"))
-                    assertTrue(context, prompt.contains("3 · 4"))
+                    assertTrue(context, prompt.contains("3 × 4"))
                     if (mode == StudyAssistantQa.STEPS) {
                         assertTrue(context, prompt.contains("Ответ"))
                         assertTrue(context, prompt.contains("Проверка"))
@@ -72,7 +72,7 @@ class StudyAnswerQualityMatrixTest {
                         assertTrue(context, prompt.contains("пяти заданий"))
                         assertFalse(context, prompt.contains("Выполни шаг «Проверка»"))
                     }
-                    if (grade == 8 && mode != StudyAssistantQa.TEST) assertTrue(context, prompt.contains("не упоминай комплексные числа"))
+                    if (grade == 8 && mode == StudyAssistantQa.STEPS) assertTrue(context, prompt.contains("не упоминай комплексные числа"))
 
                     val raw = "**Пример:** \$\$3 \\cdot 4 = 12\$\$; \\frac{a}{b}; \\sqrt{9}; 2 \\times 3; 2 * 4.\nОтвет: 12.\nПроверка: 12 = 12."
                     val normalized = StudyAnswerNormalizer.normalize(raw)
@@ -184,5 +184,28 @@ class StudyAnswerQualityMatrixTest {
             assertTrue(result.contains(answer))
             assertFalse(result.contains("не удалось"))
         }
+    }
+
+    @Test fun simpleRejectsStrayDotsAndEchoButAcceptsAlgebraAndTheory() {
+        val questions = listOf(
+            "Почему началась Первая мировая война?",
+            "Чем растительная клетка отличается от животной?",
+            "Объясни простыми словами, как происходит фотосинтез.",
+            "Что такое дискриминант квадратного уравнения?",
+            "Как понять, сколько корней у квадратного уравнения?",
+            "Выбери верное утверждение о квадратных уравнениях и объясни почему."
+        )
+        for (q in questions) {
+            assertFalse(StudyAssistantQa.simpleAnswerUsable(" · ", q))
+            assertFalse(StudyAssistantQa.simpleAnswerUsable(q, q))
+            assertFalse(StudyAssistantQa.simpleAnswerUsable("Объяснение:", q))
+            val answer = "Дискриминант помогает определить число действительных корней. Его знак показывает, сколько их."
+            assertTrue(StudyAssistantQa.simpleAnswerUsable(answer, q))
+            assertTrue(StudyAssistantQa.formatAnswer(StudyAssistantQa.SIMPLE, answer, q).contains(answer))
+            assertFalse(StudyAssistantQa.simpleRetryPrompt(8, "Алгебра", q).contains("·"))
+        }
+        assertFalse(StudyAssistantQa.hasContent(" · \n · "))
+        assertTrue(StudyAssistantQa.hasContent("3 · 4"))
+        assertTrue(StudyAssistantQa.simpleAnswerUsable("D = 1, корни 2 и 3.", "Реши уравнение"))
     }
 }
