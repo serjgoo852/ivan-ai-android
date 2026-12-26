@@ -19,7 +19,7 @@ object StudyAnswerNormalizer {
         text = text.replace(Regex("""\*\*([^*\n]+)\*\*"""), "$1")
             .replace(Regex("""(?<![\w*])\*([^*\n]+)\*(?![\w*])"""), "$1")
             .replace("**", "").replace("`", "")
-        text = text.replace(Regex("""(?<=\d)\s*\*\s*(?=\d)"""), " × ")
+        text = text.replace(Regex("""(?<=\d)\s*\*\s*(?=\d)"""), " · ")
         fun group(s: String, start: Int): Pair<String, Int>? {
             if (start >= s.length || s[start] != '{') return null
             var depth = 1
