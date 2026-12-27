@@ -114,6 +114,37 @@ class OnlineQueryRulesTest {
         assertFalse(OnlineQueryRules.isCurrentDateRequest("Какая дата была вчера?"))
     }
 
+
+    @Test fun recognizesExplicitImageSearchRequestsAndEncodesTheTopic() {
+        val cases = mapOf(
+            "Нужна фото тигр бенгальский" to "тигр бенгальский",
+            "Покажи картинку бенгальского тигра" to "бенгальского тигра",
+            "Найди изображения амурского тигра" to "амурского тигра",
+            "Нужна фотография снежного барса" to "снежного барса",
+            "Фото тигра" to "тигра"
+        )
+        cases.forEach { (prompt, topic) ->
+            val url = OnlineQueryRules.imageSearchLink(prompt)
+            assertTrue("No image URL for: $prompt", url != null)
+            assertTrue(url!!.startsWith("https://yandex.ru/images/search?text="))
+            assertTrue(url.contains(java.net.URLEncoder.encode(topic, "UTF-8")))
+        }
+    }
+
+    @Test fun rejectsTheoryDescriptionsAndAttachmentRequests() {
+        listOf(
+            "Что такое фотография?",
+            "Как работает обработка изображений?",
+            "Опиши эту фотографию",
+            "Опиши эту фотографию тигра",
+            "Как найти фото тигра?",
+            "Фото что такое"
+        ).forEach { prompt ->
+            assertNull("Unexpected image search for: $prompt", OnlineQueryRules.imageSearchLink(prompt))
+        }
+        assertNull(OnlineQueryRules.imageSearchLink("Покажи фото тигра", hasAttachment = true))
+    }
+
     @Test fun recognizesCurrentOfficeQuestionsAsFreshFacts() {
         assertTrue(OnlineQueryRules.isCurrentOfficeRequest("Кто президент США?"))
         assertTrue(OnlineQueryRules.isCurrentOfficeRequest("Кто сейчас президент США?"))
