@@ -2,6 +2,9 @@ package com.ivan.ai.plugins.radio
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
+import java.nio.charset.CharacterCodingException
 
 enum class MetadataSource { ICY, ICECAST_JSON, SHOUTCAST_JSON, NONE }
 
@@ -12,6 +15,19 @@ data class RadioTrackMetadata(val stationName: String, val artist: String? = nul
 }
 
 object RadioTrackParser {
+    /** Decode UTF-8 when valid; fall back to legacy ISO-8859-1. */
+    fun parseIcyBytes(stationName: String, bytes: ByteArray): RadioTrackMetadata {
+        val decoded = try {
+            Charsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(bytes)).toString()
+        } catch (_: CharacterCodingException) {
+            String(bytes, Charsets.ISO_8859_1)
+        }
+        return parseIcyBlock(stationName, decoded)
+    }
+
     /** Extract StreamTitle from ICY blocks with either quote style or an unquoted value. */
     fun parseIcyBlock(stationName: String, block: String): RadioTrackMetadata {
         val match = Regex("""(?is)StreamTitle\s*=\s*(?:'((?:\\.|[^'])*)'|"((?:\\.|[^"])*)"|([^;]*))\s*;""")
