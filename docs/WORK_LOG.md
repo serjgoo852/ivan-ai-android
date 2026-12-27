@@ -4097,6 +4097,6 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - `README_RU.md`: добавлена запись учебного помощника 1.3.1. Manifest: только StudyAssistantActivity получает `adjustResize`; ручной Huawei keyboard/scroll test остаётся pending.
 - Изменённые пути: Manifest, GemmaProvider, PluginInstallPayload, InstalledPluginStorePolicyTest (new), README. Не менялись OverlayController и все защищённые зоны: applicationId, подпись, LocalMemoryStore/ivan_memory.enc/Keystore, TTS, VoiceController, камера, таймеры, радио, игры.
 - Draft PR #57 создан для CI; PR #55 оставлен открытым. Никакого merge не было.
-- Online Context JVM Tests run `52048136083` — SUCCESS. Android Debug Build run `52048135977` — SUCCESS; шаг JVM unit tests, assembleDebug, persistent signing validation, GigaChat/search preflight и upload artifact прошли.
-- Artifact `17951830216` (`ivan-ai-android-debug`), 100,837,926 bytes; SHA-256 `0c246f198a49717fe260bce5f9de5bae00f9d09cc1f72fe7bd7a96f03b8a9468`; expires 2027-01-03 03:06:07 UTC.
+- Online Context JVM Tests run `52048502396` — SUCCESS. Android Debug Build run `52048502381` — SUCCESS; шаг JVM unit tests, assembleDebug, persistent signing validation, GigaChat/search preflight и upload artifact прошли.
+- Artifact `17951482221` (`ivan-ai-android-debug`), 100,837,769 bytes; SHA-256 `4fa11f8a84da9e3057625975aa434ee8a902bff2da46080ecbea3d4a4d430857`; expires 2027-01-03 03:10:39 UTC.
 - Указанные CI относятся к code SHA `ffda910...`; docs-only commit после записи результатов не меняет код.
