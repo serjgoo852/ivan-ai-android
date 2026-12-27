@@ -180,17 +180,21 @@ class LinkTextParserTest {
     }
 
     @Test
-    fun stripsEmphasisAroundRawAndMarkdownLinksWithoutMovingLinkRanges() {
-        val parsed = LinkTextParser.parse("*[сайт](https://example.com)* и **https://example.org/path**")
-        assertEquals("сайт и https://example.org/path", parsed.text)
+    fun stripsEmphasisAroundMarkdownLinksWithoutMovingLinkRanges() {
+        val parsed = LinkTextParser.parse("*[сайт](https://example.com)* и **[второй](https://example.org/path)**")
+        assertEquals("сайт и второй", parsed.text)
         assertEquals(2, parsed.links.size)
         assertEquals("сайт", parsed.text.substring(parsed.links[0].start, parsed.links[0].endExclusive))
         assertEquals("https://example.com", parsed.links[0].url)
+        assertEquals("второй", parsed.text.substring(parsed.links[1].start, parsed.links[1].endExclusive))
         assertEquals("https://example.org/path", parsed.links[1].url)
-        assertEquals(
-            "https://example.org/path",
-            parsed.text.substring(parsed.links[1].start, parsed.links[1].endExclusive)
-        )
+    }
+
+    @Test
+    fun preservesAsterisksInsideRawUrl() {
+        val parsed = LinkTextParser.parse("Открой https://example.com/a*b")
+        assertEquals("Открой https://example.com/a*b", parsed.text)
+        assertEquals("https://example.com/a*b", parsed.links.single().url)
     }
 
     @Test
