@@ -690,12 +690,14 @@ object GemmaProvider {
             IMAGE_OUTPUT_TOKENS
         )
         val isStudyAssistantRequest = originalPrompt.contains("Ты — учебный помощник для школьника.")
-        val outputTokenLimit = if (isStudyAssistantRequest && imageBytes.isEmpty() && !hasDocumentAttachment) {
+        val isStudyAssistantTextRequest =
+            isStudyAssistantRequest && imageBytes.isEmpty() && !hasDocumentAttachment
+        val outputTokenLimit = if (isStudyAssistantTextRequest) {
             STUDY_ASSISTANT_OUTPUT_TOKENS
         } else {
             baseOutputTokenLimit
         }
-        val generationTimeoutMs = if (isStudyAssistantRequest) {
+        val generationTimeoutMs = if (isStudyAssistantTextRequest) {
             STUDY_ASSISTANT_TIMEOUT_MS
         } else {
             GENERATION_TIMEOUT_MS
