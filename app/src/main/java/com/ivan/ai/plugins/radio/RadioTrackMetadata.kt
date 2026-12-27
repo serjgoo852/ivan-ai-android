@@ -3,6 +3,7 @@ package com.ivan.ai.plugins.radio
 import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.ByteBuffer
+import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.CharacterCodingException
 
@@ -23,7 +24,16 @@ object RadioTrackParser {
                 .onUnmappableCharacter(CodingErrorAction.REPORT)
                 .decode(ByteBuffer.wrap(bytes)).toString()
         } catch (_: CharacterCodingException) {
-            String(bytes, Charsets.ISO_8859_1)
+            // Legacy Russian-language radio servers commonly encode ICY blocks as Windows-1251.
+            // ISO-8859-1 is retained as the final fallback for Western European stations.
+            val cyrillic = runCatching {
+                Charset.forName("windows-1251").newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes)).toString()
+            }.getOrNull()
+            cyrillic?.takeIf { it.any { ch -> ch in '\u0400'..'\u04FF' } }
+                ?: String(bytes, Charsets.ISO_8859_1)
         }
         return parseIcyBlock(stationName, decoded)
     }
