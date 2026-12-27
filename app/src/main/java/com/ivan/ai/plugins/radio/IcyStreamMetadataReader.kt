@@ -50,7 +50,7 @@ internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetada
                         val lengthByte = input.read()
                         if (lengthByte < 0) break
                         val size = lengthByte * 16
-                        if (size == 0) { if (isCurrent(runId)) onMetadata(RadioTrackParser.parse(stationName, null)); continue }
+                        if (size == 0) continue
                         val bytes = ByteArray(size)
                         var offset = 0
                         while (offset < size && isCurrent(runId)) {
@@ -59,8 +59,7 @@ internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetada
                             offset += count
                         }
                         if (offset == size) {
-                            val block = String(bytes, Charsets.ISO_8859_1)
-                            if (isCurrent(runId)) onMetadata(RadioTrackParser.parseIcyBlock(stationName, block))
+                            if (isCurrent(runId)) onMetadata(RadioTrackParser.parseIcyBytes(stationName, bytes))
                         }
                     }
                 }
