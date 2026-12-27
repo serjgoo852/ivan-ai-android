@@ -119,6 +119,7 @@ class OnlineQueryRulesTest {
         val cases = mapOf(
             "Нужна фото тигр бенгальский" to "тигр бенгальский",
             "Покажи картинку бенгальского тигра" to "бенгальского тигра",
+            "Покажи картинку с тигром" to "тигром",
             "Найди изображения амурского тигра" to "амурского тигра",
             "Нужна фотография снежного барса" to "снежного барса",
             "Фото тигра" to "тигра"
@@ -143,6 +144,15 @@ class OnlineQueryRulesTest {
             assertNull("Unexpected image search for: $prompt", OnlineQueryRules.imageSearchLink(prompt))
         }
         assertNull(OnlineQueryRules.imageSearchLink("Покажи фото тигра", hasAttachment = true))
+    }
+
+    @Test fun disabledOnlineSearchDoesNotCreateAnImageSearchContext() {
+        val context = OnlineContextProvider.enrichPrompt(
+            userPrompt = "Покажи фото тигра",
+            onlineSearchEnabled = false
+        )
+        assertFalse(context.contains("yandex.ru/images/search"))
+        assertTrue(context.contains("Онлайн-поиск выключен"))
     }
 
     @Test fun recognizesCurrentOfficeQuestionsAsFreshFacts() {
