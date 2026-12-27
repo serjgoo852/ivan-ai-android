@@ -169,6 +169,38 @@ class LinkTextParserTest {
         assertEquals("https://example.com", link.url)
     }
 
+
+    @Test
+    fun stripsSingleAndDoubleEmphasisAndRemapsMarkdownLinkRanges() {
+        val parsed = LinkTextParser.parse("*курсив* и **жирный**; **[ссылка](https://example.com)**")
+        assertEquals("курсив и жирный; ссылка", parsed.text)
+        val link = parsed.links.single()
+        assertEquals("ссылка", parsed.text.substring(link.start, link.endExclusive))
+        assertEquals("https://example.com", link.url)
+    }
+
+    @Test
+    fun stripsEmphasisAroundRawAndMarkdownLinksWithoutMovingLinkRanges() {
+        val parsed = LinkTextParser.parse("*[сайт](https://example.com)* и **https://example.org/path**")
+        assertEquals("сайт и https://example.org/path", parsed.text)
+        assertEquals(2, parsed.links.size)
+        assertEquals("сайт", parsed.text.substring(parsed.links[0].start, parsed.links[0].endExclusive))
+        assertEquals("https://example.com", parsed.links[0].url)
+        assertEquals("https://example.org/path", parsed.links[1].url)
+        assertEquals(
+            "https://example.org/path",
+            parsed.text.substring(parsed.links[1].start, parsed.links[1].endExclusive)
+        )
+    }
+
+    @Test
+    fun preservesMathMultiplicationEscapedAndUnpairedAsterisks() {
+        val source = "2 * 3 = 6; 2*3; x*y; a * b; \$a*b\$; \\\\(x*y\\\\); один * знак; **непарный"
+        val parsed = LinkTextParser.parse(source)
+        assertEquals(source, parsed.text)
+        assertTrue(parsed.links.isEmpty())
+    }
+
     private fun assertLink(
         parsed: ParsedLinkText,
         index: Int,
