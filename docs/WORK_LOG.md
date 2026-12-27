@@ -4016,3 +4016,10 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
 
+## 2026-12-27 — Study Assistant navigation device verification
+
+- User device test: PASS. The chat command "Учебник" / "Открыть учебник" opens the Study Assistant textbook successfully.
+- Branch: `feature/global-online-intelligence`; tested HEAD: `3b29e3b64f9db938b8021640ef99a7d68f7f3ebe2899fdb282ade271a20f0861`.
+- CI: Android Debug Build PASS ([run 52029707950](https://github.com/serjgoo852/ivan-ai-android/actions/runs/52029707950)); Online Context JVM Tests PASS ([run 52029707964](https://github.com/serjgoo852/ivan-ai-android/actions/runs/52029707964)).
+- PR #56 remains draft/unmerged. No changes to `main`.
+
