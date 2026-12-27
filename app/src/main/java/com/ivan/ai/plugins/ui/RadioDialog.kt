@@ -60,6 +60,9 @@ class RadioDialog(
     private lateinit var favoritesFilterButton: TextView
     private lateinit var status: TextView
     private lateinit var currentStation: TextView
+    private lateinit var currentTrack: TextView
+    private lateinit var findTrackButton: Button
+    private lateinit var downloadTrackButton: Button
     private lateinit var playPauseButton: Button
     private lateinit var toolsPanel: LinearLayout
     private lateinit var searchInput: EditText
@@ -144,6 +147,34 @@ class RadioDialog(
             background = cardBackground(0xFF204A62.toInt())
         }
         root.addView(currentStation)
+
+        currentTrack = TextView(uiContext).apply {
+            text = "Тег недоступен"
+            textSize = 15f
+            setTextColor(0xFFB8D7E3.toInt())
+            setPadding(dp(10), dp(6), dp(10), dp(8))
+        }
+        root.addView(currentTrack)
+        val trackActions = LinearLayout(uiContext).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        findTrackButton = Button(uiContext).apply {
+            text = "Найти трек"; isAllCaps = false; minHeight = dp(42); styleButton(this); isEnabled = false
+            setDebouncedClickListener {
+                val snapshot = RadioPlaybackState.current()
+                if (snapshot.hasTrack) runCatching {
+                    activity.startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, snapshot.searchQuery))
+                }.onFailure { Toast.makeText(uiContext, "Не найдено приложение для поиска", Toast.LENGTH_SHORT).show() }
+            }
+        }
+        downloadTrackButton = Button(uiContext).apply {
+            text = "Скачать трек"; isAllCaps = false; minHeight = dp(42); styleButton(this); isEnabled = false
+            setDebouncedClickListener { Toast.makeText(uiContext, "Источник загрузки не настроен", Toast.LENGTH_SHORT).show() }
+        }
+        trackActions.addView(findTrackButton, LinearLayout.LayoutParams(0, dp(44), 1f))
+        trackActions.addView(downloadTrackButton, LinearLayout.LayoutParams(0, dp(44), 1f))
+        root.addView(trackActions)
 
         status = TextView(uiContext).apply {
             text = s(R.string.radio_status_ready)
@@ -464,6 +495,9 @@ class RadioDialog(
             RadioPlaybackState.state.collect { snapshot ->
                 if (!activity.isFinishing && !activity.isDestroyed && ::status.isInitialized) {
                     if (snapshot.stationName.isNotBlank()) currentStation.text = snapshot.stationName
+                    currentTrack.text = snapshot.trackLabel
+                    findTrackButton.isEnabled = snapshot.hasTrack
+                    downloadTrackButton.isEnabled = false
                     showStatus(snapshot.state, snapshot.detail)
                 }
             }

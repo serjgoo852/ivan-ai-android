@@ -39,6 +39,13 @@ class RadioPlaybackService : Service() {
         Thread(task, "Ivan-Radio-StreamResolver").apply { isDaemon = true }
     }
     private val handler = Handler(Looper.getMainLooper())
+    private val metadataReader = IcyStreamMetadataReader { metadata ->
+        handler.post {
+            if (metadata.stationName == stationName && !userPaused) {
+                RadioPlaybackState.publishTrack(metadata.artist, metadata.title)
+            }
+        }
+    }
     private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private var timeoutAttemptId = 0L
     private val timeout = Runnable {
@@ -125,6 +132,7 @@ class RadioPlaybackService : Service() {
                     return START_NOT_STICKY
                 }
                 userPaused = true
+                metadataReader.stop()
                 focusPaused = false
                 handler.removeCallbacks(timeout)
                 handler.removeCallbacks(retry)
@@ -220,6 +228,8 @@ class RadioPlaybackService : Service() {
     }
 
     private fun startPlaybackAttempt() {
+        metadataReader.stop()
+        RadioPlaybackState.clearTrack()
         if (userPaused || stationUrl.isBlank()) return
         handler.removeCallbacks(timeout)
         handler.removeCallbacks(retry)
@@ -320,6 +330,7 @@ class RadioPlaybackService : Service() {
             // Pass the same request headers used by the resolver to MediaPlayer.
             // Several radio hosts reject the platform's default user agent or require ICY negotiation.
             next.setDataSource(this, Uri.parse(resolvedUrl), source.requestHeaders)
+            metadataReader.start(resolvedUrl, stationName, source.requestHeaders)
             publish(STATUS_BUFFERING, "Адрес разрешён; ожидание аудиоданных: $stationName")
             timeoutAttemptId = attempt
             handler.removeCallbacks(timeout)
@@ -386,6 +397,8 @@ class RadioPlaybackService : Service() {
     }
 
     private fun failTerminal(reason: String) {
+        metadataReader.stop()
+        RadioPlaybackState.clearTrack()
         playbackAttemptId++
         handler.removeCallbacks(timeout)
         handler.removeCallbacks(retry)
@@ -447,6 +460,8 @@ class RadioPlaybackService : Service() {
     }
 
     private fun stopPlayback() {
+        metadataReader.stop()
+        RadioPlaybackState.clearTrack()
         playbackAttemptId++
         handler.removeCallbacks(timeout)
         handler.removeCallbacks(retry)

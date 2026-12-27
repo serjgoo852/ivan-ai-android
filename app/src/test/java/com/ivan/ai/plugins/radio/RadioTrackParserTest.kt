@@ -1,0 +1,26 @@
+package com.ivan.ai.plugins.radio
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RadioTrackParserTest {
+    @Test fun parsesArtistAndTitle() {
+        val result = RadioTrackParser.parse("Radio", "Artist - Song")
+        assertEquals("Artist", result.artist); assertEquals("Song", result.title)
+        assertEquals("Artist — Song", result.trackLabel)
+    }
+    @Test fun parsesTitleWithoutArtist() {
+        val result = RadioTrackParser.parse("Radio", "Song only")
+        assertEquals(null, result.artist); assertEquals("Song only", result.title)
+    }
+    @Test fun emptyMetadataDoesNotRetainOldTrack() {
+        val result = RadioTrackParser.parse("Radio", " ")
+        assertFalse(result.hasTrack); assertEquals("Тег недоступен", result.trackLabel)
+    }
+    @Test fun parsesNestedIcecastJson() {
+        val result = RadioJsonParser.parse("""{"icestats":{"source":{"title":"Artist - Song","artist":"Artist"}}}""", "Radio", MetadataSource.ICECAST_JSON)
+        assertTrue(result.hasTrack); assertEquals("Artist", result.artist)
+    }
+}

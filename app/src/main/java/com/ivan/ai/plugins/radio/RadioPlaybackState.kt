@@ -6,7 +6,11 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** One in-process source of truth shared by RadioDialog and the chat playback card. */
 object RadioPlaybackState {
-    data class Snapshot(val state: String, val detail: String, val stationName: String, val installed: Boolean = false)
+    data class Snapshot(val state: String, val detail: String, val stationName: String, val installed: Boolean = false, val artist: String = "", val title: String = "") {
+        val hasTrack: Boolean get() = artist.isNotBlank() || title.isNotBlank()
+        val trackLabel: String get() = if (hasTrack) listOf(artist, title).filter { it.isNotBlank() }.joinToString(" — ") else "Тег недоступен"
+        val searchQuery: String get() = listOf(artist, title).filter { it.isNotBlank() }.joinToString(" - ")
+    }
 
     private val mutableState = MutableStateFlow(
         Snapshot(RadioPluginBridge.STATUS_STOPPED, "Радио готово к запуску", "")
@@ -20,6 +24,12 @@ object RadioPlaybackState {
     }
 
     fun publish(state: String, detail: String, stationName: String = mutableState.value.stationName) {
-        mutableState.value = Snapshot(state, detail, stationName, mutableState.value.installed)
+        mutableState.value = mutableState.value.copy(state = state, detail = detail, stationName = stationName)
     }
+
+    fun publishTrack(artist: String?, title: String?) {
+        mutableState.value = mutableState.value.copy(artist = artist.orEmpty().trim(), title = title.orEmpty().trim())
+    }
+
+    fun clearTrack() = publishTrack(null, null)
 }
