@@ -145,6 +145,7 @@ class RadioPlaybackService : Service() {
                 }
                 userPaused = true
                 metadataReader.stop()
+                jsonMetadataReader.stop()
                 focusPaused = false
                 handler.removeCallbacks(timeout)
                 handler.removeCallbacks(retry)
@@ -485,6 +486,7 @@ class RadioPlaybackService : Service() {
 
     private fun stopPlayback() {
         metadataReader.stop()
+        jsonMetadataReader.stop()
         RadioPlaybackState.clearTrack()
         playbackAttemptId++
         handler.removeCallbacks(timeout)
