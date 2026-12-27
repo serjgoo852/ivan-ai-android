@@ -4087,3 +4087,16 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Проверка PR diff: 39 файлов, временные сборки/дампы/отладочные логи не включены. Изменения в `app/build.gradle.kts` относятся к BuildConfig GigaChat и загрузке/проверке root CA; signingConfigs не менялся. Manifest — только регистрация StudyAssistantActivity. applicationId, ivan_memory.enc, Android Keystore, TTS, VoiceController, камера, таймеры, радио и игровые движки не затронуты.
 - CI на merge SHA main: Android Debug Build SUCCESS, run 52032641802; Online Context JVM Tests SUCCESS, run 52032641840. Debug artifact ID `17945027085`.
 - PR #55 оставлен открытым: diff PR #55 содержит 26 путей, из которых 14 не совпадают побайтно с текущим main или отсутствуют в нём; закрытие как полностью вошедшего дубля небезопасно.
+
+
+## 2026-12-27 — Узкий остаточный патч Study Assistant из PR #55
+
+- Ветка `fix/study-assistant-import-tail` создана строго от `main` SHA `53af6516a8860539b1392ce828282f83975f4787590d7a30c42e30b4b899b812`; проверенный кодовый HEAD `ffda910fb952c37c35121852c5287f8543854c0aa6511edd71c186c6889ae9c9`.
+- Добавлен импорт `study_assistant` в общий `PluginInstallPayload.parseJson`. Новый `InstalledPluginStorePolicyTest` проверяет встроенный пакет 1.3.1, SHA-256, диспетчеризацию в Data payload, 20 предметов, политику seed/upgrade и разделение Schema-PNG.
+- `GemmaProvider`: учебные запросы (идентификатор из уже существующего prompt) получают 1024 output tokens и timeout 180 s. Все остальные запросы остаются на прежних значениях; изображения и документы не переводятся на учебный лимит.
+- `README_RU.md`: добавлена запись учебного помощника 1.3.1. Manifest: только StudyAssistantActivity получает `adjustResize`; ручной Huawei keyboard/scroll test остаётся pending.
+- Изменённые пути: Manifest, GemmaProvider, PluginInstallPayload, InstalledPluginStorePolicyTest (new), README. Не менялись OverlayController и все защищённые зоны: applicationId, подпись, LocalMemoryStore/ivan_memory.enc/Keystore, TTS, VoiceController, камера, таймеры, радио, игры.
+- Draft PR #57 создан для CI; PR #55 оставлен открытым. Никакого merge не было.
+- Online Context JVM Tests run `52048136083` — SUCCESS. Android Debug Build run `52048135977` — SUCCESS; шаг JVM unit tests, assembleDebug, persistent signing validation, GigaChat/search preflight и upload artifact прошли.
+- Artifact `17951830216` (`ivan-ai-android-debug`), 100,837,926 bytes; SHA-256 `0c246f198a49717fe260bce5f9de5bae00f9d09cc1f72fe7bd7a96f03b8a9468`; expires 2027-01-03 03:06:07 UTC.
+- Указанные CI относятся к code SHA `ffda910...`; docs-only commit после записи результатов не меняет код.

@@ -3778,3 +3778,16 @@ User requested only two Notes reminder risk fixes plus fresh CI on the resulting
 - Перед merge проверены 39 файлов PR: временных APK, дампов и отладочных логов среди изменений нет. Из защищённых путей затронуты только общие `app/build.gradle.kts` (BuildConfig для GigaChat и проверка сертификата; блок подписи не менялся) и `AndroidManifest.xml` (регистрация StudyAssistantActivity). `applicationId`, подпись, LocalMemoryStore/`ivan_memory.enc`/Keystore, TTS, VoiceController, камера, таймеры, радио и игровые движки не изменялись.
 - На merge SHA CI main: Android Debug Build SUCCESS (run 52032641802), Online Context JVM Tests SUCCESS (run 52032641840). Актуальный artifact этого SHA: `17945027085`.
 - PR #55 не закрыт: сравнение его 26 изменённых файлов с main показало, что 14 файлов имеют отличающееся содержимое/отсутствуют в main; считать его полностью поглощённым PR #56 нельзя.
+
+
+## 2026-12-27 — Узкий остаточный патч Study Assistant из PR #55
+
+- Создана ветка `fix/study-assistant-import-tail` от `main` SHA `53af6516a8860539b1392ce828282f83975f4787590d7a30c42e30b4b899b812`; кодовый проверенный HEAD: `ffda910fb952c37c35121852c5287f8543854c0aa6511edd71c186c6889ae9c9`.
+- В `PluginInstallPayload.kt` добавлен dispatcher для `ENGINE_STUDY_ASSISTANT`; добавлен `InstalledPluginStorePolicyTest` с проверкой SHA-256 встроенного пакета 1.3.1, импорта через общий dispatcher, 20 предметов, seed/upgrade policy и отдельного фильтра Schema-PNG.
+- В `GemmaProvider.kt` только для промпта Study Assistant увеличены output limit до 1024 токенов и timeout до 180 секунд. Общий чат остаётся на прежних 512/120 секунд; ветки image/document сохраняют прежние лимиты и таймаут. В README добавлена версия пакета 1.3.1.
+- Для `StudyAssistantActivity` задан `windowSoftInputMode=adjustResize`: Activity содержит ScrollView с полем задания, настройка нужна для предсказуемого resize/scroll при появлении клавиатуры. Проверка на физическом Huawei ещё требуется.
+- Изменено пять файлов: Manifest, GemmaProvider, PluginInstallPayload, новый JVM test, README. `OverlayController.kt`, applicationId, подпись, ivan_memory.enc/Keystore, TTS, VoiceController, камера, таймеры, радио и игровые движки не затрагивались.
+- Создан draft PR #57 для запуска CI; PR #55 оставлен открытым, merge не выполнялся.
+- Online Context JVM Tests: SUCCESS, run [52048136083](https://github.com/serjgoo852/ivan-ai-android/actions/runs/52048136083). Android Debug Build: SUCCESS, run [52048135977](https://github.com/serjgoo852/ivan-ai-android/actions/runs/52048135977); встроенный шаг `:app:testDebugUnitTest`, сборка APK, подпись и upload прошли.
+- Debug artifact ID `17951830216`, SHA-256 `0c246f198a49717fe260bce5f9de5bae00f9d09cc1f72fe7bd7a96f03b8a9468`, размер 100,837,926 bytes; срок хранения до 2027-01-03 03:06:07 UTC.
+- CI относится к кодовому SHA `ffda910...`; последующее обновление только этих журналов создаёт отдельный docs-only commit и не меняет протестированный код.
