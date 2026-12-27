@@ -35,5 +35,8 @@ object RadioPlaybackState {
         mutableState.value = mutableState.value.copy(artist = normalizedArtist, title = normalizedTitle)
     }
 
-    fun clearTrack() = publishTrack(null, null)
+    /** Explicit station/stop transition: unlike an empty metadata poll, this must clear stale UI state. */
+    fun clearTrack() {
+        mutableState.value = mutableState.value.copy(artist = "", title = "")
+    }
 }
