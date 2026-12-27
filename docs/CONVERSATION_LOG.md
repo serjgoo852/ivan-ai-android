@@ -3706,3 +3706,12 @@ User requested only two Notes reminder risk fixes plus fresh CI on the resulting
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
 
+## 2026-12-27 — Study Assistant textbook navigation confirmed on device (PR #56)
+
+- User confirmed on the Huawei device that the Study Assistant textbook opening command now works, including the phrases "Учебник" and "Открыть учебник".
+- Fix and parser regression tests are on `feature/global-online-intelligence`, HEAD `3b29e3b64f9db938b8021640ef99a7d68f7f3ebe2899fdb282ade271a20f0861`.
+- Android Debug Build: PASS — run [52029707950](https://github.com/serjgoo852/ivan-ai-android/actions/runs/52029707950).
+- Online Context JVM Tests: PASS — run [52029707964](https://github.com/serjgoo852/ivan-ai-android/actions/runs/52029707964).
+- Debug artifact `ivan-ai-android-debug` was produced by the successful build.
+- PR #56 remains open/draft and unmerged. `main` was not changed. No protected modules were modified as part of this navigation fix.
+
