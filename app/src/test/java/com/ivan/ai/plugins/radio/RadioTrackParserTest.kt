@@ -62,6 +62,17 @@ class RadioTrackParserTest {
         assertEquals("Live Song", result.title)
     }
 
+    @Test fun parsesRadioParadiseNowPlayingPayload() {
+        val result = RadioJsonParser.parse(
+            """{"time":190,"artist":"Widowspeak","title":"No Driver","album":"Roses","year":"2026"}""",
+            "Radio Paradise",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals("Widowspeak", result.artist)
+        assertEquals("No Driver", result.title)
+        assertTrue(result.hasTrack)
+    }
+
     @Test fun resolvesOnlyTheVerifiedRadioParadiseMainMixEndpoint() {
         assertEquals(
             "https://api.radioparadise.com/api/now_playing?chan=0",
