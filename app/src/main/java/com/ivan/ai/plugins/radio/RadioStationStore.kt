@@ -88,7 +88,9 @@ class RadioStationStore(context: Context) {
             runCatching {
                 RadioStation(
                     item.getString("id"), item.getString("name"), item.getString("url"),
-                    item.optString("genre", "Моя станция"), true
+                    item.optString("genre", "Моя станция"), true,
+                    item.optString("metadata_url").takeIf { it.isNotBlank() && it != "null" },
+                    runCatching { MetadataSource.valueOf(item.optString("metadata_source", "ICECAST_JSON")) }.getOrDefault(MetadataSource.ICECAST_JSON)
                 )
             }.getOrNull()
         }
@@ -98,7 +100,8 @@ class RadioStationStore(context: Context) {
         val array = JSONArray()
         stations.forEach { station ->
             array.put(JSONObject().put("id", station.id).put("name", station.name)
-                .put("url", station.streamUrl).put("genre", station.genre))
+                .put("url", station.streamUrl).put("genre", station.genre)
+                .put("metadata_url", station.metadataUrl).put("metadata_source", station.metadataSource.name))
         }
         prefs.edit().putString(key, array.toString()).apply()
     }
@@ -182,7 +185,13 @@ class RadioStationStore(context: Context) {
                     "У станции «$name» неверная ссылка. Разрешены только HTTPS URL без логина и пароля."
                 }
                 val id = item.optString("id").trim().ifBlank { "import_" + url.hashCode().toUInt().toString(16) }
-                val station = RadioStation(id, name, url, genre, true)
+                val metadataUrl = item.optString("metadata_url").trim().takeIf { it.isNotBlank() && !it.equals("null", true) }
+                require(metadataUrl == null || RadioStation.isValidStreamUrl(metadataUrl)) {
+                    "У станции «$name» неверный metadata_url. Разрешён только HTTPS URL."
+                }
+                val metadataSource = runCatching { MetadataSource.valueOf(item.optString("metadata_source", "ICECAST_JSON").uppercase()) }
+                    .getOrDefault(MetadataSource.ICECAST_JSON)
+                val station = RadioStation(id, name, url, genre, true, metadataUrl, metadataSource)
                 if (parsed.none { sameStation(it, station) }) parsed += station
             }
             require(parsed.isNotEmpty()) { "В JSON-пакете нет корректных станций." }
