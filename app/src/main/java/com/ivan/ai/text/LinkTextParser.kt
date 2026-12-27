@@ -46,54 +46,102 @@ object LinkTextParser {
 
 
     /**
-     * Removes paired Markdown bold delimiters for plain TextView rendering.
-     * Link offsets are remapped so clickable links remain aligned after cleanup.
+     * Removes paired Markdown emphasis markers while preserving literal asterisks,
+     * math spans, raw URL text, and clickable-link ranges.
      */
     private fun stripBoldMarkers(text: String, links: List<ParsedTextLink>): ParsedLinkText {
-        if (!text.contains("**")) return ParsedLinkText(text, links)
+        if ('*' !in text) return ParsedLinkText(text, links)
 
         val removed = BooleanArray(text.length)
-        var index = 0
-        while (index + 1 < text.length) {
-            if (text.startsWith("**", index) &&
-                (index == 0 || text[index - 1] != '\\') &&
-                index + 2 < text.length && !text[index + 2].isWhitespace()
-            ) {
-                var closing = index + 2
-                var found = false
-                while (closing + 1 < text.length && text[closing] != '\n') {
-                    if (text.startsWith("**", closing) &&
-                        text[closing - 1] != '\\' &&
-                        !text[closing - 1].isWhitespace()
-                    ) {
-                        removed[index] = true
-                        removed[index + 1] = true
-                        removed[closing] = true
-                        removed[closing + 1] = true
-                        index = closing + 2
-                        found = true
-                        break
-                    }
-                    closing++
+        val protectedMath = BooleanArray(text.length)
+        var mathStart = -1
+        for (position in text.indices) {
+            if (text[position] == '$' && !isEscaped(text, position)) {
+                if (mathStart < 0) mathStart = position else {
+                    for (mathPosition in mathStart..position) protectedMath[mathPosition] = true
+                    mathStart = -1
                 }
-                if (!found) index += 2
-            } else {
+            }
+        }
+
+        fun inRawUrl(position: Int): Boolean = links.any { link ->
+            position >= link.start && position < link.endExclusive &&
+                text.substring(link.start, link.endExclusive) == link.url
+        }
+        fun isProtected(position: Int): Boolean =
+            protectedMath[position] || inRawUrl(position) || isEscaped(text, position)
+
+        fun markerWidth(position: Int): Int {
+            if (position >= text.length || text[position] != '*') return 0
+            if (position > 0 && text[position - 1] == '*') return 0
+            val width = if (position + 1 < text.length && text[position + 1] == '*') 2 else 1
+            if (position + width < text.length && text[position + width] == '*') return 0
+            return width
+        }
+        fun canOpen(position: Int, width: Int): Boolean {
+            val after = position + width
+            val leftBoundary = position == 0 || text[position - 1].isWhitespace() ||
+                text[position - 1] in "([{<—–-:;,.!?"
+            return leftBoundary && after < text.length &&
+                !text[after].isWhitespace() && text[after] != '*' && !isProtected(position)
+        }
+        fun canClose(position: Int, width: Int): Boolean {
+            val after = position + width
+            val rightBoundary = after == text.length || text[after].isWhitespace() ||
+                text[after] in ")]}>—–-:;,.!?"
+            return position > 0 && !text[position - 1].isWhitespace() &&
+                text[position - 1] != '*' && rightBoundary && !isProtected(position)
+        }
+
+        var index = 0
+        while (index < text.length) {
+            val width = markerWidth(index)
+            if (width == 0 || !canOpen(index, width)) {
                 index++
+                continue
+            }
+            val contentStart = index + width
+            var closing = contentStart
+            var matchEnd = -1
+            while (closing < text.length && text[closing] != '\n') {
+                val candidateWidth = markerWidth(closing)
+                if (candidateWidth == width && canClose(closing, width)) {
+                    matchEnd = closing + width
+                    break
+                }
+                closing += if (candidateWidth > 0) candidateWidth else 1
+            }
+            if (matchEnd > 0 && text.substring(contentStart, matchEnd - width).isNotBlank()) {
+                for (position in index until contentStart) removed[position] = true
+                for (position in matchEnd - width until matchEnd) removed[position] = true
+                index = matchEnd
+            } else {
+                index += width
             }
         }
 
         if (removed.none { it }) return ParsedLinkText(text, links)
         val clean = StringBuilder(text.length)
         val offsets = IntArray(text.length + 1)
-        for (i in text.indices) {
-            offsets[i] = clean.length
-            if (!removed[i]) clean.append(text[i])
+        for (position in text.indices) {
+            offsets[position] = clean.length
+            if (!removed[position]) clean.append(text[position])
         }
         offsets[text.length] = clean.length
         val remappedLinks = links.map { link ->
             ParsedTextLink(offsets[link.start], offsets[link.endExclusive], link.url)
         }
         return ParsedLinkText(clean.toString(), remappedLinks)
+    }
+
+    private fun isEscaped(text: String, position: Int): Boolean {
+        var backslashes = 0
+        var cursor = position - 1
+        while (cursor >= 0 && text[cursor] == '\\') {
+            backslashes++
+            cursor--
+        }
+        return backslashes % 2 == 1
     }
 
     private data class MarkdownMatch(
