@@ -27,8 +27,12 @@ object RadioPlaybackState {
         mutableState.value = mutableState.value.copy(state = state, detail = detail, stationName = stationName)
     }
 
+    /** Ignore empty/intermediate metadata updates; station changes explicitly clear the track. */
     fun publishTrack(artist: String?, title: String?) {
-        mutableState.value = mutableState.value.copy(artist = artist.orEmpty().trim(), title = title.orEmpty().trim())
+        val normalizedArtist = artist.orEmpty().trim()
+        val normalizedTitle = title.orEmpty().trim()
+        if (normalizedArtist.isBlank() && normalizedTitle.isBlank()) return
+        mutableState.value = mutableState.value.copy(artist = normalizedArtist, title = normalizedTitle)
     }
 
     fun clearTrack() = publishTrack(null, null)
