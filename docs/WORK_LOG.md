@@ -4078,3 +4078,12 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - CI на проверенном кодовом SHA: Android Debug Build SUCCESS (run 52029707950); Online Context JVM Tests SUCCESS (run 52029707964).
 - Сборка для этих тестов: artifact ID 17943609083; SHA-256 d4a420e0d4d99b484f51bbc5f06dc33d320006de7f91018bd0edde10ac160df1.
 - При обновлении feature-ветки сохраняются изменения main, появившиеся после общего предка; никакого force-push не используется.
+
+
+## 2026-12-27 — PR #56: merge и проверка защищённых областей
+
+- Ручная приёмка пользователя на Huawei Nova 12s: GigaChat, независимый веб-поиск, fallback на локальную Gemma, сохранение локального пути вложений (изображения/документы не отправляются удалённому провайдеру), команды открытия «Учебника».
+- PR #56 слит в main merge-коммитом `1b6552d7d857a7c70f97e6a9f6d5e65b19fd6dd3dd0e4f47ee1819b39d90b176`; force-push не использовался.
+- Проверка PR diff: 39 файлов, временные сборки/дампы/отладочные логи не включены. Изменения в `app/build.gradle.kts` относятся к BuildConfig GigaChat и загрузке/проверке root CA; signingConfigs не менялся. Manifest — только регистрация StudyAssistantActivity. applicationId, ivan_memory.enc, Android Keystore, TTS, VoiceController, камера, таймеры, радио и игровые движки не затронуты.
+- CI на merge SHA main: Android Debug Build SUCCESS, run 52032641802; Online Context JVM Tests SUCCESS, run 52032641840. Debug artifact ID `17945027085`.
+- PR #55 оставлен открытым: diff PR #55 содержит 26 путей, из которых 14 не совпадают побайтно с текущим main или отсутствуют в нём; закрытие как полностью вошедшего дубля небезопасно.

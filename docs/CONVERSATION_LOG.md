@@ -3769,3 +3769,12 @@ User requested only two Notes reminder risk fixes plus fresh CI on the resulting
 - Контрольные CI для проверенного кода: Android Debug Build — SUCCESS, run [52029707950](https://github.com/serjgoo852/ivan-ai-android/actions/runs/52029707950); Online Context JVM Tests — SUCCESS, run [52029707964](https://github.com/serjgoo852/ivan-ai-android/actions/runs/52029707964).
 - Debug artifact исходной проверенной сборки: ID `17943609083`, SHA-256 `d4a420e0d4d99b484f51bbc5f06dc33d320006de7f91018bd0edde10ac160df1`.
 - Слияние выполняется с сохранением трёх более новых commits из main; защищённые реализации памяти/Keystore, камеры, таймера, радио и игровых движков не входят в изменённые файлы PR.
+
+
+## 2026-12-27 — PR #56: финальное закрепление слияния
+
+- Пользователь подтвердил ручную проверку на Huawei Nova 12s: GigaChat, независимый веб-поиск, локальный fallback Gemma, защиту локального пути изображений/документов от передачи удалённому провайдеру и команды открытия «Учебника».
+- По решению пользователя PR #56 `feature/global-online-intelligence` слит в `main` обычным merge без force-push. Merge SHA: `1b6552d7d857a7c70f97e6a9f6d5e65b19fd6dd3dd0e4f47ee1819b39d90b176`.
+- Перед merge проверены 39 файлов PR: временных APK, дампов и отладочных логов среди изменений нет. Из защищённых путей затронуты только общие `app/build.gradle.kts` (BuildConfig для GigaChat и проверка сертификата; блок подписи не менялся) и `AndroidManifest.xml` (регистрация StudyAssistantActivity). `applicationId`, подпись, LocalMemoryStore/`ivan_memory.enc`/Keystore, TTS, VoiceController, камера, таймеры, радио и игровые движки не изменялись.
+- На merge SHA CI main: Android Debug Build SUCCESS (run 52032641802), Online Context JVM Tests SUCCESS (run 52032641840). Актуальный artifact этого SHA: `17945027085`.
+- PR #55 не закрыт: сравнение его 26 изменённых файлов с main показало, что 14 файлов имеют отличающееся содержимое/отсутствуют в main; считать его полностью поглощённым PR #56 нельзя.
