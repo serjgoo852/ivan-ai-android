@@ -35,6 +35,29 @@ class RadioTrackParserTest {
         assertFalse(RadioTrackParser.parseIcyBlock("Radio", "StreamUrl='x';").hasTrack)
     }
 
+    @Test fun parsesUtf8IcyMetadataWithoutMojibake() {
+        val payload = "StreamTitle='Моя группа - Песня';".toByteArray(Charsets.UTF_8)
+        val result = RadioTrackParser.parseIcyBytes("Radio", payload)
+        assertEquals("Моя группа", result.artist)
+        assertEquals("Песня", result.title)
+    }
+
+    @Test fun parsesLegacyLatin1IcyMetadata() {
+        val payload = "StreamTitle='Björk - Jóga';".toByteArray(Charsets.ISO_8859_1)
+        val result = RadioTrackParser.parseIcyBytes("Radio", payload)
+        assertEquals("Björk", result.artist)
+        assertEquals("Jóga", result.title)
+    }
+
+    @Test fun emptyTrackUpdateDoesNotEraseLastValidTrack() {
+        RadioPlaybackState.clearTrack()
+        RadioPlaybackState.publishTrack("Artist", "Song")
+        RadioPlaybackState.publishTrack(null, null)
+        assertEquals("Artist", RadioPlaybackState.current().artist)
+        assertEquals("Song", RadioPlaybackState.current().title)
+        RadioPlaybackState.clearTrack()
+    }
+
     @Test fun stationPackKeepsOptionalJsonMetadataConfiguration() {
         val stations = RadioStationStore.parseJson(
             """{"format":"ivan-radio-stations","version":1,"stations":[{"id":"test","name":"Test","url":"https://radio.example/stream","metadata_url":"https://radio.example/status-json.xsl","metadata_source":"ICECAST_JSON"}]}"""
