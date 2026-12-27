@@ -43,7 +43,9 @@ object RadioTrackParser {
 
     /** Extract StreamTitle from ICY blocks with either quote style or an unquoted value. */
     fun parseIcyBlock(stationName: String, block: String): RadioTrackMetadata {
-        val match = Regex("""(?is)StreamTitle\s*=\s*(?:'((?:\\.|[^'])*)'|"((?:\\.|[^"])*)"|([^;]*))\s*;""")
+        // Some non-compliant servers omit the final semicolon or terminate the
+        // metadata block immediately after the quoted StreamTitle value.
+        val match = Regex("""(?is)StreamTitle\s*=\s*(?:'((?:\\.|[^'])*)'|"((?:\\.|[^"])*)"|([^;]*?))\s*(?:;|$)""")
             .find(block) ?: return RadioTrackMetadata(stationName, source = MetadataSource.ICY)
         val raw = match.groupValues.drop(1).firstOrNull { it.isNotEmpty() }.orEmpty()
         val title = raw.replace("\\'", "'").replace("\\\"", "\"").replace("\\\\", "\\").trim()
