@@ -2,9 +2,11 @@ package com.ivan.ai.plugins.ui
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.SearchManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
