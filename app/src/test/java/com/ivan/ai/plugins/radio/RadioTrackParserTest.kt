@@ -49,6 +49,14 @@ class RadioTrackParserTest {
         assertEquals("Jóga", result.title)
     }
 
+    @Test fun parsesLegacyWindows1251RussianIcyMetadata() {
+        val charset = java.nio.charset.Charset.forName("windows-1251")
+        val payload = "StreamTitle='Моя группа - Русская песня';".toByteArray(charset)
+        val result = RadioTrackParser.parseIcyBytes("Radio", payload)
+        assertEquals("Моя группа", result.artist)
+        assertEquals("Русская песня", result.title)
+    }
+
     @Test fun emptyTrackUpdateDoesNotEraseLastValidTrack() {
         RadioPlaybackState.clearTrack()
         RadioPlaybackState.publishTrack("Artist", "Song")
