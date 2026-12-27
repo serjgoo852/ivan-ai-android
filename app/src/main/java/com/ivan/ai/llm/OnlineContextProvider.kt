@@ -356,7 +356,8 @@ object OnlineContextProvider {
             currentFactPattern.containsMatchIn(text) ||
             OnlineQueryRules.isCurrentOfficeRequest(text) ||
             isCurrencyRequest(text) ||
-            isContactRequest(text)
+            isContactRequest(text) ||
+            OnlineQueryRules.imageSearchLink(text) != null
         val isLinkRequest = OnlineQueryRules.isLinkRequest(text)
         val isTimeOnly = timeOnlyPatterns.any { it.containsMatchIn(text) }
         if (isTimeOnly && !hasLiveSubject && !explicitSearchPattern.containsMatchIn(text)) return false
@@ -402,6 +403,20 @@ object OnlineContextProvider {
         onPhaseChanged: (AssistantPhase) -> Unit,
         onSiteActivity: (AssistantSiteActivity) -> Unit
     ): String {
+        // Explicit image intent returns a clickable search URL, not an in-chat gallery.
+        OnlineQueryRules.imageSearchLink(prompt)?.let { imageUrl ->
+            val link = OnlineQueryRules.formatMarkdownLink("Поиск изображений", imageUrl)
+                ?: return "Не удалось сформировать безопасную ссылку для поиска изображений."
+            onSiteActivity(
+                AssistantSiteActivity(
+                    "Поиск изображений",
+                    imageUrl,
+                    AssistantSiteStage.FOUND
+                )
+            )
+            return "ПОЛЬЗОВАТЕЛЬ ЯВНО ЗАПРОСИЛ ИЗОБРАЖЕНИЯ. Выдай следующую кликабельную ссылку без изменений: " +
+                link + ". Не утверждай, что изображения уже показаны или загружены в чат."
+        }
         val contactRequest = isContactRequest(prompt)
         val linkRequest = OnlineQueryRules.isLinkRequest(prompt)
         val officialLink = if (linkRequest) OnlineQueryRules.officialSiteLink(prompt) else null
