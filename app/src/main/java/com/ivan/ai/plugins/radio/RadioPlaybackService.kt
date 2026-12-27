@@ -112,7 +112,7 @@ class RadioPlaybackService : Service() {
                 stationName = intent.getStringExtra(EXTRA_NAME).orEmpty()
                 stationUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
                 val selectedStation = RadioStationStore(this).all().firstOrNull { it.streamUrl == stationUrl }
-                metadataUrl = selectedStation?.metadataUrl
+                metadataUrl = selectedStation?.metadataUrl ?: RadioMetadataDefaults.metadataUrl(stationUrl)
                 metadataSource = selectedStation?.metadataSource ?: MetadataSource.ICECAST_JSON
                 if (stationName.isBlank() || !RadioStation.isValidStreamUrl(stationUrl)) {
                     publish(STATUS_ERROR, "Некорректная станция: требуется название и HTTPS URL аудиопотока")
@@ -162,7 +162,7 @@ class RadioPlaybackService : Service() {
                     if (station != null) {
                         stationName = station.name
                         stationUrl = station.streamUrl
-                        metadataUrl = station.metadataUrl
+                        metadataUrl = station.metadataUrl ?: RadioMetadataDefaults.metadataUrl(stationUrl)
                         metadataSource = station.metadataSource
                     }
                 }
@@ -210,7 +210,7 @@ class RadioPlaybackService : Service() {
                 RadioStationStore(this).setCurrentIndex(index)
                 stationName = station.name
                 stationUrl = station.streamUrl
-                metadataUrl = station.metadataUrl
+                metadataUrl = station.metadataUrl ?: RadioMetadataDefaults.metadataUrl(stationUrl)
                 metadataSource = station.metadataSource
                 retryCount = 0
                 userPaused = false
