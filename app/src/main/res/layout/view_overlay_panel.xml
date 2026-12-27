@@ -472,6 +472,22 @@
                 android:singleLine="true" />
 
             <Button
+                android:id="@+id/pasteClipboardButton"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="4dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:background="@drawable/bg_button_light"
+                android:text="📋"
+                android:contentDescription="@string/paste_clipboard_description"
+                android:textColor="@color/blue_700"
+                android:textSize="19sp"
+                android:gravity="center"
+                android:singleLine="true" />
+
+            <Button
                 android:id="@+id/addAttachmentButton"
                 android:layout_width="48dp"
                 android:layout_height="44dp"

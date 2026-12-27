@@ -75,6 +75,8 @@
     <string name="import_file_short">FILE</string>
     <string name="add_attachment_button">+</string>
     <string name="add_attachment_description">Add photo or file</string>
+    <string name="paste_clipboard_description">Paste text from clipboard</string>
+    <string name="clipboard_empty">Clipboard is empty</string>
     <string name="attachment_chooser_title">Add attachment</string>
     <string name="attachment_choice_photo">Photo</string>
     <string name="attachment_choice_file">File</string>

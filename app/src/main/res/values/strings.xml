@@ -61,6 +61,15 @@
     <string name="assistant_phase_reading_site">Читаю найденный сайт…</string>
     <string name="assistant_phase_writing">Формирую ответ…</string>
     <string name="assistant_phase_speaking">Отвечаю голосом…</string>
+    <string name="assistant_gigachat_connecting">Подключаюсь к GigaChat…</string>
+    <string name="assistant_gigachat_authorizing">Запрашиваю токен OAuth…</string>
+    <string name="assistant_gigachat_authenticating">Получаю токен доступа…</string>
+    <string name="assistant_gigachat_sending">Отправляю запрос в GigaChat…</string>
+    <string name="assistant_gigachat_reading">Читаю ответ GigaChat…</string>
+    <string name="assistant_gigachat_received">Ответ GigaChat получен</string>
+    <string name="assistant_gigachat_failed">Ошибка GigaChat</string>
+    <string name="assistant_gigachat_cancelled">Запрос GigaChat отменён</string>
+    <string name="assistant_gigachat_fallback">Перехожу на локальную модель</string>
     <string name="assistant_activity_title">Действия Ивана</string>
     <string name="assistant_activity_expand">Развернуть</string>
     <string name="assistant_activity_collapse">Свернуть</string>
@@ -76,6 +85,8 @@
     <string name="import_file_short">ФАЙЛ</string>
     <string name="add_attachment_button">+</string>
     <string name="add_attachment_description">Добавить фото или файл</string>
+    <string name="paste_clipboard_description">Вставить текст из буфера обмена</string>
+    <string name="clipboard_empty">Буфер обмена пуст</string>
     <string name="attachment_chooser_title">Добавить вложение</string>
     <string name="attachment_choice_photo">Фото</string>
     <string name="attachment_choice_file">Файл</string>

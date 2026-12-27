@@ -3760,3 +3760,12 @@ User requested only two Notes reminder risk fixes plus fresh CI on the resulting
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
 
+
+
+## 2026-12-27 — PR #56: полная проверка на Huawei Nova 12s
+
+- Пользователь подтвердил на устройстве работоспособность всех четырёх сценариев PR #56: ответы через GigaChat, отдельный онлайн-поиск, автоматический локальный fallback на Gemma при недоступности GigaChat и открытие «Учебника» командой из чата.
+- Это подтверждение относится к реальной проверке на Huawei Nova 12s, а не только к CI.
+- Контрольные CI для проверенного кода: Android Debug Build — SUCCESS, run [52029707950](https://github.com/serjgoo852/ivan-ai-android/actions/runs/52029707950); Online Context JVM Tests — SUCCESS, run [52029707964](https://github.com/serjgoo852/ivan-ai-android/actions/runs/52029707964).
+- Debug artifact исходной проверенной сборки: ID `17943609083`, SHA-256 `d4a420e0d4d99b484f51bbc5f06dc33d320006de7f91018bd0edde10ac160df1`.
+- Слияние выполняется с сохранением трёх более новых commits из main; защищённые реализации памяти/Keystore, камеры, таймера, радио и игровых движков не входят в изменённые файлы PR.

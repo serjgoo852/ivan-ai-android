@@ -4070,3 +4070,11 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
 
+
+
+## 2026-12-27 — PR #56: пользовательская приёмка на Huawei Nova 12s
+
+- Пользователь подтвердил успешную проверку на устройстве: GigaChat отвечает; онлайн-поиск работает отдельно; при недоступности GigaChat срабатывает локальный fallback Gemma; команда «Учебник» открывает Study Assistant.
+- CI на проверенном кодовом SHA: Android Debug Build SUCCESS (run 52029707950); Online Context JVM Tests SUCCESS (run 52029707964).
+- Сборка для этих тестов: artifact ID 17943609083; SHA-256 d4a420e0d4d99b484f51bbc5f06dc33d320006de7f91018bd0edde10ac160df1.
+- При обновлении feature-ветки сохраняются изменения main, появившиеся после общего предка; никакого force-push не используется.
