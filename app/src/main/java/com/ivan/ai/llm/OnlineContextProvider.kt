@@ -402,6 +402,11 @@ object OnlineContextProvider {
         onPhaseChanged: (AssistantPhase) -> Unit,
         onSiteActivity: (AssistantSiteActivity) -> Unit
     ): String {
+        // Attachment requests disable online search upstream.
+        OnlineQueryRules.imageSearchLink(prompt)?.let { url ->
+            return "Для запроса изображений выдай пользователю эту готовую ссылку без изменений: " +
+                "[Поиск изображений]($url). Не утверждай, что фотографии показаны в чате."
+        }
         val contactRequest = isContactRequest(prompt)
         val linkRequest = OnlineQueryRules.isLinkRequest(prompt)
         val officialLink = if (linkRequest) OnlineQueryRules.officialSiteLink(prompt) else null

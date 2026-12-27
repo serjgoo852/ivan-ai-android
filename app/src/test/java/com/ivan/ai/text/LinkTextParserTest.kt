@@ -179,4 +179,20 @@ class LinkTextParserTest {
         assertEquals(title, parsed.text.substring(link.start, link.endExclusive))
         assertEquals(url, link.url)
     }
+
+    @Test fun removesSingleAndDoubleEmphasisAndRemapsLinks() {
+        val parsed = LinkTextParser.parse("*Яндекс.Картинки* и **[сайт](https://example.com)**")
+        assertEquals("Яндекс.Картинки и сайт", parsed.text)
+        val link = parsed.links.single()
+        assertEquals("сайт", parsed.text.substring(link.start, link.endExclusive))
+        assertEquals("https://example.com", link.url)
+    }
+
+    @Test fun preservesMultiplicationUnpairedAndUrlStars() {
+        val source = "2 * 3 * 4; 2*3*4; x*y*z; один * знак; https://example.com/a*b"
+        val parsed = LinkTextParser.parse(source)
+        assertEquals(source, parsed.text)
+        assertEquals("https://example.com/a*b", parsed.links.single().url)
+    }
+
 }

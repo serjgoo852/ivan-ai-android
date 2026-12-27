@@ -21,6 +21,23 @@ internal object OnlineQueryRules {
         """(?iu)(?<![\p{L}])(?:кто\s+(?:сейчас\s+)?(?:президент\p{L}*|премьер(?:-министр)?\p{L}*|глава\s+(?:государства|страны|правительства)|канцлер\p{L}*|монарх\p{L}*)|(?:действующ\p{L}*|нынешн\p{L}*|текущ\p{L}*)\s+(?:президент\p{L}*|премьер(?:-министр)?\p{L}*|канцлер\p{L}*|монарх\p{L}*)|who\s+(?:is\s+)?(?:the\s+)?(?:president|prime\s+minister|head\s+of\s+state|chancellor))(?![\p{L}])"""
     )
 
+
+    private val imageRequestPattern = Regex(
+        """(?iu)^\s*(?:(?:нужн[аоы]?|хочу|покажи(?:те)?|найди(?:те)?|поищи(?:те)?|дай(?:те)?|пришли(?:те)?)\s+(?:мне\s+)?)?(?:фото(?:графи(?:я|ю|и|й))?|картин(?:ка|ку|ки|ок)|изображени(?:е|я|й))\s+(?:(?:о|об|про|на|с|со)\s+)?(.+?)\s*[.!?]*\s*$"""
+    )
+    private val imageTheoryPattern = Regex(
+        """(?iu)(?:^|[^\p{L}])(?:как|почему|зачем|что|такое|такой|теори\p{L}*|истори\p{L}*|обработк\p{L}*|работа\p{L}*|опиши(?:те)?|описани\p{L}*|анализ\p{L}*|эт(?:а|у|ой|о|от|ого|их)|вложени\p{L}*)(?:$|[^\p{L}])"""
+    )
+
+    fun imageSearchLink(prompt: String): String? {
+        val subject = imageRequestPattern.matchEntire(prompt)?.groupValues?.get(1)
+            ?.trim()?.trimEnd('.', '!', '?')?.trim() ?: return null
+        if (subject.length < 2 || imageTheoryPattern.containsMatchIn(subject) ||
+            subject.any { it == '[' || it == ']' || it == '\n' }) return null
+        val encoded = java.net.URLEncoder.encode(subject, "UTF-8")
+        return "https://yandex.ru/images/search?text=$encoded"
+    }
+
     fun isLinkRequest(prompt: String): Boolean =
         linkRequestPattern.containsMatchIn(prompt)
 

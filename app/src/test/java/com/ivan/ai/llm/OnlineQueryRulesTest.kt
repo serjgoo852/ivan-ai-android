@@ -121,4 +121,18 @@ class OnlineQueryRulesTest {
         assertTrue(OnlineQueryRules.isCurrentOfficeRequest("Who is the president of the United States?"))
         assertFalse(OnlineQueryRules.isCurrentOfficeRequest("Кто был президентом США в 2000 году?"))
     }
+
+    @Test fun imageSearchRequestsAreExplicitAndEncoded() {
+        for (prompt in listOf("Нужна фото тигр бенгальский", "Покажи картинку тигра",
+            "Найди изображения бенгальского тигра", "Фото бенгальского тигра")) {
+            val url = OnlineQueryRules.imageSearchLink(prompt)
+            assertTrue(url != null && url.startsWith("https://yandex.ru/images/search?text="))
+            assertTrue(url!!.contains("%"))
+        }
+        for (prompt in listOf("Что такое фотография?", "Как работает обработка изображений?",
+            "Опиши эту фотографию", "Фото этой картинки", "Как найти фото тигра?")) {
+            assertEquals(null, OnlineQueryRules.imageSearchLink(prompt))
+        }
+    }
+
 }

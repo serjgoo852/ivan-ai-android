@@ -45,41 +45,49 @@ object LinkTextParser {
     }
 
 
-    /**
-     * Removes paired Markdown bold delimiters for plain TextView rendering.
-     * Link offsets are remapped so clickable links remain aligned after cleanup.
-     */
+    /** Remove paired emphasis delimiters, keeping link offsets and literal multiplication. */
     private fun stripBoldMarkers(text: String, links: List<ParsedTextLink>): ParsedLinkText {
-        if (!text.contains("**")) return ParsedLinkText(text, links)
-
+        if ('*' !in text) return ParsedLinkText(text, links)
         val removed = BooleanArray(text.length)
+        fun inRawUrl(i: Int): Boolean = links.any {
+            i >= it.start && i < it.endExclusive &&
+                text.substring(it.start, it.endExclusive) == it.url
+        }
         var index = 0
-        while (index + 1 < text.length) {
-            if (text.startsWith("**", index) &&
-                (index == 0 || text[index - 1] != '\\') &&
-                index + 2 < text.length && !text[index + 2].isWhitespace()
-            ) {
-                var closing = index + 2
-                var found = false
-                while (closing + 1 < text.length && text[closing] != '\n') {
-                    if (text.startsWith("**", closing) &&
-                        text[closing - 1] != '\\' &&
-                        !text[closing - 1].isWhitespace()
-                    ) {
-                        removed[index] = true
-                        removed[index + 1] = true
-                        removed[closing] = true
-                        removed[closing + 1] = true
-                        index = closing + 2
-                        found = true
-                        break
-                    }
-                    closing++
-                }
-                if (!found) index += 2
-            } else {
+        while (index < text.length) {
+            if (text[index] != '*' || inRawUrl(index) ||
+                (index > 0 && (text[index - 1].isLetterOrDigit() ||
+                    text[index - 1] == '\\' || text[index - 1] == '*'))) {
                 index++
+                continue
             }
+            val width = if (index + 1 < text.length && text[index + 1] == '*') 2 else 1
+            val content = index + width
+            if (content >= text.length || text[content].isWhitespace() || text[content] == '*') {
+                index += width
+                continue
+            }
+            var closing = content
+            var found = false
+            while (closing < text.length && text[closing] != '\n') {
+                if (text[closing] == '*' && !inRawUrl(closing)) {
+                    val after = closing + width
+                    val matches = after <= text.length &&
+                        text.regionMatches(closing, "*".repeat(width), 0, width) &&
+                        (after == text.length || text[after] != '*') &&
+                        text[closing - 1] != '\\' && !text[closing - 1].isWhitespace() &&
+                        (after == text.length || !text[after].isLetterOrDigit())
+                    if (matches) {
+                        for (i in index until content) removed[i] = true
+                        for (i in closing until after) removed[i] = true
+                        index = after
+                        found = true
+                    }
+                    break
+                }
+                closing++
+            }
+            if (!found) index += width
         }
 
         if (removed.none { it }) return ParsedLinkText(text, links)
