@@ -35,6 +35,19 @@ class RadioTrackParserTest {
         assertFalse(RadioTrackParser.parseIcyBlock("Radio", "StreamUrl='x';").hasTrack)
     }
 
+    @Test fun parsesIcyTitleWithLeadingWhitespaceAndUnquotedValue() {
+        val result = RadioTrackParser.parseIcyBlock("Radio", "  StreamTitle = Artist - Song;")
+        assertEquals("Artist", result.artist)
+        assertEquals("Song", result.title)
+    }
+
+    @Test fun parsesIcyTitleWithoutArtistSeparator() {
+        val result = RadioTrackParser.parseIcyBlock("Radio", "StreamTitle='Instrumental';")
+        assertEquals(null, result.artist)
+        assertEquals("Instrumental", result.title)
+        assertTrue(result.hasTrack)
+    }
+
     @Test fun parsesUtf8IcyMetadataWithoutMojibake() {
         val payload = "StreamTitle='Моя группа - Песня';".toByteArray(Charsets.UTF_8)
         val result = RadioTrackParser.parseIcyBytes("Radio", payload)
