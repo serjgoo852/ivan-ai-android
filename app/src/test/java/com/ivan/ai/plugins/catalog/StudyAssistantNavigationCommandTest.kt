@@ -60,7 +60,7 @@ class StudyAssistantNavigationCommandTest {
             "Учебник учебник",
             "Закрой учебник закрой учебник"
         ).forEachIndexed { index, phrase ->
-            val expected = if (index == 3) StudyAssistantNavigationCommand.Action.CLOSE
+            val expected = if (phrase.startsWith("Закрой")) StudyAssistantNavigationCommand.Action.CLOSE
                 else StudyAssistantNavigationCommand.Action.OPEN
             assertEquals("voice transcript: $phrase", expected,
                 StudyAssistantNavigationCommand.parse(phrase))
