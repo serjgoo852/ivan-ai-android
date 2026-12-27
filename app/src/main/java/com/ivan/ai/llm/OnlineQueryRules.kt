@@ -21,6 +21,29 @@ internal object OnlineQueryRules {
         """(?iu)(?<![\p{L}])(?:кто\s+(?:сейчас\s+)?(?:президент\p{L}*|премьер(?:-министр)?\p{L}*|глава\s+(?:государства|страны|правительства)|канцлер\p{L}*|монарх\p{L}*)|(?:действующ\p{L}*|нынешн\p{L}*|текущ\p{L}*)\s+(?:президент\p{L}*|премьер(?:-министр)?\p{L}*|канцлер\p{L}*|монарх\p{L}*)|who\s+(?:is\s+)?(?:the\s+)?(?:president|prime\s+minister|head\s+of\s+state|chancellor))(?![\p{L}])"""
     )
 
+
+    private val imageRequestPattern = Regex(
+        """(?iu)^\s*(?:(?:покажи(?:те)?|найди(?:те)?|поищи(?:те)?|нужн[аоы]?|хочу|дай(?:те)?|пришли(?:те)?)\s+(?:мне\s+)?|(?:мне\s+)?(?:нужн[аоы]?|хочу)\s+)?(?:фото(?:граф(?:ия|ию|ии|ий|иями|иях))?|картин(?:ка|ку|ки|ок|ками|ках)|изображени(?:е|я|й|ями|ях))\s*(?:(?::|[-—])\s*|\s+(?:(?:о|об|про|на|с|со)\s+)?)?(.+?)\s*[.!?]*\s*$"""
+    )
+    private val imageTheoryPattern = Regex(
+        """(?iu)(?:^|[^\p{L}])(?:что\s+такое|как|почему|зачем|что|такое|теори\p{L}*|истори\p{L}*|обработк\p{L}*|работа\p{L}*|опиши(?:те)?|описани\p{L}*|анализ\p{L}*|эт(?:а|у|ой|о|от|ого|их)|вложени\p{L}*)(?:$|[^\p{L}])"""
+    )
+
+    /**
+     * Returns a Yandex Images URL only for an explicit image-search request.
+     * Callers with an attachment must pass hasAttachment=true; attachment flows
+     * normally disable online search before this classifier is reached.
+     */
+    fun imageSearchLink(prompt: String, hasAttachment: Boolean = false): String? {
+        if (hasAttachment) return null
+        val subject = imageRequestPattern.matchEntire(prompt)?.groupValues?.get(1)
+            ?.trim()?.trimEnd('.', '!', '?', ',', ';', ':')?.trim() ?: return null
+        if (subject.length < 2 || imageTheoryPattern.containsMatchIn(subject) ||
+            subject.any { it == '[' || it == ']' || it == '\n' }) return null
+        val encoded = java.net.URLEncoder.encode(subject, "UTF-8")
+        return "https://yandex.ru/images/search?text=$encoded"
+    }
+
     fun isLinkRequest(prompt: String): Boolean =
         linkRequestPattern.containsMatchIn(prompt)
 
