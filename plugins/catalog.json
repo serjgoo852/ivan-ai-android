@@ -54,6 +54,15 @@
       "sha256": "54f14c9e21927559e6aa474aee7a432abc57cd5b30a5a70e3f20fbb11e6b719d",
       "title_en": "Notes",
       "description_en": "Local notebook with search and pinned notes."
+    },
+    {
+      "id": "ivan.plugin.study-assistant-8-9",
+      "title": "Учебный помощник 8–9",
+      "description": "Помощь школьникам 8–9 классов: объяснения, пошаговые разборы и мини-тесты по предметам и учебным линиям.",
+      "packageFile": "ivan-study-assistant-8-9.json",
+      "sha256": "2d5279de37c1fe84a1ebdc53839a8884390cb7bcc1b96beec3b590da0b527346",
+      "title_en": "Study Assistant 8–9",
+      "description_en": "Study support for grades 8–9: simple explanations, step-by-step solutions, and mini-tests across core subjects."
     }
   ]
 }

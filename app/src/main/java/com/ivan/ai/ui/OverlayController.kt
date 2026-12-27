@@ -3,6 +3,7 @@ package com.ivan.ai.ui
 import android.content.Context
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.ClipboardManager
 import android.net.Uri
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
@@ -44,6 +45,7 @@ import com.ivan.ai.llm.OnlineContextProvider
 import com.ivan.ai.llm.GemmaProvider
 import com.ivan.ai.llm.AssistantPhase
 import com.ivan.ai.llm.AssistantSiteActivity
+import com.ivan.ai.llm.AssistantGigaChatActivity
 import com.ivan.ai.llm.AssistantActivityEvent
 import com.ivan.ai.llm.AssistantResourceActivity
 import com.ivan.ai.llm.AssistantResourceStage
@@ -435,6 +437,7 @@ class OverlayController(private val context: Context) {
         val settingsButton = view.findViewById<Button>(R.id.settingsButton)
         val settingsPanel = view.findViewById<View>(R.id.settingsPanel)
         val addAttachmentButton = view.findViewById<Button>(R.id.addAttachmentButton)
+        val pasteClipboardButton = view.findViewById<Button>(R.id.pasteClipboardButton)
         val activationFileButton = view.findViewById<Button>(R.id.activationFileButton)
         val activationStatus = view.findViewById<TextView>(R.id.activationStatus)
         val pitchSeekBar = view.findViewById<SeekBar>(R.id.pitchSeekBar)
@@ -478,6 +481,7 @@ class OverlayController(private val context: Context) {
             if (settingsPanel.visibility == View.VISIBLE) refreshTtsVoiceOptions(ttsVoiceSpinner)
         }
         addAttachmentButton.setOnClickListener { showAttachmentChooser() }
+        pasteClipboardButton.setOnClickListener { pasteClipboardIntoInput(input) }
         activationFileButton.setOnClickListener { launchFilePicker(isActivation = true) }
         pitchSeekBar.max = TtsPitch.MAX_PROGRESS - TtsPitch.MIN_PROGRESS
         pitchSeekBar.progress = ((pitchValue * 100f).toInt() - TtsPitch.MIN_PROGRESS).coerceIn(0, pitchSeekBar.max)
@@ -612,6 +616,30 @@ class OverlayController(private val context: Context) {
         if (adapter.itemCount > 0) {
             recyclerView.scrollToPosition(adapter.itemCount - 1)
         }
+    }
+
+    private fun pasteClipboardIntoInput(input: EditText) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val clip = clipboard?.primaryClip
+        if (clip == null || clip.itemCount == 0) {
+            Toast.makeText(localizedContext(), R.string.clipboard_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val pastedText = clip.getItemAt(0).coerceToText(context)?.toString().orEmpty()
+        if (pastedText.isEmpty()) {
+            Toast.makeText(localizedContext(), R.string.clipboard_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        input.requestFocus()
+        val editable = input.text
+        val selectionStart = input.selectionStart.takeIf { it >= 0 } ?: editable.length
+        val selectionEnd = input.selectionEnd.takeIf { it >= 0 } ?: selectionStart
+        val replaceStart = minOf(selectionStart, selectionEnd).coerceIn(0, editable.length)
+        val replaceEnd = maxOf(selectionStart, selectionEnd).coerceIn(0, editable.length)
+        editable.replace(replaceStart, replaceEnd, pastedText)
+        input.setSelection(replaceStart + pastedText.length)
     }
 
     private fun showAttachmentChooser() {
@@ -942,6 +970,10 @@ class OverlayController(private val context: Context) {
 
     private fun handleRecognizedVoiceText(recognizedText: String) {
         handler.post {
+            if (shouldOpenStudyAssistant(recognizedText)) {
+                launchStudyAssistant()
+                return@post
+            }
             val notesCommand = com.ivan.ai.plugins.notes.NotesNavigationCommandParser.parse(recognizedText)
             if (notesCommand != null) {
                 val reply = com.ivan.ai.plugins.notes.NotesChatHandler.handle(context, recognizedText)
@@ -1006,6 +1038,13 @@ class OverlayController(private val context: Context) {
         preferences.edit().remove(KEY_PENDING_REPLY_AT).apply()
         if (prompt.isBlank()) {
             finishAssistantReply(localizedContext().getString(R.string.model_generation_failed))
+            return
+        }
+
+        // Handle explicit navigation before ChatPluginRouter: navigation commands
+        // are not plugin tool calls and must not depend on pluginResult being non-null.
+        if (imageUris.isEmpty() && documentUris.isEmpty() && shouldOpenStudyAssistant(prompt)) {
+            handler.post { launchStudyAssistant() }
             return
         }
 
@@ -1204,6 +1243,9 @@ class OverlayController(private val context: Context) {
                     },
                     onSiteActivityChanged = { activity ->
                         handler.post { addAssistantSiteActivity(activity) }
+                    },
+                    onGigaChatActivityChanged = { activity ->
+                        handler.post { addAssistantGigaChatActivity(activity) }
                     }
                 ) { answer, error ->
                     if (shouldIgnoreBusyGenerationNotice(
@@ -1551,6 +1593,14 @@ class OverlayController(private val context: Context) {
         updateAssistantActivityPanel()
     }
 
+    private fun addAssistantGigaChatActivity(activity: AssistantGigaChatActivity) {
+        if (assistantActivityEvents.lastOrNull()?.gigaChat != activity) {
+            assistantActivityEvents.add(AssistantActivityEvent(gigaChat = activity))
+            while (assistantActivityEvents.size > 32) assistantActivityEvents.removeAt(0)
+        }
+        updateAssistantActivityPanel()
+    }
+
     private fun addAssistantResourceActivity(activity: AssistantResourceActivity) {
         if (assistantActivityEvents.lastOrNull()?.resource != activity) {
             assistantActivityEvents.add(AssistantActivityEvent(resource = activity))
@@ -1657,6 +1707,29 @@ class OverlayController(private val context: Context) {
             if (restorePanel) runCatching { showPanel() }
         } catch (_: RuntimeException) {
             if (restorePanel) runCatching { showPanel() }
+        }
+    }
+
+    private fun shouldOpenStudyAssistant(text: String): Boolean =
+        com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand.parse(text) ==
+            com.ivan.ai.plugins.catalog.StudyAssistantNavigationCommand.Action.OPEN &&
+            com.ivan.ai.plugins.catalog.InstalledPluginStore(context).studyAssistantPackage() != null &&
+            com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(
+                com.ivan.ai.plugins.catalog.PluginPackage.STUDY_ASSISTANT_PLUGIN_ID, true
+            )
+
+    private fun launchStudyAssistant() {
+        stopCurrentResponse()
+        val intent = Intent(context, com.ivan.ai.plugins.ui.StudyAssistantActivity::class.java).apply {
+            putExtra(com.ivan.ai.plugins.ui.StudyAssistantActivity.EXTRA_RESTORE_OVERLAY, true)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        try {
+            context.startActivity(intent)
+            hidePanel()
+        } catch (error: RuntimeException) {
+            Log.e("IvanAI.StudyAssistant", "STUDY_ASSISTANT_LAUNCH_FAILED", error)
+            Toast.makeText(context, "Не удалось открыть учебный помощник.", Toast.LENGTH_LONG).show()
         }
     }
 
