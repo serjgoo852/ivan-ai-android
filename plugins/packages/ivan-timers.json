@@ -5,7 +5,7 @@
     "name": "Таймеры",
     "title": "Таймеры",
     "description": "Таймеры с фоновым отсчётом, паузой и уведомлением об окончании.",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "engine": "timers",
     "cardSchema": "timers.compact.v1",
     "title_en": "Timers",
