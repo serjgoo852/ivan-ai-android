@@ -35,10 +35,10 @@ object StudyAssistantNavigationCommand {
     private val leadingFillers = setOf("иван", "эй", "ну", "пожалуйста")
     private val trailingFillers = setOf("пожалуйста", "иван")
     private val openVerbs = setOf(
-        "открой", "открыть", "запусти", "запустить",
-        "покажи", "показать", "перейди", "перейти"
+        "открой", "откройте", "открыть", "запусти", "запустите", "запустить",
+        "покажи", "покажите", "показать", "перейди", "перейдите", "перейти"
     )
-    private val targetFillers = setOf("мне", "пожалуйста", "приложение", "раздел")
+    private val targetFillers = setOf("мне", "пожалуйста", "приложение", "раздел", "в")
     private val openTargets = setOf(
         "учебник",
         "учеба",
