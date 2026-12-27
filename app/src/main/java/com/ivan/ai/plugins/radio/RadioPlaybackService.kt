@@ -473,6 +473,7 @@ class RadioPlaybackService : Service() {
 
     override fun onDestroy() {
         stopPlayback()
+        metadataReader.close()
         resolverExecutor.shutdownNow()
         Log.i(TAG, "Radio service destroyed")
         super.onDestroy()

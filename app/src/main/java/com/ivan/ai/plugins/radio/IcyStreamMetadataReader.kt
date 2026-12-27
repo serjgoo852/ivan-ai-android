@@ -7,6 +7,7 @@ import java.net.URL
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicLong
 
 /** Independent ICY metadata connection; it never owns or changes MediaPlayer. */
 internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetadata) -> Unit) {
@@ -14,10 +15,12 @@ internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetada
     private val activeConnection = AtomicReference<HttpURLConnection?>(null)
     @Volatile private var task: Future<*>? = null
     @Volatile private var stopped = true
+    private val generation = AtomicLong(0L)
 
     @Synchronized fun start(url: String, stationName: String, requestHeaders: Map<String, String>) {
         stop()
         stopped = false
+        val runId = generation.incrementAndGet()
         task = executor.submit {
             var connection: HttpURLConnection? = null
             try {
@@ -27,6 +30,7 @@ internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetada
                     setRequestProperty("Icy-MetaData", "1")
                 }
                 activeConnection.set(connection)
+                if (!isCurrent(runId)) { connection.disconnect(); return@submit }
                 connection.connect()
                 val code = connection.responseCode
                 if (code !in 200..299) throw IllegalStateException("ICY metadata HTTP $code")
@@ -35,21 +39,21 @@ internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetada
                 require(interval > 0) { "Некорректный icy-metaint" }
                 BufferedInputStream(connection.inputStream).use { input ->
                     val audio = ByteArray(8192)
-                    while (!stopped && !Thread.currentThread().isInterrupted) {
+                    while (isCurrent(runId) && !Thread.currentThread().isInterrupted) {
                         var remaining = interval
-                        while (remaining > 0 && !stopped) {
+                        while (remaining > 0 && isCurrent(runId)) {
                             val count = input.read(audio, 0, minOf(audio.size, remaining))
                             if (count < 0) return@submit
                             remaining -= count
                         }
-                        if (stopped) break
+                        if (!isCurrent(runId)) break
                         val lengthByte = input.read()
                         if (lengthByte < 0) break
                         val size = lengthByte * 16
-                        if (size == 0) { onMetadata(RadioTrackParser.parse(stationName, null)); continue }
+                        if (size == 0) { if (isCurrent(runId)) onMetadata(RadioTrackParser.parse(stationName, null)); continue }
                         val bytes = ByteArray(size)
                         var offset = 0
-                        while (offset < size && !stopped) {
+                        while (offset < size && isCurrent(runId)) {
                             val count = input.read(bytes, offset, size - offset)
                             if (count < 0) break
                             offset += count
@@ -57,12 +61,12 @@ internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetada
                         if (offset == size) {
                             val block = String(bytes, Charsets.ISO_8859_1)
                             val title = STREAM_TITLE.find(block)?.groupValues?.getOrNull(1)?.replace("\\'", "'")?.replace("\\\\", "\\")?.trim()
-                            onMetadata(RadioTrackParser.parse(stationName, title))
+                            if (isCurrent(runId)) onMetadata(RadioTrackParser.parse(stationName, title))
                         }
                     }
                 }
             } catch (error: Exception) {
-                if (!stopped) Log.i(TAG, "ICY metadata unavailable: " + (error.message ?: error.javaClass.simpleName))
+                if (isCurrent(runId)) Log.i(TAG, "ICY metadata unavailable: " + (error.message ?: error.javaClass.simpleName))
             } finally {
                 activeConnection.compareAndSet(connection, null)
                 connection?.disconnect()
@@ -70,11 +74,19 @@ internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetada
         }
     }
 
+    private fun isCurrent(runId: Long): Boolean = !stopped && generation.get() == runId
+
     @Synchronized fun stop() {
         stopped = true
+        generation.incrementAndGet()
         task?.cancel(true)
         task = null
         activeConnection.getAndSet(null)?.disconnect()
+    }
+
+    @Synchronized fun close() {
+        stop()
+        executor.shutdownNow()
     }
 
     companion object {

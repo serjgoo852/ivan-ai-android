@@ -30,8 +30,12 @@ object RadioJsonParser {
         val root = JSONObject(json)
         val title = findValue(root, titleKeys)
         val artist = findValue(root, artistKeys)
-        return if (!artist.isNullOrBlank()) RadioTrackMetadata(stationName, artist, title, source)
-        else RadioTrackParser.parse(stationName, title, source)
+        if (artist.isNullOrBlank()) return RadioTrackParser.parse(stationName, title, source)
+        val normalizedTitle = title?.let { raw ->
+            val prefix = listOf(" - ", " – ", " — ").firstOrNull { raw.startsWith(artist + it, ignoreCase = true) }
+            if (prefix == null) raw else raw.substring(artist.length + prefix.length).trim()
+        }
+        return RadioTrackMetadata(stationName, artist, normalizedTitle, source)
     }
     private fun findValue(value: Any?, keys: Set<String>): String? = when (value) {
         is JSONObject -> {
