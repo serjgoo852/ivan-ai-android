@@ -12,6 +12,15 @@ data class RadioTrackMetadata(val stationName: String, val artist: String? = nul
 }
 
 object RadioTrackParser {
+    /** Extract StreamTitle from ICY blocks with either quote style or an unquoted value. */
+    fun parseIcyBlock(stationName: String, block: String): RadioTrackMetadata {
+        val match = Regex("""(?is)StreamTitle\s*=\s*(?:'((?:\\.|[^'])*)'|"((?:\\.|[^"])*)"|([^;]*))\s*;""")
+            .find(block) ?: return RadioTrackMetadata(stationName, source = MetadataSource.ICY)
+        val raw = match.groupValues.drop(1).firstOrNull { it.isNotEmpty() }.orEmpty()
+        val title = raw.replace("\\'", "'").replace("\\\"", "\"").replace("\\\\", "\\").trim()
+        return parse(stationName, title, MetadataSource.ICY)
+    }
+
     fun parse(stationName: String, streamTitle: String?, source: MetadataSource = MetadataSource.ICY): RadioTrackMetadata {
         val value = streamTitle?.replace('\u0000', ' ')?.trim().orEmpty()
         if (value.isBlank()) return RadioTrackMetadata(stationName, source = source)

@@ -19,6 +19,22 @@ class RadioTrackParserTest {
         val result = RadioTrackParser.parse("Radio", " ")
         assertFalse(result.hasTrack); assertEquals("Тег недоступен", result.trackLabel)
     }
+    @Test fun parsesIcyStreamTitleWithDoubleQuotes() {
+        val result = RadioTrackParser.parseIcyBlock("Radio", """StreamTitle="Artist - Song";""")
+        assertEquals("Artist", result.artist)
+        assertEquals("Song", result.title)
+    }
+
+    @Test fun parsesIcyStreamTitleWithSingleQuotesAndCaseInsensitiveKey() {
+        val result = RadioTrackParser.parseIcyBlock("Radio", "streamtitle='Artist - Song';")
+        assertEquals("Artist", result.artist)
+        assertEquals("Song", result.title)
+    }
+
+    @Test fun missingIcyStreamTitleProducesEmptyMetadata() {
+        assertFalse(RadioTrackParser.parseIcyBlock("Radio", "StreamUrl='x';").hasTrack)
+    }
+
     @Test fun stationPackKeepsOptionalJsonMetadataConfiguration() {
         val stations = RadioStationStore.parseJson(
             """{"format":"ivan-radio-stations","version":1,"stations":[{"id":"test","name":"Test","url":"https://radio.example/stream","metadata_url":"https://radio.example/status-json.xsl","metadata_source":"ICECAST_JSON"}]}"""

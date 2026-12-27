@@ -60,8 +60,7 @@ internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetada
                         }
                         if (offset == size) {
                             val block = String(bytes, Charsets.ISO_8859_1)
-                            val title = STREAM_TITLE.find(block)?.groupValues?.getOrNull(1)?.replace("\\'", "'")?.replace("\\\\", "\\")?.trim()
-                            if (isCurrent(runId)) onMetadata(RadioTrackParser.parse(stationName, title))
+                            if (isCurrent(runId)) onMetadata(RadioTrackParser.parseIcyBlock(stationName, block))
                         }
                     }
                 }
@@ -91,6 +90,5 @@ internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetada
 
     companion object {
         private const val TAG = "IvanRadioMetadata"
-        private val STREAM_TITLE = Regex("""StreamTitle='(.*?)';""", RegexOption.IGNORE_CASE)
     }
 }
