@@ -11,6 +11,8 @@ class StudyAssistantNavigationCommandTest {
             "Открой учебного помощника",
             "Открой учебник",
             "Открыть учебник",
+            "Открыть учебный помощник",
+            "Открыть учебного помощника",
             "учебник",
             "Открой мне учебник",
             "Открой, пожалуйста, учебник",
@@ -54,6 +56,8 @@ class StudyAssistantNavigationCommandTest {
             "Иван, открой учебник",
             "Ну открой учебный помощник пожалуйста",
             "Открой учебник открой учебник",
+            "Открыть учебник открыть учебник",
+            "Учебник учебник",
             "Закрой учебник закрой учебник"
         ).forEachIndexed { index, phrase ->
             val expected = if (index == 3) StudyAssistantNavigationCommand.Action.CLOSE
