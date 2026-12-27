@@ -88,7 +88,14 @@ class RadioTrackParserTest {
         RadioPlaybackState.publishTrack(null, null)
         assertEquals("Artist", RadioPlaybackState.current().artist)
         assertEquals("Song", RadioPlaybackState.current().title)
+    }
+
+    @Test fun explicitTrackClearRemovesPreviousStationMetadata() {
+        RadioPlaybackState.publishTrack("Previous Artist", "Previous Song")
         RadioPlaybackState.clearTrack()
+        assertFalse(RadioPlaybackState.current().hasTrack)
+        assertEquals("", RadioPlaybackState.current().artist)
+        assertEquals("", RadioPlaybackState.current().title)
     }
 
     @Test fun stationPackKeepsOptionalJsonMetadataConfiguration() {
