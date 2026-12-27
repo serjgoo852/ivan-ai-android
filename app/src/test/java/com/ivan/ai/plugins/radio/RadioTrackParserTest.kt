@@ -19,6 +19,17 @@ class RadioTrackParserTest {
         val result = RadioTrackParser.parse("Radio", " ")
         assertFalse(result.hasTrack); assertEquals("Тег недоступен", result.trackLabel)
     }
+    @Test fun parsesShoutcastJsonStatus() {
+        val result = RadioJsonParser.parse(
+            """{"songtitle":"Artist - Live Song","artist":"Artist"}""",
+            "Radio",
+            MetadataSource.SHOUTCAST_JSON
+        )
+        assertEquals(MetadataSource.SHOUTCAST_JSON, result.source)
+        assertEquals("Artist", result.artist)
+        assertEquals("Live Song", result.title)
+    }
+
     @Test fun parsesNestedIcecastJson() {
         val result = RadioJsonParser.parse("""{"icestats":{"source":{"title":"Artist - Song","artist":"Artist"}}}""", "Radio", MetadataSource.ICECAST_JSON)
         assertTrue(result.hasTrack); assertEquals("Artist", result.artist); assertEquals("Song", result.title)
