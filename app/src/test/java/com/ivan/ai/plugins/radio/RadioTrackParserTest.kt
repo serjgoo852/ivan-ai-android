@@ -62,6 +62,15 @@ class RadioTrackParserTest {
         assertEquals("Live Song", result.title)
     }
 
+    @Test fun resolvesOnlyTheVerifiedRadioParadiseMainMixEndpoint() {
+        assertEquals(
+            "https://api.radioparadise.com/api/now_playing?chan=0",
+            RadioMetadataDefaults.metadataUrl("https://stream.radioparadise.com/mp3-128")
+        )
+        assertEquals(null, RadioMetadataDefaults.metadataUrl("https://ice.somafm.com/groovesalad"))
+        assertEquals(null, RadioMetadataDefaults.metadataUrl("https://stream.radioparadise.com/unknown"))
+    }
+
     @Test fun parsesNestedIcecastJson() {
         val result = RadioJsonParser.parse("""{"icestats":{"source":{"title":"Artist - Song","artist":"Artist"}}}""", "Radio", MetadataSource.ICECAST_JSON)
         assertTrue(result.hasTrack); assertEquals("Artist", result.artist); assertEquals("Song", result.title)
