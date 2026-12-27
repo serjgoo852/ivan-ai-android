@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InstalledPluginStorePolicyTest {
-    private fun bundledStudyAssistantJson(): String {
+    private fun bundledStudyAssistantBytes(): ByteArray {
         val relative = InstalledPluginStorePolicy.STUDY_ASSISTANT_ASSET_PATH
         val candidates = listOf(
             File("app/src/main/assets/$relative"),
@@ -15,12 +15,20 @@ class InstalledPluginStorePolicyTest {
         )
         val asset = candidates.firstOrNull { it.isFile }
             ?: error("Bundled Study Assistant asset was not found.")
-        return asset.readText(Charsets.UTF_8)
+        return asset.readBytes()
     }
+
+    private fun bundledStudyAssistantJson(): String =
+        String(bundledStudyAssistantBytes(), Charsets.UTF_8)
 
     @Test
     fun bundledStudyAssistantCanBeImportedThroughSharedPayloadDispatcher() {
-        val payload = PluginInstallPayload.parseJson(bundledStudyAssistantJson())
+        val bytes = bundledStudyAssistantBytes()
+        assertEquals(
+            InstalledPluginStorePolicy.STUDY_ASSISTANT_SHA256,
+            InstalledPluginStorePolicy.sha256(bytes)
+        )
+        val payload = PluginInstallPayload.parseJson(String(bytes, Charsets.UTF_8))
         assertTrue(payload is PluginInstallPayload.Data)
 
         val pack = (payload as PluginInstallPayload.Data).pack
