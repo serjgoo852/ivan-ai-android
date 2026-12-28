@@ -46,7 +46,8 @@ import kotlinx.coroutines.launch
 
 class RadioDialog(
     private val activity: Activity,
-    private val onImportStationPack: (((Result<Int>) -> Unit) -> Unit) = {}
+    private val onImportStationPack: (((Result<Int>) -> Unit) -> Unit) = {},
+    private val onDownloadTrack: (String, String) -> Unit = { _, _ -> }
 ) {
     // MainActivity already applies the selected locale in attachBaseContext(). Keep the
     // actual Activity context here so AlertDialog receives its live application window token.
@@ -172,7 +173,24 @@ class RadioDialog(
         }
         downloadTrackButton = Button(uiContext).apply {
             text = "Скачать трек"; isAllCaps = false; minHeight = dp(42); styleButton(this); isEnabled = false
-            setDebouncedClickListener { Toast.makeText(uiContext, "Источник загрузки не настроен", Toast.LENGTH_SHORT).show() }
+            setDebouncedClickListener {
+                val snapshot = RadioPlaybackState.current()
+                val url = snapshot.downloadUrl
+                if (!snapshot.hasTrack) return@setDebouncedClickListener
+                if (url.isNullOrBlank()) {
+                    AlertDialog.Builder(uiContext)
+                        .setMessage("Радиостанция не предоставила прямую ссылку на аудиофайл. Открыть поиск этой композиции в браузере?")
+                        .setNegativeButton("Отмена", null)
+                        .setPositiveButton("Найти") { _, _ ->
+                            runCatching {
+                                activity.startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, snapshot.searchQuery))
+                            }.onFailure { Toast.makeText(uiContext, "Не найдено приложение для поиска", Toast.LENGTH_SHORT).show() }
+                        }
+                        .show()
+                } else {
+                    onDownloadTrack(url, snapshot.searchQuery.ifBlank { "ivan-radio-track" })
+                }
+            }
         }
         trackActions.addView(findTrackButton, LinearLayout.LayoutParams(0, dp(44), 1f))
         trackActions.addView(downloadTrackButton, LinearLayout.LayoutParams(0, dp(44), 1f))
@@ -499,7 +517,7 @@ class RadioDialog(
                     if (snapshot.stationName.isNotBlank()) currentStation.text = snapshot.stationName
                     currentTrack.text = snapshot.trackLabel
                     findTrackButton.isEnabled = snapshot.hasTrack
-                    downloadTrackButton.isEnabled = false
+                    downloadTrackButton.isEnabled = snapshot.hasTrack
                     showStatus(snapshot.state, snapshot.detail)
                 }
             }
