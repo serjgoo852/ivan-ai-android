@@ -10,6 +10,8 @@ import android.content.Intent
 import android.net.Uri
 import android.media.AudioManager
 import android.graphics.Typeface
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.drawable.GradientDrawable
 import android.content.res.ColorStateList
 import android.os.Handler
@@ -24,6 +26,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
@@ -38,6 +41,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -57,6 +61,7 @@ class RadioDialog(
     private fun s(resId: Int, vararg args: Any): String = uiContext.getString(resId, *args)
     private val store = RadioStationStore(activity)
     private val io = Executors.newSingleThreadExecutor()
+    private val artworkCache = ConcurrentHashMap<String, Bitmap>()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var selectedIndex = store.currentIndex()
     private lateinit var stationsList: LinearLayout
@@ -715,6 +720,26 @@ class RadioDialog(
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setPadding(0, dp(3), 0, 0)
             })
+            val artwork = ImageView(uiContext).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(0xFF31566D.toInt())
+                    setStroke(dp(1), 0xFF5F9BB0)
+                }
+                clipToOutline = true
+                contentDescription = "Логотип станции ${station.name}"
+                tag = station.imageUrl
+                if (station.imageUrl.isNullOrBlank()) {
+                    setImageDrawable(null)
+                } else {
+                    artworkCache[station.imageUrl]?.let(::setImageBitmap)
+                        ?: loadStationArtwork(station.imageUrl, this)
+                }
+            }
+            row.addView(artwork, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+                rightMargin = dp(10)
+            })
             row.addView(stationInfo, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             val favorite = store.isFavorite(station)
             row.addView(TextView(uiContext).apply {
@@ -780,6 +805,37 @@ class RadioDialog(
                 setTextColor(0xFFB8D7E3.toInt())
                 setPadding(0, dp(4), 0, dp(8))
             })
+        }
+    }
+
+    /** Loads only station-provided HTTPS artwork; failures leave a clean placeholder. */
+    private fun loadStationArtwork(url: String, target: ImageView) {
+        io.execute {
+            val bitmap = runCatching {
+                val connection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 4_000
+                    readTimeout = 5_000
+                    instanceFollowRedirects = false
+                    setRequestProperty("User-Agent", "IvanAI-Radio/1.0")
+                }
+                try {
+                    require(connection.responseCode in 200..299) { "Artwork HTTP error" }
+                    require(connection.contentLength <= 2 * 1024 * 1024 || connection.contentLength < 0) { "Artwork too large" }
+                    connection.inputStream.use { input ->
+                        val bytes = input.readNBytes(2 * 1024 * 1024 + 1)
+                        require(bytes.size <= 2 * 1024 * 1024) { "Artwork too large" }
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            }.getOrNull()
+            if (bitmap != null) {
+                artworkCache[url] = bitmap
+                activity.runOnUiThread {
+                    if (!disposed && target.tag == url) target.setImageBitmap(bitmap)
+                }
+            }
         }
     }
 
