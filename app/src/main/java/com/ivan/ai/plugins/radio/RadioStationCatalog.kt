@@ -88,7 +88,7 @@ object RadioStationCatalog {
                 val item = json.optJSONObject(i) ?: return@mapNotNull null
                 val stream = item.optString("url_resolved").ifBlank { item.optString("url") }.trim()
                 val name = item.optString("name").trim()
-                if (name.isBlank() || !RadioStation.isValidStreamUrl(stream)) return@mapNotNull null
+                if (name.isBlank() || !RadioStation.isValidPlaybackUrl(name, stream)) return@mapNotNull null
                 val tags = item.optString("tags").split(",").map { it.trim() }.filter { it.isNotBlank() }
                 val region = item.optString("state").trim()
                 val country = item.optString("country").trim()
@@ -101,13 +101,13 @@ object RadioStationCatalog {
     }
 
     /**
-     * Uses the same HTTPS redirect and playlist resolver as playback. This verifies that
+     * Uses the same verified redirect and playlist resolver as playback. This verifies that
      * the endpoint exposes a supported audio source; actual audio output is confirmed only
      * when MediaPlayer prepares and starts the station.
      */
-    fun checkStream(streamUrl: String): String? {
-        if (!RadioStation.isValidStreamUrl(streamUrl)) return "Нужна корректная HTTPS-ссылка на поток"
-        return runCatching { RadioStreamResolver.resolve(streamUrl) }
+    fun checkStream(streamUrl: String, stationName: String? = null): String? {
+        if (!RadioStation.isValidPlaybackUrl(stationName.orEmpty(), streamUrl)) return "Нужна корректная HTTPS-ссылка или проверенный поток Радио Дача/Радио Ваня"
+        return runCatching { RadioStreamResolver.resolve(streamUrl, stationName) }
             .fold(
                 onSuccess = { null },
                 onFailure = { error ->
