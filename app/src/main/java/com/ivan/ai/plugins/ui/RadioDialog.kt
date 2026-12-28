@@ -7,6 +7,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.media.AudioManager
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -166,9 +167,7 @@ class RadioDialog(
             text = "Найти трек"; isAllCaps = false; minHeight = dp(42); styleButton(this); isEnabled = false
             setDebouncedClickListener {
                 val snapshot = RadioPlaybackState.current()
-                if (snapshot.hasTrack) runCatching {
-                    activity.startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, snapshot.searchQuery))
-                }.onFailure { Toast.makeText(uiContext, "Не найдено приложение для поиска", Toast.LENGTH_SHORT).show() }
+                if (snapshot.hasTrack) openTrackSearch(snapshot.searchQuery)
             }
         }
         downloadTrackButton = Button(uiContext).apply {
@@ -182,9 +181,7 @@ class RadioDialog(
                         .setMessage("Радиостанция не предоставила прямую ссылку на аудиофайл. Открыть поиск этой композиции в браузере?")
                         .setNegativeButton("Отмена", null)
                         .setPositiveButton("Найти") { _, _ ->
-                            runCatching {
-                                activity.startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, snapshot.searchQuery))
-                            }.onFailure { Toast.makeText(uiContext, "Не найдено приложение для поиска", Toast.LENGTH_SHORT).show() }
+                            openTrackSearch(snapshot.searchQuery)
                         }
                         .show()
                 } else {
@@ -523,6 +520,25 @@ class RadioDialog(
             }
         }
         renderStations()
+    }
+
+    /** Open a real browser search URL; ACTION_WEB_SEARCH is not reliably handled on Huawei devices without GMS. */
+    private fun openTrackSearch(query: String) {
+        if (query.isBlank()) {
+            Toast.makeText(uiContext, "Название композиции пока не получено от станции", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val urls = listOf(
+            "https://yandex.ru/search/?text=${Uri.encode(query)}",
+            "https://www.google.com/search?q=${Uri.encode(query)}"
+        )
+        for (url in urls) {
+            val opened = runCatching {
+                activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }.isSuccess
+            if (opened) return
+        }
+        Toast.makeText(uiContext, "Не удалось открыть браузер для поиска", Toast.LENGTH_LONG).show()
     }
 
     private fun showStatus(state: String, detail: String) {
