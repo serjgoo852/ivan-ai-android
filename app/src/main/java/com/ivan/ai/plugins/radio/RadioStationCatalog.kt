@@ -22,16 +22,19 @@ object RadioStationCatalog {
                 "https://all.api.radio-browser.info/json/stations/search?state=$encoded&limit=40&hidebroken=true&order=clickcount&reverse=true"
             )
         }.distinct()
-        val candidates = linkedMapOf<String, RadioStation>()
-        val failures = mutableListOf<Throwable>()
-        endpoints.forEach { endpoint ->
-            runCatching { fetchStations(endpoint) }
-                .onSuccess { stations -> stations.forEach { station -> candidates.putIfAbsent(station.streamUrl, station) } }
-                .onFailure { failures += it }
+        val executor = Executors.newFixedThreadPool(minOf(endpoints.size, MAX_PARALLEL_CATALOG_REQUESTS))
+        val results = try {
+            val tasks = endpoints.map { endpoint -> Callable { fetchStations(endpoint) } }
+            executor.invokeAll(tasks, CATALOG_BATCH_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                .filterNot { it.isCancelled }
+                .mapNotNull { future -> runCatching { future.get() }.getOrNull() }
+        } finally {
+            executor.shutdownNow()
         }
-        if (candidates.isEmpty() && failures.size == endpoints.size) {
-            val reason = failures.firstOrNull()?.localizedMessage ?: "нет соединения"
-            throw IllegalStateException("Не удалось связаться с каталогом радиостанций: $reason", failures.firstOrNull())
+        val candidates = linkedMapOf<String, RadioStation>()
+        results.flatten().forEach { station -> candidates.putIfAbsent(station.streamUrl, station) }
+        if (candidates.isEmpty() && results.isEmpty()) {
+            throw IllegalStateException("Каталог радиостанций не ответил за ${CATALOG_BATCH_TIMEOUT_MS / 1000} сек.")
         }
         // Do not hide candidates when a preflight request fails: some stations reject probes but play normally.
         return RadioStationStore.deduplicate(candidates.values.toList()).take(safeLimit)
@@ -47,8 +50,8 @@ object RadioStationCatalog {
 
     private fun fetchStations(endpoint: String): List<RadioStation> {
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 8_000
-            readTimeout = 10_000
+            connectTimeout = 5_000
+            readTimeout = 7_000
             requestMethod = "GET"
             setRequestProperty("User-Agent", "IvanAI-Radio/1.2")
             setRequestProperty("Accept", "application/json")
@@ -93,7 +96,6 @@ object RadioStationCatalog {
 
     fun isStreamReachable(streamUrl: String): Boolean = checkStream(streamUrl) == null
 
-    private const val MAX_STREAM_CHECKS = 12
-    private const val MAX_PARALLEL_STREAM_CHECKS = 12
-    private const val STREAM_CHECK_BATCH_TIMEOUT_MS = 10_000L
+    private const val MAX_PARALLEL_CATALOG_REQUESTS = 6
+    private const val CATALOG_BATCH_TIMEOUT_MS = 15_000L
 }
