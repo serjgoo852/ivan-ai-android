@@ -174,8 +174,10 @@ class RadioDialog(
             text = "Скачать трек"; isAllCaps = false; minHeight = dp(42); styleButton(this); isEnabled = false
             setDebouncedClickListener { Toast.makeText(uiContext, "Источник загрузки не настроен", Toast.LENGTH_SHORT).show() }
         }
-        trackActions.addView(findTrackButton, LinearLayout.LayoutParams(0, dp(44), 1f))
-        trackActions.addView(downloadTrackButton, LinearLayout.LayoutParams(0, dp(44), 1f))
+        findTrackButton.apply { minHeight = dp(48); minimumHeight = dp(48); setPadding(dp(10), dp(8), dp(10), dp(8)) }
+        downloadTrackButton.apply { minHeight = dp(48); minimumHeight = dp(48); setPadding(dp(10), dp(8), dp(10), dp(8)) }
+        trackActions.addView(findTrackButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(6) })
+        trackActions.addView(downloadTrackButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(6) })
         root.addView(trackActions)
 
         status = TextView(uiContext).apply {
@@ -195,20 +197,21 @@ class RadioDialog(
             text = label
             isAllCaps = false
             textSize = 11f
-            minHeight = dp(44)
+            minHeight = dp(48)
+            minimumHeight = dp(48)
             minWidth = 0
-            setPadding(dp(2), 0, dp(2), 0)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
             styleButton(this, primary = primary)
             setDebouncedClickListener { onClick() }
         }
         controls.addView(control("⏮ " + s(R.string.radio_previous)) { moveStation(-1) },
-            LinearLayout.LayoutParams(0, dp(46), 1f))
+            LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(5) })
         playPauseButton = control("▶ " + s(R.string.radio_start), primary = true) { togglePlayback() }
-        controls.addView(playPauseButton, LinearLayout.LayoutParams(0, dp(46), 1.15f))
+        controls.addView(playPauseButton, LinearLayout.LayoutParams(0, dp(52), 1.15f).apply { marginStart = dp(5); marginEnd = dp(5) })
         controls.addView(control("⏹ " + s(R.string.radio_stop)) { send(RadioPluginBridge.ACTION_STOP) },
-            LinearLayout.LayoutParams(0, dp(46), 1f))
+            LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(5); marginEnd = dp(5) })
         controls.addView(control("⏭ " + s(R.string.radio_next)) { moveStation(1) },
-            LinearLayout.LayoutParams(0, dp(46), 1f))
+            LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(5) })
         root.addView(controls)
 
         val audioManager = activity.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -243,16 +246,6 @@ class RadioDialog(
         volumeRow.addView(volumeLabel, LinearLayout.LayoutParams(dp(100), -2))
         volumeRow.addView(volumeSeek, LinearLayout.LayoutParams(0, dp(44), 1f))
         root.addView(volumeRow)
-
-        val diagnosticButton = Button(uiContext).apply {
-            text = s(R.string.radio_diagnostic_copy)
-            isAllCaps = false
-            textSize = 12f
-            minHeight = dp(40)
-            styleButton(this)
-            setDebouncedClickListener { showDiagnostic() }
-        }
-        root.addView(diagnosticButton)
 
         val toolsToggle = Button(uiContext).apply {
             text = s(R.string.radio_tools_collapsed)
@@ -289,15 +282,15 @@ class RadioDialog(
             text = label
             isAllCaps = false
             textSize = 11f
-            minHeight = dp(54)
-            minimumHeight = dp(54)
-            setPadding(dp(6), dp(8), dp(6), dp(8))
+            minHeight = dp(52)
+            minimumHeight = dp(52)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
             styleButton(this)
             setDebouncedClickListener { action() }
         }
         val searchActions = LinearLayout(uiContext).apply { orientation = LinearLayout.HORIZONTAL }
         searchButton = toolAction(s(R.string.radio_search)) { searchCatalog(searchInput.text.toString()) }
-        searchActions.addView(searchButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        searchActions.addView(searchButton, LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginEnd = dp(6) })
         importButton = toolAction(s(R.string.radio_import_json_zip)) {
             importButton.isEnabled = false
             showStatus(RadioPluginBridge.STATUS_CONNECTING, s(R.string.radio_waiting_for_file))
@@ -324,13 +317,13 @@ class RadioDialog(
                 showStatus(RadioPluginBridge.STATUS_ERROR, error.localizedMessage ?: s(R.string.radio_file_picker_failed))
             }
         }
-        searchActions.addView(importButton, LinearLayout.LayoutParams(0, dp(48), 1f))
+        searchActions.addView(importButton, LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginStart = dp(6) })
         toolActions.addView(searchActions)
         toolActions.addView(toolAction("＋ " + s(R.string.radio_add_station_short)) { addStation() },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8) })
         urlImportButton = toolAction(s(R.string.radio_import_url)) { promptImportUrl() }
         toolActions.addView(urlImportButton,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8) })
         toolsPanel.addView(toolActions)
         root.addView(toolsPanel)
         toolsToggle.setDebouncedClickListener {
@@ -364,6 +357,11 @@ class RadioDialog(
                     setColor(if (selected) 0xFF168B83.toInt() else 0xFF31566D.toInt())
                     setStroke(dp(1), if (selected) 0xFF8FE3D0.toInt() else 0x665F9BB0)
                 }
+                minWidth = dp(48)
+                minimumWidth = dp(48)
+                minHeight = dp(48)
+                minimumHeight = dp(48)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { action() }
@@ -376,8 +374,8 @@ class RadioDialog(
             favoritesOnly = true
             renderStations()
         }
-        stationFilters.addView(allStationsFilterButton, LinearLayout.LayoutParams(dp(48), dp(40)).apply { rightMargin = dp(8) })
-        stationFilters.addView(favoritesFilterButton, LinearLayout.LayoutParams(dp(48), dp(40)))
+        stationFilters.addView(allStationsFilterButton, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(8) })
+        stationFilters.addView(favoritesFilterButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         root.addView(stationFilters)
         alphabetRow = LinearLayout(uiContext).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -411,8 +409,8 @@ class RadioDialog(
                     val distance = (scroll.height * 0.8f).toInt().coerceAtLeast(dp(220))
                     scroll.smoothScrollBy(0, direction * distance)
                 }
-                layoutParams = LinearLayout.LayoutParams(dp(38), dp(32)).apply {
-                    if (direction < 0) marginEnd = dp(6)
+                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+                    if (direction < 0) marginEnd = dp(8) else marginStart = dp(8)
                 }
             }
             addView(arrowButton("↑", s(R.string.radio_scroll_up), -1))
