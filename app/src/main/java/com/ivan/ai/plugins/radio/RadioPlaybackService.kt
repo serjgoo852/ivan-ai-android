@@ -41,10 +41,13 @@ class RadioPlaybackService : Service() {
         Thread(task, "Ivan-Radio-StreamResolver").apply { isDaemon = true }
     }
     private val handler = Handler(Looper.getMainLooper())
-    private val metadataReader = IcyStreamMetadataReader { metadata ->
-        handler.post {
-            if (metadata.stationName == stationName && !userPaused) {
-                RadioPlaybackState.publishTrack(metadata.artist, metadata.title, metadata.downloadUrl, metadata.source)
+    private val metadataReader: IcyStreamMetadataReader by lazy {
+        IcyStreamMetadataReader { metadata, runId ->
+            handler.post {
+                // Do not let an ICY block queued before a station switch overwrite the new station's track.
+                if (metadataReader.isCurrent(runId) && metadata.stationName == stationName && !userPaused) {
+                    RadioPlaybackState.publishTrack(metadata.artist, metadata.title, metadata.downloadUrl, metadata.source)
+                }
             }
         }
     }
