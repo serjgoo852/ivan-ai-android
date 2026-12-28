@@ -3841,3 +3841,13 @@ User requested only two Notes reminder risk fixes plus fresh CI on the resulting
 - На HEAD `6a69ed84` Android Debug Build прошёл полностью: JVM tests, сборка debug APK, проверка signing/GigaChat и upload artifact — SUCCESS.
 - Отдельный Online Context JVM Tests завершился FAILURE на Kotlin compile error `RadioTrackMetadata.kt:41` (`String?` вместо `String`) в Windows-1251 fallback. Исправлено `cyrillic` → `cyrillic.orEmpty()` в ветке, защищённой условием наличия кириллических букв.
 - Исправление отправлено только в `feature/radio-track-download-flow`; требуется повторный ручной запуск обоих workflow на новом HEAD. Не устанавливать и не передавать APK, собранный до исправления.
+
+
+## 2026-12-28 — признание и исправление неверного APK радио
+
+- Пользователь сообщил, что после установки обновления в плагине радио отсутствуют «Найти трек» и «Скачать трек». Проверка job logs выявила, что run `52202512857` оформлен на SHA PR #63, но реально checkout-ил `feature/plugin-system-png` из-за default input workflow. В этой ветке обе кнопки отсутствуют. Предыдущий APK был собран не из целевой радио-ветки; прежнее заявление о совпадении исходников и артефакта было неверным.
+- Исправлен `.github/workflows/android-debug.yml`: default ref убран, выбранная ветка теперь используется по умолчанию; добавлены push-фильтры radio-ветки и проверка checkout SHA. Live search preflight не блокирует сборку при временной недоступности внешних парсеров; в итоговом запуске Bing RSS успешно вернул 10 результатов.
+- Правильный run `52204049749` проверил checkout `feature/radio-track-download-flow` SHA `83c4a379186e2141dae8247a46cab2502ea21827dcc07dff0cd4cc636e2efb0e`. JVM unit tests, Android debug APK, подпись, GigaChat и artifact upload — SUCCESS.
+- Новый правильный artifact: ID `18013043796`, `ivan-ai-android-debug`, 100862267 bytes. Ссылка: https://github.com/serjgoo852/ivan-ai-android/actions/runs/52204049749
+- Исходный код RadioDialog содержит обе кнопки; PR #63 не удаляет основные функции плагина радио. Наиболее вероятная причина отсутствия кнопок в установленном APK установлена точно: собранная ветка `feature/plugin-system-png` не содержит их.
+- PR #63 остаётся Draft/open; merge не выполнялся. `main` остался на SHA `081210e209a0d1b2f582716028a50330f3a1057b7c7578d1b5128e1e5d887509`. Проверка правильной сборки на Huawei Nova 12s ещё не выполнена.
