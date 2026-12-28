@@ -4191,3 +4191,12 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Добавлены RadioAudioFileValidatorTest и тесты SomaFM metadata routing/parsing. На итоговом code SHA beaadbbd462ed75a4a546c03859db48291d1c7f31f892af046ddde3acab18a64 run 52205783069 завершился SUCCESS: checkout SHA verification, :app:testDebugUnitTest, :app:assembleDebug, persistent signing, GigaChat OAuth/chat completion, Bing RSS live-search preflight и artifact upload — SUCCESS.
 - Artifact ivan-ai-android-debug: ID 18015095120, размер 100867030 bytes, expiry 2027-01-04T01:58:35Z. Run: https://github.com/serjgoo852/ivan-ai-android/actions/runs/52205783069
 - PR #63 остаётся Draft/open, не слит; main не изменялся. Проверка на Huawei Nova 12s ещё pending. Для SomaFM станция не публикует прямой файл трека в now-playing JSON; кнопка скачивания должна корректно сообщить об отсутствии прямого файла и предложить поиск, а не скачивать радиоэфир.
+
+
+## 2026-12-28 — итоговая проверка радио-плагина на телефоне
+
+- Пользовательская проверка: часть радиостанций не показывает название трека; кнопка «Скачать трек» в проверенных случаях открывает браузерный поиск, прямой файл не был получен ни от одной станции.
+- Причина соответствует ограничениям источников: текущая реализация принимает только явный HTTPS URL оригинального файла (download_url / track_url / file_url) из JSON-объекта текущего трека. ICY metadata и audio_url не разрешают скачивание; поток радио не записывается под видом оригинальной песни.
+- Решение пользователя: прекратить дальнейшее расширение универсального скачивания и сохранить текущую реализацию плагина. Не менять main, не сливать PR #63 и не вносить новые изменения кода без отдельной задачи.
+- Проверенный код SHA beaadbbd462ed75a4a546c03859db48291d1c7f31f892af046ddde3acab18a64; Android Debug Build run 52205783069 SUCCESS; artifact 18015095120. После него HEAD ветки продвинут только документацией до 39b729cc8b114b75f02a515f5cd8a58ad462fb5c3e8876a6fc6a7fa6b426c789.
+- PR #63 оставлен Draft/open; main не изменён. Плагин считается сохранённым, с честно зафиксированными ограничениями станций.
