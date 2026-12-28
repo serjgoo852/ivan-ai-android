@@ -856,13 +856,10 @@ class RadioDialog(
         val localMatches = store.all().count { station ->
             station.name.contains(normalized, ignoreCase = true) || station.genre.contains(normalized, ignoreCase = true)
         }
-        if (localMatches > 0) {
-            searchButton.isEnabled = true
-            showStatus(RadioPluginBridge.STATUS_STOPPED, s(R.string.radio_local_matches, localMatches))
-            return
-        }
         searchButton.isEnabled = false
-        showStatus(RadioPluginBridge.STATUS_CONNECTING, s(R.string.radio_searching_catalog))
+        showStatus(RadioPluginBridge.STATUS_CONNECTING,
+            if (localMatches > 0) "Найдено в списке: $localMatches. Ищу дополнительные станции в каталоге…"
+            else s(R.string.radio_searching_catalog))
         io.execute {
             val result = runCatching { RadioStationCatalog.search(normalized) }
             activity.runOnUiThread {
@@ -871,26 +868,31 @@ class RadioDialog(
                 ) return@runOnUiThread
                 searchButton.isEnabled = true
                 result.onSuccess { found ->
-                    if (found.isEmpty()) {
-                        showStatus(RadioPluginBridge.STATUS_ERROR, s(R.string.radio_no_streams_found, normalized))
-                    } else {
-                        found.forEach { station -> runCatching { store.add(station.name, station.streamUrl, station.genre) } }
-                        selectedIndex = store.currentIndex().coerceIn(0, (store.all().size - 1).coerceAtLeast(0))
-                        filterQuery = normalized
-                        renderStations()
-                        val shown = store.all().count { station ->
-                            station.name.contains(normalized, true) || station.genre.contains(normalized, true)
-                        }
-                        showStatus(RadioPluginBridge.STATUS_STOPPED,
-                            if (shown > 0) s(R.string.radio_added_matches, found.size, shown)
-                            else s(R.string.radio_found_clear_filter, found.size))
-                        if (shown == 0) {
-                            filterQuery = ""
-                            renderStations()
+                    if (found.isNotEmpty()) {
+                        found.forEach { station ->
+                            runCatching { store.add(station.name, station.streamUrl, station.genre) }
                         }
                     }
+                    filterQuery = normalized
+                    renderStations()
+                    val shown = store.all().count { station ->
+                        station.name.contains(normalized, true) || station.genre.contains(normalized, true)
+                    }
+                    when {
+                        found.isNotEmpty() -> showStatus(RadioPluginBridge.STATUS_STOPPED,
+                            "Каталог: ${found.size}; в списке найдено: $shown")
+                        shown > 0 -> showStatus(RadioPluginBridge.STATUS_STOPPED,
+                            "Онлайн-каталог не добавил новых станций. Совпадений в сохранённом списке: $shown")
+                        else -> showStatus(RadioPluginBridge.STATUS_ERROR, s(R.string.radio_no_streams_found, normalized))
+                    }
                 }.onFailure { error ->
-                    showStatus(RadioPluginBridge.STATUS_ERROR, s(R.string.radio_catalog_error, sanitizeRadioMessage(error.localizedMessage ?: s(R.string.radio_no_connection))))
+                    if (localMatches > 0) {
+                        showStatus(RadioPluginBridge.STATUS_STOPPED,
+                            "Каталог временно недоступен. Совпадений в сохранённом списке: $localMatches")
+                    } else {
+                        showStatus(RadioPluginBridge.STATUS_ERROR,
+                            s(R.string.radio_catalog_error, sanitizeRadioMessage(error.localizedMessage ?: s(R.string.radio_no_connection))))
+                    }
                 }
             }
         }
