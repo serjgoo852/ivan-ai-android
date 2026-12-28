@@ -46,7 +46,15 @@ internal object RadioStreamResolver {
                 REQUEST_HEADERS.forEach { (name, value) -> setRequestProperty(name, value) }
             }
             try {
-                val code = connection.responseCode
+                Log.i(TAG, "HTTP_REQUEST scheme=${URL(current).protocol} endpoint=${endpointLabel(current)}")
+                val code = try {
+                    connection.responseCode
+                } catch (error: IOException) {
+                    throw IOException(
+                        "Сбой при ожидании HTTP-ответа от ${endpointLabel(current)}: ${error.javaClass.simpleName}: ${error.message.orEmpty()}",
+                        error
+                    )
+                }
                 Log.i(TAG, "HTTP_RESPONSE code=$code contentType=${connection.contentType.orEmpty()} host=${URL(current).host}")
                 if (code in REDIRECT_CODES) {
                     if (++redirects > MAX_REDIRECTS) throw IOException("Слишком много HTTP-редиректов (>$MAX_REDIRECTS).")
@@ -109,6 +117,15 @@ internal object RadioStreamResolver {
                 connection.disconnect()
             }
         }
+    }
+
+    /** Host, optional port and path only; never expose URL query parameters in diagnostics. */
+    internal fun endpointLabel(value: String): String {
+        val uri = runCatching { URI(value.trim()) }.getOrNull() ?: return "некорректный адрес"
+        val host = uri.host ?: return "неизвестный узел"
+        val port = if (uri.port >= 0) ":${uri.port}" else ""
+        val path = uri.rawPath.orEmpty().ifBlank { "/" }
+        return "$host$port$path"
     }
 
     private fun contentTypeFailure(type: String): String {
