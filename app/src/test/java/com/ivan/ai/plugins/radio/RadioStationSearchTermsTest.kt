@@ -5,10 +5,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RadioStationSearchTermsTest {
-    @Test fun expandsPrimorskyKraiIntoCatalogRegionSpellings() {
+    @Test fun mapsPrimorskyKraiToVerifiedVladivostokStationNameSearch() {
         assertEquals(
-            listOf("Приморский край", "Primorskij kraj", "Primorskiy kray", "Primorsky Krai",
-                "Primorye", "Primorsky", "Primorsky Territory", "Primorsky Region", "Far East Russia"),
+            listOf("Владивосток"),
+            RadioStationCatalog.primorskyKraiCityTerms("приморский край")
+        )
+        assertEquals(
+            listOf("Владивосток"),
+            RadioStationCatalog.primorskyKraiCityTerms("primorsky krai")
+        )
+        assertTrue(RadioStationCatalog.primorskyKraiCityTerms("хабаровский край").isEmpty())
+        assertEquals(
+            listOf("Приморский край", "Владивосток"),
             RadioStationCatalog.searchTerms("Приморский край")
         )
     }
