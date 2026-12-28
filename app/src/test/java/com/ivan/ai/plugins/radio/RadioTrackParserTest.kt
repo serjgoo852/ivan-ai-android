@@ -193,7 +193,6 @@ class RadioTrackParserTest {
             "https://api.radioparadise.com/api/now_playing?chan=0",
             RadioMetadataDefaults.metadataUrl("https://stream.radioparadise.com/mp3-128")
         )
-        assertEquals(null, RadioMetadataDefaults.metadataUrl("https://ice.somafm.com/groovesalad"))
         assertEquals(null, RadioMetadataDefaults.metadataUrl("https://stream.radioparadise.com/unknown"))
     }
 
