@@ -1,0 +1,66 @@
+{
+  "format": "ivan-radio-stations",
+  "version": 1,
+  "stations": [
+    {
+      "id": "avtoradio-moscow",
+      "name": "Авторадио — Москва",
+      "url": "https://hls-01-gpm.hostingradio.ru/avtoradio495/playlist.m3u8",
+      "genre": "Популярная музыка, хиты"
+    },
+    {
+      "id": "europa-plus",
+      "name": "Европа Плюс",
+      "url": "https://hls-01-regions.emgsound.ru/11_msk/96/playlist.m3u8",
+      "genre": "Поп, танцевальная музыка"
+    },
+    {
+      "id": "russkoe-radio",
+      "name": "Русское Радио",
+      "url": "https://rusradio.hostingradio.ru/rusradio96.aacp",
+      "genre": "Русская поп-музыка"
+    },
+    {
+      "id": "radio-vanya",
+      "name": "Радио Ваня",
+      "url": "https://icecast-radiovanya.cdnvideo.ru/radiovanya",
+      "genre": "Поп, хиты 90-х и 2000-х"
+    },
+    {
+      "id": "retro-fm",
+      "name": "Ретро FM",
+      "url": "https://hls-01-regions.emgsound.ru/12_spb/playlist.m3u8",
+      "genre": "Хиты 70-х, 80-х и 90-х"
+    },
+    {
+      "id": "dorozhnoe-radio",
+      "name": "Дорожное Радио",
+      "url": "https://hls-01-dorognoe.emgsound.ru/15/playlist.m3u8",
+      "genre": "Поп, шансон, золотые хиты"
+    },
+    {
+      "id": "vesti-fm",
+      "name": "Вести FM",
+      "url": "https://icecast-vgtrk.cdnvideo.ru/vestifm_aac_32kbps",
+      "genre": "Новости, разговорное радио"
+    },
+    {
+      "id": "radio-mayak",
+      "name": "Радио Маяк",
+      "url": "https://icecast-vgtrk.cdnvideo.ru/mayakfm_mp3_128kbps",
+      "genre": "Музыка, новости, разговорное радио"
+    },
+    {
+      "id": "dfm-disc-90",
+      "name": "DFM Дискач 90-х",
+      "url": "https://dfm-disc90.hostingradio.ru/disc9096.aacp",
+      "genre": "Танцевальные хиты 90-х"
+    },
+    {
+      "id": "avtoradio-vladivostok",
+      "name": "Авторадио — Владивосток",
+      "url": "https://stream.pari-radio.ru/ara-aac",
+      "genre": "Популярная музыка, местный эфир"
+    }
+  ]
+}
