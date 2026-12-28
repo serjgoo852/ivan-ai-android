@@ -6,6 +6,8 @@ on:
       - main
       - feature/plugin-system-png
       - feature/global-online-intelligence
+      - feature/radio-track-download-flow
+      - feature/radio-track-download-metadata-audit
     paths:
       - "app/src/main/**"
       - "app/src/test/**"
@@ -44,9 +46,8 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Branch, tag, or commit SHA to build
-        required: true
-        default: feature/plugin-system-png
+        description: Optional branch, tag, or commit SHA; defaults to the branch selected for this workflow run
+        required: false
         type: string
 
 permissions:
