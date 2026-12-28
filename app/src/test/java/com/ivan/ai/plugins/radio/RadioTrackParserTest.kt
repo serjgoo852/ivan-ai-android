@@ -151,6 +151,43 @@ class RadioTrackParserTest {
         assertTrue(result.hasTrack)
     }
 
+    @Test fun resolvesSomaFmGrooveSaladNowPlayingEndpoint() {
+        assertEquals(
+            "https://somafm.com/songs/groovesalad.json",
+            RadioMetadataDefaults.metadataUrl("https://ice.somafm.com/groovesalad")
+        )
+        assertEquals(
+            "https://somafm.com/songs/groovesalad.json",
+            RadioMetadataDefaults.metadataUrl("https://ice5.somafm.com/groovesalad-128-mp3")
+        )
+    }
+
+    @Test fun resolvesSomaFmIndiePopNowPlayingEndpoint() {
+        assertEquals(
+            "https://somafm.com/songs/indiepop.json",
+            RadioMetadataDefaults.metadataUrl("https://ice.somafm.com/indiepop")
+        )
+        assertEquals(
+            "https://somafm.com/songs/indiepop.json",
+            RadioMetadataDefaults.metadataUrl("https://ice5.somafm.com/indiepop-128-aac")
+        )
+    }
+
+    @Test fun doesNotGuessMetadataEndpointForUnknownSomaFmChannel() {
+        assertEquals(null, RadioMetadataDefaults.metadataUrl("https://ice.somafm.com/unknown"))
+        assertEquals(null, RadioMetadataDefaults.metadataUrl("https://radio.example/groovesalad"))
+    }
+
+    @Test fun parsesSomaFmSongsArrayUsingCurrentSongAtIndexZero() {
+        val result = RadioJsonParser.parse(
+            """{"id":"groovesalad","songs":[{"title":"Space Travels","artist":"Lukas Midub & Thomas Lemmer","album":"Shiny Lights"},{"title":"Old Song","artist":"Old Artist"}]}""",
+            "SomaFM Groove Salad",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals("Lukas Midub & Thomas Lemmer", result.artist)
+        assertEquals("Space Travels", result.title)
+    }
+
     @Test fun resolvesOnlyTheVerifiedRadioParadiseMainMixEndpoint() {
         assertEquals(
             "https://api.radioparadise.com/api/now_playing?chan=0",
