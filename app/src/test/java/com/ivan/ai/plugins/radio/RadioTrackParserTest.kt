@@ -149,4 +149,22 @@ class RadioTrackParserTest {
         val result = RadioJsonParser.parse("""{"icestats":{"source":{"title":"Artist - Song","artist":"Artist"}}}""", "Radio", MetadataSource.ICECAST_JSON)
         assertTrue(result.hasTrack); assertEquals("Artist", result.artist); assertEquals("Song", result.title)
     }
+
+    @Test fun parsesExplicitHttpsTrackDownloadUrlFromStationJson() {
+        val result = RadioJsonParser.parse(
+            """{"artist":"Artist","title":"Song","download_url":"https://cdn.example/song.mp3"}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals("https://cdn.example/song.mp3", result.downloadUrl)
+    }
+
+    @Test fun rejectsNonHttpsTrackDownloadUrlFromStationJson() {
+        val result = RadioJsonParser.parse(
+            """{"artist":"Artist","title":"Song","audio_url":"http://cdn.example/song.mp3"}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals(null, result.downloadUrl)
+    }
 }
