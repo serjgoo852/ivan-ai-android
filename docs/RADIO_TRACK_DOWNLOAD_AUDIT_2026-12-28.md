@@ -90,3 +90,27 @@ The two-pass JSON field lookup was kept in a block-bodied Kotlin function; this 
 - На SHA `6a69ed84cbef3a7f846e129d3cf24ed22508a467c0f726ccf7f42e471fa89a75` workflow Android Debug Build завершился SUCCESS: `:app:testDebugUnitTest`, `:app:assembleDebug`, signing/GigaChat preflight и upload artifact прошли.
 - Отдельный Online Context JVM Tests на том же SHA завершился FAILURE: Kotlin compiler сообщил `RadioTrackMetadata.kt:41:43`, nullable `String?` передавался вместо `String` из Windows-1251 fallback.
 - Исправлено в текущей ветке: результат true-ветки теперь `cyrillic.orEmpty()`. Это не меняет выбор кодировки: ветка срабатывает только при наличии кириллических букв. Оба workflow нужно повторно запустить на новом HEAD; artifact старого SHA не использовать.
+
+## Повторная функциональная проверка: название трека, поиск и сохранение
+
+### Now-playing metadata
+- Radio Paradise main mix сохраняет проверенный endpoint https://api.radioparadise.com/api/now_playing?chan=0.
+- Для известных прямых SomaFM stream URL добавлены station-specific endpoints: Groove Salad — https://somafm.com/songs/groovesalad.json; Indie Pop Rocks — https://somafm.com/songs/indiepop.json. Live scrape подтвердил актуальный JSON-формат: корневой songs array, текущая запись songs[0], поля artist и title. Варианты direct host ice.somafm.com и iceN.somafm.com поддержаны только для двух известных channel paths/stream suffixes.
+- RadioJsonParser уже рекурсивно извлекает artist/title из songs[0]; добавлены регрессионные тесты на эту структуру и маршрутизацию metadata URL.
+- Станции без проверенного JSON endpoint продолжают использовать ICY StreamTitle. IcyStreamMetadataReader теперь передаёт generation token; service проверяет isCurrent(runId) на UI thread перед публикацией, исключая старую песню после смены станции.
+
+### Кнопка «Найти трек»
+- Убрана зависимость только от Intent.ACTION_WEB_SEARCH. Кнопка строит браузерный поиск Yandex и при невозможности открытия пробует Google через Intent.ACTION_VIEW. Тот же путь используется из диалога при отсутствии direct file и после ошибки загрузки.
+
+### Кнопка «Скачать трек»
+- Источник по-прежнему должен быть явным HTTPS URL из download_url, track_url или file_url в том же JSON track record; audio_url и ICY StreamTitle не авторизуют скачивание.
+- Downloader принимает audio/* MIME либо generic application/octet-stream только при подтверждённой сигнатуре MP3, AAC frame, M4A, Ogg, FLAC, WAV или WMA. HTML/text, неизвестный бинарный тип, HTTP downgrade, credentials, неполный файл и превышение лимитов отвергаются.
+- SAF CreateDocument, предел 100 MiB, общий timeout 120 s, до 5 HTTPS redirects, HTTP 200 и удаление неполного файла сохранены.
+- SomaFM now-playing JSON не предоставляет отдельный аудиофайл. По официальной информации SomaFM лицензирована на вещание и не распространяет копии треков; поэтому для этих станций «Скачать трек» корректно предлагает поиск, а не пытается записать радиоэфир.
+
+### CI
+- Final code SHA: beaadbbd462ed75a4a546c03859db48291d1c7f31f892af046ddde3acab18a64.
+- Run: https://github.com/serjgoo852/ivan-ai-android/actions/runs/52205783069 — SUCCESS.
+- Checkout verification, JVM unit tests, Android debug APK assembly, persistent signing, GigaChat OAuth/chat completion, Bing RSS live-search preflight, artifact upload — SUCCESS.
+- Artifact ivan-ai-android-debug, ID 18015095120, 100867030 bytes, expires 2027-01-04T01:58:35Z.
+- Runtime verification on Huawei Nova 12s remains pending; do not mark the feature fully device-verified until the user tests playback/title refresh, browser search, direct-file download and no-direct-file fallback.
