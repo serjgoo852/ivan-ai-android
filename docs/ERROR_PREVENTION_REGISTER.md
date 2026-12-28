@@ -3133,3 +3133,21 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Для другого телефона с обновлённой реализацией требуется совместимый APK из Android Debug Build run `52205783069` (SUCCESS), code SHA `beaadbbd462ed75a4a546c03859db48291d1c7f31f892af046ddde3acab18a64`, artifact `18015095120`, 100867030 bytes, expiry `2027-01-04T01:58:35Z`. Actions artifact временный; постоянный APK-релиз требует отдельной публикации.
 - PR #63 остаётся Draft/open, не слит. `main` не получил радио-исходники и не изменил радио-движок; добавлена только документация handoff и уточнение README каталога пакетов.
 - Ограничения подтверждены пользователем: не все станции публикуют now-playing/ICY metadata; ни одна проверенная станция не предоставила прямой файл композиции. Не записывать радиоэфир под видом оригинального трека.
+
+
+## Nightly regression 52406160862 — 2026-12-28 23:14:28 UTC
+
+- Source SHA tested: f64506c41c6714a77b6d2dd03adfd0de509d6256f97d9d4a865d54c256e65b55; branch: main; trigger: schedule.
+- Android JVM suite (RU/EN, memory save/read/update/delete/deduplication, prompt and performance tests): FAIL, 55100 ms.
+- Python evaluation-rubric tests (language/logic/safety/scorer regressions): PASS, 1132 ms.
+- Live data/source checks (weather, time, currency and contacts): PASS, 4497 ms.
+- Real Gemma 4 E2B IT CPU inference and response-time evaluation: SKIPPED, 0 ms. Scheduled at 16:00 UTC once nightly; manual and initial runs include it.
+- JVM failure detail: > Task :app:compileDebugKotlin FAILED FAILURE: Build failed with an exception. BUILD FAILED in 54s .
+- Rubric failure detail: none.
+- Live-data failure detail: none.
+- Gemma failure detail: none.
+- Gemma model setup detail: none.
+- Run details and raw logs: https://github.com/serjgoo852/ivan-ai-android/actions/runs/52406160862; artifacts are attached to this run.
+- Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
+- Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
+
