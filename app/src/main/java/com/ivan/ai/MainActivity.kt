@@ -103,11 +103,7 @@ class MainActivity : AppCompatActivity() {
                             .setMessage("$errorMessage\nОткрыть поиск этой композиции в браузере?")
                             .setNegativeButton("Отмена", null)
                             .setPositiveButton("Найти") { _, _ ->
-                                runCatching {
-                                    startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, searchQuery))
-                                }.onFailure {
-                                    Toast.makeText(this, "Не найдено приложение для поиска", Toast.LENGTH_SHORT).show()
-                                }
+                                openRadioTrackSearch(searchQuery)
                             }
                             .show()
                     } else {
@@ -116,6 +112,22 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    /** Browser URL fallback works on Huawei/Android builds without a SEARCH intent handler. */
+    private fun openRadioTrackSearch(query: String) {
+        if (query.isBlank()) {
+            Toast.makeText(this, "Название композиции не получено от станции", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val urls = listOf(
+            "https://yandex.ru/search/?text=${Uri.encode(query)}",
+            "https://www.google.com/search?q=${Uri.encode(query)}"
+        )
+        for (url in urls) {
+            if (runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isSuccess) return
+        }
+        Toast.makeText(this, "Не удалось открыть браузер для поиска", Toast.LENGTH_LONG).show()
     }
 
     private fun startRadioTrackSave(url: String, suggestedName: String) {
