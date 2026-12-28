@@ -9,7 +9,7 @@ import java.net.URI
 import java.net.URL
 
 /**
- * Resolves HTTPS redirects and common radio directory playlists before MediaPlayer receives
+ * Resolves verified radio redirects and common radio directory playlists before MediaPlayer receives
  * the final audio URL. HLS manifests are intentionally passed through to MediaPlayer.
  */
 internal object RadioStreamResolver {
@@ -101,7 +101,7 @@ internal object RadioStreamResolver {
                     throw IOException("Вместо аудио/плейлиста сервер вернул HTML-страницу.")
                 }
                 if (playlistMime || playlistPath) {
-                    throw IOException("Плейлист не содержит пригодной HTTPS-ссылки на прямой аудиопоток.")
+                    throw IOException("Плейлист не содержит пригодной ссылки на прямой аудиопоток.")
                 }
                 if (!type.startsWith("audio/")) throw IOException(contentTypeFailure(type))
                 return Resolved(current, redirects, playlists, type, code, originalUrl, REQUEST_HEADERS)
