@@ -946,7 +946,7 @@ class RadioDialog(
                 result.onSuccess { found ->
                     if (found.isNotEmpty()) {
                         found.forEach { station ->
-                            runCatching { store.add(station.name, station.streamUrl, station.genre) }
+                            runCatching { store.add(station.name, station.streamUrl, station.genre, station.imageUrl) }
                         }
                     }
                     filterQuery = normalized
