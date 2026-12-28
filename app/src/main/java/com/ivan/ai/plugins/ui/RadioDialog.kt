@@ -341,13 +341,17 @@ class RadioDialog(
         }
         searchInput.setPadding(dp(12), dp(8), dp(12), dp(8))
         searchInput.background = GradientDrawable().apply {
-            setColor(0xFF204A62.toInt())
+            setColor(0xFF102B43.toInt())
             setStroke(dp(1), 0xFF48C9B0.toInt())
             cornerRadius = dp(12).toFloat()
         }
         toolsPanel.addView(searchInput, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
-        ).apply { bottomMargin = dp(8) })
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
+        ).apply {
+            leftMargin = -dp(4)
+            rightMargin = -dp(4)
+            bottomMargin = dp(8)
+        })
         val toolActions = LinearLayout(uiContext).apply { orientation = LinearLayout.VERTICAL }
         fun toolAction(label: String, action: () -> Unit) = Button(uiContext).apply {
             text = label
