@@ -64,26 +64,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.ref }}
+          ref: ${{ inputs.ref || github.ref }}
 
       - name: Verify checkout target
         shell: bash
         env:
           EXPECTED_REF: ${{ inputs.ref }}
           GITHUB_SHA: ${{ github.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          if [[ -n "${PR_HEAD_SHA}" ]]; then
-            expected_commit="${PR_HEAD_SHA}"
-            actual_commit="$(git rev-parse HEAD)"
+          if [[ -n "${PR_NUMBER}" ]]; then
+            expected_commit="$(git rev-parse "refs/remotes/pull/${PR_NUMBER}/merge^{commit}")"
           elif [[ -n "${EXPECTED_REF}" ]]; then
             expected_commit="$(git rev-parse "${EXPECTED_REF}^{commit}")"
-            actual_commit="$(git rev-parse HEAD)"
           else
             expected_commit="${GITHUB_SHA}"
-            actual_commit="$(git rev-parse HEAD)"
           fi
+          actual_commit="$(git rev-parse HEAD)"
           if [[ "$actual_commit" != "$expected_commit" ]]; then
             echo "::error::Checkout mismatch: expected commit $expected_commit, got $actual_commit."
             exit 1
