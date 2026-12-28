@@ -65,6 +65,18 @@ class RadioStationStore(context: Context) {
         return removed
     }
 
+    /** Removes every saved station source and clears dependent selection/favorites state. */
+    fun clearAll(): Int {
+        val removedCount = all().size
+        prefs.edit()
+            .remove(KEY_IMPORTED)
+            .remove(KEY_CUSTOM)
+            .remove(KEY_FAVORITES)
+            .putInt(KEY_CURRENT_INDEX, 0)
+            .apply()
+        return removedCount
+    }
+
     /** Imports a raw Radio Browser API station array, keeping only HTTPS streams supported by Ivan. */
     fun importRadioBrowserJson(jsonText: String): Int {
         val parsed = parseRadioBrowserJson(jsonText)
