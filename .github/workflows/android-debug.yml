@@ -64,7 +64,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.ref }}
 
       - name: Verify checkout target
         shell: bash
@@ -76,7 +76,7 @@ jobs:
           set -euo pipefail
           if [[ -n "${PR_HEAD_SHA}" ]]; then
             expected_commit="${PR_HEAD_SHA}"
-            actual_commit="$(git rev-parse HEAD^2)"
+            actual_commit="$(git rev-parse HEAD)"
           elif [[ -n "${EXPECTED_REF}" ]]; then
             expected_commit="$(git rev-parse "${EXPECTED_REF}^{commit}")"
             actual_commit="$(git rev-parse HEAD)"
