@@ -65,7 +65,9 @@ object RadioTrackParser {
 object RadioJsonParser {
     private val titleKeys = setOf("title", "streamtitle", "songtitle", "yp_currently_playing", "current_song", "now_playing")
     private val artistKeys = setOf("artist", "creator", "performer")
-    private val downloadUrlKeys = setOf("download_url", "track_url", "audio_url", "file_url")
+    // audio_url is intentionally excluded: station payloads often use it for the live stream.
+    // Only track/file-specific keys may authorize a download; MIME validation happens later.
+    private val downloadUrlKeys = setOf("download_url", "track_url", "file_url")
     fun parse(json: String, stationName: String, source: MetadataSource): RadioTrackMetadata {
         require(source == MetadataSource.ICECAST_JSON || source == MetadataSource.SHOUTCAST_JSON) { "Для JSON требуется источник ICECAST_JSON или SHOUTCAST_JSON" }
         val root = JSONObject(json)
