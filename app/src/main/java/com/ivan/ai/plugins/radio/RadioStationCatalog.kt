@@ -45,7 +45,10 @@ object RadioStationCatalog {
     internal fun searchTerms(query: String): List<String> {
         val normalized = query.trim().lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"), " ")
         val aliases = when (normalized) {
-            "приморский край" -> listOf("Primorskij kraj", "Primorskiy kray", "Primorsky Krai")
+            "приморский край" -> listOf(
+                "Primorskij kraj", "Primorskiy kray", "Primorsky Krai",
+                "Primorye", "Primorsky", "Primorsky Territory", "Primorsky Region", "Far East Russia"
+            )
             "кемеровская область", "кемеровская область — кузбасс", "кемеровская область-кузбасс", "кузбасс" ->
                 listOf("Kemerovskaja oblast'", "Kemerovo Oblast", "Kemerovo Region", "Kuzbass")
             else -> emptyList()
