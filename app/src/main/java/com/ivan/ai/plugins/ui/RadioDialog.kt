@@ -727,7 +727,7 @@ class RadioDialog(
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(0xFF31566D.toInt())
-                    setStroke(dp(1), 0xFF5F9BB0)
+                    setStroke(dp(1), 0xFF5F9BB0.toInt())
                 }
                 clipToOutline = true
                 contentDescription = "Логотип станции ${station.name}"
