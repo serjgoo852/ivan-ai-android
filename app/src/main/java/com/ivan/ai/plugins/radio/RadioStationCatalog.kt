@@ -52,7 +52,7 @@ object RadioStationCatalog {
         // Russian city names must be resolved using Russian-language geocoding first.
         // Fall back to English for Latin spelling, while preferring Russian Federation
         // matches when the place name is ambiguous.
-        val location = sequenceOf("ru", "en").mapNotNull { language ->
+        val location = sequenceOf("ru", "en").mapNotNull geocode@ { language ->
             val geocodeUrl = "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=10&language=$language&format=json"
             val geocodeConnection = (URL(geocodeUrl).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 4_000
@@ -62,11 +62,11 @@ object RadioStationCatalog {
                 setRequestProperty("Accept", "application/json")
             }
             try {
-                if (geocodeConnection.responseCode !in 200..299) return@mapNotNull null
+                if (geocodeConnection.responseCode !in 200..299) return@geocode null
                 val root = org.json.JSONObject(geocodeConnection.inputStream.bufferedReader().use { it.readText() })
-                val places = root.optJSONArray("results") ?: return@mapNotNull null
-                val matches = (0 until places.length()).mapNotNull { index ->
-                    val place = places.optJSONObject(index) ?: return@mapNotNull null
+                val places = root.optJSONArray("results") ?: return@geocode null
+                val matches = (0 until places.length()).mapNotNull place@ { index ->
+                    val place = places.optJSONObject(index) ?: return@place null
                     val latitude = place.optDouble("latitude", Double.NaN)
                     val longitude = place.optDouble("longitude", Double.NaN)
                     if (!latitude.isFinite() || !longitude.isFinite()) null
