@@ -442,6 +442,7 @@ class RadioDialog(
             addView(root, ViewGroup.LayoutParams(-1, if (fullscreen) -1 else -2))
         }
         val scrollContainer = android.widget.FrameLayout(uiContext).apply {
+            minimumHeight = dp(500)
             clipChildren = false
             clipToPadding = false
             addView(scroll, android.widget.FrameLayout.LayoutParams(-1, -1))
