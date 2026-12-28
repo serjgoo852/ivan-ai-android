@@ -729,12 +729,13 @@ class RadioDialog(
                 }
                 clipToOutline = true
                 contentDescription = "Логотип станции ${station.name}"
-                tag = station.imageUrl
-                if (station.imageUrl.isNullOrBlank()) {
+                val artworkUrl = station.imageUrl
+                tag = artworkUrl
+                if (artworkUrl.isNullOrBlank()) {
                     setImageDrawable(null)
                 } else {
-                    artworkCache[station.imageUrl]?.let(::setImageBitmap)
-                        ?: loadStationArtwork(station.imageUrl, this)
+                    artworkCache[artworkUrl]?.let(::setImageBitmap)
+                        ?: loadStationArtwork(artworkUrl, this)
                 }
             }
             row.addView(artwork, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
@@ -822,8 +823,17 @@ class RadioDialog(
                     require(connection.responseCode in 200..299) { "Artwork HTTP error" }
                     require(connection.contentLength <= 2 * 1024 * 1024 || connection.contentLength < 0) { "Artwork too large" }
                     connection.inputStream.use { input ->
-                        val bytes = input.readNBytes(2 * 1024 * 1024 + 1)
-                        require(bytes.size <= 2 * 1024 * 1024) { "Artwork too large" }
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            require(total <= 2 * 1024 * 1024) { "Artwork too large" }
+                            output.write(buffer, 0, count)
+                        }
+                        val bytes = output.toByteArray()
                         BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                     }
                 } finally {
