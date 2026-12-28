@@ -9,7 +9,7 @@ import java.nio.charset.CharacterCodingException
 
 enum class MetadataSource { ICY, ICECAST_JSON, SHOUTCAST_JSON, NONE }
 
-data class RadioTrackMetadata(val stationName: String, val artist: String? = null, val title: String? = null, val source: MetadataSource = MetadataSource.NONE) {
+data class RadioTrackMetadata(val stationName: String, val artist: String? = null, val title: String? = null, val source: MetadataSource = MetadataSource.NONE, val downloadUrl: String? = null) {
     val hasTrack: Boolean get() = !artist.isNullOrBlank() || !title.isNullOrBlank()
     val trackLabel: String get() = if (hasTrack) listOfNotNull(artist?.takeIf(String::isNotBlank), title?.takeIf(String::isNotBlank)).joinToString(" — ") else "Тег недоступен"
     val searchQuery: String? get() = if (hasTrack) listOfNotNull(artist?.takeIf(String::isNotBlank), title?.takeIf(String::isNotBlank)).joinToString(" - ") else null
@@ -65,18 +65,21 @@ object RadioTrackParser {
 object RadioJsonParser {
     private val titleKeys = setOf("title", "streamtitle", "songtitle", "yp_currently_playing", "current_song", "now_playing")
     private val artistKeys = setOf("artist", "creator", "performer")
+    private val downloadUrlKeys = setOf("download_url", "track_url", "audio_url", "file_url")
     fun parse(json: String, stationName: String, source: MetadataSource): RadioTrackMetadata {
         require(source == MetadataSource.ICECAST_JSON || source == MetadataSource.SHOUTCAST_JSON) { "Для JSON требуется источник ICECAST_JSON или SHOUTCAST_JSON" }
         val root = JSONObject(json)
         val title = findValue(root, titleKeys)
         val artist = findValue(root, artistKeys)
-        if (artist.isNullOrBlank()) return RadioTrackParser.parse(stationName, title, source)
+        val downloadUrl = findValue(root, downloadUrlKeys)?.let(::validatedDownloadUrl)
+        if (artist.isNullOrBlank()) return RadioTrackParser.parse(stationName, title, source).copy(downloadUrl = downloadUrl)
         val normalizedTitle = title?.let { raw ->
             val prefix = listOf(" - ", " – ", " — ").firstOrNull { raw.startsWith(artist + it, ignoreCase = true) }
             if (prefix == null) raw else raw.substring(artist.length + prefix.length).trim()
         }
-        return RadioTrackMetadata(stationName, artist, normalizedTitle, source)
+        return RadioTrackMetadata(stationName, artist, normalizedTitle, source, downloadUrl)
     }
+    private fun validatedDownloadUrl(value: String): String? = runCatching { val uri = java.net.URI(value.trim()); require(uri.scheme.equals("https", true) && !uri.host.isNullOrBlank() && uri.userInfo == null); uri.toASCIIString() }.getOrNull()
     private fun findValue(value: Any?, keys: Set<String>): String? = when (value) {
         is JSONObject -> {
             val names = value.keys()
