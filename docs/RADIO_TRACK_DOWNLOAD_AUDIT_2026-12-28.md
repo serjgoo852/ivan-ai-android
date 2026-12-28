@@ -29,3 +29,7 @@ Regression coverage added:
 ## Next verification
 
 Run Android Debug Build and Online Context JVM Tests against this exact branch head. Only after both required checks are green should the APK be considered for device testing.
+
+
+## Test review follow-up
+A review caught a weakly targeted test: the HTTP rejection test used `audio_url`, which is ignored by policy regardless of scheme. The test now uses the allowed `download_url` key, so it actually exercises HTTPS validation. Additional tests reject URLs containing embedded credentials and accept the explicit `file_url` key. CI remains pending.
