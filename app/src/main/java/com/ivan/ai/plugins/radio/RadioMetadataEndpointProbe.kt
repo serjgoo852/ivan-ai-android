@@ -1,14 +1,14 @@
 package com.ivan.ai.plugins.radio
 
-import org.json.JSONObject
 import java.net.HttpURLConnection
+import java.net.InetAddress
 import java.net.URI
 import java.net.URL
 
 /**
- * Bounded discovery of the two common public status endpoints.
- * Probes only the stream's HTTPS origin, never follows redirects, and accepts
- * a candidate only when the existing parser extracts a current track.
+ * Bounded discovery of common public Icecast/Shoutcast status endpoints.
+ * Supports HTTP and HTTPS stream origins, but refuses non-public DNS targets.
+ * Redirects are disabled and response bodies are strictly size-limited.
  */
 internal object RadioMetadataEndpointProbe {
     private const val CONNECT_TIMEOUT_MS = 1_800
@@ -22,16 +22,52 @@ internal object RadioMetadataEndpointProbe {
         Candidate("/stats?json=1", MetadataSource.SHOUTCAST_JSON)
     )
 
+    internal fun isValidOrigin(streamUrl: String): Boolean {
+        val uri = runCatching { URI(streamUrl.trim()) }.getOrNull() ?: return false
+        return (uri.scheme.equals("https", true) || uri.scheme.equals("http", true)) &&
+            !uri.host.isNullOrBlank() && uri.rawUserInfo.isNullOrBlank() &&
+            uri.port in -1..65535 && uri.rawFragment.isNullOrBlank()
+    }
+
+    internal fun isPublicAddress(address: InetAddress): Boolean {
+        if (address.isAnyLocalAddress || address.isLoopbackAddress ||
+            address.isLinkLocalAddress || address.isSiteLocalAddress ||
+            address.isMulticastAddress
+        ) return false
+
+        val bytes = address.address
+        if (bytes.size == 4) {
+            val a = bytes[0].toInt() and 0xff
+            val b = bytes[1].toInt() and 0xff
+            return when {
+                a == 0 || a == 10 || a == 127 -> false
+                a == 100 && b in 64..127 -> false
+                a == 169 && b == 254 -> false
+                a == 172 && b in 16..31 -> false
+                a == 192 && b == 168 -> false
+                a >= 224 -> false
+                else -> true
+            }
+        }
+        // Only globally allocated unicast IPv6 space (2000::/3) is eligible.
+        return bytes.size == 16 &&
+            ((bytes[0].toInt() and 0xff) and 0xe0) == 0x20
+    }
+
     fun discover(streamUrl: String, stationName: String): Pair<String, MetadataSource>? {
+        if (!isValidOrigin(streamUrl)) return null
         val origin = runCatching { URI(streamUrl.trim()) }.getOrNull() ?: return null
-        if (!origin.scheme.equals("https", true) || origin.host.isNullOrBlank() ||
-            origin.userInfo != null || origin.port !in -1..65535
-        ) return null
+        val host = origin.host ?: return null
+        val addresses = runCatching { InetAddress.getAllByName(host) }.getOrNull() ?: return null
+        if (addresses.isEmpty() || addresses.any { !isPublicAddress(it) }) return null
 
         for (candidate in candidates) {
             val endpoint = runCatching {
-                URI("https", null, origin.host, origin.port, candidate.path.substringBefore('?'),
-                    candidate.path.substringAfter('?', "").takeIf { candidate.path.contains('?') }, null).toURL()
+                URI(origin.scheme.lowercase(), null, host, origin.port,
+                    candidate.path.substringBefore('?'),
+                    candidate.path.substringAfter('?', "").takeIf { candidate.path.contains('?') },
+                    null
+                ).toURL()
             }.getOrNull() ?: continue
             val connection = runCatching { endpoint.openConnection() as HttpURLConnection }.getOrNull() ?: continue
             try {
@@ -42,8 +78,7 @@ internal object RadioMetadataEndpointProbe {
                 connection.setRequestProperty("Accept", "application/json")
                 connection.setRequestProperty("User-Agent", "IvanAI-Radio/1.3")
                 if (connection.responseCode !in 200..299) continue
-                val declaredLength = connection.contentLengthLong
-                if (declaredLength > MAX_RESPONSE_BYTES) continue
+                if (connection.contentLengthLong > MAX_RESPONSE_BYTES) continue
                 val bytes = connection.inputStream.use { input ->
                     val output = java.io.ByteArrayOutputStream()
                     val buffer = ByteArray(4096)
@@ -58,11 +93,12 @@ internal object RadioMetadataEndpointProbe {
                     output.toByteArray()
                 }
                 if (bytes.isEmpty()) continue
-                val body = bytes.toString(Charsets.UTF_8)
-                val parsed = runCatching { RadioJsonParser.parse(body, stationName, candidate.source) }.getOrNull()
+                val parsed = runCatching {
+                    RadioJsonParser.parse(String(bytes, Charsets.UTF_8), stationName, candidate.source)
+                }.getOrNull()
                 if (parsed?.hasTrack == true) return endpoint.toString() to candidate.source
             } catch (_: Exception) {
-                // A failed candidate is not a playback failure; continue to the next known format.
+                // Metadata discovery must never fail radio playback.
             } finally {
                 connection.disconnect()
             }
