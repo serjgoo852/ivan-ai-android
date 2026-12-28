@@ -40,7 +40,7 @@ internal class JsonStreamMetadataReader(
                     var redirects = 0
                     var body: String? = null
                     while (body == null && isCurrent(runId)) {
-                        connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                        val openedConnection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                             requestMethod = "GET"
                             connectTimeout = CONNECT_TIMEOUT_MS
                             readTimeout = READ_TIMEOUT_MS
@@ -49,16 +49,17 @@ internal class JsonStreamMetadataReader(
                             setRequestProperty("Accept", "application/json")
                             setRequestProperty("Cache-Control", "no-cache")
                         }
-                        activeConnection.set(connection)
-                        val code = connection.responseCode
+                        connection = openedConnection
+                        activeConnection.set(openedConnection)
+                        val code = openedConnection.responseCode
                         if (code in REDIRECT_CODES) {
                             if (++redirects > MAX_REDIRECTS) throw IllegalStateException("Too many JSON metadata redirects")
-                            val location = connection.getHeaderField("Location")
+                            val location = openedConnection.getHeaderField("Location")
                                 ?: throw IllegalStateException("JSON metadata redirect has no Location")
                             val nextUrl = resolveRadioMetadataRedirect(currentUrl, location)
                                 ?: throw IllegalStateException("JSON metadata redirect must remain HTTPS")
-                            connection.disconnect()
-                            activeConnection.compareAndSet(connection, null)
+                            openedConnection.disconnect()
+                            activeConnection.compareAndSet(openedConnection, null)
                             connection = null
                             currentUrl = nextUrl
                             continue
@@ -66,7 +67,7 @@ internal class JsonStreamMetadataReader(
                         if (code != HttpURLConnection.HTTP_OK) {
                             throw IllegalStateException("JSON metadata expected HTTP 200, got $code")
                         }
-                        body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                        body = openedConnection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
                             val result = StringBuilder()
                             val buffer = CharArray(2048)
                             while (true) {
