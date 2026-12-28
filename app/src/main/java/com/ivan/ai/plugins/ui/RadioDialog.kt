@@ -77,6 +77,7 @@ class RadioDialog(
     private var lastDiagnostic = s(R.string.radio_diag_not_started)
     private var filterQuery = ""
     private var catalogResultUrls: Set<String> = emptySet()
+    private var recentlyFoundStationUrls: Set<String> = emptySet()
     private var letterFilter: String? = null
     private var favoritesOnly = false
     private var searchRequestId = 0
@@ -710,6 +711,7 @@ class RadioDialog(
         visibleStations.forEach { station ->
             val index = allStations.indexOfFirst { it.id == station.id && it.streamUrl == station.streamUrl }
             val isCatalogResult = RadioStationStore.normalizeUrl(station.streamUrl) in catalogResultUrls
+            val isRecentlyFound = RadioStationStore.normalizeUrl(station.streamUrl) in recentlyFoundStationUrls
             val row = LinearLayout(uiContext).apply {
                 orientation = LinearLayout.VERTICAL
                 clipChildren = false
@@ -720,10 +722,10 @@ class RadioDialog(
                 background = GradientDrawable().apply {
                     setColor(when {
                         index == selectedIndex -> 0xFF28566B.toInt()
-                        isCatalogResult -> 0xFF205B63.toInt()
+                        isRecentlyFound -> 0xFF205B63.toInt()
                         else -> 0xFF1A3B53.toInt()
                     })
-                    if (isCatalogResult) setStroke(dp(2), 0xFF72E0C8.toInt())
+                    if (isRecentlyFound) setStroke(dp(2), 0xFF72E0C8.toInt())
                     cornerRadius = dp(14).toFloat()
                 }
                 setDebouncedClickListener {
@@ -745,7 +747,7 @@ class RadioDialog(
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams(0, -2, 1f))
-            if (isCatalogResult) {
+            if (isRecentlyFound) {
                 stationTitleRow.addView(TextView(uiContext).apply {
                     text = "НАЙДЕНО"
                     textSize = 9f
@@ -935,6 +937,7 @@ class RadioDialog(
         if (normalized.isBlank()) {
             filterQuery = ""
             catalogResultUrls = emptySet()
+            recentlyFoundStationUrls = emptySet()
             renderStations()
             searchButton.isEnabled = true
             showStatus(RadioPluginBridge.STATUS_STOPPED, s(R.string.radio_showing_saved_stations))
@@ -942,6 +945,7 @@ class RadioDialog(
         }
         filterQuery = normalized
         catalogResultUrls = emptySet()
+        recentlyFoundStationUrls = emptySet()
         renderStations()
         // Search the online catalogue even when local matches exist; the visible list
         // remains filtered locally while new catalogue results are merged into the store.
@@ -964,6 +968,16 @@ class RadioDialog(
                         catalogResultUrls = storedResults.map {
                             RadioStationStore.normalizeUrl(it.streamUrl)
                         }.toSet()
+                        recentlyFoundStationUrls = catalogResultUrls
+                        renderStations()
+                        // Highlight new results briefly so the user can identify them;
+                        // keep them at the top after the highlight fades.
+                        mainHandler.postDelayed({
+                            if (!disposed && recentlyFoundStationUrls == catalogResultUrls) {
+                                recentlyFoundStationUrls = emptySet()
+                                if (::dialog.isInitialized && dialog.isShowing) renderStations()
+                            }
+                        }, 10_000L)
                         selectedIndex = store.currentIndex().coerceIn(0, (store.all().size - 1).coerceAtLeast(0))
                         filterQuery = normalized
                         renderStations()
