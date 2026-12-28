@@ -67,18 +67,17 @@ class RadioStationStore(context: Context) {
     }
 
     /** Imports a raw Radio Browser API station array, keeping only HTTPS streams supported by Ivan. */
+    /** Imports catalog entries additively; existing stations and favorites are preserved. */
     fun importRadioBrowserJson(jsonText: String): Int {
         val parsed = parseRadioBrowserJson(jsonText)
-        writeStations(KEY_IMPORTED, parsed)
-        prefs.edit().putInt(KEY_CURRENT_INDEX, 0).apply()
+        writeStations(KEY_IMPORTED, deduplicate(readStations(KEY_IMPORTED) + parsed))
         return parsed.size
     }
 
-    /** Import format=ivan-radio-stations, version=1. Replaces only the imported preset set. */
+    /** Imports a station pack additively; importing never replaces the user's existing list. */
     fun importJson(jsonText: String): Int {
         val parsed = parseJson(jsonText)
-        writeStations(KEY_IMPORTED, parsed)
-        prefs.edit().putInt(KEY_CURRENT_INDEX, 0).apply()
+        writeStations(KEY_IMPORTED, deduplicate(readStations(KEY_IMPORTED) + parsed))
         return parsed.size
     }
 
