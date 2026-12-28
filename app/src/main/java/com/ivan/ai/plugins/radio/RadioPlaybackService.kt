@@ -355,13 +355,15 @@ class RadioPlaybackService : Service() {
             // Pass the same request headers used by the resolver to MediaPlayer.
             // Several radio hosts reject the platform's default user agent or require ICY negotiation.
             next.setDataSource(this, Uri.parse(resolvedUrl), source.requestHeaders)
+            // Run ICY title updates for every stream. When a station also exposes an
+            // explicit JSON status endpoint, poll it in parallel so its track-file URL
+            // can enrich the same ICY track without disabling live title updates.
             if (metadataUrl != null) {
-                metadataReader.stop()
                 jsonMetadataReader.start(metadataUrl!!, stationName, metadataSource)
             } else {
                 jsonMetadataReader.stop()
-                metadataReader.start(resolvedUrl, stationName, source.requestHeaders)
             }
+            metadataReader.start(resolvedUrl, stationName, source.requestHeaders)
             publish(STATUS_BUFFERING, "Адрес разрешён; ожидание аудиоданных: $stationName")
             timeoutAttemptId = attempt
             handler.removeCallbacks(timeout)
