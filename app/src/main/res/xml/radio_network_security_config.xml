@@ -1,13 +1,3 @@
-<?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">listen13.vdfm.ru</domain>
-        <domain includeSubdomains="false">control1.craftradio.ru</domain>
-        <domain includeSubdomains="false">online2.gkvr.ru</domain>
-        <domain includeSubdomains="false">online-1.gkvr.ru</domain>
-        <domain includeSubdomains="false">radio.o2promo.ru</domain>
-        <domain includeSubdomains="false">nov.rlnk.ru</domain>
-        <domain includeSubdomains="false">icecast-radiovanya.cdnvideo.ru</domain>
-    </domain-config>
+    <base-config cleartextTrafficPermitted="true" />
 </network-security-config>
