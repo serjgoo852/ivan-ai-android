@@ -551,23 +551,29 @@ class RadioDialog(
         renderStations()
     }
 
-    /** Open a real browser search URL; ACTION_WEB_SEARCH is not reliably handled on Huawei devices without GMS. */
+    /** Let the user choose a search engine; open an ordinary HTTPS search URL for Huawei compatibility. */
     private fun openTrackSearch(query: String) {
         if (query.isBlank()) {
             Toast.makeText(uiContext, "Название композиции пока не получено от станции", Toast.LENGTH_SHORT).show()
             return
         }
-        val urls = listOf(
+        val engines = arrayOf("Яндекс", "Google", "DuckDuckGo", "Bing")
+        val urls = arrayOf(
             "https://yandex.ru/search/?text=${Uri.encode(query)}",
-            "https://www.google.com/search?q=${Uri.encode(query)}"
+            "https://www.google.com/search?q=${Uri.encode(query)}",
+            "https://duckduckgo.com/?q=${Uri.encode(query)}",
+            "https://www.bing.com/search?q=${Uri.encode(query)}"
         )
-        for (url in urls) {
-            val opened = runCatching {
-                activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-            }.isSuccess
-            if (opened) return
-        }
-        Toast.makeText(uiContext, "Не удалось открыть браузер для поиска", Toast.LENGTH_LONG).show()
+        AlertDialog.Builder(uiContext)
+            .setTitle("Найти композицию")
+            .setItems(engines) { _, which ->
+                val opened = runCatching {
+                    activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(urls[which])))
+                }.isSuccess
+                if (!opened) Toast.makeText(uiContext, "Не удалось открыть браузер", Toast.LENGTH_LONG).show()
+            }
+            .setNegativeButton(s(R.string.plugins_cancel), null)
+            .show()
     }
 
     private fun showStatus(state: String, detail: String) {
