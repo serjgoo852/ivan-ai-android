@@ -44,7 +44,7 @@ class RadioPlaybackService : Service() {
     private val metadataReader = IcyStreamMetadataReader { metadata ->
         handler.post {
             if (metadata.stationName == stationName && !userPaused) {
-                RadioPlaybackState.publishTrack(metadata.artist, metadata.title)
+                RadioPlaybackState.publishTrack(metadata.artist, metadata.title, metadata.downloadUrl)
             }
         }
     }
