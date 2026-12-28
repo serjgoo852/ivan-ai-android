@@ -91,9 +91,25 @@ class MainActivity : AppCompatActivity() {
                 if (result.isSuccess) {
                     Toast.makeText(this, "Трек сохранён", Toast.LENGTH_LONG).show()
                 } else {
-                    contentResolver.delete(uri, null, null)
+                    runCatching { contentResolver.delete(uri, null, null) }
+                    val errorMessage = result.exceptionOrNull()?.localizedMessage ?: "ошибка"
                     Log.e("IvanAI.Radio", "TRACK_DOWNLOAD_FAILED", result.exceptionOrNull())
-                    Toast.makeText(this, "Не удалось скачать трек: ${result.exceptionOrNull()?.localizedMessage ?: "ошибка"}", Toast.LENGTH_LONG).show()
+                    if (!isFinishing && !isDestroyed) {
+                        AlertDialog.Builder(this)
+                            .setTitle("Не удалось скачать трек")
+                            .setMessage("$errorMessage\nОткрыть поиск этой композиции в браузере?")
+                            .setNegativeButton("Отмена", null)
+                            .setPositiveButton("Найти") { _, _ ->
+                                runCatching {
+                                    startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, suggestedName))
+                                }.onFailure {
+                                    Toast.makeText(this, "Не найдено приложение для поиска", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                            .show()
+                    } else {
+                        Toast.makeText(this, "Не удалось скачать трек: $errorMessage", Toast.LENGTH_LONG).show()
+                    }
                 }
             }
         }
