@@ -3106,3 +3106,8 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Повторная проверка исходного URL внутри downloader: только HTTPS, host обязателен, userInfo запрещён. Лимит размера остаётся 100 MiB, HTTP принимается только 200, MIME — только `audio/*`, редиректы — максимум 5 с HTTPS-проверкой.
 - Проверка исходника подтвердила один `companion object` в `MainActivity`; лимиты добавлены в существующий блок, второй companion не оставлен.
 - Полная Android-сборка, JVM suite и проверка на Huawei ещё не запускались; требуется GitHub Actions на итоговом HEAD.
+
+### 2026-12-28 — nullable fallback должен быть явно сведён к non-null
+- CI поймал nullable-ошибку в `RadioTrackMetadata.kt`: проверка через `cyrillic.orEmpty()` в условии не smart-cast'ит исходную переменную `cyrillic` внутри true-ветки. Не возвращать nullable значение напрямую из ветки, ожидающей `String`.
+- Исправление: использовать `cyrillic.orEmpty()` в результате true-ветки. После любого Kotlin-изменения проверять не только основной Android workflow, но и отдельный JVM workflow; один успешный Gradle запуск не заменяет второй.
+- Результаты CI относятся к точному SHA: Android Build PASS и Online Context JVM Tests FAIL на старом SHA `6a69ed84`; повторные проверки обязательны после исправления.
