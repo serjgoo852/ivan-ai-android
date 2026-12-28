@@ -269,27 +269,21 @@ class RadioDialog(
         }
         root.addView(diagnosticButton)
 
-        val toolsToggle = Button(uiContext).apply {
-            text = s(R.string.radio_tools_collapsed)
-            isAllCaps = false
-            textSize = 12f
-            minHeight = dp(40)
-            styleButton(this)
-        }
-        root.addView(toolsToggle)
-        toolsPanel = LinearLayout(uiContext).apply {
+        // Search is always visible: users should not need to expand a hidden tools panel.
+        val searchCard = LinearLayout(uiContext).apply {
             orientation = LinearLayout.VERTICAL
-            visibility = View.GONE
-            setPadding(0, dp(2), 0, dp(6))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = cardBackground(0xFF1A3B53.toInt())
         }
         searchInput = EditText(uiContext).apply {
             hint = s(R.string.radio_search_hint)
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_SEARCH
-            setTextSize(14f)
+            setTextSize(15f)
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFFB8D7E3.toInt())
             backgroundTintList = ColorStateList.valueOf(0xFF48C9B0.toInt())
+            setPadding(dp(8), dp(8), dp(8), dp(8))
             setOnEditorActionListener { view, actionId, event ->
                 val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
                 if (actionId == EditorInfo.IME_ACTION_SEARCH || enter) {
@@ -298,54 +292,88 @@ class RadioDialog(
                 } else false
             }
         }
-        toolsPanel.addView(searchInput)
+        searchCard.addView(searchInput, LinearLayout.LayoutParams(-1, dp(50)))
+        val searchActions = LinearLayout(uiContext).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        searchButton = Button(uiContext).apply {
+            text = s(R.string.radio_search)
+            isAllCaps = false
+            minHeight = dp(46)
+            styleButton(this, primary = true)
+            setDebouncedClickListener { searchCatalog(searchInput.text.toString()) }
+        }
+        searchActions.addView(searchButton, LinearLayout.LayoutParams(0, dp(46), 1f))
+        importButton = Button(uiContext).apply {
+            text = s(R.string.radio_import_json_zip)
+            isAllCaps = false
+            minHeight = dp(46)
+            styleButton(this)
+            setDebouncedClickListener {
+                isEnabled = false
+                showStatus(RadioPluginBridge.STATUS_CONNECTING, s(R.string.radio_waiting_for_file))
+                runCatching {
+                    onImportStationPack { result ->
+                        activity.runOnUiThread {
+                            if (disposed || !::dialog.isInitialized || !dialog.isShowing) return@runOnUiThread
+                            importButton.isEnabled = true
+                            result.onSuccess { count ->
+                                selectedIndex = store.currentIndex()
+                                filterQuery = ""
+                                searchInput.text?.clear()
+                                renderStations()
+                                showStatus(RadioPluginBridge.STATUS_STOPPED, s(R.string.radio_imported_count, count))
+                            }.onFailure { error ->
+                                val cancelled = error is java.util.concurrent.CancellationException
+                                showStatus(if (cancelled) RadioPluginBridge.STATUS_STOPPED else RadioPluginBridge.STATUS_ERROR,
+                                    if (cancelled) s(R.string.radio_import_cancelled) else error.localizedMessage ?: s(R.string.radio_import_failed))
+                            }
+                        }
+                    }
+                }.onFailure { error ->
+                    importButton.isEnabled = true
+                    showStatus(RadioPluginBridge.STATUS_ERROR, error.localizedMessage ?: s(R.string.radio_file_picker_failed))
+                }
+            }
+        }
+        searchActions.addView(importButton, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+            leftMargin = dp(8)
+        })
+        searchCard.addView(searchActions, LinearLayout.LayoutParams(-1, dp(46)).apply {
+            topMargin = dp(8)
+        })
+        root.addView(searchCard, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(8)
+            bottomMargin = dp(6)
+        })
+
+        val toolsToggle = Button(uiContext).apply {
+            text = s(R.string.radio_tools_collapsed)
+            isAllCaps = false
+            textSize = 12f
+            minHeight = dp(38)
+            styleButton(this)
+        }
+        root.addView(toolsToggle)
+        toolsPanel = LinearLayout(uiContext).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, dp(2), 0, dp(6))
+        }
         val toolActions = LinearLayout(uiContext).apply { orientation = LinearLayout.VERTICAL }
         fun toolAction(label: String, action: () -> Unit) = Button(uiContext).apply {
             text = label
             isAllCaps = false
-            textSize = 11f
-            minHeight = dp(54)
-            minimumHeight = dp(54)
-            setPadding(dp(6), dp(8), dp(6), dp(8))
+            textSize = 12f
+            minHeight = dp(46)
             styleButton(this)
             setDebouncedClickListener { action() }
         }
-        val searchActions = LinearLayout(uiContext).apply { orientation = LinearLayout.HORIZONTAL }
-        searchButton = toolAction(s(R.string.radio_search)) { searchCatalog(searchInput.text.toString()) }
-        searchActions.addView(searchButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        importButton = toolAction(s(R.string.radio_import_json_zip)) {
-            importButton.isEnabled = false
-            showStatus(RadioPluginBridge.STATUS_CONNECTING, s(R.string.radio_waiting_for_file))
-            runCatching {
-                onImportStationPack { result ->
-                    activity.runOnUiThread {
-                        if (disposed || !::dialog.isInitialized || !dialog.isShowing) return@runOnUiThread
-                        importButton.isEnabled = true
-                        result.onSuccess { count ->
-                            selectedIndex = store.currentIndex()
-                            filterQuery = ""
-                            searchInput.text?.clear()
-                            renderStations()
-                            showStatus(RadioPluginBridge.STATUS_STOPPED, s(R.string.radio_imported_count, count))
-                        }.onFailure { error ->
-                            val cancelled = error is java.util.concurrent.CancellationException
-                            showStatus(if (cancelled) RadioPluginBridge.STATUS_STOPPED else RadioPluginBridge.STATUS_ERROR,
-                                if (cancelled) s(R.string.radio_import_cancelled) else error.localizedMessage ?: s(R.string.radio_import_failed))
-                        }
-                    }
-                }
-            }.onFailure { error ->
-                importButton.isEnabled = true
-                showStatus(RadioPluginBridge.STATUS_ERROR, error.localizedMessage ?: s(R.string.radio_file_picker_failed))
-            }
-        }
-        searchActions.addView(importButton, LinearLayout.LayoutParams(0, dp(48), 1f))
-        toolActions.addView(searchActions)
         toolActions.addView(toolAction("＋ " + s(R.string.radio_add_station_short)) { addStation() },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            LinearLayout.LayoutParams(-1, dp(46)))
         urlImportButton = toolAction(s(R.string.radio_import_url)) { promptImportUrl() }
-        toolActions.addView(urlImportButton,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        toolActions.addView(urlImportButton, LinearLayout.LayoutParams(-1, dp(46)))
         toolsPanel.addView(toolActions)
         root.addView(toolsPanel)
         toolsToggle.setDebouncedClickListener {
