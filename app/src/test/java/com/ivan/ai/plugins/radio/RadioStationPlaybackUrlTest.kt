@@ -32,6 +32,12 @@ class RadioStationPlaybackUrlTest {
         assertTrue(parsed.any { it.name == "Чужая станция" })
     }
 
+    @Test fun detectsDashManifestsByMimeTypeOrExtension() {
+        assertTrue(RadioStreamResolver.isDashManifest("application/dash+xml", "/live"))
+        assertTrue(RadioStreamResolver.isDashManifest("application/octet-stream", "/radio/live.mpd?token=x"))
+        assertFalse(RadioStreamResolver.isDashManifest("audio/mpeg", "/radio/live.mp3"))
+    }
+
     @Test fun endpointDiagnosticsShowHostAndPathWithoutQuerySecrets() {
         assertTrue(RadioStreamResolver.endpointLabel("http://listen13.vdfm.ru:8000/dacha?token=secret") == "listen13.vdfm.ru:8000/dacha")
         assertTrue(RadioStreamResolver.endpointLabel("https://example.com/live") == "example.com/live")
