@@ -38,7 +38,7 @@ class RadioStationStore(context: Context) {
 
     fun add(name: String, url: String, genre: String = "Моя станция", imageUrl: String? = null): RadioStation {
         require(name.isNotBlank()) { "Укажи название станции." }
-        require(RadioStation.isValidStreamUrl(url)) { "Нужна корректная HTTPS-ссылка на аудиопоток." }
+        require(RadioStation.isValidPlaybackUrl(name, url)) { "Нужна корректная HTTPS-ссылка или проверенный поток Радио Дача/Радио Ваня." }
         val station = RadioStation(
             "user_" + url.trim().hashCode().toUInt().toString(16),
             name.trim(), url.trim(), genre.trim().ifBlank { "Моя станция" }, true,
@@ -76,7 +76,7 @@ class RadioStationStore(context: Context) {
             .apply()
     }
 
-    /** Imports a raw Radio Browser API station array, keeping only HTTPS streams supported by Ivan. */
+    /** Imports Radio Browser stations with HTTPS streams or the explicit Radio Dacha/Vanya HTTP allowlist. */
     /** Imports catalog entries additively; existing stations and favorites are preserved. */
     fun importRadioBrowserJson(jsonText: String): Int {
         val parsed = parseRadioBrowserJson(jsonText)
@@ -131,7 +131,7 @@ class RadioStationStore(context: Context) {
                 val name = item.optString("name").trim()
                 val url = sequenceOf("url_resolved", "url")
                     .map { item.optString(it).trim() }
-                    .firstOrNull { RadioStation.isValidStreamUrl(it) }
+                    .firstOrNull { RadioStation.isValidPlaybackUrl(name, it) }
                     .orEmpty()
                 if (name.isBlank() || url.isBlank()) continue
                 val tags = item.optString("tags").split(",")
@@ -147,7 +147,7 @@ class RadioStationStore(context: Context) {
                 if (parsed.size >= MAX_IMPORTED_STATIONS) break
             }
             require(parsed.isNotEmpty()) {
-                "Каталог ответил, но в списке нет станций с поддерживаемыми HTTPS-потоками."
+                "Каталог ответил, но в списке нет станций с поддерживаемыми аудиопотоками."
             }
             return parsed
         }
@@ -194,8 +194,8 @@ class RadioStationStore(context: Context) {
                     .filter(String::isNotBlank).distinct().joinToString(" · ")
                     .ifBlank { "Импортированный пресет" }
                 require(name.isNotBlank()) { "У станции №${index + 1} не указано название." }
-                require(RadioStation.isValidStreamUrl(url)) {
-                    "У станции «$name» неверная ссылка. Разрешены только HTTPS URL без логина и пароля."
+                require(RadioStation.isValidPlaybackUrl(name, url)) {
+                    "У станции «$name» неверная ссылка. Разрешены HTTPS URL и проверенные HTTP-потоки Радио Дача/Радио Ваня."
                 }
                 val id = item.optString("id").trim().ifBlank { "import_" + url.hashCode().toUInt().toString(16) }
                 val metadataUrl = item.optString("metadata_url").trim().takeIf { it.isNotBlank() && !it.equals("null", true) }
