@@ -76,6 +76,7 @@ class RadioDialog(
     private var currentState = RadioPluginBridge.STATUS_STOPPED
     private var lastDiagnostic = s(R.string.radio_diag_not_started)
     private var filterQuery = ""
+    private var catalogResultUrls: Set<String> = emptySet()
     private var letterFilter: String? = null
     private var favoritesOnly = false
     private var searchRequestId = 0
@@ -330,7 +331,7 @@ class RadioDialog(
             setTextSize(14f)
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFFB8D7E3.toInt())
-            backgroundTintList = ColorStateList.valueOf(0xFF48C9B0.toInt())
+            backgroundTintList = null
             setOnEditorActionListener { view, actionId, event ->
                 val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
                 if (actionId == EditorInfo.IME_ACTION_SEARCH || enter) {
@@ -476,25 +477,17 @@ class RadioDialog(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             setPadding(0, dp(4), dp(4), dp(4))
-            fun arrowButton(symbol: String, description: String, direction: Int) = TextView(uiContext).apply {
-                text = symbol
-                contentDescription = description
+            addView(TextView(uiContext).apply {
+                text = "↑"
+                contentDescription = s(R.string.radio_scroll_up)
                 gravity = Gravity.CENTER
                 textSize = 20f
-                setTextColor(0xFF111111.toInt())
+                setTextColor(0xFFFFFFFF.toInt())
                 isClickable = true
                 isFocusable = true
                 background = null
-                setOnClickListener {
-                    val distance = (scroll.height * 0.8f).toInt().coerceAtLeast(dp(220))
-                    scroll.smoothScrollBy(0, direction * distance)
-                }
-                layoutParams = LinearLayout.LayoutParams(dp(38), dp(32)).apply {
-                    if (direction < 0) marginEnd = dp(6)
-                }
-            }
-            addView(arrowButton("↑", s(R.string.radio_scroll_up), -1))
-            addView(arrowButton("↓", s(R.string.radio_scroll_down), 1))
+                setOnClickListener { scroll.fullScroll(View.FOCUS_UP) }
+            }, LinearLayout.LayoutParams(dp(38), dp(32)))
         }
         root.addView(scrollButtonsRow, LinearLayout.LayoutParams(-1, dp(40)))
 
@@ -707,6 +700,7 @@ class RadioDialog(
         }
         visibleStations.forEach { station ->
             val index = allStations.indexOfFirst { it.id == station.id && it.streamUrl == station.streamUrl }
+            val isCatalogResult = RadioStationStore.normalizeUrl(station.streamUrl) in catalogResultUrls
             val row = LinearLayout(uiContext).apply {
                 orientation = LinearLayout.VERTICAL
                 clipChildren = false
@@ -714,7 +708,15 @@ class RadioDialog(
                 isClickable = true
                 isFocusable = true
                 setPadding(dp(10), dp(10), dp(10), dp(10))
-                background = cardBackground(if (index == selectedIndex) 0xFF28566B.toInt() else 0xFF1A3B53.toInt())
+                background = GradientDrawable().apply {
+                    setColor(when {
+                        index == selectedIndex -> 0xFF28566B.toInt()
+                        isCatalogResult -> 0xFF205B63.toInt()
+                        else -> 0xFF1A3B53.toInt()
+                    })
+                    if (isCatalogResult) setStroke(dp(2), 0xFF72E0C8.toInt())
+                    cornerRadius = dp(14).toFloat()
+                }
                 setDebouncedClickListener {
                     selectedIndex = index
                     store.setCurrentIndex(index)
@@ -734,6 +736,20 @@ class RadioDialog(
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams(0, -2, 1f))
+            if (isCatalogResult) {
+                stationTitleRow.addView(TextView(uiContext).apply {
+                    text = "НАЙДЕНО"
+                    textSize = 9f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                    gravity = Gravity.CENTER
+                    setTextColor(0xFFFFFFFF.toInt())
+                    setPadding(dp(7), dp(3), dp(7), dp(3))
+                    background = GradientDrawable().apply {
+                        setColor(0xFF168B83.toInt())
+                        cornerRadius = dp(7).toFloat()
+                    }
+                }, LinearLayout.LayoutParams(-2, dp(26)).apply { rightMargin = dp(5) })
+            }
             val favorite = store.isFavorite(station)
             stationTitleRow.addView(TextView(uiContext).apply {
                 text = if (favorite) "⚑" else "⚐"
@@ -909,12 +925,14 @@ class RadioDialog(
         val requestId = ++searchRequestId
         if (normalized.isBlank()) {
             filterQuery = ""
+            catalogResultUrls = emptySet()
             renderStations()
             searchButton.isEnabled = true
             showStatus(RadioPluginBridge.STATUS_STOPPED, s(R.string.radio_showing_saved_stations))
             return
         }
         filterQuery = normalized
+        catalogResultUrls = emptySet()
         renderStations()
         // Search the online catalogue even when local matches exist; the visible list
         // remains filtered locally while new catalogue results are merged into the store.
@@ -931,7 +949,12 @@ class RadioDialog(
                     if (found.isEmpty()) {
                         showStatus(RadioPluginBridge.STATUS_ERROR, s(R.string.radio_no_streams_found, normalized))
                     } else {
-                        found.forEach { station -> runCatching { store.add(station.name, station.streamUrl, station.genre) } }
+                        val storedResults = found.mapNotNull { station ->
+                            runCatching { store.add(station.name, station.streamUrl, station.genre) }.getOrNull()
+                        }
+                        catalogResultUrls = storedResults.map {
+                            RadioStationStore.normalizeUrl(it.streamUrl)
+                        }.toSet()
                         selectedIndex = store.currentIndex().coerceIn(0, (store.all().size - 1).coerceAtLeast(0))
                         filterQuery = normalized
                         renderStations()
