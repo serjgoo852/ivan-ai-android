@@ -3069,3 +3069,11 @@ CI подтверждает компиляцию и упаковку. Отобр
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
 
+
+
+## 2026-12-28 — Radio: ICY не должен затирать JSON download URL
+
+- ICY StreamTitle содержит название композиции, но не подтверждённую ссылку на файл. Передача null из ICY в общий state не должна безусловно удалять URL, полученный из JSON.
+- Правило: для той же пары исполнитель/название ICY refresh сохраняет текущий JSON URL; если композиция изменилась — URL очищается. JSON metadata остаётся авторитетным источником: новая JSON композиция без прямого URL очищает старую ссылку.
+- При сохранении трека нельзя навязывать расширение .mp3 для любого аудиоформата. SAF запрашивает audio/*, расширение берётся только из распознанного суффикса URL; HTTP response MIME проверяется отдельно и должен начинаться с audio/.
+- CI и физическая проверка устройства обязательны; успешный коммит не равен успешной сборке.
