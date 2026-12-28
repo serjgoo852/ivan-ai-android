@@ -9,13 +9,14 @@ import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
-/** Polls an explicitly configured Icecast/Shoutcast JSON status URL, independent of MediaPlayer. */
+/** Resolve a metadata redirect only when its destination remains a credential-free HTTPS URL. */
 internal fun resolveRadioMetadataRedirect(baseUrl: String, location: String): String? = runCatching {
     val resolved = java.net.URI(baseUrl).resolve(location.trim())
-    require(resolved.scheme.equals("https", true) && !resolved.host.isNullOrBlank() && resolved.userInfo == null)
+    require(resolved.scheme?.equals("https", true) == true && !resolved.host.isNullOrBlank() && resolved.userInfo == null)
     resolved.toASCIIString()
 }.getOrNull()
 
+/** Polls an explicitly configured Icecast/Shoutcast JSON status URL, independent of MediaPlayer. */
 internal class JsonStreamMetadataReader(
     private val onMetadata: (RadioTrackMetadata, Long) -> Unit
 ) {
