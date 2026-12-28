@@ -165,6 +165,10 @@ class RadioTrackParserTest {
         assertFalse(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("127.0.0.1")))
         assertFalse(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("192.168.1.10")))
         assertFalse(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("10.0.0.2")))
+        assertFalse(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("198.18.0.1")))
+        assertFalse(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("203.0.113.10")))
+        assertFalse(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("2001:db8::1")))
+        assertFalse(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("fc00::1")))
     }
 
     @Test fun metadataEndpointProbeAllowsPublicIpv4Address() {
