@@ -4165,3 +4165,8 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Повторная проверка исходного URL внутри downloader: только HTTPS, host обязателен, userInfo запрещён. Лимит размера остаётся 100 MiB, HTTP принимается только 200, MIME — только `audio/*`, редиректы — максимум 5 с HTTPS-проверкой.
 - Проверка исходника подтвердила один `companion object` в `MainActivity`; лимиты добавлены в существующий блок, второй companion не оставлен.
 - Полная Android-сборка, JVM suite и проверка на Huawei ещё не запускались; требуется GitHub Actions на итоговом HEAD.
+
+### 2026-12-28 — исправление ошибки компиляции по результатам CI
+- Проверены ручные запуски на HEAD `6a69ed84`: Android Debug Build завершился SUCCESS (включая `:app:testDebugUnitTest`, `:app:assembleDebug`, проверку подписи и загрузку artifact); отдельный Online Context JVM Tests завершился FAILURE.
+- Лог отдельного JVM workflow выявил Kotlin compile error в `RadioTrackMetadata.kt:41`: nullable `cyrillic` возвращался из ветки Windows-1251 fallback, где ожидался `String`. Исправлено явно через `cyrillic.orEmpty()`; условие перед веткой уже подтверждает наличие кириллических букв.
+- Исправление внесено отдельным коммитом в `feature/radio-track-download-flow`; полный CI необходимо повторить на новом HEAD. Артефакт APK от старого HEAD не использовать для проверки исправленного состояния.
