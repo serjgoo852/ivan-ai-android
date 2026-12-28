@@ -1,0 +1,31 @@
+# Radio track download — follow-up audit (2026-12-28)
+
+## Scope
+
+Branch: `feature/radio-track-download-flow`, based on PR #61 head `82c3a122538a7df3730ef208945cc21ad6f8702105690e1b7ab0b1c9c4aaf5cb`.
+
+This follow-up is limited to the metadata-to-download authorization path. Existing `RadioDialog.kt` buttons remain unchanged. No radio playback engine, manifest, permissions, signing, applicationId, memory, camera, timer, or TTS changes.
+
+## Additional finding and correction
+
+A station JSON field named `audio_url` is ambiguous: radio status payloads may use it for the live stream rather than the current track's downloadable file. Treating every HTTPS `audio_url` as a track URL could therefore expose the stream URL to the download action.
+
+Correction in `RadioTrackMetadata.kt`: the accepted JSON field names are now `download_url`, `track_url`, and `file_url`. Generic `audio_url` is ignored. HTTPS validation remains required, and the downloader independently requires an `audio/*` response MIME type, enforces a 100 MiB limit, and validates HTTPS redirects.
+
+Regression coverage added:
+- An HTTPS `audio_url` pointing to a plausible live-stream path is ignored.
+- An HTTPS `track_url` is accepted as an explicit track-file candidate.
+- Existing direct `download_url`, non-HTTPS rejection, ICY isolation, and URL lifecycle tests remain.
+
+## Verification status
+
+- Source and tests were reviewed on the feature branch after the edits.
+- GitHub Actions has not reported a workflow run or status check for the current feature head at the time of this audit.
+- The Android Debug Build workflow supports manual dispatch with `ref=feature/radio-track-download-flow`.
+- Online Context JVM Tests supports manual dispatch; the branch must be selected in the Actions UI.
+- No successful compile, JVM test run, APK artifact, or Huawei runtime test is claimed.
+- PR #61 and PR #62 are not modified by this follow-up; `main` is not modified.
+
+## Next verification
+
+Run Android Debug Build and Online Context JVM Tests against this exact branch head. Only after both required checks are green should the APK be considered for device testing.
