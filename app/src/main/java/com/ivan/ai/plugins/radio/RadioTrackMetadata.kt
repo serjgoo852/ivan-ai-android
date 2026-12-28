@@ -73,14 +73,80 @@ object RadioJsonParser {
         val root = JSONObject(json)
         val title = findValue(root, titleKeys)
         val artist = findValue(root, artistKeys)
-        val downloadUrl = findValue(root, downloadUrlKeys)?.let(::validatedDownloadUrl)
-        if (artist.isNullOrBlank()) return RadioTrackParser.parse(stationName, title, source).copy(downloadUrl = downloadUrl)
-        val normalizedTitle = title?.let { raw ->
-            val prefix = listOf(" - ", " – ", " — ").firstOrNull { raw.startsWith(artist + it, ignoreCase = true) }
-            if (prefix == null) raw else raw.substring(artist.length + prefix.length).trim()
+        val track = if (artist.isNullOrBlank()) {
+            RadioTrackParser.parse(stationName, title, source)
+        } else {
+            val normalizedTitle = title?.let { raw ->
+                val prefix = listOf(" - ", " – ", " — ").firstOrNull { raw.startsWith(artist + it, ignoreCase = true) }
+                if (prefix == null) raw else raw.substring(artist.length + prefix.length).trim()
+            }
+            RadioTrackMetadata(stationName, artist, normalizedTitle, source)
         }
-        return RadioTrackMetadata(stationName, artist, normalizedTitle, source, downloadUrl)
+        // A URL is trusted only when it is in the same JSON object as the exact
+        // artist/title pair. Recursive global lookup can otherwise pair the current
+        // song with a download URL from a nested history/playlist entry.
+        val downloadUrl = findDownloadUrlForTrack(root, track.artist, track.title, source)
+        return track.copy(downloadUrl = downloadUrl)
     }
+
+    private fun findDownloadUrlForTrack(
+        value: Any?,
+        expectedArtist: String?,
+        expectedTitle: String?,
+        source: MetadataSource
+    ): String? {
+        if (expectedTitle.isNullOrBlank()) return null
+        return when (value) {
+            is JSONObject -> {
+                val localTitle = findDirectValue(value, titleKeys)
+                val localArtist = findDirectValue(value, artistKeys)
+                val localTrack = if (localArtist.isNullOrBlank()) {
+                    RadioTrackParser.parse("", localTitle, source)
+                } else {
+                    val normalizedTitle = localTitle?.let { raw ->
+                        val prefix = listOf(" - ", " – ", " — ").firstOrNull {
+                            raw.startsWith(localArtist + it, ignoreCase = true)
+                        }
+                        if (prefix == null) raw else raw.substring(localArtist.length + prefix.length).trim()
+                    }
+                    RadioTrackMetadata("", localArtist, normalizedTitle, source)
+                }
+                val sameArtist = localTrack.artist.orEmpty().trim().equals(expectedArtist.orEmpty().trim(), ignoreCase = true)
+                val sameTitle = localTrack.title.orEmpty().trim().equals(expectedTitle.trim(), ignoreCase = true)
+                val directUrl = findDirectValue(value, downloadUrlKeys)
+                val matchingUrl = if (sameArtist && sameTitle) directUrl?.let(::validatedDownloadUrl) else null
+                if (matchingUrl != null) matchingUrl
+                else {
+                    val names = value.keys()
+                    var found: String? = null
+                    while (names.hasNext() && found.isNullOrBlank()) {
+                        found = findDownloadUrlForTrack(value.opt(names.next()), expectedArtist, expectedTitle, source)
+                    }
+                    found
+                }
+            }
+            is JSONArray -> {
+                var found: String? = null
+                for (i in 0 until value.length()) {
+                    found = findDownloadUrlForTrack(value.opt(i), expectedArtist, expectedTitle, source)
+                    if (!found.isNullOrBlank()) break
+                }
+                found
+            }
+            else -> null
+        }
+    }
+
+    private fun findDirectValue(value: JSONObject, keys: Set<String>): String? {
+        val names = value.keys()
+        while (names.hasNext()) {
+            val key = names.next()
+            val child = value.opt(key)
+            if (key.lowercase() in keys && child is String && child.isNotBlank()) return child.trim()
+        }
+        return null
+    }
+
     private fun validatedDownloadUrl(value: String): String? = runCatching { val uri = java.net.URI(value.trim()); require(uri.scheme.equals("https", true) && !uri.host.isNullOrBlank() && uri.userInfo == null); uri.toASCIIString() }.getOrNull()
     private fun findValue(value: Any?, keys: Set<String>): String? = when (value) {
         is JSONObject -> {
