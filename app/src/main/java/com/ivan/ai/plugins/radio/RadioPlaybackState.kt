@@ -28,11 +28,36 @@ object RadioPlaybackState {
     }
 
     /** Ignore empty/intermediate metadata updates; station changes explicitly clear the track. */
-    fun publishTrack(artist: String?, title: String?, downloadUrl: String? = null) {
+    fun publishTrack(
+        artist: String?,
+        title: String?,
+        downloadUrl: String? = null,
+        source: MetadataSource = MetadataSource.ICECAST_JSON
+    ) {
         val normalizedArtist = artist.orEmpty().trim()
         val normalizedTitle = title.orEmpty().trim()
         if (normalizedArtist.isBlank() && normalizedTitle.isBlank()) return
-        mutableState.value = mutableState.value.copy(artist = normalizedArtist, title = normalizedTitle, downloadUrl = downloadUrl?.takeIf { it.startsWith("https://", true) })
+        val current = mutableState.value
+        val sameTrack = current.artist.equals(normalizedArtist, ignoreCase = true) &&
+            current.title.equals(normalizedTitle, ignoreCase = true)
+        // ICY carries only the playing title. Preserve a JSON-provided file URL only
+        // while the track identity is unchanged; never let ICY overwrite that URL.
+        val safeDownloadUrl = if (source == MetadataSource.ICY) {
+            if (sameTrack) current.downloadUrl else null
+        } else {
+            downloadUrl?.let { value ->
+                runCatching {
+                    val uri = java.net.URI(value.trim())
+                    require(uri.scheme.equals("https", true) && !uri.host.isNullOrBlank() && uri.userInfo == null)
+                    uri.toASCIIString()
+                }.getOrNull()
+            }
+        }
+        mutableState.value = current.copy(
+            artist = normalizedArtist,
+            title = normalizedTitle,
+            downloadUrl = safeDownloadUrl
+        )
     }
 
     /** Explicit station/stop transition: unlike an empty metadata poll, this must clear stale UI state. */
