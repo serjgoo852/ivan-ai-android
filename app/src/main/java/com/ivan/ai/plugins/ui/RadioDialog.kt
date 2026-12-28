@@ -715,8 +715,9 @@ class RadioDialog(
         val query = filterQuery.trim()
         val visibleStations = sortedStations.filter { station ->
             val nameMatch = query.isBlank() ||
-                station.name.contains(query, ignoreCase = true) ||
-                station.genre.contains(query, ignoreCase = true)
+                if (isFrequencyQuery(query)) stationMatchesFrequency(station, query)
+                else station.name.contains(query, ignoreCase = true) ||
+                    station.genre.contains(query, ignoreCase = true)
             val first = station.name.trim().firstOrNull()?.uppercaseChar()
             val letterMatch = when (val key = letterFilter) {
                 null -> true
@@ -976,6 +977,23 @@ class RadioDialog(
         play(all[selectedIndex])
     }
 
+    private fun isFrequencyQuery(value: String): Boolean {
+        val compact = value.trim().replace(",", ".").replace(Regex("\\s+"), "")
+        return Regex("""^\d{2,3}(?:\.\d{1,2})?(?:fm|мгц|mhz)?$""", RegexOption.IGNORE_CASE)
+            .matches(compact)
+    }
+
+    private fun stationMatchesFrequency(station: RadioStation, query: String): Boolean {
+        val requested = query.trim().replace(",", ".")
+            .replace(Regex("""(?:fm|мгц|mhz)$""", RegexOption.IGNORE_CASE), "")
+            .toDoubleOrNull() ?: return false
+        val frequencyPattern = Regex("""(?<!\d)(\d{2,3})[.,](\d{1,2})(?!\d)""")
+        return frequencyPattern.findAll("${station.name} ${station.genre}").any { match ->
+            val frequency = "${match.groupValues[1]}.${match.groupValues[2]}".toDoubleOrNull()
+            frequency != null && kotlin.math.abs(frequency - requested) < 0.001
+        }
+    }
+
     private fun searchCatalog(query: String) {
         val normalized = query.trim()
         if (normalized.startsWith("https://", ignoreCase = true)) {
@@ -996,6 +1014,22 @@ class RadioDialog(
         catalogResultUrls = emptySet()
         recentlyFoundStationUrls = emptySet()
         renderStations()
+
+        // FM-frequency queries are a local filter: the online directory searches
+        // station names/tags, not terrestrial FM frequencies. Do not send a frequency
+        // to that API and report a misleading catalogue error.
+        if (isFrequencyQuery(normalized)) {
+            searchButton.isEnabled = true
+            val matches = store.all().count { station ->
+                stationMatchesFrequency(station, normalized)
+            }
+            showStatus(
+                RadioPluginBridge.STATUS_STOPPED,
+                "Поиск по частоте $normalized: найдено станций — $matches"
+            )
+            return
+        }
+
         // Search the online catalogue even when local matches exist; the visible list
         // remains filtered locally while new catalogue results are merged into the store.
         searchButton.isEnabled = false
