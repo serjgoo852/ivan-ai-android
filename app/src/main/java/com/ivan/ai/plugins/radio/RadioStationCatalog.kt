@@ -77,8 +77,6 @@ object RadioStationCatalog {
                 geocodeConnection.disconnect()
             }
         }.firstOrNull() ?: return emptyList()
-        val latitude = location.first
-        val longitude = location.second
         val (latitude, longitude) = location
         val endpoint = "https://all.api.radio-browser.info/json/stations/search?has_geo_info=true&geo_lat=$latitude&geo_long=$longitude&geo_distance=$CITY_SEARCH_RADIUS_METERS&limit=100&hidebroken=true&order=clickcount&reverse=true"
         return fetchStations(endpoint)
