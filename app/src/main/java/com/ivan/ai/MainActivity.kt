@@ -161,7 +161,7 @@ class MainActivity : AppCompatActivity() {
                     current = next.toASCIIString()
                     continue
                 }
-                check(code in 200..299) { "Сервер вернул HTTP $code" }
+                check(code == HttpURLConnection.HTTP_OK) { "Ожидался полный файл (HTTP 200), сервер вернул HTTP $code" }
                 val mime = connection.contentType.orEmpty().substringBefore(';').trim().lowercase()
                 check(mime.startsWith("audio/")) {
                     "Источник вернул не подтверждённый аудиоформат (${mime.ifBlank { "тип не указан" }})"
