@@ -2684,3 +2684,8 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 - Схему HTTPS проверять на явных полях `download_url` / `track_url` / `file_url`; HTTP должен отклоняться даже при корректном имени поля.
 - URL с userinfo (`user:pass@host`) отклонять.
 - Тесты должны проверять именно тот ключ, чьё поведение они заявляют; тест на `audio_url` не доказывает проверку HTTPS.
+
+## 2026-12-28 — SAF lifecycle fix для скачивания радио
+- `MainActivity` сохраняет `pendingRadioTrackUrl` и `pendingRadioTrackSearchQuery` в `onSaveInstanceState()` и восстанавливает их в `onCreate()`.
+- Инвариант: при пересоздании Activity во время системного CreateDocument callback должен получить и URI назначения, и исходную HTTPS-ссылку/поисковый запрос. Нельзя оставлять созданный пустой документ из-за потерянных pending-полей.
+- Коммит `08617865f8ab3f4ee5e22f23ea773dfeac0debeaecee9e6a6393a5b2424c1fa2`; проверки CI ещё не выполнены.
