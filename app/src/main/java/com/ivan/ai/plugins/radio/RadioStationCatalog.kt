@@ -40,12 +40,25 @@ object RadioStationCatalog {
         return RadioStationStore.deduplicate(candidates.values.toList()).take(safeLimit)
     }
 
-    /** Adds known transliterations for the main Primorsky Krai cities. */
+    /**
+     * Radio Browser has no city field: its geographic field is state/region.
+     * Search the entered spelling, transliteration, and the known region so a city
+     * query can still find stations registered under Primorsky Krai.
+     */
     internal fun searchTerms(query: String): List<String> {
         val normalized = query.trim()
-        val aliases = mapOf("владивосток" to "Vladivostok", "находка" to "Nakhodka", "партизанск" to "Partizansk", "уссурийск" to "Ussuriysk")
-        val alias = aliases.entries.firstOrNull { normalized.contains(it.key, ignoreCase = true) }?.value
-        return listOfNotNull(normalized, alias?.takeIf { !normalized.contains(it, ignoreCase = true) }).distinct()
+        val cityAliases = mapOf(
+            "владивосток" to listOf("Vladivostok", "Приморский край", "Primorsky Krai"),
+            "vladivostok" to listOf("Владивосток", "Приморский край", "Primorsky Krai"),
+            "находка" to listOf("Nakhodka", "Приморский край", "Primorsky Krai"),
+            "nakhodka" to listOf("Находка", "Приморский край", "Primorsky Krai"),
+            "партизанск" to listOf("Partizansk", "Приморский край", "Primorsky Krai"),
+            "partizansk" to listOf("Партизанск", "Приморский край", "Primorsky Krai"),
+            "уссурийск" to listOf("Ussuriysk", "Приморский край", "Primorsky Krai"),
+            "ussuriysk" to listOf("Уссурийск", "Приморский край", "Primorsky Krai")
+        )
+        val aliases = cityAliases.entries.firstOrNull { normalized.contains(it.key, ignoreCase = true) }?.value.orEmpty()
+        return (listOf(normalized) + aliases).distinct()
     }
 
     private fun fetchStations(endpoint: String): List<RadioStation> {
