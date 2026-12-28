@@ -2689,3 +2689,10 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 - `MainActivity` сохраняет `pendingRadioTrackUrl` и `pendingRadioTrackSearchQuery` в `onSaveInstanceState()` и восстанавливает их в `onCreate()`.
 - Инвариант: при пересоздании Activity во время системного CreateDocument callback должен получить и URI назначения, и исходную HTTPS-ссылку/поисковый запрос. Нельзя оставлять созданный пустой документ из-за потерянных pending-полей.
 - Коммит `08617865f8ab3f4ee5e22f23ea773dfeac0debeaecee9e6a6393a5b2424c1fa2`; проверки CI ещё не выполнены.
+
+## 2026-12-28 — JSON URL должен принадлежать текущему треку
+- Запрещено брать `download_url` из соседнего или вложенного history/playlist элемента, если его artist/title не совпадают с текущим треком.
+- URL считается допустимым только если он найден в том же JSON-объекте с совпадающими artist/title; иначе `downloadUrl = null`.
+- Рекурсивный поиск artist/title сначала проверяет прямые поля текущего объекта, затем дочерние объекты, чтобы не предпочитать историю текущим значениям.
+- Регрессионные тесты: несовпадающий history URL отклоняется; URL рядом с совпадающими полями во вложенном `icestats.source` принимается.
+- Реальные CI и Huawei проверки остаются обязательными.
