@@ -64,15 +64,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.sha }}
 
       - name: Verify checkout target
         shell: bash
         env:
-          EXPECTED_REF: ${{ inputs.ref || github.ref }}
+          EXPECTED_REF: ${{ inputs.ref }}
+          GITHUB_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          expected_commit="$(git rev-parse "${EXPECTED_REF}^{commit}")"
+          if [[ -n "${EXPECTED_REF}" ]]; then
+            expected_commit="$(git rev-parse "${EXPECTED_REF}^{commit}")"
+          else
+            expected_commit="${GITHUB_SHA}"
+          fi
           actual_commit="$(git rev-parse HEAD)"
           if [[ "$actual_commit" != "$expected_commit" ]]; then
             echo "::error::Checkout mismatch: expected $EXPECTED_REF ($expected_commit), got $actual_commit."
