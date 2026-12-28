@@ -6,8 +6,6 @@ on:
       - main
       - feature/plugin-system-png
       - feature/global-online-intelligence
-      - feature/radio-track-download-flow
-      - feature/radio-track-download-metadata-audit
     paths:
       - "app/src/main/**"
       - "app/src/test/**"
@@ -46,8 +44,9 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Optional branch, tag, or commit SHA; defaults to the branch selected for this workflow run
-        required: false
+        description: Branch, tag, or commit SHA to build
+        required: true
+        default: feature/plugin-system-png
         type: string
 
 permissions:
@@ -65,28 +64,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref || github.ref }}
-
-      - name: Verify checkout target
-        shell: bash
-        env:
-          EXPECTED_REF: ${{ inputs.ref }}
-          GITHUB_SHA: ${{ github.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-          if [[ -n "${PR_NUMBER}" ]]; then
-            expected_commit="$(git rev-parse "refs/remotes/pull/${PR_NUMBER}/merge^{commit}")"
-          elif [[ -n "${EXPECTED_REF}" ]]; then
-            expected_commit="$(git rev-parse "${EXPECTED_REF}^{commit}")"
-          else
-            expected_commit="${GITHUB_SHA}"
-          fi
-          actual_commit="$(git rev-parse HEAD)"
-          if [[ "$actual_commit" != "$expected_commit" ]]; then
-            echo "::error::Checkout mismatch: expected commit $expected_commit, got $actual_commit."
-            exit 1
-          fi
-          echo "Checkout verified against requested commit $expected_commit."
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -296,9 +273,8 @@ jobs:
               except Exception as error:
                   print(f"{name} search: unavailable ({type(error).__name__})")
           if not passed:
-              print("Internet search preflight: INCONCLUSIVE — external providers returned no parser-compatible results; continuing with JVM tests and APK build.")
-          else:
-              print("Internet search preflight: SUCCESS via " + ", ".join(passed))
+              raise SystemExit("No app-supported public search source returned parser-compatible results.")
+          print("Internet search preflight: SUCCESS via " + ", ".join(passed))
           PY
 
       - name: Run JVM unit tests
