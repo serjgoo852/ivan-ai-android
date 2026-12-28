@@ -52,6 +52,18 @@ class RadioStationPlaybackUrlTest {
         )
     }
 
+
+    @Test fun parsesVerifiedRadioDachaHttpCatalogueEntryAndRejectsUnknownHttpHost() {
+        val parsed = RadioStationStore.parseRadioBrowserJson(
+            """[
+                {"name":"Радио дача","url_resolved":"http://listen13.vdfm.ru:8000/dacha","codec":"MP3"},
+                {"name":"Чужая станция","url_resolved":"http://untrusted.example/live","codec":"MP3"}
+            ]"""
+        )
+        assertTrue(parsed.any { it.name == "Радио дача" && it.streamUrl == "http://listen13.vdfm.ru:8000/dacha" })
+        assertFalse(parsed.any { it.name == "Чужая станция" })
+    }
+
     @Test fun rejectsHttpUrlsWithCredentialsOrUnknownHosts() {
         assertFalse(
             RadioStation.isValidPlaybackUrl(
