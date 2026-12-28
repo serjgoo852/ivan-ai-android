@@ -22,6 +22,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -673,12 +674,13 @@ class RadioDialog(
         visibleStations.forEach { station ->
             val index = allStations.indexOfFirst { it.id == station.id && it.streamUrl == station.streamUrl }
             val row = LinearLayout(uiContext).apply {
-                orientation = LinearLayout.VERTICAL
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
                 clipChildren = false
                 clipToPadding = false
                 isClickable = true
                 isFocusable = true
-                setPadding(dp(10), dp(10), dp(10), dp(10))
+                setPadding(dp(12), dp(10), dp(6), dp(10))
                 background = cardBackground(if (index == selectedIndex) 0xFF28566B.toInt() else 0xFF1A3B53.toInt())
                 setDebouncedClickListener {
                     selectedIndex = index
@@ -687,105 +689,79 @@ class RadioDialog(
                     renderStations()
                 }
             }
-            val stationTitleRow = LinearLayout(uiContext).apply {
-                orientation = LinearLayout.HORIZONTAL
+            val stationInfo = LinearLayout(uiContext).apply {
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            stationTitleRow.addView(TextView(uiContext).apply {
+            stationInfo.addView(TextView(uiContext).apply {
                 text = station.name
                 textSize = 15f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(0xFFFFFFFF.toInt())
-                maxLines = 2
+                maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-            }, LinearLayout.LayoutParams(0, -2, 1f))
+            })
+            stationInfo.addView(TextView(uiContext).apply {
+                text = station.genre.ifBlank { s(R.string.radio_genre_unspecified) }
+                textSize = 12f
+                setTextColor(0xFFB8D7E3.toInt())
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, dp(3), 0, 0)
+            })
+            row.addView(stationInfo, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             val favorite = store.isFavorite(station)
-            stationTitleRow.addView(TextView(uiContext).apply {
-                text = if (favorite) "⚑" else "⚐"
+            row.addView(TextView(uiContext).apply {
+                text = if (favorite) "★" else "☆"
                 contentDescription = if (favorite) s(R.string.radio_remove_favorite) else s(R.string.radio_add_favorite)
                 textSize = 23f
                 gravity = Gravity.CENTER
                 setTextColor(if (favorite) 0xFFFFD166.toInt() else 0xFFB8D7E3.toInt())
                 isClickable = true
                 isFocusable = true
-                setPadding(dp(10), 0, dp(4), 0)
+                setPadding(dp(8), 0, dp(8), 0)
                 setOnClickListener {
                     store.toggleFavorite(station)
                     renderStations()
                 }
-            }, LinearLayout.LayoutParams(dp(46), dp(42)))
-            row.addView(stationTitleRow)
-            row.addView(TextView(uiContext).apply {
-                text = station.genre.ifBlank { s(R.string.radio_genre_unspecified) }
-                textSize = 12f
-                setTextColor(0xFFB8D7E3.toInt())
-                maxLines = 2
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            })
-            val checkResult = TextView(uiContext).apply {
-                text = s(R.string.radio_stream_not_checked)
-                textSize = 11f
-                setTextColor(0xFFB8D7E3.toInt())
-                setPadding(0, dp(5), 0, dp(2))
-            }
-            row.addView(checkResult)
-            val stationActions = LinearLayout(uiContext).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            }
-            val checkButton = Button(uiContext).apply {
-                text = s(R.string.radio_check)
-                isAllCaps = false
-                textSize = 11f
-                minHeight = dp(44)
-                minimumHeight = dp(44)
-                setPadding(dp(8), dp(7), dp(8), dp(7))
-                styleButton(this)
-                setDebouncedClickListener {
-                    isEnabled = false
-                    text = s(R.string.radio_checking)
-                    checkResult.text = s(R.string.radio_checking_details)
-                    showStatus(RadioPluginBridge.STATUS_CONNECTING, s(R.string.radio_checking_station, station.name))
-                    io.execute {
-                        val failure = RadioStationCatalog.checkStream(station.streamUrl)
-                        activity.runOnUiThread {
-                            if (disposed || activity.isFinishing || activity.isDestroyed ||
-                                !::dialog.isInitialized || !dialog.isShowing
-                            ) return@runOnUiThread
-                            isEnabled = true
-                            text = s(R.string.radio_check)
-                            if (failure == null) {
-                                checkResult.text = s(R.string.radio_server_responds)
-                                checkResult.setTextColor(0xFF8FE3C0.toInt())
-                                showStatus(RadioPluginBridge.STATUS_STOPPED,
-                                    s(R.string.radio_server_stream_ok, station.name))
-                            } else {
-                                checkResult.text = s(R.string.radio_check_failed, sanitizeRadioMessage(failure))
-                                checkResult.setTextColor(0xFFFFC078.toInt())
-                                showStatus(RadioPluginBridge.STATUS_ERROR,
-                                    s(R.string.radio_station_error, station.name, sanitizeRadioMessage(failure)))
+            }, LinearLayout.LayoutParams(dp(46), dp(44)))
+            val moreButton = TextView(uiContext).apply {
+                text = "⋮"
+                contentDescription = "Дополнительные действия для станции"
+                textSize = 25f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFFFFFFF.toInt())
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { anchor ->
+                    val menu = PopupMenu(uiContext, anchor)
+                    menu.menu.add("Проверить поток").setOnMenuItemClickListener {
+                        showStatus(RadioPluginBridge.STATUS_CONNECTING, s(R.string.radio_checking_station, station.name))
+                        io.execute {
+                            val failure = RadioStationCatalog.checkStream(station.streamUrl)
+                            activity.runOnUiThread {
+                                if (disposed || activity.isFinishing || activity.isDestroyed ||
+                                    !::dialog.isInitialized || !dialog.isShowing
+                                ) return@runOnUiThread
+                                if (failure == null) {
+                                    showStatus(RadioPluginBridge.STATUS_STOPPED, s(R.string.radio_server_stream_ok, station.name))
+                                } else {
+                                    showStatus(RadioPluginBridge.STATUS_ERROR,
+                                        s(R.string.radio_station_error, station.name, sanitizeRadioMessage(failure)))
+                                }
                             }
                         }
+                        true
                     }
+                    menu.menu.add("Удалить станцию").setOnMenuItemClickListener {
+                        confirmRemoveStation(station)
+                        true
+                    }
+                    menu.show()
                 }
             }
-            stationActions.addView(checkButton, LinearLayout.LayoutParams(0, dp(44), 1f))
-            stationActions.addView(Button(uiContext).apply {
-                text = s(R.string.radio_delete)
-                isAllCaps = false
-                textSize = 11f
-                minHeight = dp(44)
-                minimumHeight = dp(44)
-                setPadding(dp(10), dp(7), dp(10), dp(7))
-                styleButton(this)
-                setDebouncedClickListener { confirmRemoveStation(station) }
-            }, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-                leftMargin = dp(6)
-            })
-            row.addView(stationActions, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(6)
-            })
-            stationsList.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
+            row.addView(moreButton, LinearLayout.LayoutParams(dp(42), dp(44)))
+            stationsList.addView(row, LinearLayout.LayoutParams(-1, dp(66)).apply { bottomMargin = dp(6) })
         }
         if (visibleStations.isEmpty()) {
             stationsList.addView(TextView(uiContext).apply {
