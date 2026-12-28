@@ -266,16 +266,6 @@ class RadioDialog(
         volumeRow.addView(volumeSeek, LinearLayout.LayoutParams(0, dp(44), 1f))
         root.addView(volumeRow)
 
-        val diagnosticButton = Button(uiContext).apply {
-            text = s(R.string.radio_diagnostic_copy)
-            isAllCaps = false
-            textSize = 12f
-            minHeight = dp(40)
-            styleButton(this)
-            setDebouncedClickListener { showDiagnostic() }
-        }
-        root.addView(diagnosticButton)
-
         // Search is always visible: users should not need to expand a hidden tools panel.
         val searchCard = LinearLayout(uiContext).apply {
             orientation = LinearLayout.VERTICAL
@@ -439,45 +429,54 @@ class RadioDialog(
             addView(alphabetRow, ViewGroup.LayoutParams(-2, dp(42)))
         }
         root.addView(alphabetScroll, LinearLayout.LayoutParams(-1, dp(44)))
-        lateinit var scroll: ScrollView
         val stationListFrame = android.widget.FrameLayout(uiContext).apply {
             addView(stationsList, android.widget.FrameLayout.LayoutParams(-1, -2))
         }
         root.addView(stationListFrame, LinearLayout.LayoutParams(-1, -2))
-        val scrollButtonsRow = LinearLayout(uiContext).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setPadding(0, dp(4), dp(4), dp(4))
-            fun arrowButton(symbol: String, description: String, direction: Int) = TextView(uiContext).apply {
-                text = symbol
-                contentDescription = description
-                gravity = Gravity.CENTER
-                textSize = 20f
-                setTextColor(0xFF111111.toInt())
-                isClickable = true
-                isFocusable = true
-                background = null
-                setOnClickListener {
-                    val distance = (scroll.height * 0.8f).toInt().coerceAtLeast(dp(220))
-                    scroll.smoothScrollBy(0, direction * distance)
-                }
-                layoutParams = LinearLayout.LayoutParams(dp(38), dp(32)).apply {
-                    if (direction < 0) marginEnd = dp(6)
-                }
-            }
-            addView(arrowButton("↑", s(R.string.radio_scroll_up), -1))
-            addView(arrowButton("↓", s(R.string.radio_scroll_down), 1))
-        }
-        root.addView(scrollButtonsRow, LinearLayout.LayoutParams(-1, dp(40)))
 
-        scroll = ScrollView(uiContext).apply {
+        val scroll = ScrollView(uiContext).apply {
             isFillViewport = true
             clipChildren = false
             clipToPadding = false
             setPadding(0, dp(2), 0, dp(8))
             addView(root, ViewGroup.LayoutParams(-1, if (fullscreen) -1 else -2))
         }
-        dialog = AlertDialog.Builder(uiContext).setView(scroll).create()
+        val scrollContainer = android.widget.FrameLayout(uiContext).apply {
+            clipChildren = false
+            clipToPadding = false
+            addView(scroll, android.widget.FrameLayout.LayoutParams(-1, -1))
+            val floatingScrollControls = LinearLayout(uiContext).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(4), dp(4), dp(4), dp(4))
+                background = GradientDrawable().apply {
+                    setColor(0xDD173B55.toInt())
+                    cornerRadius = dp(24).toFloat()
+                    setStroke(dp(1), 0xFF5F9BB0.toInt())
+                }
+                fun arrowButton(symbol: String, description: String, direction: Int) = TextView(uiContext).apply {
+                    text = symbol
+                    contentDescription = description
+                    gravity = Gravity.CENTER
+                    textSize = 21f
+                    setTextColor(0xFFFFFFFF.toInt())
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        val distance = (scroll.height * 0.8f).toInt().coerceAtLeast(dp(220))
+                        if (direction < 0) scroll.smoothScrollTo(0, 0)
+                        else scroll.smoothScrollTo(0, scroll.getChildAt(0)?.height ?: scroll.height)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
+                }
+                addView(arrowButton("↑", s(R.string.radio_scroll_up), -1))
+                addView(arrowButton("↓", s(R.string.radio_scroll_down), 1))
+            }
+            addView(floatingScrollControls, android.widget.FrameLayout.LayoutParams(
+                dp(50), dp(100), Gravity.END or Gravity.BOTTOM
+            ).apply { setMargins(0, 0, dp(12), dp(18)) })
+        }
+        dialog = AlertDialog.Builder(uiContext).setView(scrollContainer).create()
         fun disposeDialogResources() {
             if (disposed) return
             disposed = true
