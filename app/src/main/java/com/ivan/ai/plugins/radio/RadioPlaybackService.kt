@@ -41,17 +41,24 @@ class RadioPlaybackService : Service() {
         Thread(task, "Ivan-Radio-StreamResolver").apply { isDaemon = true }
     }
     private val handler = Handler(Looper.getMainLooper())
-    private val metadataReader = IcyStreamMetadataReader { metadata ->
-        handler.post {
-            if (metadata.stationName == stationName && !userPaused) {
-                RadioPlaybackState.publishTrack(metadata.artist, metadata.title)
+    private val metadataReader: IcyStreamMetadataReader by lazy {
+        IcyStreamMetadataReader { metadata, runId ->
+            handler.post {
+                // Do not let an ICY block queued before a station switch overwrite the new station's track.
+                if (metadataReader.isCurrent(runId) && metadata.stationName == stationName && !userPaused) {
+                    RadioPlaybackState.publishTrack(metadata.artist, metadata.title, metadata.downloadUrl, metadata.source)
+                }
             }
         }
     }
-    private val jsonMetadataReader = JsonStreamMetadataReader { metadata ->
-        handler.post {
-            if (metadata.stationName == stationName && !userPaused) {
-                RadioPlaybackState.publishTrack(metadata.artist, metadata.title)
+    private val jsonMetadataReader: JsonStreamMetadataReader by lazy {
+        JsonStreamMetadataReader { metadata, runId ->
+            handler.post {
+                // A completed poll may already be queued when stop()/restart() runs.
+                // Check the reader generation on the main thread before publishing a file URL.
+                if (jsonMetadataReader.isCurrent(runId) && metadata.stationName == stationName && !userPaused) {
+                    RadioPlaybackState.publishTrack(metadata.artist, metadata.title, metadata.downloadUrl, metadata.source)
+                }
             }
         }
     }
@@ -349,6 +356,8 @@ class RadioPlaybackService : Service() {
             // Several radio hosts reject the platform's default user agent or require ICY negotiation.
             next.setDataSource(this, Uri.parse(resolvedUrl), source.requestHeaders)
             if (metadataUrl != null) {
+                // A verified station-specific JSON endpoint is lighter and more reliable
+                // than opening a second copy of the audio stream just to read ICY blocks.
                 metadataReader.stop()
                 jsonMetadataReader.start(metadataUrl!!, stationName, metadataSource)
             } else {

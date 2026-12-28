@@ -7,6 +7,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.media.AudioManager
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -46,7 +47,8 @@ import kotlinx.coroutines.launch
 
 class RadioDialog(
     private val activity: Activity,
-    private val onImportStationPack: (((Result<Int>) -> Unit) -> Unit) = {}
+    private val onImportStationPack: (((Result<Int>) -> Unit) -> Unit) = {},
+    private val onDownloadTrack: (String, String) -> Unit = { _, _ -> }
 ) {
     // MainActivity already applies the selected locale in attachBaseContext(). Keep the
     // actual Activity context here so AlertDialog receives its live application window token.
@@ -165,14 +167,27 @@ class RadioDialog(
             text = "Найти трек"; isAllCaps = false; minHeight = dp(42); styleButton(this); isEnabled = false
             setDebouncedClickListener {
                 val snapshot = RadioPlaybackState.current()
-                if (snapshot.hasTrack) runCatching {
-                    activity.startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, snapshot.searchQuery))
-                }.onFailure { Toast.makeText(uiContext, "Не найдено приложение для поиска", Toast.LENGTH_SHORT).show() }
+                if (snapshot.hasTrack) openTrackSearch(snapshot.searchQuery)
             }
         }
         downloadTrackButton = Button(uiContext).apply {
             text = "Скачать трек"; isAllCaps = false; minHeight = dp(42); styleButton(this); isEnabled = false
-            setDebouncedClickListener { Toast.makeText(uiContext, "Источник загрузки не настроен", Toast.LENGTH_SHORT).show() }
+            setDebouncedClickListener {
+                val snapshot = RadioPlaybackState.current()
+                val url = snapshot.downloadUrl
+                if (!snapshot.hasTrack) return@setDebouncedClickListener
+                if (url.isNullOrBlank()) {
+                    AlertDialog.Builder(uiContext)
+                        .setMessage("Радиостанция не предоставила прямую ссылку на аудиофайл. Открыть поиск этой композиции в браузере?")
+                        .setNegativeButton("Отмена", null)
+                        .setPositiveButton("Найти") { _, _ ->
+                            openTrackSearch(snapshot.searchQuery)
+                        }
+                        .show()
+                } else {
+                    onDownloadTrack(url, snapshot.searchQuery.ifBlank { "ivan-radio-track" })
+                }
+            }
         }
         trackActions.addView(findTrackButton, LinearLayout.LayoutParams(0, dp(44), 1f))
         trackActions.addView(downloadTrackButton, LinearLayout.LayoutParams(0, dp(44), 1f))
@@ -499,12 +514,31 @@ class RadioDialog(
                     if (snapshot.stationName.isNotBlank()) currentStation.text = snapshot.stationName
                     currentTrack.text = snapshot.trackLabel
                     findTrackButton.isEnabled = snapshot.hasTrack
-                    downloadTrackButton.isEnabled = false
+                    downloadTrackButton.isEnabled = snapshot.hasTrack
                     showStatus(snapshot.state, snapshot.detail)
                 }
             }
         }
         renderStations()
+    }
+
+    /** Open a real browser search URL; ACTION_WEB_SEARCH is not reliably handled on Huawei devices without GMS. */
+    private fun openTrackSearch(query: String) {
+        if (query.isBlank()) {
+            Toast.makeText(uiContext, "Название композиции пока не получено от станции", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val urls = listOf(
+            "https://yandex.ru/search/?text=${Uri.encode(query)}",
+            "https://www.google.com/search?q=${Uri.encode(query)}"
+        )
+        for (url in urls) {
+            val opened = runCatching {
+                activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }.isSuccess
+            if (opened) return
+        }
+        Toast.makeText(uiContext, "Не удалось открыть браузер для поиска", Toast.LENGTH_LONG).show()
     }
 
     private fun showStatus(state: String, detail: String) {

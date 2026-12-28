@@ -114,6 +114,21 @@ class RadioTrackParserTest {
         assertEquals(MetadataSource.ICECAST_JSON, stations.single().metadataSource)
     }
 
+    @Test fun metadataRedirectAllowsRelativeHttpsLocation() {
+        assertEquals(
+            "https://status.example/api/nowplaying",
+            resolveRadioMetadataRedirect("https://status.example/api/status", "/api/nowplaying")
+        )
+    }
+
+    @Test fun metadataRedirectRejectsHttpDowngrade() {
+        assertEquals(null, resolveRadioMetadataRedirect("https://status.example/status", "http://status.example/nowplaying"))
+    }
+
+    @Test fun metadataRedirectRejectsEmbeddedCredentials() {
+        assertEquals(null, resolveRadioMetadataRedirect("https://status.example/status", "https://user:pass@status.example/nowplaying"))
+    }
+
     @Test fun parsesShoutcastJsonStatus() {
         val result = RadioJsonParser.parse(
             """{"songtitle":"Artist - Live Song","artist":"Artist"}""",
@@ -136,17 +151,165 @@ class RadioTrackParserTest {
         assertTrue(result.hasTrack)
     }
 
+    @Test fun resolvesSomaFmGrooveSaladNowPlayingEndpoint() {
+        assertEquals(
+            "https://somafm.com/songs/groovesalad.json",
+            RadioMetadataDefaults.metadataUrl("https://ice.somafm.com/groovesalad")
+        )
+        assertEquals(
+            "https://somafm.com/songs/groovesalad.json",
+            RadioMetadataDefaults.metadataUrl("https://ice5.somafm.com/groovesalad-128-mp3")
+        )
+    }
+
+    @Test fun resolvesSomaFmIndiePopNowPlayingEndpoint() {
+        assertEquals(
+            "https://somafm.com/songs/indiepop.json",
+            RadioMetadataDefaults.metadataUrl("https://ice.somafm.com/indiepop")
+        )
+        assertEquals(
+            "https://somafm.com/songs/indiepop.json",
+            RadioMetadataDefaults.metadataUrl("https://ice5.somafm.com/indiepop-128-aac")
+        )
+    }
+
+    @Test fun doesNotGuessMetadataEndpointForUnknownSomaFmChannel() {
+        assertEquals(null, RadioMetadataDefaults.metadataUrl("https://ice.somafm.com/unknown"))
+        assertEquals(null, RadioMetadataDefaults.metadataUrl("https://radio.example/groovesalad"))
+    }
+
+    @Test fun parsesSomaFmSongsArrayUsingCurrentSongAtIndexZero() {
+        val result = RadioJsonParser.parse(
+            """{"id":"groovesalad","songs":[{"title":"Space Travels","artist":"Lukas Midub & Thomas Lemmer","album":"Shiny Lights"},{"title":"Old Song","artist":"Old Artist"}]}""",
+            "SomaFM Groove Salad",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals("Lukas Midub & Thomas Lemmer", result.artist)
+        assertEquals("Space Travels", result.title)
+    }
+
     @Test fun resolvesOnlyTheVerifiedRadioParadiseMainMixEndpoint() {
         assertEquals(
             "https://api.radioparadise.com/api/now_playing?chan=0",
             RadioMetadataDefaults.metadataUrl("https://stream.radioparadise.com/mp3-128")
         )
-        assertEquals(null, RadioMetadataDefaults.metadataUrl("https://ice.somafm.com/groovesalad"))
         assertEquals(null, RadioMetadataDefaults.metadataUrl("https://stream.radioparadise.com/unknown"))
     }
 
     @Test fun parsesNestedIcecastJson() {
         val result = RadioJsonParser.parse("""{"icestats":{"source":{"title":"Artist - Song","artist":"Artist"}}}""", "Radio", MetadataSource.ICECAST_JSON)
         assertTrue(result.hasTrack); assertEquals("Artist", result.artist); assertEquals("Song", result.title)
+    }
+
+    @Test fun parsesExplicitHttpsTrackDownloadUrlFromStationJson() {
+        val result = RadioJsonParser.parse(
+            """{"artist":"Artist","title":"Song","download_url":"https://cdn.example/song.mp3"}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals("https://cdn.example/song.mp3", result.downloadUrl)
+    }
+
+    @Test fun rejectsNonHttpsTrackDownloadUrlFromStationJson() {
+        val result = RadioJsonParser.parse(
+            """{"artist":"Artist","title":"Song","download_url":"http://cdn.example/song.mp3"}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals(null, result.downloadUrl)
+    }
+
+
+    @Test fun rejectsTrackDownloadUrlWithEmbeddedCredentials() {
+        val result = RadioJsonParser.parse(
+            """{"artist":"Artist","title":"Song","download_url":"https://user:pass@cdn.example/song.mp3"}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals(null, result.downloadUrl)
+    }
+
+    @Test fun acceptsExplicitFileUrlFromStationJson() {
+        val result = RadioJsonParser.parse(
+            """{"artist":"Artist","title":"Song","file_url":"https://cdn.example/song.flac"}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals("https://cdn.example/song.flac", result.downloadUrl)
+    }
+
+    @Test fun rejectsDownloadUrlFromDifferentNestedTrackRecord() {
+        val result = RadioJsonParser.parse(
+            """{"artist":"Current Artist","title":"Current Song","history":[{"artist":"Old Artist","title":"Old Song","download_url":"https://cdn.example/old.mp3"}]}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals("Current Artist", result.artist)
+        assertEquals("Current Song", result.title)
+        assertEquals(null, result.downloadUrl)
+    }
+
+    @Test fun acceptsDownloadUrlBesideMatchingNestedTrackMetadata() {
+        val result = RadioJsonParser.parse(
+            """{"icestats":{"source":{"artist":"Artist","title":"Song","download_url":"https://cdn.example/song.mp3"}}}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals("Artist", result.artist)
+        assertEquals("Song", result.title)
+        assertEquals("https://cdn.example/song.mp3", result.downloadUrl)
+    }
+
+    @Test fun ignoresAmbiguousHttpsAudioUrlThatMayBeTheLiveStream() {
+        val result = RadioJsonParser.parse(
+            """{"artist":"Artist","title":"Song","audio_url":"https://radio.example/live.mp3"}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals(null, result.downloadUrl)
+    }
+
+    @Test fun acceptsExplicitTrackUrlFromStationJson() {
+        val result = RadioJsonParser.parse(
+            """{"artist":"Artist","title":"Song","track_url":"https://cdn.example/song.mp3"}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals("https://cdn.example/song.mp3", result.downloadUrl)
+    }
+
+    @Test fun trackDownloadUrlIsClearedWhenTrackIsCleared() {
+        RadioPlaybackState.clearTrack()
+        RadioPlaybackState.publishTrack("Artist", "Song", "https://cdn.example/song.mp3")
+        assertEquals("https://cdn.example/song.mp3", RadioPlaybackState.current().downloadUrl)
+        RadioPlaybackState.clearTrack()
+        assertEquals(null, RadioPlaybackState.current().downloadUrl)
+    }
+ 
+    @Test fun icyRefreshPreservesJsonDownloadUrlForSameTrack() {
+        RadioPlaybackState.clearTrack()
+        RadioPlaybackState.publishTrack("Artist", "Song", "https://cdn.example/song.mp3", MetadataSource.ICECAST_JSON)
+        RadioPlaybackState.publishTrack("Artist", "Song", null, MetadataSource.ICY)
+        assertEquals("https://cdn.example/song.mp3", RadioPlaybackState.current().downloadUrl)
+    }
+
+    @Test fun icyNewTrackClearsPreviousJsonDownloadUrl() {
+        RadioPlaybackState.clearTrack()
+        RadioPlaybackState.publishTrack("Artist", "Old Song", "https://cdn.example/old.mp3", MetadataSource.ICECAST_JSON)
+        RadioPlaybackState.publishTrack("Artist", "New Song", null, MetadataSource.ICY)
+        assertEquals(null, RadioPlaybackState.current().downloadUrl)
+    }
+
+    @Test fun jsonTrackWithoutDownloadUrlClearsPreviousFileUrl() {
+        RadioPlaybackState.clearTrack()
+        RadioPlaybackState.publishTrack("Artist", "Old Song", "https://cdn.example/old.mp3", MetadataSource.ICECAST_JSON)
+        RadioPlaybackState.publishTrack("Artist", "New Song", null, MetadataSource.ICECAST_JSON)
+        assertEquals(null, RadioPlaybackState.current().downloadUrl)
+    }
+
+    @Test fun icyMetadataCannotContainTrackDownloadUrl() {
+        val result = RadioTrackParser.parseIcyBlock("Radio", "StreamTitle='Artist - Song';")
+        assertEquals(MetadataSource.ICY, result.source)
+        assertEquals(null, result.downloadUrl)
     }
 }

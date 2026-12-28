@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicLong
 
 /** Independent ICY metadata connection; it never owns or changes MediaPlayer. */
-internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetadata) -> Unit) {
+internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetadata, Long) -> Unit) {
     private val executor = Executors.newSingleThreadExecutor { task -> Thread(task, "Ivan-Radio-Metadata").apply { isDaemon = true } }
     private val activeConnection = AtomicReference<HttpURLConnection?>(null)
     @Volatile private var task: Future<*>? = null
@@ -59,7 +59,7 @@ internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetada
                             offset += count
                         }
                         if (offset == size) {
-                            if (isCurrent(runId)) onMetadata(RadioTrackParser.parseIcyBytes(stationName, bytes))
+                            if (isCurrent(runId)) onMetadata(RadioTrackParser.parseIcyBytes(stationName, bytes), runId)
                         }
                     }
                 }
@@ -72,7 +72,7 @@ internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetada
         }
     }
 
-    private fun isCurrent(runId: Long): Boolean = !stopped && generation.get() == runId
+    internal fun isCurrent(runId: Long): Boolean = !stopped && generation.get() == runId
 
     @Synchronized fun stop() {
         stopped = true
