@@ -114,6 +114,21 @@ class RadioTrackParserTest {
         assertEquals(MetadataSource.ICECAST_JSON, stations.single().metadataSource)
     }
 
+    @Test fun metadataRedirectAllowsRelativeHttpsLocation() {
+        assertEquals(
+            "https://status.example/api/nowplaying",
+            resolveRadioMetadataRedirect("https://status.example/api/status", "/api/nowplaying")
+        )
+    }
+
+    @Test fun metadataRedirectRejectsHttpDowngrade() {
+        assertEquals(null, resolveRadioMetadataRedirect("https://status.example/status", "http://status.example/nowplaying"))
+    }
+
+    @Test fun metadataRedirectRejectsEmbeddedCredentials() {
+        assertEquals(null, resolveRadioMetadataRedirect("https://status.example/status", "https://user:pass@status.example/nowplaying"))
+    }
+
     @Test fun parsesShoutcastJsonStatus() {
         val result = RadioJsonParser.parse(
             """{"songtitle":"Artist - Live Song","artist":"Artist"}""",
