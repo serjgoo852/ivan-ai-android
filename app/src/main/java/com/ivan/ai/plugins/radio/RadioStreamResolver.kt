@@ -23,8 +23,14 @@ internal object RadioStreamResolver {
         val requestHeaders: Map<String, String>
     )
 
-    fun resolve(input: String): Resolved {
-        val originalUrl = validateHttps(input)
+    fun resolve(input: String, stationName: String? = null): Resolved {
+        val inputUri = runCatching { URI(input.trim()) }.getOrNull()
+        val allowedHttpHost = inputUri?.takeIf {
+            it.scheme.equals("http", true) &&
+                !stationName.isNullOrBlank() &&
+                RadioStation.isAllowedHttpPlaybackHost(stationName, it.host.orEmpty())
+        }?.host
+        val originalUrl = validateStreamUrl(input, allowedHttpHost)
         var current = originalUrl
         var redirects = 0
         var playlists = 0
@@ -46,7 +52,7 @@ internal object RadioStreamResolver {
                     if (++redirects > MAX_REDIRECTS) throw IOException("Слишком много HTTP-редиректов (>$MAX_REDIRECTS).")
                     val location = connection.getHeaderField("Location")
                         ?: throw IOException("HTTP $code без заголовка Location.")
-                    current = validateHttps(URL(URL(current), location).toExternalForm())
+                    current = validateStreamUrl(URL(URL(current), location).toExternalForm(), allowedHttpHost)
                     Log.i(TAG, "HTTP_REDIRECT code=$code count=$redirects host=${URL(current).host}")
                     continue
                 }
@@ -62,10 +68,16 @@ internal object RadioStreamResolver {
                     path.endsWith(".pls") || path.endsWith(".asx")
                 val inspectBody = playlistMime || playlistPath || type.startsWith("text/") || type.contains("xml")
                 if (!inspectBody) {
-                    if (!type.startsWith("audio/")) {
-                        throw IOException(contentTypeFailure(type))
+                    if (type.startsWith("audio/")) {
+                        return Resolved(current, redirects, playlists, type, code, originalUrl, REQUEST_HEADERS)
                     }
-                    return Resolved(current, redirects, playlists, type, code, originalUrl, REQUEST_HEADERS)
+                    if (type in GENERIC_BINARY_MIME_TYPES) {
+                        val prefix = connection.inputStream.use { readLimited(it, AUDIO_SIGNATURE_BYTES, deadlineNanos) }
+                        if (RadioAudioFileValidator.isSupported(type, prefix)) {
+                            return Resolved(current, redirects, playlists, type, code, originalUrl, REQUEST_HEADERS)
+                        }
+                    }
+                    throw IOException(contentTypeFailure(type))
                 }
 
                 val body = connection.inputStream.use { readLimited(it, MAX_PLAYLIST_BYTES, deadlineNanos) }
@@ -80,7 +92,7 @@ internal object RadioStreamResolver {
                 val candidate = firstPlaylistEntry(body)
                 if (candidate != null) {
                     if (++playlists > MAX_PLAYLIST_DEPTH) throw IOException("Слишком много вложенных плейлистов.")
-                    current = validateHttps(URL(URL(current), candidate).toExternalForm())
+                    current = validateStreamUrl(URL(URL(current), candidate).toExternalForm(), allowedHttpHost)
                     Log.i(TAG, "PLAYLIST_RESOLVED depth=$playlists host=${URL(current).host}")
                     continue
                 }
@@ -101,7 +113,7 @@ internal object RadioStreamResolver {
 
     private fun contentTypeFailure(type: String): String {
         val shown = type.ifBlank { "не указан сервером" }
-        return "Неподходящий Content-Type: $shown. Ожидался прямой аудиопоток audio/*."
+        return "Неподходящий Content-Type: $shown. Ожидался audio/* или подтверждённая сигнатура аудиофайла."
     }
 
     private fun firstPlaylistEntry(body: String): String? {
@@ -118,13 +130,18 @@ internal object RadioStreamResolver {
             .firstOrNull { it.isNotBlank() && !it.startsWith("#") && it.startsWith("http", true) }
     }
 
-    private fun validateHttps(value: String): String {
+    private fun validateStreamUrl(value: String, allowedHttpHost: String?): String {
         val uri = runCatching { URI(value.trim()) }.getOrNull()
             ?: throw IOException("Некорректный URL аудиопотока.")
-        if (!uri.scheme.equals("https", true) || uri.host.isNullOrBlank() || uri.userInfo != null) {
-            throw IOException("Редирект/плейлист ведёт не на безопасный HTTPS URL.")
+        if (uri.host.isNullOrBlank() || uri.userInfo != null) {
+            throw IOException("Некорректный URL аудиопотока.")
         }
-        return uri.toASCIIString()
+        if (uri.scheme.equals("https", true)) return uri.toASCIIString()
+        if (uri.scheme.equals("http", true) &&
+            !allowedHttpHost.isNullOrBlank() &&
+            uri.host.equals(allowedHttpHost, ignoreCase = true)
+        ) return uri.toASCIIString()
+        throw IOException("HTTP разрешён только для проверенных потоков Радио Дача/Радио Ваня; переход на другой HTTP-хост запрещён.")
     }
 
     private fun readLimited(input: java.io.InputStream, maxBytes: Int, deadlineNanos: Long): ByteArray {
@@ -145,7 +162,9 @@ internal object RadioStreamResolver {
         "Icy-MetaData" to "0"
     )
     private const val TAG = "IvanRadioPlugin"
-    private const val MAX_RESOLVE_TIME_MS = 9_000L
+    private val GENERIC_BINARY_MIME_TYPES = setOf("", "application/octet-stream", "binary/octet-stream", "application/x-octet-stream")
+    private const val AUDIO_SIGNATURE_BYTES = 16
+    private const val MAX_RESOLVE_TIME_MS = 15_000L
     private const val CONNECT_TIMEOUT_MS = 8_000
     private const val READ_TIMEOUT_MS = 8_000
     private const val MAX_REDIRECTS = 8
