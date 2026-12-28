@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
 
 object RadioStationCatalog {
     fun search(query: String, limit: Int = 12): List<RadioStation> {
-        require(query.isNotBlank()) { "Укажи название станции, город или жанр." }
+        require(query.isNotBlank()) { "Укажи название станции, регион или жанр." }
         val safeLimit = limit.coerceIn(1, 25)
         val terms = searchTerms(query)
         val endpoints = terms.flatMap { term ->
@@ -41,8 +41,17 @@ object RadioStationCatalog {
         return RadioStationStore.deduplicate(candidates.values.toList()).take(safeLimit)
     }
 
-    /** Keep the user's query intact; city matching is handled by geocoding, not a fixed alias table. */
-    internal fun searchTerms(query: String): List<String> = listOf(query.trim()).filter { it.isNotBlank() }
+    /** Expand Russian administrative-region names to the transliterations used by Radio Browser. */
+    internal fun searchTerms(query: String): List<String> {
+        val normalized = query.trim().lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"), " ")
+        val aliases = when (normalized) {
+            "приморский край" -> listOf("Primorskij kraj", "Primorskiy kray", "Primorsky Krai")
+            "кемеровская область", "кемеровская область — кузбасс", "кемеровская область-кузбасс", "кузбасс" ->
+                listOf("Kemerovskaja oblast'", "Kemerovo Oblast", "Kemerovo Region", "Kuzbass")
+            else -> emptyList()
+        }
+        return (listOf(query.trim()) + aliases).filter { it.isNotBlank() }.distinct()
+    }
 
 
     private fun fetchStations(endpoint: String): List<RadioStation> {
