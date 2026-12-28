@@ -33,3 +33,13 @@ Run Android Debug Build and Online Context JVM Tests against this exact branch h
 
 ## Test review follow-up
 A review caught a weakly targeted test: the HTTP rejection test used `audio_url`, which is ignored by policy regardless of scheme. The test now uses the allowed `download_url` key, so it actually exercises HTTPS validation. Additional tests reject URLs containing embedded credentials and accept the explicit `file_url` key. CI remains pending.
+
+
+
+## Follow-up: SAF Activity recreation
+
+A review found that `CreateDocument` could return a destination URI after `MainActivity` recreation while the Activity-owned pending source URL and search query had been reset. The callback would then return without downloading, potentially leaving an empty document. The pending URL and query are now written to `onSaveInstanceState()` and restored in `onCreate()`.
+
+Commit: `08617865f8ab3f4ee5e22f23ea773dfeac0debeaecee9e6a6393a5b2424c1fa2`.
+
+This is source-level validation only. Actions, JVM tests, and Huawei runtime verification remain pending.
