@@ -121,7 +121,7 @@ class RadioPlaybackService : Service() {
                 val selectedStation = RadioStationStore(this).all().firstOrNull { it.streamUrl == stationUrl }
                 metadataUrl = selectedStation?.metadataUrl ?: RadioMetadataDefaults.metadataUrl(stationUrl)
                 metadataSource = selectedStation?.metadataSource ?: MetadataSource.ICECAST_JSON
-                if (stationName.isBlank() || !RadioStation.isValidStreamUrl(stationUrl)) {
+                if (stationName.isBlank() || !RadioStation.isValidPlaybackUrl(stationName, stationUrl)) {
                     publish(STATUS_ERROR, "Некорректная станция: требуется название и HTTPS URL аудиопотока")
                     stopSelf(startId)
                     return START_NOT_STICKY
@@ -273,7 +273,7 @@ class RadioPlaybackService : Service() {
         // starts only after prepareAsync() is invoked, so it covers the actual player prepare phase.
         val requestedUrl = stationUrl
         resolverExecutor.execute {
-            val resolved = runCatching { RadioStreamResolver.resolve(requestedUrl) }
+            val resolved = runCatching { RadioStreamResolver.resolve(requestedUrl, stationName) }
             handler.post {
                 if (attempt != playbackAttemptId || userPaused) return@post
                 resolved.onSuccess { source ->
