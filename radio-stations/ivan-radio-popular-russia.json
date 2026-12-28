@@ -23,7 +23,7 @@
     {
       "id": "radio-vanya",
       "name": "Радио Ваня",
-      "url": "https://icecast-radiovanya.cdnvideo.ru/radiovanya",
+      "url": "https://radiovanya-hls.cdnvideo.ru/radiovanya-live/radiovanya.stream/playlist.m3u8",
       "genre": "Поп, хиты 90-х и 2000-х"
     },
     {
