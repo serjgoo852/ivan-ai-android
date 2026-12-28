@@ -3836,3 +3836,8 @@ User requested only two Notes reminder risk fixes plus fresh CI on the resulting
 - Повторная проверка исходного URL внутри downloader: только HTTPS, host обязателен, userInfo запрещён. Лимит размера остаётся 100 MiB, HTTP принимается только 200, MIME — только `audio/*`, редиректы — максимум 5 с HTTPS-проверкой.
 - Проверка исходника подтвердила один `companion object` в `MainActivity`; лимиты добавлены в существующий блок, второй companion не оставлен.
 - Полная Android-сборка, JVM suite и проверка на Huawei ещё не запускались; требуется GitHub Actions на итоговом HEAD.
+
+### 2026-12-28 — разбор результатов GitHub Actions
+- На HEAD `6a69ed84` Android Debug Build прошёл полностью: JVM tests, сборка debug APK, проверка signing/GigaChat и upload artifact — SUCCESS.
+- Отдельный Online Context JVM Tests завершился FAILURE на Kotlin compile error `RadioTrackMetadata.kt:41` (`String?` вместо `String`) в Windows-1251 fallback. Исправлено `cyrillic` → `cyrillic.orEmpty()` в ветке, защищённой условием наличия кириллических букв.
+- Исправление отправлено только в `feature/radio-track-download-flow`; требуется повторный ручной запуск обоих workflow на новом HEAD. Не устанавливать и не передавать APK, собранный до исправления.
