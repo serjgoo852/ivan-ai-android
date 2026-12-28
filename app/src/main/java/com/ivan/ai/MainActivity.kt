@@ -79,9 +79,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private var pendingRadioTrackUrl: String? = null
+    private var pendingRadioTrackSearchQuery: String? = null
     private val radioTrackSaver = registerForActivityResult(ActivityResultContracts.CreateDocument("audio/*")) { uri ->
         val sourceUrl = pendingRadioTrackUrl
+        val searchQuery = pendingRadioTrackSearchQuery.orEmpty()
         pendingRadioTrackUrl = null
+        pendingRadioTrackSearchQuery = null
         if (uri == null || sourceUrl == null) return@registerForActivityResult
         radioTrackDownloadExecutor.execute {
             val result = runCatching {
@@ -101,7 +104,7 @@ class MainActivity : AppCompatActivity() {
                             .setNegativeButton("Отмена", null)
                             .setPositiveButton("Найти") { _, _ ->
                                 runCatching {
-                                    startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, suggestedName))
+                                    startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, searchQuery))
                                 }.onFailure {
                                     Toast.makeText(this, "Не найдено приложение для поиска", Toast.LENGTH_SHORT).show()
                                 }
@@ -122,6 +125,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         pendingRadioTrackUrl = uri.toASCIIString()
+        pendingRadioTrackSearchQuery = suggestedName
         val safeName = suggestedName.replace(Regex("[^A-Za-z0-9А-Яа-яЁё _.-]"), "_")
             .trim().take(80).ifBlank { "ivan-radio-track" }
         val extension = uri.path.orEmpty()
