@@ -646,11 +646,20 @@ class RadioDialog(
         val alphabet = listOf(s(R.string.radio_filter_all), "#") + russianLetters + latinLetters
         val sourceStations = if (favoritesOnly) store.favorites() else allStations
         val sortedStations = sourceStations.sortedWith { first, second ->
-            val collator = java.text.Collator.getInstance(Locale("ru")).apply {
-                strength = java.text.Collator.PRIMARY
+            // Put stations returned by the latest online catalogue search before
+            // the saved catalogue, while keeping the existing alphabetical order
+            // within both groups.
+            val firstIsCatalogResult = RadioStationStore.normalizeUrl(first.streamUrl) in catalogResultUrls
+            val secondIsCatalogResult = RadioStationStore.normalizeUrl(second.streamUrl) in catalogResultUrls
+            if (firstIsCatalogResult != secondIsCatalogResult) {
+                if (firstIsCatalogResult) -1 else 1
+            } else {
+                val collator = java.text.Collator.getInstance(Locale("ru")).apply {
+                    strength = java.text.Collator.PRIMARY
+                }
+                val byName = collator.compare(first.name.trim(), second.name.trim())
+                if (byName != 0) byName else first.name.compareTo(second.name, ignoreCase = true)
             }
-            val byName = collator.compare(first.name.trim(), second.name.trim())
-            if (byName != 0) byName else first.name.compareTo(second.name, ignoreCase = true)
         }
         if (::alphabetRow.isInitialized) {
             alphabetRow.removeAllViews()
