@@ -54,3 +54,9 @@ Actions and JVM tests have not yet been run against the updated head; Huawei run
 
 ## Kotlin source compatibility follow-up
 The two-pass JSON field lookup was kept in a block-bodied Kotlin function; this avoids an invalid `return` inside an expression-bodied function. Commit: `f701bf88a43e2c317f2b9e55c4bf99e931a65e009184ecd0c7db1a4c9a193a4d`. This is a source review only, not a successful compile. CI remains pending.
+
+
+## Дополнительная проверка HTTP-ответа загрузчика
+- Загрузчик принимает только `HTTP 200 OK`. Ответ `206 Partial Content` отклоняется: запрос не содержит `Range`, поэтому частичный ответ не может считаться оригинальным полным аудиофайлом.
+- Проверка MIME `audio/*`, HTTPS-only redirects, лимит 100 MiB и удаление неполного SAF-документа при ошибке сохранены.
+- Компиляция, JVM-тесты и Huawei runtime для нового коммита ещё не выполнены; APK не устанавливать до зелёного CI.
