@@ -822,11 +822,6 @@ class RadioDialog(
         val localMatches = store.all().count { station ->
             station.name.contains(normalized, ignoreCase = true) || station.genre.contains(normalized, ignoreCase = true)
         }
-        if (localMatches > 0) {
-            searchButton.isEnabled = true
-            showStatus(RadioPluginBridge.STATUS_STOPPED, s(R.string.radio_local_matches, localMatches))
-            return
-        }
         searchButton.isEnabled = false
         showStatus(RadioPluginBridge.STATUS_CONNECTING, s(R.string.radio_searching_catalog))
         io.execute {
