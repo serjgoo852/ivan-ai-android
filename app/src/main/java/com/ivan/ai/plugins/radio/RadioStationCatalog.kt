@@ -105,9 +105,9 @@ object RadioStationCatalog {
      * the endpoint exposes a supported audio source; actual audio output is confirmed only
      * when MediaPlayer prepares and starts the station.
      */
-    fun checkStream(streamUrl: String): String? {
-        if (!RadioStation.isValidStreamUrl(streamUrl)) return "Нужна корректная HTTPS-ссылка на поток"
-        return runCatching { RadioStreamResolver.resolve(streamUrl) }
+    fun checkStream(streamUrl: String, stationName: String? = null): String? {
+        if (!RadioStation.isValidPlaybackUrl(stationName.orEmpty(), streamUrl)) return "Нужна корректная HTTPS-ссылка или проверенный поток Радио Дача/Радио Ваня"
+        return runCatching { RadioStreamResolver.resolve(streamUrl, stationName) }
             .fold(
                 onSuccess = { null },
                 onFailure = { error ->
