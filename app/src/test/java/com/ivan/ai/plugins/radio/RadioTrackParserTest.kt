@@ -149,5 +149,4 @@ class RadioTrackParserTest {
         val result = RadioJsonParser.parse("""{"icestats":{"source":{"title":"Artist - Song","artist":"Artist"}}}""", "Radio", MetadataSource.ICECAST_JSON)
         assertTrue(result.hasTrack); assertEquals("Artist", result.artist); assertEquals("Song", result.title)
     }
-
 }
