@@ -71,7 +71,7 @@ class RadioStationStore(context: Context) {
         prefs.edit()
             .putString(KEY_IMPORTED, "[]")
             .putString(KEY_CUSTOM, "[]")
-            .putStringSet(KEY_FAVORITES, emptySet())
+            .putStringSet(KEY_FAVORITES, emptySet<String>().toMutableSet())
             .putInt(KEY_CURRENT_INDEX, 0)
             .apply()
     }
