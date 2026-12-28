@@ -85,3 +85,8 @@ The two-pass JSON field lookup was kept in a block-bodied Kotlin function; this 
 - Повторная проверка исходного URL внутри downloader: только HTTPS, host обязателен, userInfo запрещён. Лимит размера остаётся 100 MiB, HTTP принимается только 200, MIME — только `audio/*`, редиректы — максимум 5 с HTTPS-проверкой.
 - Проверка исходника подтвердила один `companion object` в `MainActivity`; лимиты добавлены в существующий блок, второй companion не оставлен.
 - Полная Android-сборка, JVM suite и проверка на Huawei ещё не запускались; требуется GitHub Actions на итоговом HEAD.
+
+## Результаты CI и исправление компиляции
+- На SHA `6a69ed84cbef3a7f846e129d3cf24ed22508a467c0f726ccf7f42e471fa89a75` workflow Android Debug Build завершился SUCCESS: `:app:testDebugUnitTest`, `:app:assembleDebug`, signing/GigaChat preflight и upload artifact прошли.
+- Отдельный Online Context JVM Tests на том же SHA завершился FAILURE: Kotlin compiler сообщил `RadioTrackMetadata.kt:41:43`, nullable `String?` передавался вместо `String` из Windows-1251 fallback.
+- Исправлено в текущей ветке: результат true-ветки теперь `cyrillic.orEmpty()`. Это не меняет выбор кодировки: ветка срабатывает только при наличии кириллических букв. Оба workflow нужно повторно запустить на новом HEAD; artifact старого SHA не использовать.
