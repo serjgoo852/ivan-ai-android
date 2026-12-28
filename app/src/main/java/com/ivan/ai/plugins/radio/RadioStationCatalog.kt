@@ -22,9 +22,11 @@ object RadioStationCatalog {
                 "https://all.api.radio-browser.info/json/stations/search?state=$encoded&limit=40&hidebroken=true&order=clickcount&reverse=true"
             )
         }.distinct()
-        val executor = Executors.newFixedThreadPool(minOf(endpoints.size, MAX_PARALLEL_CATALOG_REQUESTS))
+        val executor = Executors.newFixedThreadPool(minOf(endpoints.size + 1, MAX_PARALLEL_CATALOG_REQUESTS))
         val results = try {
-            val tasks = endpoints.map { endpoint -> Callable { fetchStations(endpoint) } }
+            val tasks = endpoints.map { endpoint -> Callable { fetchStations(endpoint) } }.toMutableList()
+            // City lookup is language-independent and works for any city, not a hard-coded list.
+            tasks += Callable { searchStationsNearCity(query) }
             executor.invokeAll(tasks, CATALOG_BATCH_TIMEOUT_MS, TimeUnit.MILLISECONDS)
                 .filterNot { it.isCancelled }
                 .mapNotNull { future -> runCatching { future.get() }.getOrNull() }
@@ -36,30 +38,43 @@ object RadioStationCatalog {
         if (candidates.isEmpty() && results.isEmpty()) {
             throw IllegalStateException("Каталог радиостанций не ответил за ${CATALOG_BATCH_TIMEOUT_MS / 1000} сек.")
         }
-        // Do not hide candidates when a preflight request fails: some stations reject probes but play normally.
         return RadioStationStore.deduplicate(candidates.values.toList()).take(safeLimit)
     }
 
     /**
-     * Radio Browser has no city field: its geographic field is state/region.
-     * Search the entered spelling, transliteration, and the known region so a city
-     * query can still find stations registered under Primorsky Krai.
+     * Resolve an arbitrary city name to coordinates, then use Radio Browser's
+     * geographic radius search. Open-Meteo geocoding is free and requires no API key.
+     * Text searches still run in parallel as a fallback for stations without coordinates.
      */
-    internal fun searchTerms(query: String): List<String> {
-        val normalized = query.trim()
-        val cityAliases = mapOf(
-            "владивосток" to listOf("Vladivostok", "Приморский край", "Primorsky Krai"),
-            "vladivostok" to listOf("Владивосток", "Приморский край", "Primorsky Krai"),
-            "находка" to listOf("Nakhodka", "Приморский край", "Primorsky Krai"),
-            "nakhodka" to listOf("Находка", "Приморский край", "Primorsky Krai"),
-            "партизанск" to listOf("Partizansk", "Приморский край", "Primorsky Krai"),
-            "partizansk" to listOf("Партизанск", "Приморский край", "Primorsky Krai"),
-            "уссурийск" to listOf("Ussuriysk", "Приморский край", "Primorsky Krai"),
-            "ussuriysk" to listOf("Уссурийск", "Приморский край", "Primorsky Krai")
-        )
-        val aliases = cityAliases.entries.firstOrNull { normalized.contains(it.key, ignoreCase = true) }?.value.orEmpty()
-        return (listOf(normalized) + aliases).distinct()
+    private fun searchStationsNearCity(city: String): List<RadioStation> {
+        val encoded = URLEncoder.encode(city.trim(), "UTF-8")
+        val geocodeUrl = "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=1&language=en&format=json"
+        val geocodeConnection = (URL(geocodeUrl).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 4_000
+            readTimeout = 5_000
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "IvanAI-Radio/1.3")
+            setRequestProperty("Accept", "application/json")
+        }
+        val location = try {
+            check(geocodeConnection.responseCode in 200..299) { "Геокодер недоступен" }
+            val root = org.json.JSONObject(geocodeConnection.inputStream.bufferedReader().use { it.readText() })
+            val first = root.optJSONArray("results")?.optJSONObject(0) ?: return emptyList()
+            val latitude = first.optDouble("latitude", Double.NaN)
+            val longitude = first.optDouble("longitude", Double.NaN)
+            if (!latitude.isFinite() || !longitude.isFinite()) return emptyList()
+            latitude to longitude
+        } finally {
+            geocodeConnection.disconnect()
+        }
+        val (latitude, longitude) = location
+        val endpoint = "https://all.api.radio-browser.info/json/stations/search?has_geo_info=true&geo_lat=$latitude&geo_long=$longitude&geo_distance=$CITY_SEARCH_RADIUS_METERS&limit=100&hidebroken=true&order=clickcount&reverse=true"
+        return fetchStations(endpoint)
     }
+
+    /** Keep the user's query intact; city matching is handled by geocoding, not a fixed alias table. */
+    internal fun searchTerms(query: String): List<String> = listOf(query.trim()).filter { it.isNotBlank() }
+
 
     private fun fetchStations(endpoint: String): List<RadioStation> {
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
@@ -111,4 +126,5 @@ object RadioStationCatalog {
 
     private const val MAX_PARALLEL_CATALOG_REQUESTS = 6
     private const val CATALOG_BATCH_TIMEOUT_MS = 15_000L
+    private const val CITY_SEARCH_RADIUS_METERS = 50_000
 }
