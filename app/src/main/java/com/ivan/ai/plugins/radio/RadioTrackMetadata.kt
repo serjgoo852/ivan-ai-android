@@ -150,13 +150,18 @@ object RadioJsonParser {
     private fun validatedDownloadUrl(value: String): String? = runCatching { val uri = java.net.URI(value.trim()); require(uri.scheme.equals("https", true) && !uri.host.isNullOrBlank() && uri.userInfo == null); uri.toASCIIString() }.getOrNull()
     private fun findValue(value: Any?, keys: Set<String>): String? = when (value) {
         is JSONObject -> {
+            // Prefer values owned by this record before descending into nested
+            // history/playlist objects, which may contain older track metadata.
             val names = value.keys()
-            var found: String? = null
-            while (names.hasNext() && found.isNullOrBlank()) {
+            while (names.hasNext()) {
                 val key = names.next()
                 val child = value.opt(key)
-                if (key.lowercase() in keys && child is String && child.isNotBlank()) found = child.trim()
-                if (found.isNullOrBlank()) found = findValue(child, keys)
+                if (key.lowercase() in keys && child is String && child.isNotBlank()) return child.trim()
+            }
+            val nestedNames = value.keys()
+            var found: String? = null
+            while (nestedNames.hasNext() && found.isNullOrBlank()) {
+                found = findValue(value.opt(nestedNames.next()), keys)
             }
             found
         }
