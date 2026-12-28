@@ -10,6 +10,7 @@ on:
       - feature/radio-track-download-metadata-audit
       - fix/radio-ui-all-controls
       - fix/radio-search-field-contrast
+      - fix/radio-search-navigation-highlight
     paths:
       - "app/src/main/**"
       - "app/src/test/**"
