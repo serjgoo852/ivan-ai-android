@@ -167,4 +167,12 @@ class RadioTrackParserTest {
         )
         assertEquals(null, result.downloadUrl)
     }
+
+    @Test fun trackDownloadUrlIsClearedWhenTrackIsCleared() {
+        RadioPlaybackState.clearTrack()
+        RadioPlaybackState.publishTrack("Artist", "Song", "https://cdn.example/song.mp3")
+        assertEquals("https://cdn.example/song.mp3", RadioPlaybackState.current().downloadUrl)
+        RadioPlaybackState.clearTrack()
+        assertEquals(null, RadioPlaybackState.current().downloadUrl)
+    }
 }
