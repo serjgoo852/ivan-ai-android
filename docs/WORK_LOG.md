@@ -4150,3 +4150,10 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 
 
 - Дополнительная Kotlin-проверка: self-reference из eager property initializer вызвала ошибку компилятора `variable must be initialized`; reader переведён на `by lazy`, что проверено отдельным компиляторным примером. Полная Android-сборка всё ещё ожидает GitHub Actions.
+
+
+## Защита источника JSON-метаданных
+- JSON-опросчик больше не следует HTTP-редиректам автоматически. Он вручную обрабатывает только 301/302/303/307/308, максимум 5 переходов; каждый `Location` разрешается относительно текущего URL и обязан оставаться credential-free HTTPS.
+- Ответ JSON принимается только с HTTP 200 OK. Частичный HTTP 206 и прочие 2xx отклоняются.
+- Добавлены JVM-тесты для относительного HTTPS-редиректа, запрета downgrade на HTTP и запрета URL со встроенными учётными данными.
+- Отдельный локальный `kotlinc`-тест helper-функции выполнен: все три сценария PASS. Это не заменяет Android-сборку и полный JVM-набор; GitHub Actions для текущего HEAD ещё ожидаются.
