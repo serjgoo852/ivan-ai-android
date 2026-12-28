@@ -8,6 +8,7 @@ on:
       - feature/global-online-intelligence
       - feature/radio-track-download-flow
       - feature/radio-track-download-metadata-audit
+      - fix/radio-ui-all-controls
     paths:
       - "app/src/main/**"
       - "app/src/test/**"
