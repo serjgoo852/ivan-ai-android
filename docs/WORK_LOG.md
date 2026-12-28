@@ -4113,3 +4113,9 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Изменённые кодовые пути: MainActivity.kt, RadioPlaybackService.kt, RadioPlaybackState.kt, RadioTrackParserTest.kt. RadioTrackMetadata.kt, RadioDialog.kt и radio playback engine не менялись в этом этапе. Manifest, permissions, signing, applicationId, память/Keystore, камера, таймеры, TTS и игровые движки не менялись.
 - CI пока НЕ запускался и тесты не объявляются пройденными. GitHub Actions workflow `android-debug.yml` имеет PR base-фильтр только для `main`, `feature/plugin-system-png`, `feature/global-online-intelligence`; PR #63 направлен в `feature/radio-track-download-metadata-audit`, поэтому автоматический PR запуск не срабатывает. `radio-plugin.yml` на push запускается только для `feature/plugin-system-png`. Требуется ручной `workflow_dispatch` Android Debug Build с ref `feature/radio-track-download-flow` и отдельная проверка JVM-тестов.
 - Android APK не объявляется готовым и не предлагается к установке. Проверка на Huawei Nova 12s остаётся pending. Следующий шаг — выполнить ручной CI, разобрать результаты, исправить только выявленные проблемы и повторить проверку.
+
+
+## 2026-12-28 — Уточнение тестов URL скачивания радио
+- Проверка тестов выявила, что тест HTTP-URL проверял поле `audio_url`, которое теперь намеренно игнорируется независимо от схемы. Исправлен тест: HTTP проверяется именно через разрешённое поле `download_url`.
+- Добавлены проверки отклонения HTTPS URL со встроенными учётными данными и принятия явного `file_url`.
+- CI по-прежнему не запускался; compile/JVM/device проверки не заявляются.
