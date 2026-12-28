@@ -11,18 +11,20 @@ import java.util.concurrent.TimeUnit
 
 object RadioStationCatalog {
     fun search(query: String, limit: Int = 12): List<RadioStation> {
-        require(query.isNotBlank()) { "Укажи название станции или жанр." }
+        require(query.isNotBlank()) { "Укажи название станции, город или жанр." }
         val safeLimit = limit.coerceIn(1, 25)
-        val encoded = URLEncoder.encode(query.trim(), "UTF-8")
-        // Search both station names and tags: the latter makes genre queries useful.
-        val endpoints = listOf(
-            "https://de1.api.radio-browser.info/json/stations/search?name=$encoded&limit=40&hidebroken=true&order=clickcount&reverse=true",
-            "https://de1.api.radio-browser.info/json/stations/search?tag=$encoded&limit=40&hidebroken=true&order=clickcount&reverse=true"
-        )
+        val terms = searchTerms(query)
+        val endpoints = terms.flatMap { term ->
+            val encoded = URLEncoder.encode(term, "UTF-8")
+            listOf(
+                "https://all.api.radio-browser.info/json/stations/search?name=$encoded&limit=40&hidebroken=true&order=clickcount&reverse=true",
+                "https://all.api.radio-browser.info/json/stations/search?tag=$encoded&limit=40&hidebroken=true&order=clickcount&reverse=true",
+                "https://all.api.radio-browser.info/json/stations/search?state=$encoded&limit=40&hidebroken=true&order=clickcount&reverse=true"
+            )
+        }.distinct()
         val candidates = linkedMapOf<String, RadioStation>()
         val failures = mutableListOf<Throwable>()
         endpoints.forEach { endpoint ->
-            // A temporary failure of the name endpoint must not suppress genre results (or vice versa).
             runCatching { fetchStations(endpoint) }
                 .onSuccess { stations -> stations.forEach { station -> candidates.putIfAbsent(station.streamUrl, station) } }
                 .onFailure { failures += it }
@@ -31,29 +33,16 @@ object RadioStationCatalog {
             val reason = failures.firstOrNull()?.localizedMessage ?: "нет соединения"
             throw IllegalStateException("Не удалось связаться с каталогом радиостанций: $reason", failures.firstOrNull())
         }
+        // Do not hide candidates when a preflight request fails: some stations reject probes but play normally.
+        return RadioStationStore.deduplicate(candidates.values.toList()).take(safeLimit)
+    }
 
-        // Probe a small batch concurrently: serial 9-second checks could leave the UI waiting
-        // several minutes when a directory returns dead stations.
-        val uniqueCandidates = RadioStationStore.deduplicate(candidates.values.toList())
-            .take(MAX_STREAM_CHECKS)
-        if (uniqueCandidates.isEmpty()) return emptyList()
-        val executor = Executors.newFixedThreadPool(MAX_PARALLEL_STREAM_CHECKS)
-        val available = try {
-            val tasks = uniqueCandidates.map { station ->
-                Callable { station to checkStream(station.streamUrl) }
-            }
-            executor.invokeAll(tasks, STREAM_CHECK_BATCH_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                .mapNotNull { future ->
-                    if (future.isCancelled) return@mapNotNull null
-                    runCatching { future.get() }.getOrNull()
-                }
-                .filter { (_, failure) -> failure == null }
-                .map { (station, _) -> station }
-                .take(safeLimit)
-        } finally {
-            executor.shutdownNow()
-        }
-        return RadioStationStore.deduplicate(available)
+    /** Adds known transliterations for the main Primorsky Krai cities. */
+    internal fun searchTerms(query: String): List<String> {
+        val normalized = query.trim()
+        val aliases = mapOf("владивосток" to "Vladivostok", "находка" to "Nakhodka", "партизанск" to "Partizansk", "уссурийск" to "Ussuriysk")
+        val alias = aliases.entries.firstOrNull { normalized.contains(it.key, ignoreCase = true) }?.value
+        return listOfNotNull(normalized, alias?.takeIf { !normalized.contains(it, ignoreCase = true) }).distinct()
     }
 
     private fun fetchStations(endpoint: String): List<RadioStation> {
@@ -72,14 +61,11 @@ object RadioStationCatalog {
                 val stream = item.optString("url_resolved").ifBlank { item.optString("url") }.trim()
                 val name = item.optString("name").trim()
                 if (name.isBlank() || !RadioStation.isValidStreamUrl(stream)) return@mapNotNull null
-                RadioStation(
-                    "catalog_" + stream.hashCode().toUInt().toString(16),
-                    name,
-                    stream,
-                    item.optString("tags").split(",").map { it.trim() }.filter { it.isNotBlank() }
-                        .joinToString(", ").ifBlank { "Радио из каталога" },
-                    true
-                )
+                val tags = item.optString("tags").split(",").map { it.trim() }.filter { it.isNotBlank() }
+                val region = item.optString("state").trim()
+                val country = item.optString("country").trim()
+                val genre = (tags + listOf(region, country).filter { it.isNotBlank() }).distinct().joinToString(", ").ifBlank { "Радио из каталога" }
+                RadioStation("catalog_" + stream.hashCode().toUInt().toString(16), name, stream, genre, true)
             }
         } finally {
             connection.disconnect()
