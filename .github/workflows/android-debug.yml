@@ -9,6 +9,7 @@ on:
       - feature/radio-track-download-flow
       - feature/radio-track-download-metadata-audit
       - fix/radio-ui-all-controls
+      - fix/radio-search-field-contrast
     paths:
       - "app/src/main/**"
       - "app/src/test/**"
