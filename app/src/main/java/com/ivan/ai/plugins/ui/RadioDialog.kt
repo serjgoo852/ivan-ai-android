@@ -62,6 +62,7 @@ class RadioDialog(
     private val store = RadioStationStore(activity)
     private val io = Executors.newSingleThreadExecutor()
     private val artworkCache = ConcurrentHashMap<String, Bitmap>()
+    private val artworkIo = Executors.newFixedThreadPool(2)
     private val mainHandler = Handler(Looper.getMainLooper())
     private var selectedIndex = store.currentIndex()
     private lateinit var stationsList: LinearLayout
@@ -487,6 +488,7 @@ class RadioDialog(
             stateScope.cancel()
             mainHandler.removeCallbacksAndMessages(null)
             io.shutdownNow()
+            artworkIo.shutdownNow()
         }
         dialog.setOnDismissListener {
             disposeDialogResources()
@@ -811,7 +813,7 @@ class RadioDialog(
 
     /** Loads only station-provided HTTPS artwork; failures leave a clean placeholder. */
     private fun loadStationArtwork(url: String, target: ImageView) {
-        io.execute {
+        artworkIo.execute {
             val bitmap = runCatching {
                 val connection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
                     connectTimeout = 4_000
