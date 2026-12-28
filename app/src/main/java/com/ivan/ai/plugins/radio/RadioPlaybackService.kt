@@ -5,27 +5,29 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.media.MediaPlayer
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.PowerManager
 import java.util.concurrent.Executors
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.Player
+import androidx.media3.common.AudioAttributes as Media3AudioAttributes
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 
 class RadioPlaybackService : Service() {
-    private var player: MediaPlayer? = null
+    private var player: ExoPlayer? = null
     private var stationName = ""
     private var stationUrl = ""
     private var metadataUrl: String? = null
@@ -82,7 +84,7 @@ class RadioPlaybackService : Service() {
                 player?.setVolume(1f, 1f)
                 if (focusPaused && !userPaused && prepared) {
                     focusPaused = false
-                    runCatching { player?.start() }
+                    runCatching { player?.play() }
                         .onSuccess { publish(STATUS_PLAYING, "Воспроизведение возобновлено: $stationName") }
                         .onFailure { failOrRetry("Не удалось возобновить звук после AudioFocus: ${it.localizedMessage}") }
                 }
@@ -183,7 +185,7 @@ class RadioPlaybackService : Service() {
                     if (!requestFocus()) {
                         publish(STATUS_ERROR, "Не удалось возобновить: Android не выдал AudioFocus")
                     } else {
-                        runCatching { player?.start() }
+                        runCatching { player?.play() }
                             .onSuccess { publish(STATUS_PLAYING, "Воспроизведение: $stationName") }
                             .onFailure { failOrRetry("Не удалось возобновить поток: ${it.localizedMessage}") }
                     }
@@ -296,68 +298,56 @@ class RadioPlaybackService : Service() {
         if (attempt != playbackAttemptId || userPaused) return
         val resolvedUrl = source.url
         val streamDiagnostic = "Исходный URL: ${source.originalUrl}\\nФинальный URL: $resolvedUrl\\nHTTP: ${source.responseCode}\\nContent-Type: ${source.contentType}"
-        val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
         try {
-            val next = MediaPlayer()
+            val httpFactory = DefaultHttpDataSource.Factory()
+                .setUserAgent("IvanAI-Radio/1.3")
+                .setAllowCrossProtocolRedirects(true)
+                .setDefaultRequestProperties(source.requestHeaders)
+            val dataSourceFactory = DefaultDataSource.Factory(this, httpFactory)
+            val next = ExoPlayer.Builder(this)
+                .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+                .build()
             player = next
-            next.setAudioAttributes(attributes)
-            // WAKE_LOCK is a normal manifest permission. Check it before asking MediaPlayer
-            // to acquire its internal partial wake lock; never retry a permission failure.
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WAKE_LOCK) !=
-                PackageManager.PERMISSION_GRANTED
-            ) {
-                failTerminal(
-                    "WAKE_LOCK_PERMISSION_MISSING: в APK отсутствует android.permission.WAKE_LOCK. " +
-                        "Переустанови сборку с обновлённым манифестом."
-                )
-                return
-            }
-            next.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
-            next.setOnInfoListener { mp, what, extra ->
-                Log.i(TAG, "MediaPlayer info what=$what extra=$extra")
-                when (what) {
-                    MediaPlayer.MEDIA_INFO_BUFFERING_START -> publish(STATUS_BUFFERING, "Буферизация аудиопотока: $stationName")
-                    MediaPlayer.MEDIA_INFO_BUFFERING_END -> {
-                        if (mp.isPlaying) publish(STATUS_PLAYING, "В эфире: $stationName")
-                        else publish(STATUS_BUFFERING, "Буферизация продолжается: $stationName")
+            val audioAttributes = Media3AudioAttributes.Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                .build()
+            next.setAudioAttributes(audioAttributes, false)
+            next.addListener(object : Player.Listener {
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (next !== player || attempt != playbackAttemptId || userPaused) return
+                    when (playbackState) {
+                        Player.STATE_BUFFERING -> publish(STATUS_BUFFERING, "Буферизация аудиопотока: $stationName")
+                        Player.STATE_READY -> {
+                            prepared = true
+                            handler.removeCallbacks(timeout)
+                            if (next.playWhenReady) {
+                                retryCount = 0
+                                publish(STATUS_PLAYING, "В эфире: $stationName")
+                                Log.i(TAG, "PLAYING station=$stationName host=${runCatching { java.net.URL(resolvedUrl).host }.getOrDefault("?")}")
+                            } else {
+                                publish(STATUS_BUFFERING, "Поток подготовлен: $stationName")
+                            }
+                        }
+                        Player.STATE_ENDED -> failOrRetry("Поток завершился со стороны сервера\\n$streamDiagnostic")
                     }
                 }
-                true
-            }
-            next.setOnPreparedListener { mp ->
-                if (mp !== player || attempt != playbackAttemptId || userPaused) return@setOnPreparedListener
-                prepared = true
-                handler.removeCallbacks(timeout)
-                try {
-                    mp.start()
-                    retryCount = 0
-                    Log.i(TAG, "PLAYING station=$stationName resolvedHost=${runCatching { java.net.URL(resolvedUrl).host }.getOrDefault("?")}")
-                    publish(STATUS_PLAYING, "В эфире: $stationName")
-                } catch (e: Exception) {
-                    failOrRetry("Сервер подготовил поток, но аудио не запустилось: ${e.localizedMessage ?: e.javaClass.simpleName}\\n$streamDiagnostic")
-                }
-            }
-            next.setOnCompletionListener { mp ->
-                if (mp === player && attempt == playbackAttemptId && !userPaused) {
-                    failOrRetry("Поток завершился со стороны сервера")
-                }
-            }
-            next.setOnErrorListener { mp, what, extra ->
-                if (mp === player && attempt == playbackAttemptId) {
-                    val reason = mediaErrorReason(what, extra) + "\\n$streamDiagnostic"
-                    Log.e(TAG, "MediaPlayer error what=$what extra=$extra reason=$reason station=$stationName")
+
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    if (next !== player || attempt != playbackAttemptId) return
+                    val reason = "Ошибка ExoPlayer: ${error.errorCodeName} — ${error.localizedMessage ?: "неизвестная ошибка"}\\n$streamDiagnostic"
+                    Log.e(TAG, "ExoPlayer error code=${error.errorCode} station=$stationName", error)
                     failOrRetry(reason)
                 }
-                true
+            })
+            val itemBuilder = MediaItem.Builder().setUri(resolvedUrl)
+            if (source.contentType.contains("mpegurl", ignoreCase = true) ||
+                resolvedUrl.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
+            ) {
+                itemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
             }
-            Log.i(TAG, "setDataSource resolvedHost=${runCatching { java.net.URL(resolvedUrl).host }.getOrDefault("?")}")
-            // Pass the same request headers used by the resolver to MediaPlayer.
-            // Several radio hosts reject the platform's default user agent or require ICY negotiation.
-            next.setDataSource(this, Uri.parse(resolvedUrl), source.requestHeaders)
+            next.setMediaItem(itemBuilder.build())
             if (metadataUrl != null) {
-                // A verified station-specific JSON endpoint is lighter and more reliable
-                // than opening a second copy of the audio stream just to read ICY blocks.
                 metadataReader.stop()
                 jsonMetadataReader.start(metadataUrl!!, stationName, metadataSource)
             } else {
@@ -367,39 +357,14 @@ class RadioPlaybackService : Service() {
             publish(STATUS_BUFFERING, "Адрес разрешён; ожидание аудиоданных: $stationName")
             timeoutAttemptId = attempt
             handler.removeCallbacks(timeout)
-            next.prepareAsync()
-            // Arm the watchdog only after prepareAsync() has returned successfully.
+            next.playWhenReady = true
+            next.prepare()
             handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
-            Log.i(TAG, "prepareAsync started station=$stationName timeoutMs=$PREPARE_TIMEOUT_MS attemptId=$attempt")
-        } catch (e: SecurityException) {
-            Log.e(TAG, "MediaPlayer security failure", e)
-            val message = e.localizedMessage ?: e.message.orEmpty()
-            if (message.contains("WAKE_LOCK", ignoreCase = true) ||
-                message.contains("wake lock", ignoreCase = true)
-            ) {
-                failTerminal(
-                    "WAKE_LOCK_SECURITY_EXCEPTION: Android запретил захват WakeLock. " +
-                        "Воспроизведение остановлено без повторов. Детали: $message"
-                )
-            } else {
-                failTerminal("MEDIA_PLAYER_SECURITY_EXCEPTION: ${message.ifBlank { e.javaClass.simpleName }}")
-            }
+            Log.i(TAG, "ExoPlayer prepare started station=$stationName timeoutMs=$PREPARE_TIMEOUT_MS attemptId=$attempt")
         } catch (e: Exception) {
-            Log.e(TAG, "Stream setup exception", e)
-            failOrRetry("MEDIA_PLAYER_SETUP_FAILED [${e.javaClass.simpleName}]: ${e.localizedMessage ?: "нет подробностей"}\\nИсходный URL: ${source.originalUrl}\\nФинальный URL: $resolvedUrl\\nHTTP: ${source.responseCode}\\nContent-Type: ${source.contentType}")
+            Log.e(TAG, "ExoPlayer setup exception", e)
+            failOrRetry("EXOPLAYER_SETUP_FAILED [${e.javaClass.simpleName}]: ${e.localizedMessage ?: "нет подробностей"}\\n$streamDiagnostic")
         }
-    }
-
-    private fun mediaErrorReason(what: Int, extra: Int): String {
-        val cause = when (what) {
-            MediaPlayer.MEDIA_ERROR_SERVER_DIED -> "аудиосервер Android перезапустился"
-            MediaPlayer.MEDIA_ERROR_IO -> "ошибка сети или чтения потока"
-            MediaPlayer.MEDIA_ERROR_MALFORMED -> "неподдерживаемый или повреждённый аудиоформат"
-            MediaPlayer.MEDIA_ERROR_UNSUPPORTED -> "кодек или формат потока не поддерживается устройством"
-            MediaPlayer.MEDIA_ERROR_TIMED_OUT -> "сервер не ответил вовремя"
-            else -> "ошибка MediaPlayer"
-        }
-        return "Поток не воспроизводится: $cause (код $what/$extra)"
     }
 
     private fun requestFocus(): Boolean {
@@ -471,13 +436,7 @@ class RadioPlaybackService : Service() {
     private fun releasePlayerOnly() {
         handler.removeCallbacks(timeout)
         prepared = false
-        runCatching {
-            player?.setOnPreparedListener(null)
-            player?.setOnCompletionListener(null)
-            player?.setOnInfoListener(null)
-            player?.setOnErrorListener(null)
-            player?.reset()
-        }
+        runCatching { player?.stop() }
         runCatching { player?.release() }
         player = null
     }
