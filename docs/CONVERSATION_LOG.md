@@ -3804,3 +3804,9 @@ User requested only two Notes reminder risk fixes plus fresh CI on the resulting
 - Изменённые кодовые пути: MainActivity.kt, RadioPlaybackService.kt, RadioPlaybackState.kt, RadioTrackParserTest.kt. RadioTrackMetadata.kt, RadioDialog.kt и radio playback engine не менялись в этом этапе. Manifest, permissions, signing, applicationId, память/Keystore, камера, таймеры, TTS и игровые движки не менялись.
 - CI пока НЕ запускался и тесты не объявляются пройденными. GitHub Actions workflow `android-debug.yml` имеет PR base-фильтр только для `main`, `feature/plugin-system-png`, `feature/global-online-intelligence`; PR #63 направлен в `feature/radio-track-download-metadata-audit`, поэтому автоматический PR запуск не срабатывает. `radio-plugin.yml` на push запускается только для `feature/plugin-system-png`. Требуется ручной `workflow_dispatch` Android Debug Build с ref `feature/radio-track-download-flow` и отдельная проверка JVM-тестов.
 - Android APK не объявляется готовым и не предлагается к установке. Проверка на Huawei Nova 12s остаётся pending. Следующий шаг — выполнить ручной CI, разобрать результаты, исправить только выявленные проблемы и повторить проверку.
+
+
+## 2026-12-28 — Дополнительная проверка регрессий радио
+- Исправлен ложноположительный тест схемы: проверка HTTP теперь идёт через `download_url`, а не неоднозначное `audio_url`.
+- Добавлены тесты для URL с userinfo и для разрешённого `file_url`.
+- Последняя проверка исходников не заменяет CI. До зелёной Android Debug Build и JVM проверки APK не ставить.
