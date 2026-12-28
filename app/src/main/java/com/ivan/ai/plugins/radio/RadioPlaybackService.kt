@@ -297,7 +297,7 @@ class RadioPlaybackService : Service() {
     private fun prepareResolvedStream(source: RadioStreamResolver.Resolved, attempt: Long) {
         if (attempt != playbackAttemptId || userPaused) return
         val resolvedUrl = source.url
-        val streamDiagnostic = "Исходный URL: ${source.originalUrl}\\nФинальный URL: $resolvedUrl\\nHTTP: ${source.responseCode}\\nContent-Type: ${source.contentType}"
+        val streamDiagnostic = "Исходный URL: ${source.originalUrl}\nФинальный URL: $resolvedUrl\nHTTP: ${source.responseCode}\nContent-Type: ${source.contentType}"
         try {
             val httpFactory = DefaultHttpDataSource.Factory()
                 .setUserAgent("IvanAI-Radio/1.3")
@@ -329,13 +329,13 @@ class RadioPlaybackService : Service() {
                                 publish(STATUS_BUFFERING, "Поток подготовлен: $stationName")
                             }
                         }
-                        Player.STATE_ENDED -> failOrRetry("Поток завершился со стороны сервера\\n$streamDiagnostic")
+                        Player.STATE_ENDED -> failOrRetry("Поток завершился со стороны сервера\n$streamDiagnostic")
                     }
                 }
 
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                     if (next !== player || attempt != playbackAttemptId) return
-                    val reason = "Ошибка ExoPlayer: ${error.errorCodeName} — ${error.localizedMessage ?: "неизвестная ошибка"}\\n$streamDiagnostic"
+                    val reason = "Ошибка ExoPlayer: ${error.errorCodeName} — ${error.localizedMessage ?: "неизвестная ошибка"}\n$streamDiagnostic"
                     Log.e(TAG, "ExoPlayer error code=${error.errorCode} station=$stationName", error)
                     failOrRetry(reason)
                 }
@@ -345,6 +345,8 @@ class RadioPlaybackService : Service() {
                 resolvedUrl.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
             ) {
                 itemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
+            } else if (RadioStreamResolver.isDashManifest(source.contentType, resolvedUrl)) {
+                itemBuilder.setMimeType(MimeTypes.APPLICATION_MPD)
             }
             next.setMediaItem(itemBuilder.build())
             if (metadataUrl != null) {
@@ -363,7 +365,7 @@ class RadioPlaybackService : Service() {
             Log.i(TAG, "ExoPlayer prepare started station=$stationName timeoutMs=$PREPARE_TIMEOUT_MS attemptId=$attempt")
         } catch (e: Exception) {
             Log.e(TAG, "ExoPlayer setup exception", e)
-            failOrRetry("EXOPLAYER_SETUP_FAILED [${e.javaClass.simpleName}]: ${e.localizedMessage ?: "нет подробностей"}\\n$streamDiagnostic")
+            failOrRetry("EXOPLAYER_SETUP_FAILED [${e.javaClass.simpleName}]: ${e.localizedMessage ?: "нет подробностей"}\n$streamDiagnostic")
         }
     }
 
