@@ -7,7 +7,8 @@ import org.junit.Test
 class RadioStationSearchTermsTest {
     @Test fun expandsPrimorskyKraiIntoCatalogRegionSpellings() {
         assertEquals(
-            listOf("Приморский край", "Primorskij kraj", "Primorskiy kray", "Primorsky Krai"),
+            listOf("Приморский край", "Primorskij kraj", "Primorskiy kray", "Primorsky Krai",
+                "Primorye", "Primorsky", "Primorsky Territory", "Primorsky Region", "Far East Russia"),
             RadioStationCatalog.searchTerms("Приморский край")
         )
     }
