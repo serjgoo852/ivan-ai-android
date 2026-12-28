@@ -41,17 +41,28 @@ internal object RadioMetadataEndpointProbe {
             val b = bytes[1].toInt() and 0xff
             return when {
                 a == 0 || a == 10 || a == 127 -> false
-                a == 100 && b in 64..127 -> false
-                a == 169 && b == 254 -> false
+                a == 100 && b in 64..127 -> false // shared address space
+                a == 169 && b == 254 -> false // link-local
                 a == 172 && b in 16..31 -> false
-                a == 192 && b == 168 -> false
-                a >= 224 -> false
+                a == 192 && (b == 0 || b == 168) -> false // IETF protocol assignments / private
+                a == 192 && b == 0 && (bytes[2].toInt() and 0xff) == 2 -> false // TEST-NET-1
+                a == 192 && b == 88 && (bytes[2].toInt() and 0xff) == 99 -> false // deprecated 6to4 relay anycast
+                a == 198 && b in 18..19 -> false // benchmarking
+                a == 198 && b == 51 && (bytes[2].toInt() and 0xff) == 100 -> false // TEST-NET-2
+                a == 203 && b == 0 && (bytes[2].toInt() and 0xff) == 113 -> false // TEST-NET-3
+                a >= 224 -> false // multicast and reserved
                 else -> true
             }
         }
         // Only globally allocated unicast IPv6 space (2000::/3) is eligible.
-        return bytes.size == 16 &&
-            ((bytes[0].toInt() and 0xff) and 0xe0) == 0x20
+        if (bytes.size != 16 || ((bytes[0].toInt() and 0xff) and 0xe0) != 0x20) return false
+        // Exclude IPv6 documentation prefix 2001:db8::/32.
+        if ((bytes[0].toInt() and 0xff) == 0x20 &&
+            (bytes[1].toInt() and 0xff) == 0x01 &&
+            (bytes[2].toInt() and 0xff) == 0x0d &&
+            (bytes[3].toInt() and 0xff) == 0xb8
+        ) return false
+        return true
     }
 
     fun discover(streamUrl: String, stationName: String): Pair<String, MetadataSource>? {
