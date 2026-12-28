@@ -114,3 +114,13 @@ The two-pass JSON field lookup was kept in a block-bodied Kotlin function; this 
 - Checkout verification, JVM unit tests, Android debug APK assembly, persistent signing, GigaChat OAuth/chat completion, Bing RSS live-search preflight, artifact upload — SUCCESS.
 - Artifact ivan-ai-android-debug, ID 18015095120, 100867030 bytes, expires 2027-01-04T01:58:35Z.
 - Runtime verification on Huawei Nova 12s remains pending; do not mark the feature fully device-verified until the user tests playback/title refresh, browser search, direct-file download and no-direct-file fallback.
+
+## 2026-12-28 — итоговая проверка пользователем и фиксация радио-плагина
+
+- Пользователь проверил обе кнопки на телефоне. Подтверждено: «Найти трек» работает не для всех станций; это ожидаемое ограничение станций без now-playing/ICY метаданных.
+- «Скачать трек» открывает браузерный поиск/резервный сценарий; пользователь не получил прямой аудиофайл ни от одной проверенной им станции.
+- Это согласуется с контрактом реализации: загрузка разрешается только при наличии явного HTTPS URL оригинального файла (download_url, track_url или file_url) в JSON-записи именно текущей композиции. ICY StreamTitle и общий audio_url не являются источником файла. Станции, которые отдают только поток или страницу, не дают приложению технически достоверного способа скачать оригинальный трек.
+- Нельзя считать переход в браузер успешным скачиванием. Нельзя записывать радиоэфир под видом оригинального трека.
+- Итоговое решение пользователя: дальнейшие попытки расширить универсальное скачивание прекратить; сохранить текущую реализацию плагина как есть. Не выполнять дополнительные изменения исходников, не менять main, не сливать PR без отдельного указания.
+- Кодовая база: beaadbbd462ed75a4a546c03859db48291d1c7f31f892af046ddde3acab18a64; Android Debug Build run 52205783069 — SUCCESS, artifact 18015095120. На текущем HEAD ветки 39b729cc... после этого были только документационные коммиты. Реальная проверка пользователем выявила ограничение источников, а не новый дефект компиляции.
+- PR #63 остаётся Draft/open; main не изменён. Состояние плагина зафиксировано как завершённое с ограничениями источников метаданных и файлов.
