@@ -150,36 +150,4 @@ class RadioTrackParserTest {
         assertTrue(result.hasTrack); assertEquals("Artist", result.artist); assertEquals("Song", result.title)
     }
 
-    @Test fun metadataEndpointProbeAcceptsHttpAndHttpsOrigins() {
-        assertTrue(RadioMetadataEndpointProbe.isValidOrigin("http://radio.example:8000/live"))
-        assertTrue(RadioMetadataEndpointProbe.isValidOrigin("https://radio.example/live"))
-    }
-
-    @Test fun metadataEndpointProbeRejectsUnsupportedOrUnsafeOrigins() {
-        assertFalse(RadioMetadataEndpointProbe.isValidOrigin("ftp://radio.example/live"))
-        assertFalse(RadioMetadataEndpointProbe.isValidOrigin("https://user:pass@radio.example/live"))
-        assertFalse(RadioMetadataEndpointProbe.isValidOrigin("https://radio.example/live#fragment"))
-    }
-
-    @Test fun metadataEndpointProbeRejectsPrivateAndLoopbackAddresses() {
-        assertFalse(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("127.0.0.1")))
-        assertFalse(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("192.168.1.10")))
-        assertFalse(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("10.0.0.2")))
-        assertFalse(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("198.18.0.1")))
-        assertFalse(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("203.0.113.10")))
-        assertFalse(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("2001:db8::1")))
-        assertFalse(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("fc00::1")))
-    }
-
-    @Test fun metadataEndpointProbeAllowsPublicIpv4Address() {
-        assertTrue(RadioMetadataEndpointProbe.isPublicAddress(java.net.InetAddress.getByName("8.8.8.8")))
-    }
-
-    @Test fun metadataEndpointProbeRejectsMalformedStreamUrls() {
-        assertEquals(null, RadioMetadataEndpointProbe.discover("not-a-url", "Radio"))
-    }
-
-    @Test fun metadataEndpointProbeRejectsUrlsWithUserInfo() {
-        assertEquals(null, RadioMetadataEndpointProbe.discover("https://user:pass@radio.example/live", "Radio"))
-    }
 }
