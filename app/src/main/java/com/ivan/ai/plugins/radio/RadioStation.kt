@@ -26,12 +26,9 @@ data class RadioStation(val id: String, val name: String, val streamUrl: String,
             "nov.rlnk.ru"
         )
 
-        /** HTTPS remains the default. HTTP is allowed only for verified Radio Dacha/Vanya catalogue hosts. */
+        /** Accepts HTTP and HTTPS radio endpoints; HTTPS remains preferable when available. */
         fun isValidPlaybackUrl(stationName: String, value: String): Boolean {
-            if (isValidStreamUrl(value)) return true
-            val uri = runCatching { URI(value.trim()) }.getOrNull() ?: return false
-            if (!uri.scheme.equals("http", true) || uri.host.isNullOrBlank() || uri.userInfo != null) return false
-            return isAllowedHttpPlaybackHost(stationName, uri.host)
+            return isValidStreamUrl(value)
         }
 
         internal fun isAllowedHttpPlaybackHost(stationName: String, host: String): Boolean {
@@ -47,7 +44,7 @@ data class RadioStation(val id: String, val name: String, val streamUrl: String,
 
         fun isValidStreamUrl(value: String): Boolean {
             val uri = runCatching { URI(value.trim()) }.getOrNull() ?: return false
-            return uri.scheme.equals("https", true) && !uri.host.isNullOrBlank() && uri.userInfo == null
+            return (uri.scheme.equals("https", true) || uri.scheme.equals("http", true)) && !uri.host.isNullOrBlank() && uri.userInfo == null
         }
     }
 }
