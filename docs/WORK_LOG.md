@@ -4100,3 +4100,16 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Online Context JVM Tests run `52048502396` — SUCCESS. Android Debug Build run `52048502381` — SUCCESS; шаг JVM unit tests, assembleDebug, persistent signing validation, GigaChat/search preflight и upload artifact прошли.
 - Artifact `17951482221` (`ivan-ai-android-debug`), 100,837,769 bytes; SHA-256 `4fa11f8a84da9e3057625975aa434ee8a902bff2da46080ecbea3d4a4d430857`; expires 2027-01-03 03:10:39 UTC.
 - Указанные CI относятся к code SHA `ffda910...`; docs-only commit после записи результатов не меняет код.
+
+
+## 2026-12-28 — PR #63: исправление потока скачивания трека (промежуточный этап)
+
+- Продолжена отдельная ветка `feature/radio-track-download-flow`; PR #63 остаётся draft/open. База PR: `feature/radio-track-download-metadata-audit`, SHA `82c3a122538a7df3730ef208945cc21ad6f8702105690e1b7ab0b1c9c4aaf5cb` (HEAD PR #61 на момент создания). PR #61 и PR #62 не изменялись; `main` не менялся.
+- Новый кодовый HEAD: `259025bdae3058f0b6bcafd74532f74e5e191e18af86b15e29fce51351f5f68c`.
+- Исправлено сохранение прямой ссылки в `RadioPlaybackState`: ICY-обновление сохраняет JSON download URL только для той же композиции; при смене композиции через ICY ссылка очищается; JSON-обновление без ссылки очищает старый URL. `RadioPlaybackService` теперь передаёт источник метаданных в state.
+- Android SAF теперь запрашивает `audio/*`, имя файла использует известное расширение из URL (MP3 больше не навязывается). Загрузчик принимает только MIME `audio/*`, отклоняет пустые файлы, сохраняет ограничение 100 MiB, HTTPS-only redirects и максимум пять перенаправлений.
+- При ошибке загрузки временный документ удаляется (ошибка удаления не маскирует исходную), пользователю предлагается открыть поиск композиции. Существующие кнопки RadioDialog сохранены; новые кнопки не создавались.
+- Добавлены четыре JVM-регрессионных теста: ICY refresh той же композиции сохраняет ссылку; новый ICY-трек очищает ссылку; JSON без URL очищает старый URL; ICY не содержит download URL.
+- Изменённые кодовые пути: MainActivity.kt, RadioPlaybackService.kt, RadioPlaybackState.kt, RadioTrackParserTest.kt. RadioTrackMetadata.kt, RadioDialog.kt и radio playback engine не менялись в этом этапе. Manifest, permissions, signing, applicationId, память/Keystore, камера, таймеры, TTS и игровые движки не менялись.
+- CI пока НЕ запускался и тесты не объявляются пройденными. GitHub Actions workflow `android-debug.yml` имеет PR base-фильтр только для `main`, `feature/plugin-system-png`, `feature/global-online-intelligence`; PR #63 направлен в `feature/radio-track-download-metadata-audit`, поэтому автоматический PR запуск не срабатывает. `radio-plugin.yml` на push запускается только для `feature/plugin-system-png`. Требуется ручной `workflow_dispatch` Android Debug Build с ref `feature/radio-track-download-flow` и отдельная проверка JVM-тестов.
+- Android APK не объявляется готовым и не предлагается к установке. Проверка на Huawei Nova 12s остаётся pending. Следующий шаг — выполнить ручной CI, разобрать результаты, исправить только выявленные проблемы и повторить проверку.
