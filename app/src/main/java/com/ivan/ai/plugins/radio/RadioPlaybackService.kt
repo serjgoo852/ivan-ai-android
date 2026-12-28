@@ -48,12 +48,14 @@ class RadioPlaybackService : Service() {
             }
         }
     }
-    private val jsonMetadataReader = JsonStreamMetadataReader { metadata, runId ->
-        handler.post {
-            // A completed poll may already be queued when stop()/restart() runs.
-            // Check the reader generation on the main thread before publishing a file URL.
-            if (jsonMetadataReader.isCurrent(runId) && metadata.stationName == stationName && !userPaused) {
-                RadioPlaybackState.publishTrack(metadata.artist, metadata.title, metadata.downloadUrl, metadata.source)
+    private val jsonMetadataReader: JsonStreamMetadataReader by lazy {
+        JsonStreamMetadataReader { metadata, runId ->
+            handler.post {
+                // A completed poll may already be queued when stop()/restart() runs.
+                // Check the reader generation on the main thread before publishing a file URL.
+                if (jsonMetadataReader.isCurrent(runId) && metadata.stationName == stationName && !userPaused) {
+                    RadioPlaybackState.publishTrack(metadata.artist, metadata.title, metadata.downloadUrl, metadata.source)
+                }
             }
         }
     }
