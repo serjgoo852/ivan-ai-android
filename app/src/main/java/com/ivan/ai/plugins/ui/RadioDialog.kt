@@ -158,7 +158,12 @@ class RadioDialog(
             text = "Тег недоступен"
             textSize = 15f
             setTextColor(0xFFB8D7E3.toInt())
-            setPadding(dp(10), dp(6), dp(10), dp(8))
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            background = GradientDrawable().apply {
+                setColor(0xFF173B55.toInt())
+                setStroke(dp(1), 0x5548C9B0)
+                cornerRadius = dp(12).toFloat()
+            }
         }
         root.addView(currentTrack, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -176,7 +181,7 @@ class RadioDialog(
             }
         }
         downloadTrackButton = Button(uiContext).apply {
-            text = "Скачать трек"; isAllCaps = false; minHeight = dp(42); styleButton(this); isEnabled = false
+            text = "Скачать трек"; isAllCaps = false; minHeight = dp(42); styleButton(this, primary = true); isEnabled = false
             setDebouncedClickListener {
                 val snapshot = RadioPlaybackState.current()
                 val url = snapshot.downloadUrl
@@ -209,7 +214,12 @@ class RadioDialog(
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFFB8D7E3.toInt())
-            setPadding(dp(10), dp(4), dp(10), dp(8))
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            background = GradientDrawable().apply {
+                setColor(0xFF173B55.toInt())
+                setStroke(dp(1), 0x3348C9B0)
+                cornerRadius = dp(12).toFloat()
+            }
         }
         root.addView(status, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
