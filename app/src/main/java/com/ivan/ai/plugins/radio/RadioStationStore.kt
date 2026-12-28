@@ -66,6 +66,16 @@ class RadioStationStore(context: Context) {
         return removed
     }
 
+    /** Clears imported and custom station entries and their favorite references. */
+    fun clearAll() {
+        prefs.edit()
+            .putString(KEY_IMPORTED, "[]")
+            .putString(KEY_CUSTOM, "[]")
+            .putStringSet(KEY_FAVORITES, emptySet())
+            .putInt(KEY_CURRENT_INDEX, 0)
+            .apply()
+    }
+
     /** Imports a raw Radio Browser API station array, keeping only HTTPS streams supported by Ivan. */
     /** Imports catalog entries additively; existing stations and favorites are preserved. */
     fun importRadioBrowserJson(jsonText: String): Int {
