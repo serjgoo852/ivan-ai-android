@@ -371,7 +371,9 @@ class RadioDialog(
             LinearLayout.LayoutParams(-1, dp(46)))
         urlImportButton = toolAction(s(R.string.radio_import_url)) { promptImportUrl() }
         toolActions.addView(urlImportButton, LinearLayout.LayoutParams(-1, dp(46)))
-        toolActions.addView(toolAction("Очистить список") {
+        toolsPanel.addView(toolActions)
+        root.addView(toolsPanel)
+        root.addView(toolAction("Очистить список станций") {
             if (store.all().isEmpty()) {
                 showStatus(RadioPluginBridge.STATUS_STOPPED, s(R.string.radio_station_list_empty))
             } else {
@@ -393,9 +395,10 @@ class RadioDialog(
                     }
                     .show()
             }
-        }, LinearLayout.LayoutParams(-1, dp(46)))
-        toolsPanel.addView(toolActions)
-        root.addView(toolsPanel)
+        }, LinearLayout.LayoutParams(-1, dp(46)).apply {
+            topMargin = dp(4)
+            bottomMargin = dp(6)
+        })
         toolsToggle.setDebouncedClickListener {
             val expanded = toolsPanel.visibility != View.VISIBLE
             toolsPanel.visibility = if (expanded) View.VISIBLE else View.GONE
@@ -811,7 +814,7 @@ class RadioDialog(
                     menu.menu.add("Проверить поток").setOnMenuItemClickListener {
                         showStatus(RadioPluginBridge.STATUS_CONNECTING, s(R.string.radio_checking_station, station.name))
                         io.execute {
-                            val failure = RadioStationCatalog.checkStream(station.streamUrl)
+                            val failure = RadioStationCatalog.checkStream(station.streamUrl, station.name)
                             activity.runOnUiThread {
                                 if (disposed || activity.isFinishing || activity.isDestroyed ||
                                     !::dialog.isInitialized || !dialog.isShowing
