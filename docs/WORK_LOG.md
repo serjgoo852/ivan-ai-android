@@ -4135,3 +4135,8 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - После двухпроходного поиска прямых и вложенных JSON-полей `findValue` приведён к блочному телу функции, чтобы не использовать `return` внутри expression-body функции Kotlin.
 - Коммит: `f701bf88a43e2c317f2b9e55c4bf99e931a65e009184ecd0c7db1a4c9a193a4d`.
 - Это исходниковая проверка, не компиляция. Actions/JVM/Huawei по-прежнему pending.
+
+
+## 2026-12-28 — строгая проверка полного ответа при скачивании радио
+- В `MainActivity.downloadRadioTrackToUri` изменена проверка статуса с диапазона `200..299` на `HTTP 200 OK`. `206 Partial Content` больше не может быть сохранён как полный трек, поскольку приложение не отправляет Range-запрос.
+- Остальные ограничения загрузчика не менялись. CI, JVM-компиляция и тест на Huawei для нового HEAD остаются pending.
