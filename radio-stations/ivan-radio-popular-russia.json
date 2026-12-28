@@ -35,7 +35,7 @@
     {
       "id": "dorozhnoe-radio",
       "name": "Дорожное Радио",
-      "url": "https://hls-01-dorognoe.emgsound.ru/15/playlist.m3u8",
+      "url": "https://hls-01-dorognoe-nostalgia.emgsound.ru/19/128/playlist.m3u8",
       "genre": "Поп, шансон, золотые хиты"
     },
     {
@@ -59,7 +59,7 @@
     {
       "id": "avtoradio-vladivostok",
       "name": "Авторадио — Владивосток",
-      "url": "https://stream.pari-radio.ru/ara-aac",
+      "url": "https://stream.pari-radio.ru/ara1",
       "genre": "Популярная музыка, местный эфир"
     }
   ]
