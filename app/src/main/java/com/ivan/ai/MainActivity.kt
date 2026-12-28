@@ -182,14 +182,24 @@ class MainActivity : AppCompatActivity() {
                 }
                 check(code == HttpURLConnection.HTTP_OK) { "Ожидался полный файл (HTTP 200), сервер вернул HTTP $code" }
                 val mime = connection.contentType.orEmpty().substringBefore(';').trim().lowercase()
-                check(mime.startsWith("audio/")) {
-                    "Источник вернул не подтверждённый аудиоформат (${mime.ifBlank { "тип не указан" }})"
-                }
                 val length = connection.contentLengthLong
                 check(length != 0L && length <= RADIO_TRACK_DOWNLOAD_MAX_BYTES) { "Пустой файл или размер больше 100 МБ" }
-                val output = contentResolver.openOutputStream(destination) ?: error("Не удалось открыть файл для сохранения")
-                output.use { out ->
-                    connection.inputStream.use { input ->
+                java.io.BufferedInputStream(connection.inputStream).use { input ->
+                    input.mark(32)
+                    val prefix = ByteArray(16)
+                    var prefixSize = 0
+                    while (prefixSize < prefix.size) {
+                        val count = input.read(prefix, prefixSize, prefix.size - prefixSize)
+                        if (count < 0) break
+                        prefixSize += count
+                    }
+                    input.reset()
+                    check(RadioAudioFileValidator.isSupported(mime, prefix.copyOf(prefixSize))) {
+                        "Источник вернул не подтверждённый аудиофайл (${mime.ifBlank { "тип не указан" }})"
+                    }
+                    val output = contentResolver.openOutputStream(destination)
+                        ?: error("Не удалось открыть файл для сохранения")
+                    output.use { out ->
                         val buffer = ByteArray(16 * 1024)
                         var total = 0L
                         while (true) {
