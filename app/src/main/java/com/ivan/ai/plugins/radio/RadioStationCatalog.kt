@@ -96,7 +96,7 @@ object RadioStationCatalog {
                 val region = item.optString("state").trim()
                 val country = item.optString("country").trim()
                 val genre = (tags + listOf(region, country).filter { it.isNotBlank() }).distinct().joinToString(", ").ifBlank { "Радио из каталога" }
-                RadioStation("catalog_" + stream.hashCode().toUInt().toString(16), name, stream, genre, true)
+                RadioStation("catalog_" + stream.hashCode().toUInt().toString(16), name, stream, genre, true, imageUrl = item.optString("favicon").takeIf { RadioStation.isValidStreamUrl(it) })
             }
         } finally {
             connection.disconnect()
