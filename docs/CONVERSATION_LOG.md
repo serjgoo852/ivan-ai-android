@@ -3810,3 +3810,8 @@ User requested only two Notes reminder risk fixes plus fresh CI on the resulting
 - Исправлен ложноположительный тест схемы: проверка HTTP теперь идёт через `download_url`, а не неоднозначное `audio_url`.
 - Добавлены тесты для URL с userinfo и для разрешённого `file_url`.
 - Последняя проверка исходников не заменяет CI. До зелёной Android Debug Build и JVM проверки APK не ставить.
+
+2026-12-28 — продолжение PR #63
+- При аудите SAF callback обнаружено: Activity recreation во время `CreateDocument` сбрасывала поля ожидающей загрузки; callback мог получить URI без source URL и завершиться, оставив пустой документ.
+- Исправлено сохранением URL и поискового запроса в instance state. Коммит: `08617865f8ab3f4ee5e22f23ea773dfeac0debeaecee9e6a6393a5b2424c1fa2`.
+- Новый HEAD пока без Actions/check-runs; сборка и тесты не подтверждены.
