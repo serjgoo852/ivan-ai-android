@@ -14,7 +14,9 @@
 - `format`: строго `ivan-radio-stations`
 - `version`: число `1`
 - `stations`: массив объектов с полями `id`, `name`, `url`, `genre`
-- `url`: HTTPS-ссылка. Можно указывать прямой аудиопоток или HTTPS URL плейлиста M3U/PLS/ASX/XSPF.
+- `url`: HTTPS-ссылка на аудиопоток или плейлист.
+- `metadata_url` (необязательно): HTTPS URL отдельного Icecast/Shoutcast JSON-статуса. Если не задан, Иван использует ICY `StreamTitle`.
+- `metadata_source` (необязательно): `ICECAST_JSON` или `SHOUTCAST_JSON`; по умолчанию `ICECAST_JSON`.
 - максимум 250 станций; размер файла не более 512 КБ.
 
 Пример: [ivan-radio-stations.example.json](ivan-radio-stations.example.json).

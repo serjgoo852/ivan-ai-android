@@ -224,11 +224,27 @@ jobs:
                       body = response.read(500_000)
                   if name == "Bing RSS":
                       root = ET.fromstring(body)
-                      count = sum(
-                          1 for item in root.findall(".//item")
-                          if (item.findtext("title") or "").strip()
-                          and (item.findtext("link") or "").strip().startswith(("http://", "https://"))
-                      )
+                      def local_name(tag):
+                          return tag.rsplit("}", 1)[-1].lower()
+                      count = 0
+                      for item in root.iter():
+                          if local_name(item.tag) not in ("item", "entry"):
+                              continue
+                          fields = {
+                              local_name(child.tag): (child.text or "").strip()
+                              for child in item
+                          }
+                          title = fields.get("title", "")
+                          link = fields.get("link", "")
+                          if not link:
+                              link_node = next(
+                                  (child for child in item if local_name(child.tag) == "link"),
+                                  None
+                              )
+                              if link_node is not None:
+                                  link = link_node.attrib.get("href", "")
+                          if title and link.startswith(("http://", "https://")):
+                              count += 1
                   elif name.startswith("SearXNG"):
                       payload = json.loads(body.decode("utf-8", "replace"))
                       count = sum(

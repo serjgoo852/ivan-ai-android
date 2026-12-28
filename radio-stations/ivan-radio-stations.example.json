@@ -6,7 +6,9 @@
       "id": "paradise",
       "name": "Radio Paradise",
       "url": "https://stream.radioparadise.com/mp3-128",
-      "genre": "Разная музыка"
+      "genre": "Разная музыка",
+      "metadata_url": "https://api.radioparadise.com/api/now_playing?chan=0",
+      "metadata_source": "ICECAST_JSON"
     },
     {
       "id": "groovesalad",

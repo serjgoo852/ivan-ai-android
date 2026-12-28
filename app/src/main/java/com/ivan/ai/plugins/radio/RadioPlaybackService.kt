@@ -28,6 +28,8 @@ class RadioPlaybackService : Service() {
     private var player: MediaPlayer? = null
     private var stationName = ""
     private var stationUrl = ""
+    private var metadataUrl: String? = null
+    private var metadataSource: MetadataSource = MetadataSource.ICECAST_JSON
     private var focusRequest: AudioFocusRequest? = null
     private var retryCount = 0
     private var prepared = false
@@ -39,6 +41,20 @@ class RadioPlaybackService : Service() {
         Thread(task, "Ivan-Radio-StreamResolver").apply { isDaemon = true }
     }
     private val handler = Handler(Looper.getMainLooper())
+    private val metadataReader = IcyStreamMetadataReader { metadata ->
+        handler.post {
+            if (metadata.stationName == stationName && !userPaused) {
+                RadioPlaybackState.publishTrack(metadata.artist, metadata.title)
+            }
+        }
+    }
+    private val jsonMetadataReader = JsonStreamMetadataReader { metadata ->
+        handler.post {
+            if (metadata.stationName == stationName && !userPaused) {
+                RadioPlaybackState.publishTrack(metadata.artist, metadata.title)
+            }
+        }
+    }
     private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private var timeoutAttemptId = 0L
     private val timeout = Runnable {
@@ -95,6 +111,9 @@ class RadioPlaybackService : Service() {
             ACTION_PLAY -> {
                 stationName = intent.getStringExtra(EXTRA_NAME).orEmpty()
                 stationUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
+                val selectedStation = RadioStationStore(this).all().firstOrNull { it.streamUrl == stationUrl }
+                metadataUrl = selectedStation?.metadataUrl ?: RadioMetadataDefaults.metadataUrl(stationUrl)
+                metadataSource = selectedStation?.metadataSource ?: MetadataSource.ICECAST_JSON
                 if (stationName.isBlank() || !RadioStation.isValidStreamUrl(stationUrl)) {
                     publish(STATUS_ERROR, "Некорректная станция: требуется название и HTTPS URL аудиопотока")
                     stopSelf(startId)
@@ -125,6 +144,8 @@ class RadioPlaybackService : Service() {
                     return START_NOT_STICKY
                 }
                 userPaused = true
+                metadataReader.stop()
+                jsonMetadataReader.stop()
                 focusPaused = false
                 handler.removeCallbacks(timeout)
                 handler.removeCallbacks(retry)
@@ -141,6 +162,8 @@ class RadioPlaybackService : Service() {
                     if (station != null) {
                         stationName = station.name
                         stationUrl = station.streamUrl
+                        metadataUrl = station.metadataUrl ?: RadioMetadataDefaults.metadataUrl(stationUrl)
+                        metadataSource = station.metadataSource
                     }
                 }
                 // ACTION_RESUME can also recreate a stopped service. A foreground-service
@@ -187,6 +210,8 @@ class RadioPlaybackService : Service() {
                 RadioStationStore(this).setCurrentIndex(index)
                 stationName = station.name
                 stationUrl = station.streamUrl
+                metadataUrl = station.metadataUrl ?: RadioMetadataDefaults.metadataUrl(stationUrl)
+                metadataSource = station.metadataSource
                 retryCount = 0
                 userPaused = false
                 focusPaused = false
@@ -220,6 +245,9 @@ class RadioPlaybackService : Service() {
     }
 
     private fun startPlaybackAttempt() {
+        metadataReader.stop()
+        jsonMetadataReader.stop()
+        RadioPlaybackState.clearTrack()
         if (userPaused || stationUrl.isBlank()) return
         handler.removeCallbacks(timeout)
         handler.removeCallbacks(retry)
@@ -320,6 +348,13 @@ class RadioPlaybackService : Service() {
             // Pass the same request headers used by the resolver to MediaPlayer.
             // Several radio hosts reject the platform's default user agent or require ICY negotiation.
             next.setDataSource(this, Uri.parse(resolvedUrl), source.requestHeaders)
+            if (metadataUrl != null) {
+                metadataReader.stop()
+                jsonMetadataReader.start(metadataUrl!!, stationName, metadataSource)
+            } else {
+                jsonMetadataReader.stop()
+                metadataReader.start(resolvedUrl, stationName, source.requestHeaders)
+            }
             publish(STATUS_BUFFERING, "Адрес разрешён; ожидание аудиоданных: $stationName")
             timeoutAttemptId = attempt
             handler.removeCallbacks(timeout)
@@ -386,6 +421,9 @@ class RadioPlaybackService : Service() {
     }
 
     private fun failTerminal(reason: String) {
+        metadataReader.stop()
+        jsonMetadataReader.stop()
+        RadioPlaybackState.clearTrack()
         playbackAttemptId++
         handler.removeCallbacks(timeout)
         handler.removeCallbacks(retry)
@@ -447,6 +485,9 @@ class RadioPlaybackService : Service() {
     }
 
     private fun stopPlayback() {
+        metadataReader.stop()
+        jsonMetadataReader.stop()
+        RadioPlaybackState.clearTrack()
         playbackAttemptId++
         handler.removeCallbacks(timeout)
         handler.removeCallbacks(retry)
@@ -458,6 +499,8 @@ class RadioPlaybackService : Service() {
 
     override fun onDestroy() {
         stopPlayback()
+        metadataReader.close()
+        jsonMetadataReader.close()
         resolverExecutor.shutdownNow()
         Log.i(TAG, "Radio service destroyed")
         super.onDestroy()
