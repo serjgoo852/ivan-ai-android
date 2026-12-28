@@ -4119,3 +4119,7 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Проверка тестов выявила, что тест HTTP-URL проверял поле `audio_url`, которое теперь намеренно игнорируется независимо от схемы. Исправлен тест: HTTP проверяется именно через разрешённое поле `download_url`.
 - Добавлены проверки отклонения HTTPS URL со встроенными учётными данными и принятия явного `file_url`.
 - CI по-прежнему не запускался; compile/JVM/device проверки не заявляются.
+
+2026-12-28 — Radio track download lifecycle follow-up
+- PR #63: сохранены `pendingRadioTrackUrl` и `pendingRadioTrackSearchQuery` в `onSaveInstanceState`; восстановление выполняется в `onCreate`. Это закрывает сценарий пересоздания MainActivity между запуском SAF CreateDocument и возвратом результата, когда ранее callback мог получить URI без исходной ссылки и оставить пустой файл.
+- Изменён только `MainActivity.kt`; CI на новом HEAD ещё не запускался. Компиляция, JVM и Huawei runtime остаются непроверенными.
