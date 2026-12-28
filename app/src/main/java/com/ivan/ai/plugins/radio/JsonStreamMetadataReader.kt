@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 /** Polls an explicitly configured Icecast/Shoutcast JSON status URL, independent of MediaPlayer. */
 internal class JsonStreamMetadataReader(
-    private val onMetadata: (RadioTrackMetadata) -> Unit
+    private val onMetadata: (RadioTrackMetadata, Long) -> Unit
 ) {
     private val executor = Executors.newSingleThreadExecutor { task ->
         Thread(task, "Ivan-Radio-JsonMetadata").apply { isDaemon = true }
@@ -55,7 +55,7 @@ internal class JsonStreamMetadataReader(
                         }
                         result.toString()
                     }
-                    if (isCurrent(runId)) onMetadata(RadioJsonParser.parse(body, stationName, source))
+                    if (isCurrent(runId)) onMetadata(RadioJsonParser.parse(body, stationName, source), runId)
                 } catch (error: Exception) {
                     if (isCurrent(runId)) Log.i(TAG, "JSON metadata unavailable: " + (error.message ?: error.javaClass.simpleName))
                 } finally {
@@ -73,7 +73,7 @@ internal class JsonStreamMetadataReader(
         }
     }
 
-    private fun isCurrent(runId: Long): Boolean = !stopped && generation.get() == runId
+    internal fun isCurrent(runId: Long): Boolean = !stopped && generation.get() == runId
 
     @Synchronized fun stop() {
         stopped = true
