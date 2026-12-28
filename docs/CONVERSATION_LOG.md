@@ -3851,3 +3851,12 @@ User requested only two Notes reminder risk fixes plus fresh CI on the resulting
 - Новый правильный artifact: ID `18013043796`, `ivan-ai-android-debug`, 100862267 bytes. Ссылка: https://github.com/serjgoo852/ivan-ai-android/actions/runs/52204049749
 - Исходный код RadioDialog содержит обе кнопки; PR #63 не удаляет основные функции плагина радио. Наиболее вероятная причина отсутствия кнопок в установленном APK установлена точно: собранная ветка `feature/plugin-system-png` не содержит их.
 - PR #63 остаётся Draft/open; merge не выполнялся. `main` остался на SHA `081210e209a0d1b2f582716028a50330f3a1057b7c7578d1b5128e1e5d887509`. Проверка правильной сборки на Huawei Nova 12s ещё не выполнена.
+
+## 2026-12-28 — повторная проверка названия песни и двух radio actions
+
+- Добавлена поддержка официальных SomaFM now-playing JSON для двух ранее проверявшихся станций пользователя: Groove Salad -> https://somafm.com/songs/groovesalad.json; Indie Pop Rocks -> https://somafm.com/songs/indiepop.json. Ответы live-проверки содержат songs[0].artist/title и разбираются текущим RadioJsonParser. Radio Paradise existing endpoint сохранён.
+- ICY metadata reader получил generation guard от устаревших callback после смены станции. Для станций с известным JSON endpoint используется JSON polling, чтобы не открывать вторую копию аудиопотока без необходимости; остальные станции продолжают использовать ICY.
+- Кнопка поиска открывает браузерный поиск Yandex с Google fallback, что не зависит от ACTION_WEB_SEARCH handler на Huawei без Google Play Services.
+- Кнопка скачивания принимает только прямой HTTPS file URL, явно связанный с текущим треком. Для generic binary MIME добавлена сигнатурная проверка реального аудиофайла; эфирный stream URL не используется как файл. Если станция не даёт прямой файл, UI предлагает поиск.
+- CI run 52205783069 на SHA beaadbbd462ed75a4a546c03859db48291d1c7f31f892af046ddde3acab18a64 — SUCCESS; checkout branch/ref verified, JVM tests and APK build passed, artifact ivan-ai-android-debug ID 18015095120 uploaded (100867030 bytes).
+- PR #63 остаётся Draft/open, не слит; main не изменён. Huawei Nova 12s device smoke test ещё ожидается.
