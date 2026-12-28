@@ -122,7 +122,7 @@ class RadioPlaybackService : Service() {
                 metadataUrl = selectedStation?.metadataUrl ?: RadioMetadataDefaults.metadataUrl(stationUrl)
                 metadataSource = selectedStation?.metadataSource ?: MetadataSource.ICECAST_JSON
                 if (stationName.isBlank() || !RadioStation.isValidPlaybackUrl(stationName, stationUrl)) {
-                    publish(STATUS_ERROR, "Некорректная станция: требуется название и HTTPS URL аудиопотока")
+                    publish(STATUS_ERROR, "Некорректная станция: требуется название и HTTPS URL либо проверенный поток Радио Дача/Радио Ваня")
                     stopSelf(startId)
                     return START_NOT_STICKY
                 }
