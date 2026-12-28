@@ -187,6 +187,28 @@ class RadioTrackParserTest {
         assertEquals("https://cdn.example/song.flac", result.downloadUrl)
     }
 
+    @Test fun rejectsDownloadUrlFromDifferentNestedTrackRecord() {
+        val result = RadioJsonParser.parse(
+            """{"artist":"Current Artist","title":"Current Song","history":[{"artist":"Old Artist","title":"Old Song","download_url":"https://cdn.example/old.mp3"}]}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals("Current Artist", result.artist)
+        assertEquals("Current Song", result.title)
+        assertEquals(null, result.downloadUrl)
+    }
+
+    @Test fun acceptsDownloadUrlBesideMatchingNestedTrackMetadata() {
+        val result = RadioJsonParser.parse(
+            """{"icestats":{"source":{"artist":"Artist","title":"Song","download_url":"https://cdn.example/song.mp3"}}}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals("Artist", result.artist)
+        assertEquals("Song", result.title)
+        assertEquals("https://cdn.example/song.mp3", result.downloadUrl)
+    }
+
     @Test fun ignoresAmbiguousHttpsAudioUrlThatMayBeTheLiveStream() {
         val result = RadioJsonParser.parse(
             """{"artist":"Artist","title":"Song","audio_url":"https://radio.example/live.mp3"}""",
