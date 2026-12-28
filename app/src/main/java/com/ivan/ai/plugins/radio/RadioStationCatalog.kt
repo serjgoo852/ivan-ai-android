@@ -24,9 +24,10 @@ object RadioStationCatalog {
         }.distinct()
         val executor = Executors.newFixedThreadPool(minOf(endpoints.size + 1, MAX_PARALLEL_CATALOG_REQUESTS))
         val results = try {
-            val tasks = endpoints.map { endpoint -> Callable { fetchStations(endpoint) } }.toMutableList()
-            // City lookup is language-independent and works for any city, not a hard-coded list.
-            tasks += Callable { searchStationsNearCity(query) }
+            // Resolve the city first in the merged order so geographically relevant stations
+            // are not pushed out of the first page by popular global text matches.
+            val tasks = mutableListOf(Callable { searchStationsNearCity(query) })
+            tasks += endpoints.map { endpoint -> Callable { fetchStations(endpoint) } }
             executor.invokeAll(tasks, CATALOG_BATCH_TIMEOUT_MS, TimeUnit.MILLISECONDS)
                 .filterNot { it.isCancelled }
                 .mapNotNull { future -> runCatching { future.get() }.getOrNull() }
@@ -48,25 +49,36 @@ object RadioStationCatalog {
      */
     private fun searchStationsNearCity(city: String): List<RadioStation> {
         val encoded = URLEncoder.encode(city.trim(), "UTF-8")
-        val geocodeUrl = "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=1&language=en&format=json"
-        val geocodeConnection = (URL(geocodeUrl).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 4_000
-            readTimeout = 5_000
-            requestMethod = "GET"
-            setRequestProperty("User-Agent", "IvanAI-Radio/1.3")
-            setRequestProperty("Accept", "application/json")
-        }
-        val location = try {
-            check(geocodeConnection.responseCode in 200..299) { "Геокодер недоступен" }
-            val root = org.json.JSONObject(geocodeConnection.inputStream.bufferedReader().use { it.readText() })
-            val first = root.optJSONArray("results")?.optJSONObject(0) ?: return emptyList()
-            val latitude = first.optDouble("latitude", Double.NaN)
-            val longitude = first.optDouble("longitude", Double.NaN)
-            if (!latitude.isFinite() || !longitude.isFinite()) return emptyList()
-            latitude to longitude
-        } finally {
-            geocodeConnection.disconnect()
-        }
+        // Russian city names must be resolved using Russian-language geocoding first.
+        // Fall back to English for Latin spelling, while preferring Russian Federation
+        // matches when the place name is ambiguous.
+        val location = sequenceOf("ru", "en").mapNotNull { language ->
+            val geocodeUrl = "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=10&language=$language&format=json"
+            val geocodeConnection = (URL(geocodeUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 4_000
+                readTimeout = 5_000
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", "IvanAI-Radio/1.4")
+                setRequestProperty("Accept", "application/json")
+            }
+            try {
+                if (geocodeConnection.responseCode !in 200..299) return@mapNotNull null
+                val root = org.json.JSONObject(geocodeConnection.inputStream.bufferedReader().use { it.readText() })
+                val places = root.optJSONArray("results") ?: return@mapNotNull null
+                val matches = (0 until places.length()).mapNotNull { index ->
+                    val place = places.optJSONObject(index) ?: return@mapNotNull null
+                    val latitude = place.optDouble("latitude", Double.NaN)
+                    val longitude = place.optDouble("longitude", Double.NaN)
+                    if (!latitude.isFinite() || !longitude.isFinite()) null
+                    else Triple(latitude, longitude, place.optString("country_code").uppercase())
+                }
+                matches.firstOrNull { it.third == "RU" } ?: matches.firstOrNull()
+            } finally {
+                geocodeConnection.disconnect()
+            }
+        }.firstOrNull() ?: return emptyList()
+        val latitude = location.first
+        val longitude = location.second
         val (latitude, longitude) = location
         val endpoint = "https://all.api.radio-browser.info/json/stations/search?has_geo_info=true&geo_lat=$latitude&geo_long=$longitude&geo_distance=$CITY_SEARCH_RADIUS_METERS&limit=100&hidebroken=true&order=clickcount&reverse=true"
         return fetchStations(endpoint)
@@ -81,7 +93,7 @@ object RadioStationCatalog {
             connectTimeout = 5_000
             readTimeout = 7_000
             requestMethod = "GET"
-            setRequestProperty("User-Agent", "IvanAI-Radio/1.2")
+            setRequestProperty("User-Agent", "IvanAI-Radio/1.4")
             setRequestProperty("Accept", "application/json")
         }
         try {
