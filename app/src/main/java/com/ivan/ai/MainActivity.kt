@@ -79,7 +79,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private var pendingRadioTrackUrl: String? = null
-    private val radioTrackSaver = registerForActivityResult(ActivityResultContracts.CreateDocument("audio/mpeg")) { uri ->
+    private val radioTrackSaver = registerForActivityResult(ActivityResultContracts.CreateDocument("audio/*")) { uri ->
         val sourceUrl = pendingRadioTrackUrl
         pendingRadioTrackUrl = null
         if (uri == null || sourceUrl == null) return@registerForActivityResult
@@ -108,7 +108,13 @@ class MainActivity : AppCompatActivity() {
         pendingRadioTrackUrl = uri.toASCIIString()
         val safeName = suggestedName.replace(Regex("[^A-Za-z0-9А-Яа-яЁё _.-]"), "_")
             .trim().take(80).ifBlank { "ivan-radio-track" }
-        radioTrackSaver.launch("$safeName.mp3")
+        val extension = uri.path.orEmpty()
+            .substringAfterLast('/', "")
+            .substringAfterLast('.', "")
+            .lowercase()
+            .takeIf { it in setOf("mp3", "m4a", "aac", "ogg", "opus", "flac", "wav", "wma", "webm") }
+        val fileName = if (extension != null) "$safeName.$extension" else safeName
+        radioTrackSaver.launch(fileName)
     }
 
     private fun downloadRadioTrackToUri(source: String, destination: Uri) {
@@ -137,11 +143,11 @@ class MainActivity : AppCompatActivity() {
                 }
                 check(code in 200..299) { "Сервер вернул HTTP $code" }
                 val mime = connection.contentType.orEmpty().substringBefore(';').trim().lowercase()
-                check(mime.startsWith("audio/") || mime == "application/octet-stream") {
-                    "Источник вернул не аудиофайл (${mime.ifBlank { "тип не указан" }})"
+                check(mime.startsWith("audio/")) {
+                    "Источник вернул не подтверждённый аудиоформат (${mime.ifBlank { "тип не указан" }})"
                 }
                 val length = connection.contentLengthLong
-                check(length <= 100L * 1024 * 1024) { "Файл больше 100 МБ" }
+                check(length != 0L && length <= 100L * 1024 * 1024) { "Пустой файл или размер больше 100 МБ" }
                 val output = contentResolver.openOutputStream(destination) ?: error("Не удалось открыть файл для сохранения")
                 output.use { out ->
                     connection.inputStream.use { input ->
@@ -154,6 +160,7 @@ class MainActivity : AppCompatActivity() {
                             check(total <= 100L * 1024 * 1024) { "Файл больше 100 МБ" }
                             out.write(buffer, 0, count)
                         }
+                        check(total > 0L) { "Сервер вернул пустой файл" }
                     }
                 }
                 return
