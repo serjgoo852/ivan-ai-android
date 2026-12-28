@@ -172,7 +172,7 @@ class RadioDialog(
             }
         }
         downloadTrackButton = Button(uiContext).apply {
-            text = "Скачать трек"; isAllCaps = false; minHeight = dp(42); styleButton(this); isEnabled = false
+            text = "Скачать трек"; isAllCaps = false; minHeight = dp(42); styleButton(this)
             setDebouncedClickListener {
                 val snapshot = RadioPlaybackState.current()
                 if (!snapshot.hasTrack) {
@@ -506,7 +506,7 @@ class RadioDialog(
                     if (snapshot.stationName.isNotBlank()) currentStation.text = snapshot.stationName
                     currentTrack.text = snapshot.trackLabel
                     findTrackButton.isEnabled = snapshot.hasTrack
-                    downloadTrackButton.isEnabled = snapshot.hasTrack
+                    downloadTrackButton.isEnabled = true
                     showStatus(snapshot.state, snapshot.detail)
                 }
             }
