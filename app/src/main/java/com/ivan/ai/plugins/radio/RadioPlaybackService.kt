@@ -51,7 +51,7 @@ class RadioPlaybackService : Service() {
     private val jsonMetadataReader = JsonStreamMetadataReader { metadata ->
         handler.post {
             if (metadata.stationName == stationName && !userPaused) {
-                RadioPlaybackState.publishTrack(metadata.artist, metadata.title)
+                RadioPlaybackState.publishTrack(metadata.artist, metadata.title, metadata.downloadUrl)
             }
         }
     }
