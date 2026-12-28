@@ -87,9 +87,12 @@ internal object RadioStreamResolver {
                 val lines = body.lineSequence().map { it.trim().removePrefix("﻿") }
                     .filter { it.isNotBlank() }.toList()
 
-                // HLS is a segment/variant manifest, not a simple station URL list.
+                // Adaptive manifests must be passed intact to Media3's matching source.
                 if (lines.any { it.startsWith("#EXT-X-", true) }) {
                     return Resolved(current, redirects, playlists, type.ifBlank { "application/vnd.apple.mpegurl" }, code, originalUrl, REQUEST_HEADERS)
+                }
+                if (isDashManifest(type, path)) {
+                    return Resolved(current, redirects, playlists, type.ifBlank { "application/dash+xml" }, code, originalUrl, REQUEST_HEADERS)
                 }
                 val candidate = firstPlaylistEntry(body)
                 if (candidate != null) {
@@ -112,6 +115,10 @@ internal object RadioStreamResolver {
             }
         }
     }
+
+    internal fun isDashManifest(contentType: String, path: String): Boolean =
+        contentType.contains("application/dash+xml", ignoreCase = true) ||
+            path.substringBefore('?').endsWith(".mpd", ignoreCase = true)
 
     /** Host, optional port and path only; never expose URL query parameters in diagnostics. */
     internal fun endpointLabel(value: String): String {
