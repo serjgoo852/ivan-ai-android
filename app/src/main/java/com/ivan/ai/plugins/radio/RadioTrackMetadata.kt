@@ -32,10 +32,11 @@ object RadioTrackParser {
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
                     .decode(ByteBuffer.wrap(bytes)).toString()
             }.getOrNull()
-            val cyrillicLetters = cyrillic.orEmpty().count { it in '\u0400'..'\u04FF' }
-            val letters = cyrillic.orEmpty().count { it.isLetter() }
+            val cyrillicText = cyrillic.orEmpty()
+            val cyrillicLetters = cyrillicText.count { it in '\u0400'..'\u04FF' }
+            val letters = cyrillicText.count { it.isLetter() }
             // Avoid misclassifying Western Latin-1 accents (e.g. Björk) as Cyrillic.
-            if (letters > 0 && cyrillicLetters.toDouble() / letters >= 0.35) cyrillic
+            if (letters > 0 && cyrillicLetters.toDouble() / letters >= 0.35) cyrillicText
             else String(bytes, Charsets.ISO_8859_1)
         }
         return parseIcyBlock(stationName, decoded)
