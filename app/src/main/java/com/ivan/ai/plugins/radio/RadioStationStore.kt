@@ -76,7 +76,7 @@ class RadioStationStore(context: Context) {
             .apply()
     }
 
-    /** Imports a raw Radio Browser API station array, keeping only HTTPS streams supported by Ivan. */
+    /** Imports Radio Browser stations with HTTPS streams or the explicit Radio Dacha/Vanya HTTP allowlist. */
     /** Imports catalog entries additively; existing stations and favorites are preserved. */
     fun importRadioBrowserJson(jsonText: String): Int {
         val parsed = parseRadioBrowserJson(jsonText)
@@ -131,7 +131,7 @@ class RadioStationStore(context: Context) {
                 val name = item.optString("name").trim()
                 val url = sequenceOf("url_resolved", "url")
                     .map { item.optString(it).trim() }
-                     .firstOrNull { RadioStation.isValidPlaybackUrl(name, it) }
+                    .firstOrNull { RadioStation.isValidPlaybackUrl(name, it) }
                     .orEmpty()
                 if (name.isBlank() || url.isBlank()) continue
                 val tags = item.optString("tags").split(",")
