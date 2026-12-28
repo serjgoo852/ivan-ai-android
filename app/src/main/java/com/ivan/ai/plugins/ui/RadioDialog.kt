@@ -371,6 +371,29 @@ class RadioDialog(
             LinearLayout.LayoutParams(-1, dp(46)))
         urlImportButton = toolAction(s(R.string.radio_import_url)) { promptImportUrl() }
         toolActions.addView(urlImportButton, LinearLayout.LayoutParams(-1, dp(46)))
+        toolActions.addView(toolAction("Очистить список") {
+            if (store.all().isEmpty()) {
+                showStatus(RadioPluginBridge.STATUS_STOPPED, s(R.string.radio_station_list_empty))
+            } else {
+                AlertDialog.Builder(uiContext)
+                    .setTitle("Очистить список станций?")
+                    .setMessage("Все сохранённые станции и избранное будут удалены. Это действие нельзя отменить.")
+                    .setNegativeButton(s(R.string.plugins_cancel), null)
+                    .setPositiveButton("Очистить") { _, _ ->
+                        send(RadioPluginBridge.ACTION_STOP)
+                        store.clearAll()
+                        selectedIndex = 0
+                        filterQuery = ""
+                        letterFilter = null
+                        favoritesOnly = false
+                        searchInput.text?.clear()
+                        RadioPlaybackState.clearTrack()
+                        renderStations()
+                        showStatus(RadioPluginBridge.STATUS_STOPPED, "Список станций очищен")
+                    }
+                    .show()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(46)))
         toolsPanel.addView(toolActions)
         root.addView(toolsPanel)
         toolsToggle.setDebouncedClickListener {
@@ -417,7 +440,23 @@ class RadioDialog(
             renderStations()
         }
         stationFilters.addView(allStationsFilterButton, LinearLayout.LayoutParams(dp(48), dp(40)).apply { rightMargin = dp(8) })
-        stationFilters.addView(favoritesFilterButton, LinearLayout.LayoutParams(dp(48), dp(40)))
+        stationFilters.addView(favoritesFilterButton, LinearLayout.LayoutParams(dp(48), dp(40)).apply { rightMargin = dp(8) })
+        stationFilters.addView(Button(uiContext).apply {
+            text = "Все станции"
+            isAllCaps = false
+            textSize = 11f
+            minHeight = dp(40)
+            setPadding(dp(8), 0, dp(8), 0)
+            styleButton(this)
+            setDebouncedClickListener {
+                filterQuery = ""
+                searchInput.text?.clear()
+                favoritesOnly = false
+                letterFilter = null
+                renderStations()
+                showStatus(RadioPluginBridge.STATUS_STOPPED, s(R.string.radio_showing_saved_stations))
+            }
+        }, LinearLayout.LayoutParams(0, dp(40), 1f))
         root.addView(stationFilters)
         alphabetRow = LinearLayout(uiContext).apply {
             orientation = LinearLayout.HORIZONTAL
