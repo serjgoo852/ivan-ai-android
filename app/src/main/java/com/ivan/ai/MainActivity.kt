@@ -200,11 +200,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private companion object {
-        const val RADIO_TRACK_DOWNLOAD_MAX_BYTES = 100L * 1024 * 1024
-        const val RADIO_TRACK_DOWNLOAD_TIMEOUT_MS = 120_000L
-    }
-
     private val radioTrackDownloadExecutor = Executors.newSingleThreadExecutor()
 
     private val radioStationPackPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -778,6 +773,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val RADIO_TRACK_DOWNLOAD_MAX_BYTES = 100L * 1024 * 1024
+        private const val RADIO_TRACK_DOWNLOAD_TIMEOUT_MS = 120_000L
         const val EXTRA_OPEN_RADIO_WINDOW = "com.ivan.ai.extra.OPEN_RADIO_WINDOW"
         private const val STATE_PENDING_RADIO_TRACK_URL = "state.pending_radio_track_url"
         private const val STATE_PENDING_RADIO_TRACK_SEARCH_QUERY = "state.pending_radio_track_search_query"
