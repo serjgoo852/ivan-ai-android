@@ -342,6 +342,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingRadioTrackUrl = savedInstanceState?.getString(STATE_PENDING_RADIO_TRACK_URL)
+        pendingRadioTrackSearchQuery = savedInstanceState?.getString(STATE_PENDING_RADIO_TRACK_SEARCH_QUERY)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         handlePickerRequest(intent)
@@ -699,6 +701,12 @@ class MainActivity : AppCompatActivity() {
         ContextCompat.startForegroundService(this, importIntent)
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(STATE_PENDING_RADIO_TRACK_URL, pendingRadioTrackUrl)
+        outState.putString(STATE_PENDING_RADIO_TRACK_SEARCH_QUERY, pendingRadioTrackSearchQuery)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onResume() {
         super.onResume()
         if (::binding.isInitialized) {
@@ -756,6 +764,8 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_OPEN_RADIO_WINDOW = "com.ivan.ai.extra.OPEN_RADIO_WINDOW"
+        private const val STATE_PENDING_RADIO_TRACK_URL = "state.pending_radio_track_url"
+        private const val STATE_PENDING_RADIO_TRACK_SEARCH_QUERY = "state.pending_radio_track_search_query"
     }
 
     private fun startOverlayService() {
