@@ -18,6 +18,10 @@ import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AppCompatActivity
 import android.widget.Toast
 import java.io.BufferedOutputStream
+import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URL
+import java.util.concurrent.Executors
 import java.io.File
 import java.util.zip.ZipInputStream
 import com.ivan.ai.databinding.ActivityMainBinding
@@ -74,6 +78,93 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+    private var pendingRadioTrackUrl: String? = null
+    private val radioTrackSaver = registerForActivityResult(ActivityResultContracts.CreateDocument("audio/mpeg")) { uri ->
+        val sourceUrl = pendingRadioTrackUrl
+        pendingRadioTrackUrl = null
+        if (uri == null || sourceUrl == null) return@registerForActivityResult
+        radioTrackDownloadExecutor.execute {
+            val result = runCatching {
+                downloadRadioTrackToUri(sourceUrl, uri)
+            }
+            runOnUiThread {
+                if (result.isSuccess) {
+                    Toast.makeText(this, "Трек сохранён", Toast.LENGTH_LONG).show()
+                } else {
+                    contentResolver.delete(uri, null, null)
+                    Log.e("IvanAI.Radio", "TRACK_DOWNLOAD_FAILED", result.exceptionOrNull())
+                    Toast.makeText(this, "Не удалось скачать трек: ${result.exceptionOrNull()?.localizedMessage ?: "ошибка"}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun startRadioTrackSave(url: String, suggestedName: String) {
+        val uri = runCatching { URI(url) }.getOrNull()
+        if (uri == null || !uri.scheme.equals("https", true) || uri.host.isNullOrBlank() || uri.userInfo != null) {
+            Toast.makeText(this, "Некорректная ссылка на аудиофайл", Toast.LENGTH_LONG).show()
+            return
+        }
+        pendingRadioTrackUrl = uri.toASCIIString()
+        val safeName = suggestedName.replace(Regex("[^A-Za-z0-9А-Яа-яЁё _.-]"), "_")
+            .trim().take(80).ifBlank { "ivan-radio-track" }
+        radioTrackSaver.launch("$safeName.mp3")
+    }
+
+    private fun downloadRadioTrackToUri(source: String, destination: Uri) {
+        var current = source
+        var redirects = 0
+        while (true) {
+            val connection = (URL(current).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10000
+                readTimeout = 15000
+                instanceFollowRedirects = false
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", "IvanAI-Radio/1.3")
+                setRequestProperty("Accept", "audio/*")
+            }
+            try {
+                val code = connection.responseCode
+                if (code in setOf(301, 302, 303, 307, 308)) {
+                    check(++redirects <= 5) { "Слишком много перенаправлений" }
+                    val location = connection.getHeaderField("Location") ?: error("Нет адреса перенаправления")
+                    val next = URI(URL(URL(current), location).toExternalForm())
+                    check(next.scheme.equals("https", true) && !next.host.isNullOrBlank() && next.userInfo == null) {
+                        "Разрешены только HTTPS-ссылки"
+                    }
+                    current = next.toASCIIString()
+                    continue
+                }
+                check(code in 200..299) { "Сервер вернул HTTP $code" }
+                val mime = connection.contentType.orEmpty().substringBefore(';').trim().lowercase()
+                check(mime.startsWith("audio/") || mime == "application/octet-stream") {
+                    "Источник вернул не аудиофайл (${mime.ifBlank { "тип не указан" }})"
+                }
+                val length = connection.contentLengthLong
+                check(length <= 100L * 1024 * 1024) { "Файл больше 100 МБ" }
+                val output = contentResolver.openOutputStream(destination) ?: error("Не удалось открыть файл для сохранения")
+                output.use { out ->
+                    connection.inputStream.use { input ->
+                        val buffer = ByteArray(16 * 1024)
+                        var total = 0L
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            check(total <= 100L * 1024 * 1024) { "Файл больше 100 МБ" }
+                            out.write(buffer, 0, count)
+                        }
+                    }
+                }
+                return
+            } finally {
+                connection.disconnect()
+            }
+        }
+    }
+
+    private val radioTrackDownloadExecutor = Executors.newSingleThreadExecutor()
+
     private val radioStationPackPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val callback = onRadioStationsImported
         onRadioStationsImported = null
@@ -320,7 +411,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             try {
-                RadioDialog(this) { onImported ->
+                RadioDialog(this, { onImported ->
                     onRadioStationsImported = onImported
                     runCatching {
                         radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*"))
@@ -328,7 +419,7 @@ class MainActivity : AppCompatActivity() {
                         onRadioStationsImported = null
                         onImported(Result.failure(error))
                     }
-                }.show(fullscreen = true, onFullscreenDismiss = {
+                }, { url, name -> startRadioTrackSave(url, name) }).show(fullscreen = true, onFullscreenDismiss = {
                     radioFullscreenPending = false
                     restoreOverlay()
                 })
