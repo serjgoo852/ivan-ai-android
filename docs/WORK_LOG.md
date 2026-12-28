@@ -4154,3 +4154,13 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - Scope: no APK build; no edits to production code by the test workflow. A failed assertion is preserved as a regression finding for targeted review rather than allowing an unattended workflow to rewrite application logic.
 - Limits: JVM tests do not exercise Android Keystore/AES-GCM on a physical Huawei device. GitHub-hosted CPU timings are not Huawei inference timings. Device-only checks remain pending.
 
+
+
+## 2026-12-28 — фиксация радиоплагина и перенос handoff в plugins (main)
+
+- По прямому решению пользователя радиоплагин заморожен: дальнейшие изменения кода, UI, метаданных, кнопок «Найти трек» и «Скачать трек» запрещены без отдельного запроса.
+- В `main/plugins/RADIO_PLUGIN_HANDOFF_RU.md` добавлена постоянная инструкция для повторного получения сохранённой реализации на другом телефоне: указаны feature branch, точный code SHA, успешный Actions run и artifact ID/срок хранения.
+- В `plugins/ready-to-install/README_RU.md` явно указано, что `ivan-radio-1.1.0.zip` — только data-only манифест встроенного движка, не обновлённый исполняемый код. ZIP, JSON-манифест, каталог и версия намеренно не изменялись, чтобы не маркировать старый пакет как обновлённый движок.
+- Для другого телефона с обновлённой реализацией требуется совместимый APK из Android Debug Build run `52205783069` (SUCCESS), code SHA `beaadbbd462ed75a4a546c03859db48291d1c7f31f892af046ddde3acab18a64`, artifact `18015095120`, 100867030 bytes, expiry `2027-01-04T01:58:35Z`. Actions artifact временный; постоянный APK-релиз требует отдельной публикации.
+- PR #63 остаётся Draft/open, не слит. `main` не получил радио-исходники и не изменил радио-движок; добавлена только документация handoff и уточнение README каталога пакетов.
+- Ограничения подтверждены пользователем: не все станции публикуют now-playing/ICY metadata; ни одна проверенная станция не предоставила прямой файл композиции. Не записывать радиоэфир под видом оригинального трека.
