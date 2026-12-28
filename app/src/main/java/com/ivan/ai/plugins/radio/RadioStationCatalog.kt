@@ -13,19 +13,28 @@ object RadioStationCatalog {
     fun search(query: String, limit: Int = 12): List<RadioStation> {
         require(query.isNotBlank()) { "Укажи название станции, регион или жанр." }
         val safeLimit = limit.coerceIn(1, 25)
-        val terms = searchTerms(query)
-        val endpoints = terms.flatMap { term ->
-            val encoded = URLEncoder.encode(term, "UTF-8")
-            listOf(
-                // Region/administrative-area matching has priority over station-name and genre matches.
-                "https://all.api.radio-browser.info/json/stations/search?state=$encoded&limit=100&hidebroken=true&order=clickcount&reverse=true",
-                "https://all.api.radio-browser.info/json/stations/search?name=$encoded&limit=40&hidebroken=true&order=clickcount&reverse=true",
-                "https://all.api.radio-browser.info/json/stations/search?tag=$encoded&limit=40&hidebroken=true&order=clickcount&reverse=true"
-            )
+        val normalized = query.trim().lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"), " ")
+        val primorskyCityTerms = primorskyKraiCityTerms(normalized)
+        val endpoints = if (primorskyCityTerms.isNotEmpty()) {
+            // Radio Browser currently has no Primorsky Krai state records. Search verified
+            // station-name metadata within Russia instead of relying on an empty state field.
+            primorskyCityTerms.map { city ->
+                val encoded = URLEncoder.encode(city, "UTF-8")
+                "https://all.api.radio-browser.info/json/stations/search?countrycode=RU&name=$encoded&limit=100&hidebroken=true&order=clickcount&reverse=true"
+            }
+        } else {
+            searchTerms(query).flatMap { term ->
+                val encoded = URLEncoder.encode(term, "UTF-8")
+                listOf(
+                    "https://all.api.radio-browser.info/json/stations/search?state=$encoded&limit=100&hidebroken=true&order=clickcount&reverse=true",
+                    "https://all.api.radio-browser.info/json/stations/search?name=$encoded&limit=40&hidebroken=true&order=clickcount&reverse=true",
+                    "https://all.api.radio-browser.info/json/stations/search?tag=$encoded&limit=40&hidebroken=true&order=clickcount&reverse=true"
+                )
+            }
         }.distinct()
         val executor = Executors.newFixedThreadPool(minOf(endpoints.size + 1, MAX_PARALLEL_CATALOG_REQUESTS))
         val results = try {
-            // Region-state search runs first; no city geocoding or city-radius restriction.
+            // Requests are field-specific: state for catalog regions, name for verified city fallback.
             val tasks = endpoints.map { endpoint -> Callable { fetchStations(endpoint) } }
             executor.invokeAll(tasks, CATALOG_BATCH_TIMEOUT_MS, TimeUnit.MILLISECONDS)
                 .filterNot { it.isCancelled }
@@ -41,14 +50,21 @@ object RadioStationCatalog {
         return RadioStationStore.deduplicate(candidates.values.toList()).take(safeLimit)
     }
 
-    /** Expand Russian administrative-region names to the transliterations used by Radio Browser. */
+    /** Verified station-name fallback for regions missing from Radio Browser state metadata. */
+    internal fun primorskyKraiCityTerms(normalizedQuery: String): List<String> {
+        return when (normalizedQuery) {
+            "приморский край", "приморье", "primorsky krai", "primorye",
+            "primorsky territory", "primorsky region" -> listOf("Владивосток")
+            else -> emptyList()
+        }
+    }
+
+    /** Expand known region names to metadata terms supported by the live catalog. */
     internal fun searchTerms(query: String): List<String> {
         val normalized = query.trim().lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"), " ")
         val aliases = when (normalized) {
-            "приморский край" -> listOf(
-                "Primorskij kraj", "Primorskiy kray", "Primorsky Krai",
-                "Primorye", "Primorsky", "Primorsky Territory", "Primorsky Region", "Far East Russia"
-            )
+            "приморский край", "приморье", "primorsky krai", "primorye",
+            "primorsky territory", "primorsky region" -> listOf("Владивосток")
             "кемеровская область", "кемеровская область — кузбасс", "кемеровская область-кузбасс", "кузбасс" ->
                 listOf("Kemerovskaja oblast'", "Kemerovo Oblast", "Kemerovo Region", "Kuzbass")
             else -> emptyList()
