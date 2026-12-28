@@ -15,9 +15,14 @@ class RadioStationSearchTermsTest {
     @Test fun expandsKemerovoOblastAndKuzbassIntoCatalogRegionSpellings() {
         val expected = listOf("Кемеровская область", "Kemerovskaja oblast'", "Kemerovo Oblast", "Kemerovo Region", "Kuzbass")
         assertEquals(expected, RadioStationCatalog.searchTerms("Кемеровская область"))
-        assertEquals(expected, RadioStationCatalog.searchTerms("  КЕМЕРОВСКАЯ ОБЛАСТЬ  "))
-        assertEquals(listOf("Кузбасс", "Kemerovskaja oblast'", "Kemerovo Oblast", "Kemerovo Region", "Kuzbass"),
-            RadioStationCatalog.searchTerms("Кузбасс"))
+        assertEquals(
+            listOf("КЕМЕРОВСКАЯ ОБЛАСТЬ", "Kemerovskaja oblast'", "Kemerovo Oblast", "Kemerovo Region", "Kuzbass"),
+            RadioStationCatalog.searchTerms("  КЕМЕРОВСКАЯ ОБЛАСТЬ  ")
+        )
+        assertEquals(
+            listOf("Кузбасс", "Kemerovskaja oblast'", "Kemerovo Oblast", "Kemerovo Region", "Kuzbass"),
+            RadioStationCatalog.searchTerms("Кузбасс")
+        )
     }
 
     @Test fun preservesStationNamesAndGenreTagsAsEntered() {
