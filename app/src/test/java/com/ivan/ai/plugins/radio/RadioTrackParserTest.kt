@@ -35,6 +35,31 @@ class RadioTrackParserTest {
         assertFalse(RadioTrackParser.parseIcyBlock("Radio", "StreamUrl='x';").hasTrack)
     }
 
+    @Test fun parsesIcyTitleWithLeadingWhitespaceAndUnquotedValue() {
+        val result = RadioTrackParser.parseIcyBlock("Radio", "  StreamTitle = Artist - Song;")
+        assertEquals("Artist", result.artist)
+        assertEquals("Song", result.title)
+    }
+
+    @Test fun parsesIcyTitleWithoutArtistSeparator() {
+        val result = RadioTrackParser.parseIcyBlock("Radio", "StreamTitle='Instrumental';")
+        assertEquals(null, result.artist)
+        assertEquals("Instrumental", result.title)
+        assertTrue(result.hasTrack)
+    }
+
+    @Test fun parsesIcyTitleWhenServerOmitsTrailingSemicolon() {
+        val result = RadioTrackParser.parseIcyBlock("Radio", "StreamTitle='Artist - Song'")
+        assertEquals("Artist", result.artist)
+        assertEquals("Song", result.title)
+    }
+
+    @Test fun parsesUnquotedIcyTitleWhenServerOmitsTrailingSemicolon() {
+        val result = RadioTrackParser.parseIcyBlock("Radio", "StreamTitle=Artist - Song")
+        assertEquals("Artist", result.artist)
+        assertEquals("Song", result.title)
+    }
+
     @Test fun parsesUtf8IcyMetadataWithoutMojibake() {
         val payload = "StreamTitle='Моя группа - Песня';".toByteArray(Charsets.UTF_8)
         val result = RadioTrackParser.parseIcyBytes("Radio", payload)
@@ -49,13 +74,28 @@ class RadioTrackParserTest {
         assertEquals("Jóga", result.title)
     }
 
+    @Test fun parsesLegacyWindows1251RussianIcyMetadata() {
+        val charset = java.nio.charset.Charset.forName("windows-1251")
+        val payload = "StreamTitle='Моя группа - Русская песня';".toByteArray(charset)
+        val result = RadioTrackParser.parseIcyBytes("Radio", payload)
+        assertEquals("Моя группа", result.artist)
+        assertEquals("Русская песня", result.title)
+    }
+
     @Test fun emptyTrackUpdateDoesNotEraseLastValidTrack() {
         RadioPlaybackState.clearTrack()
         RadioPlaybackState.publishTrack("Artist", "Song")
         RadioPlaybackState.publishTrack(null, null)
         assertEquals("Artist", RadioPlaybackState.current().artist)
         assertEquals("Song", RadioPlaybackState.current().title)
+    }
+
+    @Test fun explicitTrackClearRemovesPreviousStationMetadata() {
+        RadioPlaybackState.publishTrack("Previous Artist", "Previous Song")
         RadioPlaybackState.clearTrack()
+        assertFalse(RadioPlaybackState.current().hasTrack)
+        assertEquals("", RadioPlaybackState.current().artist)
+        assertEquals("", RadioPlaybackState.current().title)
     }
 
     @Test fun stationPackKeepsOptionalJsonMetadataConfiguration() {

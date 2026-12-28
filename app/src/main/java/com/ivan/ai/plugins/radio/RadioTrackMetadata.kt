@@ -3,6 +3,7 @@ package com.ivan.ai.plugins.radio
 import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.ByteBuffer
+import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.CharacterCodingException
 
@@ -23,14 +24,28 @@ object RadioTrackParser {
                 .onUnmappableCharacter(CodingErrorAction.REPORT)
                 .decode(ByteBuffer.wrap(bytes)).toString()
         } catch (_: CharacterCodingException) {
-            String(bytes, Charsets.ISO_8859_1)
+            // Legacy Russian-language radio servers commonly encode ICY blocks as Windows-1251.
+            // ISO-8859-1 is retained as the final fallback for Western European stations.
+            val cyrillic = runCatching {
+                Charset.forName("windows-1251").newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes)).toString()
+            }.getOrNull()
+            val cyrillicLetters = cyrillic.orEmpty().count { it in '\u0400'..'\u04FF' }
+            val letters = cyrillic.orEmpty().count { it.isLetter() }
+            // Avoid misclassifying Western Latin-1 accents (e.g. Björk) as Cyrillic.
+            if (letters > 0 && cyrillicLetters.toDouble() / letters >= 0.35) cyrillic
+            else String(bytes, Charsets.ISO_8859_1)
         }
         return parseIcyBlock(stationName, decoded)
     }
 
     /** Extract StreamTitle from ICY blocks with either quote style or an unquoted value. */
     fun parseIcyBlock(stationName: String, block: String): RadioTrackMetadata {
-        val match = Regex("""(?is)StreamTitle\s*=\s*(?:'((?:\\.|[^'])*)'|"((?:\\.|[^"])*)"|([^;]*))\s*;""")
+        // Some non-compliant servers omit the final semicolon or terminate the
+        // metadata block immediately after the quoted StreamTitle value.
+        val match = Regex("""(?is)StreamTitle\s*=\s*(?:'((?:\\.|[^'])*)'|"((?:\\.|[^"])*)"|([^;]*?))\s*(?:;|$)""")
             .find(block) ?: return RadioTrackMetadata(stationName, source = MetadataSource.ICY)
         val raw = match.groupValues.drop(1).firstOrNull { it.isNotEmpty() }.orEmpty()
         val title = raw.replace("\\'", "'").replace("\\\"", "\"").replace("\\\\", "\\").trim()
