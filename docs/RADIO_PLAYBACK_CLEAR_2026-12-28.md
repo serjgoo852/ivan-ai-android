@@ -34,3 +34,16 @@ No changes to `main`; no camera, memory, model, unrelated plugin, or other radio
 - CI and JVM tests: pending on this branch head.
 - Huawei Nova 12s real audio playback: pending. In particular, Radio Vanya must still be confirmed on-device; a successful resolver response alone is not proof of audible playback.
 - No APK is to be distributed until the exact branch head passes the required GitHub checks.
+
+
+## Follow-up diagnostics — 2026-12-28
+
+The user's Huawei screenshot for station “Дядя Ваня на даче (18+)” reports `STREAM_RESOLVE_FAILED [SocketException]: Connection reset`; no HTTP status, final URL, or Content-Type was received. This means the failure occurs while the resolver is waiting for the server response, before MediaPlayer receives a resolved stream. The UI redacts full URLs, which hid the endpoint needed to distinguish a dead host, network reset, or endpoint-specific issue.
+
+Narrow diagnostic changes on the PR branch:
+- Log each resolver request before waiting for its HTTP response, using scheme plus host/path.
+- Wrap response-acquisition IO failures with the endpoint host/path and original exception type/message.
+- Keep query parameters out of visible diagnostics.
+- Add a unit test for endpoint-label redaction.
+
+No HTTP allowlist, network-security policy, redirect policy, player, station data, or UI layout changes are included in this diagnostic step. A new on-device run is still required to identify the failing endpoint and verify any subsequent playback fix.
