@@ -175,4 +175,31 @@ class RadioTrackParserTest {
         RadioPlaybackState.clearTrack()
         assertEquals(null, RadioPlaybackState.current().downloadUrl)
     }
+ 
+    @Test fun icyRefreshPreservesJsonDownloadUrlForSameTrack() {
+        RadioPlaybackState.clearTrack()
+        RadioPlaybackState.publishTrack("Artist", "Song", "https://cdn.example/song.mp3", MetadataSource.ICECAST_JSON)
+        RadioPlaybackState.publishTrack("Artist", "Song", null, MetadataSource.ICY)
+        assertEquals("https://cdn.example/song.mp3", RadioPlaybackState.current().downloadUrl)
+    }
+
+    @Test fun icyNewTrackClearsPreviousJsonDownloadUrl() {
+        RadioPlaybackState.clearTrack()
+        RadioPlaybackState.publishTrack("Artist", "Old Song", "https://cdn.example/old.mp3", MetadataSource.ICECAST_JSON)
+        RadioPlaybackState.publishTrack("Artist", "New Song", null, MetadataSource.ICY)
+        assertEquals(null, RadioPlaybackState.current().downloadUrl)
+    }
+
+    @Test fun jsonTrackWithoutDownloadUrlClearsPreviousFileUrl() {
+        RadioPlaybackState.clearTrack()
+        RadioPlaybackState.publishTrack("Artist", "Old Song", "https://cdn.example/old.mp3", MetadataSource.ICECAST_JSON)
+        RadioPlaybackState.publishTrack("Artist", "New Song", null, MetadataSource.ICECAST_JSON)
+        assertEquals(null, RadioPlaybackState.current().downloadUrl)
+    }
+
+    @Test fun icyMetadataCannotContainTrackDownloadUrl() {
+        val result = RadioTrackParser.parseIcyBlock("Radio", "StreamTitle='Artist - Song';")
+        assertEquals(MetadataSource.ICY, result.source)
+        assertEquals(null, result.downloadUrl)
+    }
 }
