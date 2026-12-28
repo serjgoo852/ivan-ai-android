@@ -320,15 +320,26 @@ class MainActivity : AppCompatActivity() {
             }
 
             try {
-                RadioDialog(this) { onImported ->
-                    onRadioStationsImported = onImported
-                    runCatching {
-                        radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*"))
-                    }.onFailure { error ->
-                        onRadioStationsImported = null
-                        onImported(Result.failure(error))
+                RadioDialog(
+                    this,
+                    onImportStationPack = { onImported ->
+                        onRadioStationsImported = onImported
+                        runCatching {
+                            radioStationPackPicker.launch(arrayOf("application/json", "text/*", "application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*"))
+                        }.onFailure { error ->
+                            onRadioStationsImported = null
+                            onImported(Result.failure(error))
+                        }
+                    },
+                    onDownloadTrack = { query ->
+                        runCatching {
+                            startActivity(android.content.Intent(android.content.Intent.ACTION_WEB_SEARCH)
+                                .putExtra(android.app.SearchManager.QUERY, query))
+                        }.onFailure {
+                            android.widget.Toast.makeText(this, "Не найдено приложение для поиска", android.widget.Toast.LENGTH_SHORT).show()
+                        }
                     }
-                }.show(fullscreen = true, onFullscreenDismiss = {
+                ).show(fullscreen = true, onFullscreenDismiss = {
                     radioFullscreenPending = false
                     restoreOverlay()
                 })

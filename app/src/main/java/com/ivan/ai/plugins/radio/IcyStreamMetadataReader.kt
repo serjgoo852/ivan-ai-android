@@ -34,9 +34,19 @@ internal class IcyStreamMetadataReader(private val onMetadata: (RadioTrackMetada
                 connection.connect()
                 val code = connection.responseCode
                 if (code !in 200..299) throw IllegalStateException("ICY metadata HTTP $code")
-                val interval = connection.getHeaderField("icy-metaint")?.toIntOrNull()
-                    ?: throw IllegalStateException("Станция не передаёт ICY StreamTitle")
-                require(interval > 0) { "Некорректный icy-metaint" }
+                val rawInterval = connection.getHeaderField("icy-metaint")
+                val interval = rawInterval?.toIntOrNull()
+                if (interval == null || interval <= 0) {
+                    if (isCurrent(runId)) {
+                        val reason = if (rawInterval == null) {
+                            "Станция не передаёт название композиции (нет icy-metaint); доступно только название станции и эфир."
+                        } else {
+                            "Станция передала некорректный icy-metaint; название композиции недоступно."
+                        }
+                        onMetadata(RadioTrackMetadata(stationName, source = MetadataSource.NONE, status = reason))
+                    }
+                    return@submit
+                }
                 BufferedInputStream(connection.inputStream).use { input ->
                     val audio = ByteArray(8192)
                     while (isCurrent(runId) && !Thread.currentThread().isInterrupted) {

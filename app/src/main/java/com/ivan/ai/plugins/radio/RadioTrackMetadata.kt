@@ -9,9 +9,9 @@ import java.nio.charset.CharacterCodingException
 
 enum class MetadataSource { ICY, ICECAST_JSON, SHOUTCAST_JSON, NONE }
 
-data class RadioTrackMetadata(val stationName: String, val artist: String? = null, val title: String? = null, val source: MetadataSource = MetadataSource.NONE) {
+data class RadioTrackMetadata(val stationName: String, val artist: String? = null, val title: String? = null, val source: MetadataSource = MetadataSource.NONE, val status: String? = null) {
     val hasTrack: Boolean get() = !artist.isNullOrBlank() || !title.isNullOrBlank()
-    val trackLabel: String get() = if (hasTrack) listOfNotNull(artist?.takeIf(String::isNotBlank), title?.takeIf(String::isNotBlank)).joinToString(" — ") else "Тег недоступен"
+    val trackLabel: String get() = if (hasTrack) listOfNotNull(artist?.takeIf(String::isNotBlank), title?.takeIf(String::isNotBlank)).joinToString(" — ") else status ?: "Тег недоступен"
     val searchQuery: String? get() = if (hasTrack) listOfNotNull(artist?.takeIf(String::isNotBlank), title?.takeIf(String::isNotBlank)).joinToString(" - ") else null
 }
 

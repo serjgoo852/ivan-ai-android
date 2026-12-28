@@ -46,7 +46,8 @@ import kotlinx.coroutines.launch
 
 class RadioDialog(
     private val activity: Activity,
-    private val onImportStationPack: (((Result<Int>) -> Unit) -> Unit) = {}
+    private val onImportStationPack: (((Result<Int>) -> Unit) -> Unit) = {},
+    private val onDownloadTrack: (String) -> Unit = {}
 ) {
     // MainActivity already applies the selected locale in attachBaseContext(). Keep the
     // actual Activity context here so AlertDialog receives its live application window token.
@@ -172,7 +173,15 @@ class RadioDialog(
         }
         downloadTrackButton = Button(uiContext).apply {
             text = "Скачать трек"; isAllCaps = false; minHeight = dp(42); styleButton(this); isEnabled = false
-            setDebouncedClickListener { Toast.makeText(uiContext, "Источник загрузки не настроен", Toast.LENGTH_SHORT).show() }
+            setDebouncedClickListener {
+                val snapshot = RadioPlaybackState.current()
+                if (!snapshot.hasTrack) {
+                    Toast.makeText(uiContext, "Название композиции не передаётся станцией. Скачать отдельный файл невозможно.", Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(uiContext, "В потоке нет прямого файла композиции. Открываю поиск трека.", Toast.LENGTH_LONG).show()
+                    onDownloadTrack(snapshot.searchQuery)
+                }
+            }
         }
         findTrackButton.apply { minHeight = dp(48); minimumHeight = dp(48); setPadding(dp(10), dp(8), dp(10), dp(8)) }
         downloadTrackButton.apply { minHeight = dp(48); minimumHeight = dp(48); setPadding(dp(10), dp(8), dp(10), dp(8)) }
@@ -497,7 +506,7 @@ class RadioDialog(
                     if (snapshot.stationName.isNotBlank()) currentStation.text = snapshot.stationName
                     currentTrack.text = snapshot.trackLabel
                     findTrackButton.isEnabled = snapshot.hasTrack
-                    downloadTrackButton.isEnabled = false
+                    downloadTrackButton.isEnabled = snapshot.hasTrack
                     showStatus(snapshot.state, snapshot.detail)
                 }
             }

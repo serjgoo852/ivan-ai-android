@@ -6,9 +6,9 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** One in-process source of truth shared by RadioDialog and the chat playback card. */
 object RadioPlaybackState {
-    data class Snapshot(val state: String, val detail: String, val stationName: String, val installed: Boolean = false, val artist: String = "", val title: String = "") {
+    data class Snapshot(val state: String, val detail: String, val stationName: String, val installed: Boolean = false, val artist: String = "", val title: String = "", val metadataStatus: String = "") {
         val hasTrack: Boolean get() = artist.isNotBlank() || title.isNotBlank()
-        val trackLabel: String get() = if (hasTrack) listOf(artist, title).filter { it.isNotBlank() }.joinToString(" — ") else "Тег недоступен"
+        val trackLabel: String get() = if (hasTrack) listOf(artist, title).filter { it.isNotBlank() }.joinToString(" — ") else metadataStatus.ifBlank { "Тег недоступен" }
         val searchQuery: String get() = listOf(artist, title).filter { it.isNotBlank() }.joinToString(" - ")
     }
 
@@ -32,11 +32,15 @@ object RadioPlaybackState {
         val normalizedArtist = artist.orEmpty().trim()
         val normalizedTitle = title.orEmpty().trim()
         if (normalizedArtist.isBlank() && normalizedTitle.isBlank()) return
-        mutableState.value = mutableState.value.copy(artist = normalizedArtist, title = normalizedTitle)
+        mutableState.value = mutableState.value.copy(artist = normalizedArtist, title = normalizedTitle, metadataStatus = "")
+    }
+
+    fun publishTrackStatus(status: String) {
+        mutableState.value = mutableState.value.copy(artist = "", title = "", metadataStatus = status)
     }
 
     /** Explicit station/stop transition: unlike an empty metadata poll, this must clear stale UI state. */
     fun clearTrack() {
-        mutableState.value = mutableState.value.copy(artist = "", title = "")
+        mutableState.value = mutableState.value.copy(artist = "", title = "", metadataStatus = "")
     }
 }
