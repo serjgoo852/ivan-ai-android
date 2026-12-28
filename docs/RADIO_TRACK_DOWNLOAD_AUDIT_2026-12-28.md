@@ -51,3 +51,6 @@ A further source audit found that independently recursive lookups could combine 
 Code commits: `65d31846f3954911d69192dd6a5293ea9ef2d7d421bb0c02eb6bf49d0af4e4b7`, `9a43cfd505b8f560ca7101349c55930d15ceaf15c11560bfd5f3af3362035de5`, `8171c6e333ff2701b2ad6fda306624cd67dba123d6955a5b405a08c49e8688bb`.
 
 Actions and JVM tests have not yet been run against the updated head; Huawei runtime validation remains pending.
+
+## Kotlin source compatibility follow-up
+The two-pass JSON field lookup was kept in a block-bodied Kotlin function; this avoids an invalid `return` inside an expression-bodied function. Commit: `f701bf88a43e2c317f2b9e55c4bf99e931a65e009184ecd0c7db1a4c9a193a4d`. This is a source review only, not a successful compile. CI remains pending.
