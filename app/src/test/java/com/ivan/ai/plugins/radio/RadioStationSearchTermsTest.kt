@@ -5,16 +5,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RadioStationSearchTermsTest {
-    @Test fun keepsAnyRussianCityQueryWithoutHardCodedCityList() {
-        assertEquals(listOf("Казань"), RadioStationCatalog.searchTerms("Казань"))
-        assertEquals(listOf("Владивосток"), RadioStationCatalog.searchTerms("Владивосток"))
-        assertEquals(listOf("Йошкар-Ола"), RadioStationCatalog.searchTerms("Йошкар-Ола"))
+    @Test fun expandsPrimorskyKraiIntoCatalogRegionSpellings() {
+        assertEquals(
+            listOf("Приморский край", "Primorskij kraj", "Primorskiy kray", "Primorsky Krai"),
+            RadioStationCatalog.searchTerms("Приморский край")
+        )
     }
 
-    @Test fun keepsAnyEnglishCityQueryWithoutHardCodedCityList() {
-        assertEquals(listOf("Prague"), RadioStationCatalog.searchTerms("Prague"))
-        assertEquals(listOf("New York"), RadioStationCatalog.searchTerms("New York"))
-        assertEquals(listOf("Vladivostok"), RadioStationCatalog.searchTerms("Vladivostok"))
+    @Test fun expandsKemerovoOblastAndKuzbassIntoCatalogRegionSpellings() {
+        val expected = listOf("Кемеровская область", "Kemerovskaja oblast'", "Kemerovo Oblast", "Kemerovo Region", "Kuzbass")
+        assertEquals(expected, RadioStationCatalog.searchTerms("Кемеровская область"))
+        assertEquals(expected, RadioStationCatalog.searchTerms("  КЕМЕРОВСКАЯ ОБЛАСТЬ  "))
+        assertEquals(listOf("Кузбасс", "Kemerovskaja oblast'", "Kemerovo Oblast", "Kemerovo Region", "Kuzbass"),
+            RadioStationCatalog.searchTerms("Кузбасс"))
     }
 
     @Test fun preservesStationNamesAndGenreTagsAsEntered() {
