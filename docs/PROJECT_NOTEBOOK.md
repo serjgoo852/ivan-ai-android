@@ -2677,3 +2677,10 @@ CI `51046560818` SUCCESS: persistent signing validation, plugin JVM tests, debug
 - Изменённые кодовые пути: MainActivity.kt, RadioPlaybackService.kt, RadioPlaybackState.kt, RadioTrackParserTest.kt. RadioTrackMetadata.kt, RadioDialog.kt и radio playback engine не менялись в этом этапе. Manifest, permissions, signing, applicationId, память/Keystore, камера, таймеры, TTS и игровые движки не менялись.
 - CI пока НЕ запускался и тесты не объявляются пройденными. GitHub Actions workflow `android-debug.yml` имеет PR base-фильтр только для `main`, `feature/plugin-system-png`, `feature/global-online-intelligence`; PR #63 направлен в `feature/radio-track-download-metadata-audit`, поэтому автоматический PR запуск не срабатывает. `radio-plugin.yml` на push запускается только для `feature/plugin-system-png`. Требуется ручной `workflow_dispatch` Android Debug Build с ref `feature/radio-track-download-flow` и отдельная проверка JVM-тестов.
 - Android APK не объявляется готовым и не предлагается к установке. Проверка на Huawei Nova 12s остаётся pending. Следующий шаг — выполнить ручной CI, разобрать результаты, исправить только выявленные проблемы и повторить проверку.
+
+
+## Radio track download — тестовые инварианты (2026-12-28)
+- `audio_url` неоднозначен и не является разрешением на скачивание трека.
+- Схему HTTPS проверять на явных полях `download_url` / `track_url` / `file_url`; HTTP должен отклоняться даже при корректном имени поля.
+- URL с userinfo (`user:pass@host`) отклонять.
+- Тесты должны проверять именно тот ключ, чьё поведение они заявляют; тест на `audio_url` не доказывает проверку HTTPS.
