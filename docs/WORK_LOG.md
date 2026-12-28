@@ -4147,3 +4147,6 @@ Follow-up refinement on 2026-12-23: the game state collector now also updates th
 - `RadioPlaybackService` повторно проверяет поколение уже в главном потоке перед публикацией метаданных и `downloadUrl`. Ответ, который был поставлен в очередь до `stop()`/перезапуска, отбрасывается после смены поколения.
 - Это предотвращает повторное появление устаревшей композиции и прямой ссылки после остановки радио или старта нового сеанса той же станции.
 - Изменены только `JsonStreamMetadataReader.kt` и `RadioPlaybackService.kt`; CI и проверка на Huawei для нового кода ещё не выполнены.
+
+
+- Дополнительная Kotlin-проверка: self-reference из eager property initializer вызвала ошибку компилятора `variable must be initialized`; reader переведён на `by lazy`, что проверено отдельным компиляторным примером. Полная Android-сборка всё ещё ожидает GitHub Actions.
