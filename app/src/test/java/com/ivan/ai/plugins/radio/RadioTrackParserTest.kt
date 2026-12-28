@@ -168,6 +168,24 @@ class RadioTrackParserTest {
         assertEquals(null, result.downloadUrl)
     }
 
+    @Test fun ignoresAmbiguousHttpsAudioUrlThatMayBeTheLiveStream() {
+        val result = RadioJsonParser.parse(
+            """{"artist":"Artist","title":"Song","audio_url":"https://radio.example/live.mp3"}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals(null, result.downloadUrl)
+    }
+
+    @Test fun acceptsExplicitTrackUrlFromStationJson() {
+        val result = RadioJsonParser.parse(
+            """{"artist":"Artist","title":"Song","track_url":"https://cdn.example/song.mp3"}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals("https://cdn.example/song.mp3", result.downloadUrl)
+    }
+
     @Test fun trackDownloadUrlIsClearedWhenTrackIsCleared() {
         RadioPlaybackState.clearTrack()
         RadioPlaybackState.publishTrack("Artist", "Song", "https://cdn.example/song.mp3")
