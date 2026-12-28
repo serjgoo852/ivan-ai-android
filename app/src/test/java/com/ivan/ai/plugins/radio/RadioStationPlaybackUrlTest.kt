@@ -64,6 +64,14 @@ class RadioStationPlaybackUrlTest {
         assertFalse(parsed.any { it.name == "Чужая станция" })
     }
 
+    @Test fun endpointDiagnosticsShowHostAndPathWithoutQuerySecrets() {
+        assertTrue(
+            RadioStreamResolver.endpointLabel("http://listen13.vdfm.ru:8000/dacha?token=secret") ==
+                "listen13.vdfm.ru:8000/dacha"
+        )
+        assertTrue(RadioStreamResolver.endpointLabel("https://example.com/live") == "example.com/live")
+    }
+
     @Test fun rejectsHttpUrlsWithCredentialsOrUnknownHosts() {
         assertFalse(
             RadioStation.isValidPlaybackUrl(
