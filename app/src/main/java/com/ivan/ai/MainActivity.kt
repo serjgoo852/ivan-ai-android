@@ -146,10 +146,11 @@ class MainActivity : AppCompatActivity() {
         var redirects = 0
         val deadlineNanos = System.nanoTime() + RADIO_TRACK_DOWNLOAD_TIMEOUT_MS * 1_000_000L
         while (true) {
-            check(System.nanoTime() < deadlineNanos) { "Превышено время скачивания трека" }
+            val remainingMs = ((deadlineNanos - System.nanoTime()) / 1_000_000L).toInt()
+            check(remainingMs > 0) { "Превышено время скачивания трека" }
             val connection = (URL(current).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 10000
-                readTimeout = 15000
+                connectTimeout = minOf(10000, remainingMs)
+                readTimeout = minOf(15000, remainingMs)
                 instanceFollowRedirects = false
                 requestMethod = "GET"
                 setRequestProperty("User-Agent", "IvanAI-Radio/1.3")
@@ -180,7 +181,9 @@ class MainActivity : AppCompatActivity() {
                         val buffer = ByteArray(16 * 1024)
                         var total = 0L
                         while (true) {
-                            check(System.nanoTime() < deadlineNanos) { "Превышено время скачивания трека" }
+                            val readRemainingMs = ((deadlineNanos - System.nanoTime()) / 1_000_000L).toInt()
+                            check(readRemainingMs > 0) { "Превышено время скачивания трека" }
+                            connection.readTimeout = minOf(15000, readRemainingMs)
                             val count = input.read(buffer)
                             if (count < 0) break
                             total += count
