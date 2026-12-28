@@ -457,7 +457,17 @@ class RadioDialog(
             renderStations()
         }
         stationFilters.addView(allStationsFilterButton, LinearLayout.LayoutParams(dp(48), dp(40)).apply { rightMargin = dp(8) })
-        stationFilters.addView(favoritesFilterButton, LinearLayout.LayoutParams(dp(48), dp(40)))
+        stationFilters.addView(favoritesFilterButton, LinearLayout.LayoutParams(dp(48), dp(40)).apply { rightMargin = dp(8) })
+        stationFilters.addView(Button(uiContext).apply {
+            text = "Очистить список"
+            isAllCaps = false
+            textSize = 11f
+            minHeight = dp(40)
+            minimumHeight = dp(40)
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            styleButton(this)
+            setDebouncedClickListener { confirmClearAllStations() }
+        }, LinearLayout.LayoutParams(0, dp(40), 1f))
         root.addView(stationFilters)
         alphabetRow = LinearLayout(uiContext).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -469,37 +479,44 @@ class RadioDialog(
             addView(alphabetRow, ViewGroup.LayoutParams(-2, dp(42)))
         }
         root.addView(alphabetScroll, LinearLayout.LayoutParams(-1, dp(44)))
-        lateinit var scroll: ScrollView
         val stationListFrame = android.widget.FrameLayout(uiContext).apply {
             addView(stationsList, android.widget.FrameLayout.LayoutParams(-1, -2))
         }
         root.addView(stationListFrame, LinearLayout.LayoutParams(-1, -2))
-        val scrollButtonsRow = LinearLayout(uiContext).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setPadding(0, dp(4), dp(4), dp(4))
+
+        val scroll = ScrollView(uiContext).apply {
+            isFillViewport = true
+            clipChildren = false
+            clipToPadding = false
+            setPadding(0, dp(2), 0, dp(72))
+            addView(root, ViewGroup.LayoutParams(-1, if (fullscreen) -1 else -2))
+        }
+        val dialogContent = android.widget.FrameLayout(uiContext).apply {
+            clipChildren = false
+            clipToPadding = false
+            addView(scroll, android.widget.FrameLayout.LayoutParams(-1, -1))
             addView(TextView(uiContext).apply {
                 text = "↑"
                 contentDescription = s(R.string.radio_scroll_up)
                 gravity = Gravity.CENTER
-                textSize = 20f
+                textSize = 22f
+                typeface = Typeface.DEFAULT_BOLD
                 setTextColor(0xFFFFFFFF.toInt())
                 isClickable = true
                 isFocusable = true
-                background = null
-                setOnClickListener { scroll.fullScroll(View.FOCUS_UP) }
-            }, LinearLayout.LayoutParams(dp(38), dp(32)))
+                background = GradientDrawable().apply {
+                    setColor(0xFF168B83.toInt())
+                    setStroke(dp(1), 0xFF8FE3D0.toInt())
+                    cornerRadius = dp(24).toFloat()
+                }
+                elevation = dp(8).toFloat()
+                setOnClickListener { scroll.smoothScrollTo(0, 0) }
+            }, android.widget.FrameLayout.LayoutParams(dp(48), dp(48), Gravity.BOTTOM or Gravity.END).apply {
+                rightMargin = dp(18)
+                bottomMargin = dp(18)
+            })
         }
-        root.addView(scrollButtonsRow, LinearLayout.LayoutParams(-1, dp(40)))
-
-        scroll = ScrollView(uiContext).apply {
-            isFillViewport = true
-            clipChildren = false
-            clipToPadding = false
-            setPadding(0, dp(2), 0, dp(8))
-            addView(root, ViewGroup.LayoutParams(-1, if (fullscreen) -1 else -2))
-        }
-        dialog = AlertDialog.Builder(uiContext).setView(scroll).create()
+        dialog = AlertDialog.Builder(uiContext).setView(dialogContent).create()
         fun disposeDialogResources() {
             if (disposed) return
             disposed = true
@@ -867,6 +884,38 @@ class RadioDialog(
         cornerRadius = dp(12).toFloat()
         setColor(if (selected) 0xFF168B83.toInt() else 0xFF31566D.toInt())
         setStroke(dp(1), if (selected) 0xFF8FE3D0.toInt() else 0x665F9BB0)
+    }
+
+    private fun confirmClearAllStations() {
+        val count = store.all().size
+        if (count == 0) {
+            Toast.makeText(uiContext, "Список радиостанций уже пуст", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(uiContext)
+            .setTitle("Очистить все радиостанции?")
+            .setMessage("Будут удалены все $count сохранённых станций, включая импортированные и добавленные вручную, а также список избранного. Это действие нельзя отменить.")
+            .setNegativeButton(s(R.string.plugins_cancel), null)
+            .setPositiveButton("Очистить") { _, _ ->
+                val snapshot = RadioPlaybackState.current()
+                if (snapshot.state != RadioPluginBridge.STATUS_STOPPED) {
+                    runCatching { RadioPluginBridge.send(activity, RadioPluginBridge.ACTION_STOP) }
+                }
+                val removed = store.clearAll()
+                selectedIndex = 0
+                catalogResultUrls = emptySet()
+                recentlyFoundStationUrls = emptySet()
+                filterQuery = ""
+                letterFilter = null
+                favoritesOnly = false
+                if (::searchInput.isInitialized) searchInput.text?.clear()
+                renderStations()
+                showStatus(
+                    RadioPluginBridge.STATUS_STOPPED,
+                    "Список очищен: удалено станций — $removed"
+                )
+            }
+            .show()
     }
 
     private fun confirmRemoveStation(station: RadioStation) {
