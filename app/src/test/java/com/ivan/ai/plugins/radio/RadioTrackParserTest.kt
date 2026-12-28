@@ -149,4 +149,16 @@ class RadioTrackParserTest {
         val result = RadioJsonParser.parse("""{"icestats":{"source":{"title":"Artist - Song","artist":"Artist"}}}""", "Radio", MetadataSource.ICECAST_JSON)
         assertTrue(result.hasTrack); assertEquals("Artist", result.artist); assertEquals("Song", result.title)
     }
+
+    @Test fun metadataEndpointProbeRejectsNonHttpsStreams() {
+        assertEquals(null, RadioMetadataEndpointProbe.discover("http://radio.example/live", "Radio"))
+    }
+
+    @Test fun metadataEndpointProbeRejectsMalformedStreamUrls() {
+        assertEquals(null, RadioMetadataEndpointProbe.discover("not-a-url", "Radio"))
+    }
+
+    @Test fun metadataEndpointProbeRejectsUrlsWithUserInfo() {
+        assertEquals(null, RadioMetadataEndpointProbe.discover("https://user:pass@radio.example/live", "Radio"))
+    }
 }
