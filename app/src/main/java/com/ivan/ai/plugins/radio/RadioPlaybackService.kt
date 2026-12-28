@@ -266,21 +266,10 @@ class RadioPlaybackService : Service() {
         // starts only after prepareAsync() is invoked, so it covers the actual player prepare phase.
         val requestedUrl = stationUrl
         resolverExecutor.execute {
-            val resolved = runCatching {
-                val source = RadioStreamResolver.resolve(requestedUrl)
-                val discoveredMetadata = if (metadataUrl == null) {
-                    RadioMetadataEndpointProbe.discover(source.url, stationName)
-                } else null
-                source to discoveredMetadata
-            }
+            val resolved = runCatching { RadioStreamResolver.resolve(requestedUrl) }
             handler.post {
                 if (attempt != playbackAttemptId || userPaused) return@post
-                resolved.onSuccess { (source, discoveredMetadata) ->
-                    if (metadataUrl == null && discoveredMetadata != null) {
-                        metadataUrl = discoveredMetadata.first
-                        metadataSource = discoveredMetadata.second
-                        Log.i(TAG, "METADATA_ENDPOINT_DISCOVERED station=$stationName source=$metadataSource")
-                    }
+                resolved.onSuccess { source ->
                     Log.i(
                         TAG,
                         "STREAM_RESOLVED station=$stationName redirects=${source.redirectCount} " +
