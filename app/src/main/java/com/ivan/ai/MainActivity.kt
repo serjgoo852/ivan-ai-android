@@ -138,9 +138,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun downloadRadioTrackToUri(source: String, destination: Uri) {
-        var current = source
+        val sourceUri = URI(source)
+        check(sourceUri.scheme.equals("https", true) && !sourceUri.host.isNullOrBlank() && sourceUri.userInfo == null) {
+            "Разрешены только HTTPS-ссылки"
+        }
+        var current = sourceUri.toASCIIString()
         var redirects = 0
+        val deadlineNanos = System.nanoTime() + RADIO_TRACK_DOWNLOAD_TIMEOUT_MS * 1_000_000L
         while (true) {
+            check(System.nanoTime() < deadlineNanos) { "Превышено время скачивания трека" }
             val connection = (URL(current).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10000
                 readTimeout = 15000
@@ -167,20 +173,24 @@ class MainActivity : AppCompatActivity() {
                     "Источник вернул не подтверждённый аудиоформат (${mime.ifBlank { "тип не указан" }})"
                 }
                 val length = connection.contentLengthLong
-                check(length != 0L && length <= 100L * 1024 * 1024) { "Пустой файл или размер больше 100 МБ" }
+                check(length != 0L && length <= RADIO_TRACK_DOWNLOAD_MAX_BYTES) { "Пустой файл или размер больше 100 МБ" }
                 val output = contentResolver.openOutputStream(destination) ?: error("Не удалось открыть файл для сохранения")
                 output.use { out ->
                     connection.inputStream.use { input ->
                         val buffer = ByteArray(16 * 1024)
                         var total = 0L
                         while (true) {
+                            check(System.nanoTime() < deadlineNanos) { "Превышено время скачивания трека" }
                             val count = input.read(buffer)
                             if (count < 0) break
                             total += count
-                            check(total <= 100L * 1024 * 1024) { "Файл больше 100 МБ" }
+                            check(total <= RADIO_TRACK_DOWNLOAD_MAX_BYTES) { "Файл больше 100 МБ" }
                             out.write(buffer, 0, count)
                         }
                         check(total > 0L) { "Сервер вернул пустой файл" }
+                        check(length < 0L || total == length) {
+                            "Скачан не весь файл: ожидалось $length байт, получено $total"
+                        }
                     }
                 }
                 return
@@ -188,6 +198,11 @@ class MainActivity : AppCompatActivity() {
                 connection.disconnect()
             }
         }
+    }
+
+    private companion object {
+        const val RADIO_TRACK_DOWNLOAD_MAX_BYTES = 100L * 1024 * 1024
+        const val RADIO_TRACK_DOWNLOAD_TIMEOUT_MS = 120_000L
     }
 
     private val radioTrackDownloadExecutor = Executors.newSingleThreadExecutor()
