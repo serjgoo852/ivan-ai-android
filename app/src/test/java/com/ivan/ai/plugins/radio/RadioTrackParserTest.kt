@@ -11,6 +11,42 @@ class RadioTrackParserTest {
         assertEquals("Artist", result.artist); assertEquals("Song", result.title)
         assertEquals("Artist — Song", result.trackLabel)
     }
+    @Test fun decodesDecimalAndHexHtmlEntitiesBeforeSplittingTrack() {
+        val result = RadioTrackParser.parse("Radio", "&#1044;&#x43E;&#x431;&#x440;&#x44B;&#x439; - &#1052;&#x438;&#x440;")
+        assertEquals("Добрый", result.artist)
+        assertEquals("Мир", result.title)
+        assertEquals("Добрый — Мир", result.trackLabel)
+        assertEquals("Добрый - Мир", result.searchQuery)
+    }
+
+    @Test fun decodesNamedHtmlEntitiesInTrackMetadata() {
+        val result = RadioTrackParser.parse("Radio", "AC&amp;DC - Rock &quot;n&quot; Roll")
+        assertEquals("AC&DC", result.artist)
+        assertEquals("Rock \"n\" Roll", result.title)
+        assertEquals("AC&DC — Rock \"n\" Roll", result.trackLabel)
+        assertEquals("AC&DC - Rock \"n\" Roll", result.searchQuery)
+    }
+
+    @Test fun decodesMixedHtmlEntitiesWithoutChangingUnknownEntities() {
+        val result = RadioTrackParser.parse("Radio", "A&amp;B &#x43; &#67; - C&nbsp;D &unknown;")
+        assertEquals("A&B C C", result.artist)
+        assertEquals("C D &unknown;", result.title)
+        assertEquals("A&B C C — C D &unknown;", result.trackLabel)
+        assertEquals("A&B C C - C D &unknown;", result.searchQuery)
+    }
+
+    @Test fun decodesHtmlEntitiesInJsonArtistAndTitle() {
+        val result = RadioJsonParser.parse(
+            """{"artist":"A&amp;B","title":"A&amp;B - &#x41; Song &quot;Live&quot;"}""",
+            "Radio",
+            MetadataSource.ICECAST_JSON
+        )
+        assertEquals("A&B", result.artist)
+        assertEquals("A - Song \"Live\"", result.title)
+        assertEquals("A&B — A - Song \"Live\"", result.trackLabel)
+        assertEquals("A&B - A - Song \"Live\"", result.searchQuery)
+    }
+
     @Test fun parsesTitleWithoutArtist() {
         val result = RadioTrackParser.parse("Radio", "Song only")
         assertEquals(null, result.artist); assertEquals("Song only", result.title)
