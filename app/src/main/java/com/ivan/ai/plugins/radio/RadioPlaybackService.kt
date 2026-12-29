@@ -62,7 +62,7 @@ class RadioPlaybackService : Service() {
     private val timeout = Runnable {
         if (timeoutAttemptId == playbackAttemptId && !userPaused) {
             Log.e(TAG, "PLAYBACK_TIMEOUT station=$stationName attempt=$timeoutAttemptId timeoutMs=$PREPARE_TIMEOUT_MS")
-            val diagnosticSuffix = lastStreamDiagnostic.takeIf { it.isNotBlank() }?.let { "\\n$it" }.orEmpty()
+            val diagnosticSuffix = lastStreamDiagnostic.takeIf { it.isNotBlank() }?.let { System.lineSeparator() + it }.orEmpty()
             failOrRetry("PLAYBACK_TIMEOUT: сервер не подготовил аудиопоток за ${PREPARE_TIMEOUT_MS / 1000} сек. Плеер сброшен; автоматический повтор отключён. Нажмите «Воспроизвести» для новой попытки.$diagnosticSuffix")
         }
     }
@@ -303,7 +303,7 @@ class RadioPlaybackService : Service() {
             "Redirects: ${source.redirectCount}",
             "Content-Type: ${source.contentType}",
             "Первый байт на проверочном запросе: ${if (source.firstByteReceived) "получен" else "не получен"} (${source.firstByteProbeMs} мс; ${source.firstByteProbeError ?: "без ошибки"})"
-        ).joinToString("\\n")
+        ).joinToString(System.lineSeparator())
         lastStreamDiagnostic = streamDiagnostic
         val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
