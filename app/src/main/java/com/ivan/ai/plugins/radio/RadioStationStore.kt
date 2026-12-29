@@ -76,8 +76,21 @@ class RadioStationStore(context: Context) {
     /** Import format=ivan-radio-stations, version=1. Replaces only the imported preset set. */
     fun importJson(jsonText: String): Int {
         val parsed = parseJson(jsonText)
-        writeStations(KEY_IMPORTED, parsed)
-        prefs.edit().putInt(KEY_CURRENT_INDEX, 0).apply()
+        val previousIndex = currentIndex()
+        val previouslySelected = all().getOrNull(previousIndex)
+
+        // New pack entries take precedence on a match, while stations absent from
+        // the new pack remain available. Custom stations and favorites are separate.
+        val mergedImported = deduplicate(parsed + readStations(KEY_IMPORTED))
+        writeStations(KEY_IMPORTED, mergedImported)
+
+        val mergedAll = deduplicate(mergedImported + readStations(KEY_CUSTOM))
+        val selectedIndex = previouslySelected?.let { selected ->
+            mergedAll.indexOfFirst { sameStation(it, selected) }
+        } ?: -1
+        val nextIndex = if (selectedIndex >= 0) selectedIndex
+            else previousIndex.coerceIn(0, (mergedAll.size - 1).coerceAtLeast(0))
+        prefs.edit().putInt(KEY_CURRENT_INDEX, nextIndex).apply()
         return parsed.size
     }
 
