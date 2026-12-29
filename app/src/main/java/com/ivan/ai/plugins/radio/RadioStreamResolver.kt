@@ -9,8 +9,9 @@ import java.net.URI
 import java.net.URL
 
 /**
- * Resolves HTTPS redirects and common radio directory playlists before MediaPlayer receives
- * the final audio URL. HLS manifests are intentionally passed through to MediaPlayer.
+ * Resolves HTTPS streams plus the reference APK's exact legacy HTTP host allowlist, and
+ * common radio directory playlists before MediaPlayer receives the final audio URL.
+ * HLS manifests are intentionally passed through to MediaPlayer.
  */
 internal object RadioStreamResolver {
     data class Resolved(
