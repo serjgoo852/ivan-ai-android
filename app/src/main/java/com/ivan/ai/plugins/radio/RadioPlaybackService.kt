@@ -84,11 +84,13 @@ class RadioPlaybackService : Service() {
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 focusPaused = true
                 runCatching { player?.pause() }
+                    .onFailure { Log.e(TAG, "AudioFocus pause failed change=$change station=$stationName", it) }
                 publish(STATUS_PAUSED, "Пауза: Android временно передал аудиофокус другому приложению")
             }
             AudioManager.AUDIOFOCUS_LOSS -> {
                 focusPaused = false
                 runCatching { player?.pause() }
+                    .onFailure { Log.e(TAG, "AudioFocus pause failed change=$change station=$stationName", it) }
                 publish(STATUS_PAUSED, "Пауза: другое приложение получило аудиофокус")
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
@@ -309,6 +311,10 @@ class RadioPlaybackService : Service() {
             }
             next.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
             next.setOnInfoListener { mp, what, extra ->
+                if (mp !== player || attempt != playbackAttemptId || userPaused) {
+                    Log.d(TAG, "Ignoring stale MediaPlayer info what=$what attempt=$attempt currentAttempt=$playbackAttemptId")
+                    return@setOnInfoListener true
+                }
                 Log.i(TAG, "MediaPlayer info what=$what extra=$extra")
                 when (what) {
                     MediaPlayer.MEDIA_INFO_BUFFERING_START -> publish(STATUS_BUFFERING, "Буферизация аудиопотока: $stationName")
@@ -359,10 +365,10 @@ class RadioPlaybackService : Service() {
             publish(STATUS_BUFFERING, "Адрес разрешён; ожидание аудиоданных: $stationName")
             timeoutAttemptId = attempt
             handler.removeCallbacks(timeout)
-            next.prepareAsync()
-            // Arm the watchdog only after prepareAsync() has returned successfully.
+            // Arm before prepareAsync(): the deadline also covers a call that blocks before returning.
             handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
-            Log.i(TAG, "prepareAsync started station=$stationName timeoutMs=$PREPARE_TIMEOUT_MS attemptId=$attempt")
+            next.prepareAsync()
+            Log.i(TAG, "prepareAsync invoked station=$stationName timeoutMs=$PREPARE_TIMEOUT_MS attemptId=$attempt")
         } catch (e: SecurityException) {
             Log.e(TAG, "MediaPlayer security failure", e)
             val message = e.localizedMessage ?: e.message.orEmpty()
