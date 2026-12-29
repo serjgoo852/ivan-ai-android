@@ -27,7 +27,7 @@ internal object RadioStreamResolver {
     )
 
     fun resolve(input: String): Resolved {
-        val originalUrl = validateHttps(input)
+        val originalUrl = validatePlaybackUrl(input)
         var current = originalUrl
         var redirects = 0
         var playlists = 0
@@ -55,7 +55,7 @@ internal object RadioStreamResolver {
                     if (++redirects > MAX_REDIRECTS) throw IOException("Слишком много HTTP-редиректов (>$MAX_REDIRECTS).")
                     val location = connection.getHeaderField("Location")
                         ?: throw IOException("HTTP $code без заголовка Location.")
-                    val nextUrl = validateHttps(URL(URL(current), location).toExternalForm())
+                    val nextUrl = validatePlaybackUrl(URL(URL(current), location).toExternalForm())
                     Log.i(TAG, "HTTP_REDIRECT code=$code count=$redirects fromHost=$responseHost toHost=${URL(nextUrl).host}")
                     current = nextUrl
                     continue
@@ -108,7 +108,7 @@ internal object RadioStreamResolver {
                 val candidate = firstPlaylistEntry(body)
                 if (candidate != null) {
                     if (++playlists > MAX_PLAYLIST_DEPTH) throw IOException("Слишком много вложенных плейлистов.")
-                    current = validateHttps(URL(URL(current), candidate).toExternalForm())
+                    current = validatePlaybackUrl(URL(URL(current), candidate).toExternalForm())
                     Log.i(TAG, "PLAYLIST_RESOLVED depth=$playlists host=${URL(current).host}")
                     continue
                 }
@@ -146,13 +146,21 @@ internal object RadioStreamResolver {
             .firstOrNull { it.isNotBlank() && !it.startsWith("#") && it.startsWith("http", true) }
     }
 
-    private fun validateHttps(value: String): String {
+    /** True for HTTPS streams and the exact legacy HTTP hosts used by the reference APK. */
+    fun isValidPlaybackUrl(value: String): Boolean = runCatching { validatePlaybackUrl(value) }.isSuccess
+
+    private fun validatePlaybackUrl(value: String): String {
         val uri = runCatching { URI(value.trim()) }.getOrNull()
             ?: throw IOException("Некорректный URL аудиопотока.")
-        if (!uri.scheme.equals("https", true) || uri.host.isNullOrBlank() || uri.userInfo != null) {
-            throw IOException("Редирект/плейлист ведёт не на безопасный HTTPS URL.")
+        val host = uri.host?.lowercase().orEmpty()
+        if (host.isBlank() || uri.userInfo != null) {
+            throw IOException("Некорректный URL аудиопотока.")
         }
-        return uri.toASCIIString()
+        if (uri.scheme.equals("https", true)) return uri.toASCIIString()
+        if (uri.scheme.equals("http", true) && host in ALLOWED_HTTP_PLAYBACK_HOSTS) {
+            return uri.toASCIIString()
+        }
+        throw IOException("Разрешён только HTTPS, кроме известных HTTP-хостов радиостанций.")
     }
 
     private fun readLimited(input: java.io.InputStream, maxBytes: Int, deadlineNanos: Long): ByteArray {
@@ -168,10 +176,20 @@ internal object RadioStreamResolver {
     }
 
     private val REQUEST_HEADERS = linkedMapOf(
-        "User-Agent" to "IvanAI-Radio/1.3",
+        "User-Agent" to "IvanAI-Radio/1.4",
         "Accept" to "audio/*, application/vnd.apple.mpegurl, application/x-mpegURL, */*",
         "Icy-MetaData" to "0"
     )
+    private val RADIO_DACHA_HTTP_HOSTS = setOf(
+        "control1.craftradio.ru",
+        "radio.o2promo.ru",
+        "listen13.vdfm.ru",
+        "nov.rlnk.ru",
+        "online-1.gkvr.ru",
+        "online2.gkvr.ru"
+    )
+    private val RADIO_VANYA_HTTP_HOSTS = setOf("icecast-radiovanya.cdnvideo.ru")
+    private val ALLOWED_HTTP_PLAYBACK_HOSTS = RADIO_DACHA_HTTP_HOSTS + RADIO_VANYA_HTTP_HOSTS
     private const val TAG = "IvanRadioPlugin"
     private const val MAX_RESOLVE_TIME_MS = 9_000L
     private const val CONNECT_TIMEOUT_MS = 8_000
