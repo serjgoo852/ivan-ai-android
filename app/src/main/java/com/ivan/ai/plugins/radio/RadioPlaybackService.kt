@@ -14,11 +14,13 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
+import android.net.TrafficStats
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import java.util.concurrent.Executors
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -60,11 +62,28 @@ class RadioPlaybackService : Service() {
     private var timeoutAttemptId = 0L
     private var lastStreamDiagnostic = ""
     private var lastPlayerStage = "not_started"
+    private var prepareStartedAtElapsedMs = 0L
+    private var prepareAsyncReturnedAtElapsedMs = 0L
+    private var prepareRxBytesAtStart = TrafficStats.UNSUPPORTED.toLong()
+    private var prepareInvokedForPlayer = false
     private val timeout = Runnable {
-        if (timeoutAttemptId == playbackAttemptId && !userPaused) {
-            Log.e(TAG, "PLAYBACK_TIMEOUT station=$stationName attempt=$timeoutAttemptId timeoutMs=$PREPARE_TIMEOUT_MS")
-            val diagnosticSuffix = lastStreamDiagnostic.takeIf { it.isNotBlank() }?.let { System.lineSeparator() + it }.orEmpty()
-            failOrRetry("PLAYBACK_TIMEOUT: сервер не подготовил аудиопоток за ${PREPARE_TIMEOUT_MS / 1000} сек. Последний этап MediaPlayer: $lastPlayerStage. Плеер сброшен; автоматический повтор отключён. Нажмите «Воспроизвести» для новой попытки.$diagnosticSuffix")
+        if (timeoutAttemptId == playbackAttemptId && !userPaused && !prepared) {
+            val now = SystemClock.elapsedRealtime()
+            val waitMs = if (prepareStartedAtElapsedMs > 0L) (now - prepareStartedAtElapsedMs).coerceAtLeast(0L) else PREPARE_TIMEOUT_MS
+            val rxNow = TrafficStats.getUidRxBytes(Process.myUid())
+            val speedText = if (prepareRxBytesAtStart >= 0L && rxNow >= prepareRxBytesAtStart && waitMs > 0L) {
+                val bytesPerSecond = (rxNow - prepareRxBytesAtStart) * 1000.0 / waitMs
+                "Скорость приёма приложения (оценка, не только радио): ${String.format(java.util.Locale.US, "%.1f", bytesPerSecond / 1024.0)} KB/s"
+            } else {
+                "Скорость приёма приложения: недоступна"
+            }
+            val diagnosticSuffix = listOfNotNull(
+                lastStreamDiagnostic.takeIf { it.isNotBlank() },
+                "Ожидание onPrepared: ${waitMs} мс",
+                speedText
+            ).joinToString(System.lineSeparator()).let { System.lineSeparator() + it }
+            Log.e(TAG, "PREPARE_TIMEOUT station=$stationName attempt=$timeoutAttemptId waitMs=$waitMs stage=$lastPlayerStage $speedText")
+            failOrRetry("PREPARE_TIMEOUT: MediaPlayer не вызвал onPrepared за ${PREPARE_TIMEOUT_MS / 1000} сек. Последний этап: $lastPlayerStage. Плеер освобождён; зависший экземпляр повторно не используется. Нажмите «Воспроизвести» для новой попытки.$diagnosticSuffix")
         }
     }
     private val retry = Runnable {
@@ -343,10 +362,13 @@ class RadioPlaybackService : Service() {
             }
             next.setOnPreparedListener { mp ->
                 if (mp !== player || attempt != playbackAttemptId || userPaused) return@setOnPreparedListener
+                val preparedAt = SystemClock.elapsedRealtime()
+                val waitMs = if (prepareStartedAtElapsedMs > 0L) (preparedAt - prepareStartedAtElapsedMs).coerceAtLeast(0L) else -1L
+                val afterReturnMs = if (prepareAsyncReturnedAtElapsedMs > 0L) (preparedAt - prepareAsyncReturnedAtElapsedMs).coerceAtLeast(0L) else -1L
                 lastPlayerStage = "onPrepared"
                 prepared = true
                 handler.removeCallbacks(timeout)
-                Log.i(TAG, "MEDIAPLAYER_STAGE stage=onPrepared attempt=$attempt host=$resolvedHost")
+                Log.i(TAG, "MEDIAPLAYER_STAGE stage=onPrepared attempt=$attempt host=$resolvedHost waitMs=$waitMs afterPrepareAsyncReturnMs=$afterReturnMs")
                 try {
                     mp.start()
                     retryCount = 0
@@ -390,11 +412,20 @@ class RadioPlaybackService : Service() {
             handler.removeCallbacks(timeout)
             // Arm before prepareAsync(): the deadline also covers a call that blocks before returning.
             handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
+            if (prepareInvokedForPlayer) {
+                failTerminal("PREPARE_ALREADY_INVOKED: повторный prepareAsync для того же экземпляра MediaPlayer запрещён.")
+                return
+            }
+            prepareInvokedForPlayer = true
+            prepareStartedAtElapsedMs = SystemClock.elapsedRealtime()
+            prepareAsyncReturnedAtElapsedMs = 0L
+            prepareRxBytesAtStart = TrafficStats.getUidRxBytes(Process.myUid())
             lastPlayerStage = "prepareAsync_begin"
             Log.i(TAG, "MEDIAPLAYER_STAGE stage=prepareAsync_begin attempt=$attempt host=$resolvedHost timeoutMs=$PREPARE_TIMEOUT_MS")
             next.prepareAsync()
+            prepareAsyncReturnedAtElapsedMs = SystemClock.elapsedRealtime()
             lastPlayerStage = "prepareAsync_returned"
-            Log.i(TAG, "MEDIAPLAYER_STAGE stage=prepareAsync_returned attempt=$attempt host=$resolvedHost")
+            Log.i(TAG, "MEDIAPLAYER_STAGE stage=prepareAsync_returned attempt=$attempt host=$resolvedHost callDurationMs=${prepareAsyncReturnedAtElapsedMs - prepareStartedAtElapsedMs}")
         } catch (e: SecurityException) {
             lastPlayerStage = "setup_security_exception(${e.javaClass.simpleName})"
             Log.e(TAG, "MediaPlayer security failure", e)
@@ -497,6 +528,10 @@ class RadioPlaybackService : Service() {
     private fun releasePlayerOnly() {
         handler.removeCallbacks(timeout)
         prepared = false
+        prepareInvokedForPlayer = false
+        prepareStartedAtElapsedMs = 0L
+        prepareAsyncReturnedAtElapsedMs = 0L
+        prepareRxBytesAtStart = TrafficStats.UNSUPPORTED.toLong()
         runCatching {
             player?.setOnPreparedListener(null)
             player?.setOnCompletionListener(null)
