@@ -306,7 +306,7 @@ class MainActivity : AppCompatActivity() {
                 readTimeout = RADIO_TRACK_READ_TIMEOUT_MS
                 requestMethod = "GET"
                 instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "IvanAI-Radio/1.4")
+                setRequestProperty("User-Agent", "IvanAI-Radio/1.3")
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("Cache-Control", "no-cache")
             }
@@ -392,8 +392,8 @@ class MainActivity : AppCompatActivity() {
                     readTimeout = RADIO_TRACK_READ_TIMEOUT_MS
                     requestMethod = "GET"
                     instanceFollowRedirects = false
-                    setRequestProperty("User-Agent", "IvanAI-Radio/1.4")
-                    setRequestProperty("Accept", "audio/*, application/octet-stream, */*")
+                    setRequestProperty("User-Agent", "IvanAI-Radio/1.3")
+                    setRequestProperty("Accept", "audio/*")
                 }
                 val code = next.responseCode
                 if (code in RADIO_REDIRECT_CODES) {
