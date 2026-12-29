@@ -178,7 +178,7 @@ class RadioDialog(
                 if (!snapshot.hasTrack) {
                     Toast.makeText(uiContext, "Название композиции не передаётся станцией. Скачать отдельный файл невозможно.", Toast.LENGTH_LONG).show()
                 } else {
-                    Toast.makeText(uiContext, "В потоке нет прямого файла композиции. Открываю поиск трека.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(uiContext, "Проверяю, доступна ли прямая ссылка на аудиофайл композиции…", Toast.LENGTH_LONG).show()
                     onDownloadTrack(snapshot.searchQuery)
                 }
             }
