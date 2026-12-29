@@ -59,11 +59,12 @@ class RadioPlaybackService : Service() {
     private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private var timeoutAttemptId = 0L
     private var lastStreamDiagnostic = ""
+    private var lastPlayerStage = "not_started"
     private val timeout = Runnable {
         if (timeoutAttemptId == playbackAttemptId && !userPaused) {
             Log.e(TAG, "PLAYBACK_TIMEOUT station=$stationName attempt=$timeoutAttemptId timeoutMs=$PREPARE_TIMEOUT_MS")
             val diagnosticSuffix = lastStreamDiagnostic.takeIf { it.isNotBlank() }?.let { System.lineSeparator() + it }.orEmpty()
-            failOrRetry("PLAYBACK_TIMEOUT: сервер не подготовил аудиопоток за ${PREPARE_TIMEOUT_MS / 1000} сек. Плеер сброшен; автоматический повтор отключён. Нажмите «Воспроизвести» для новой попытки.$diagnosticSuffix")
+            failOrRetry("PLAYBACK_TIMEOUT: сервер не подготовил аудиопоток за ${PREPARE_TIMEOUT_MS / 1000} сек. Последний этап MediaPlayer: $lastPlayerStage. Плеер сброшен; автоматический повтор отключён. Нажмите «Воспроизвести» для новой попытки.$diagnosticSuffix")
         }
     }
     private val retry = Runnable {
@@ -259,6 +260,7 @@ class RadioPlaybackService : Service() {
         releasePlayerOnly()
         val attempt = ++playbackAttemptId
         lastStreamDiagnostic = ""
+        lastPlayerStage = "resolving_stream"
         publish(
             if (retryCount == 0) STATUS_CONNECTING else STATUS_BUFFERING,
             if (retryCount == 0) "Проверка адреса и подключение к $stationName"
@@ -310,6 +312,7 @@ class RadioPlaybackService : Service() {
         try {
             val next = MediaPlayer()
             player = next
+            lastPlayerStage = "mediaPlayer_created"
             next.setAudioAttributes(attributes)
             // WAKE_LOCK is a normal manifest permission. Check it before asking MediaPlayer
             // to acquire its internal partial wake lock; never retry a permission failure.
@@ -340,6 +343,7 @@ class RadioPlaybackService : Service() {
             }
             next.setOnPreparedListener { mp ->
                 if (mp !== player || attempt != playbackAttemptId || userPaused) return@setOnPreparedListener
+                lastPlayerStage = "onPrepared"
                 prepared = true
                 handler.removeCallbacks(timeout)
                 Log.i(TAG, "MEDIAPLAYER_STAGE stage=onPrepared attempt=$attempt host=$resolvedHost")
@@ -360,16 +364,19 @@ class RadioPlaybackService : Service() {
             }
             next.setOnErrorListener { mp, what, extra ->
                 if (mp === player && attempt == playbackAttemptId) {
+                    lastPlayerStage = "onError(what=$what,extra=$extra)"
                     val reason = mediaErrorReason(what, extra) + "\\n$streamDiagnostic"
                     Log.e(TAG, "MEDIAPLAYER_STAGE stage=onError attempt=$attempt host=$resolvedHost what=$what extra=$extra")
                     failOrRetry(reason)
                 }
                 true
             }
+            lastPlayerStage = "setDataSource_begin"
             Log.i(TAG, "MEDIAPLAYER_STAGE stage=setDataSource_begin attempt=$attempt host=$resolvedHost")
             // Pass the same request headers used by the resolver to MediaPlayer.
             // Several radio hosts reject the platform's default user agent or require ICY negotiation.
             next.setDataSource(this, Uri.parse(resolvedUrl), source.requestHeaders)
+            lastPlayerStage = "setDataSource_done"
             Log.i(TAG, "MEDIAPLAYER_STAGE stage=setDataSource_done attempt=$attempt host=$resolvedHost")
             if (metadataUrl != null) {
                 metadataReader.stop()
@@ -383,10 +390,13 @@ class RadioPlaybackService : Service() {
             handler.removeCallbacks(timeout)
             // Arm before prepareAsync(): the deadline also covers a call that blocks before returning.
             handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
+            lastPlayerStage = "prepareAsync_begin"
             Log.i(TAG, "MEDIAPLAYER_STAGE stage=prepareAsync_begin attempt=$attempt host=$resolvedHost timeoutMs=$PREPARE_TIMEOUT_MS")
             next.prepareAsync()
+            lastPlayerStage = "prepareAsync_returned"
             Log.i(TAG, "MEDIAPLAYER_STAGE stage=prepareAsync_returned attempt=$attempt host=$resolvedHost")
         } catch (e: SecurityException) {
+            lastPlayerStage = "setup_security_exception(${e.javaClass.simpleName})"
             Log.e(TAG, "MediaPlayer security failure", e)
             val message = e.localizedMessage ?: e.message.orEmpty()
             if (message.contains("WAKE_LOCK", ignoreCase = true) ||
@@ -400,6 +410,7 @@ class RadioPlaybackService : Service() {
                 failTerminal("MEDIA_PLAYER_SECURITY_EXCEPTION: ${message.ifBlank { e.javaClass.simpleName }}")
             }
         } catch (e: Exception) {
+            lastPlayerStage = "setup_exception(${e.javaClass.simpleName})"
             Log.e(TAG, "MEDIAPLAYER_STAGE stage=setup_exception attempt=$attempt host=$resolvedHost error=${e.javaClass.simpleName}")
             failOrRetry("MEDIA_PLAYER_SETUP_FAILED [${e.javaClass.simpleName}]\\n$streamDiagnostic")
         }
