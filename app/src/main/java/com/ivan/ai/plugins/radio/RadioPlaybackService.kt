@@ -58,10 +58,12 @@ class RadioPlaybackService : Service() {
     }
     private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private var timeoutAttemptId = 0L
+    private var lastStreamDiagnostic = ""
     private val timeout = Runnable {
         if (timeoutAttemptId == playbackAttemptId && !userPaused) {
             Log.e(TAG, "PLAYBACK_TIMEOUT station=$stationName attempt=$timeoutAttemptId timeoutMs=$PREPARE_TIMEOUT_MS")
-            failOrRetry("PLAYBACK_TIMEOUT: сервер не подготовил аудиопоток за ${PREPARE_TIMEOUT_MS / 1000} сек. Плеер сброшен; автоматический повтор отключён. Нажмите «Воспроизвести» для новой попытки.")
+            val diagnosticSuffix = lastStreamDiagnostic.takeIf { it.isNotBlank() }?.let { "\\n$it" }.orEmpty()
+            failOrRetry("PLAYBACK_TIMEOUT: сервер не подготовил аудиопоток за ${PREPARE_TIMEOUT_MS / 1000} сек. Плеер сброшен; автоматический повтор отключён. Нажмите «Воспроизвести» для новой попытки.$diagnosticSuffix")
         }
     }
     private val retry = Runnable {
@@ -256,6 +258,7 @@ class RadioPlaybackService : Service() {
         handler.removeCallbacks(retry)
         releasePlayerOnly()
         val attempt = ++playbackAttemptId
+        lastStreamDiagnostic = ""
         publish(
             if (retryCount == 0) STATUS_CONNECTING else STATUS_BUFFERING,
             if (retryCount == 0) "Проверка адреса и подключение к $stationName"
@@ -294,7 +297,14 @@ class RadioPlaybackService : Service() {
         if (attempt != playbackAttemptId || userPaused) return
         val resolvedUrl = source.url
         val resolvedHost = runCatching { java.net.URL(resolvedUrl).host }.getOrDefault("?")
-        val streamDiagnostic = "Host: $resolvedHost\\nHTTP: ${source.responseCode}\\nContent-Type: ${source.contentType}\\nПервый байт на проверочном запросе: ${if (source.firstByteReceived) "получен" else "не получен"} (${source.firstByteProbeMs} мс; ${source.firstByteProbeError ?: "без ошибки"})"
+        val streamDiagnostic = listOf(
+            "Host: $resolvedHost",
+            "HTTP: ${source.responseCode}",
+            "Redirects: ${source.redirectCount}",
+            "Content-Type: ${source.contentType}",
+            "Первый байт на проверочном запросе: ${if (source.firstByteReceived) "получен" else "не получен"} (${source.firstByteProbeMs} мс; ${source.firstByteProbeError ?: "без ошибки"})"
+        ).joinToString("\\n")
+        lastStreamDiagnostic = streamDiagnostic
         val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
         try {
