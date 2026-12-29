@@ -332,7 +332,7 @@ class MainActivity : AppCompatActivity() {
                     output.toString()
                 }
                 val root = org.json.JSONObject(body)
-                return findDownloadUrlInJson(root)
+                return findDownloadUrlInJson(root, query)
                     ?: error("Источник станции не предоставил прямую ссылку на аудиофайл композиции «$query».")
             } finally {
                 connection.disconnect()
@@ -340,24 +340,38 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun findDownloadUrlInJson(value: Any?): String? {
+    private fun findDownloadUrlInJson(
+        value: Any?,
+        query: String,
+        parentTrackMatches: Boolean = true
+    ): String? {
         return when (value) {
             is org.json.JSONObject -> {
                 val keys = value.keys()
                 val names = mutableListOf<String>()
                 while (keys.hasNext()) names += keys.next()
+                val trackKeys = setOf("title", "track", "song", "artist", "creator", "performer", "currently_playing", "now_playing")
+                val trackText = names.filter { it.lowercase() in trackKeys }
+                    .mapNotNull { value.opt(it) as? String }.joinToString(" ")
+                val queryParts = query.split(Regex("\\s[-–—]\\s"))
+                    .map { it.lowercase().filter(Char::isLetterOrDigit) }.filter { it.length >= 3 }
+                val normalizedTrack = trackText.lowercase().filter(Char::isLetterOrDigit)
+                val matchesTrack = if (normalizedTrack.isBlank()) parentTrackMatches
+                    else queryParts.any { part -> normalizedTrack.contains(part) || part.contains(normalizedTrack) }
                 val downloadKeys = setOf("download_url", "downloadurl", "download", "file_url", "fileurl", "direct_url", "directurl")
-                val direct = names.firstNotNullOfOrNull { key ->
+                val direct = if (matchesTrack) names.firstNotNullOfOrNull { key ->
                     val candidate = value.opt(key) as? String
                     if (key.lowercase() in downloadKeys && !candidate.isNullOrBlank()) {
                         runCatching { validateRadioHttpsUrl(candidate) }.getOrNull()
                     } else null
+                } else null
+                direct ?: names.firstNotNullOfOrNull { key ->
+                    findDownloadUrlInJson(value.opt(key), query, matchesTrack)
                 }
-                direct ?: names.firstNotNullOfOrNull { key -> findDownloadUrlInJson(value.opt(key)) }
             }
             is org.json.JSONArray -> {
                 for (index in 0 until value.length()) {
-                    val found = findDownloadUrlInJson(value.opt(index))
+                    val found = findDownloadUrlInJson(value.opt(index), query, parentTrackMatches)
                     if (found != null) return found
                 }
                 null
@@ -446,7 +460,7 @@ class MainActivity : AppCompatActivity() {
                 expected.indices.all { bytes[offset + it] == expected[it] }
         }
         if (ascii("ID3") || ascii("fLaC") || ascii("OggS") || ascii("ADIF") || ascii("MAC ")) return true
-        if (ascii("RIFF") && (ascii("WAVE", 8) || ascii("WEBP", 8))) return ascii("WAVE", 8)
+        if (ascii("RIFF") && ascii("WAVE", 8)) return true
         if (ascii("FORM") && (ascii("AIFF", 8) || ascii("AIFC", 8))) return true
         if (ascii("ftyp", 4)) return true
         return bytes.size >= 2 && bytes[0] == 0xFF.toByte() &&
