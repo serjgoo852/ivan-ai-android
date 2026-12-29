@@ -53,8 +53,30 @@ object RadioTrackParser {
         return parse(stationName, title, MetadataSource.ICY)
     }
 
+    internal fun decodeHtmlEntities(value: String): String {
+        val named = mapOf(
+            "amp" to "&", "quot" to "\"", "apos" to "'", "nbsp" to " ",
+            "lt" to "<", "gt" to ">", "ndash" to "–", "mdash" to "—",
+            "lsquo" to "‘", "rsquo" to "’", "ldquo" to "“", "rdquo" to "”",
+            "hellip" to "…", "copy" to "©", "reg" to "®", "trade" to "™"
+        )
+        return Regex("&(#(?:[xX][0-9a-fA-F]+|[0-9]+)|[A-Za-z][A-Za-z0-9]+);").replace(value) { match ->
+            val entity = match.groupValues[1]
+            if (!entity.startsWith("#")) {
+                named[entity] ?: match.value
+            } else {
+                val hex = entity.startsWith("#x", ignoreCase = true)
+                val digits = entity.substring(if (hex) 2 else 1)
+                val codePoint = digits.toIntOrNull(if (hex) 16 else 10)
+                if (codePoint != null && Character.isValidCodePoint(codePoint) &&
+                    codePoint !in 0xD800..0xDFFF && codePoint != 0
+                ) String(Character.toChars(codePoint)) else match.value
+            }
+        }
+    }
+
     fun parse(stationName: String, streamTitle: String?, source: MetadataSource = MetadataSource.ICY): RadioTrackMetadata {
-        val value = streamTitle?.replace('\u0000', ' ')?.trim().orEmpty()
+        val value = decodeHtmlEntities(streamTitle?.replace('\u0000', ' ')?.trim().orEmpty())
         if (value.isBlank()) return RadioTrackMetadata(stationName, source = source)
         val separator = listOf(" - ", " – ", " — ").firstOrNull { value.contains(it) }
         if (separator == null) return RadioTrackMetadata(stationName, title = value, source = source)
@@ -70,9 +92,10 @@ object RadioJsonParser {
         require(source == MetadataSource.ICECAST_JSON || source == MetadataSource.SHOUTCAST_JSON) { "Для JSON требуется источник ICECAST_JSON или SHOUTCAST_JSON" }
         val root = JSONObject(json)
         val title = findValue(root, titleKeys)
-        val artist = findValue(root, artistKeys)
-        if (artist.isNullOrBlank()) return RadioTrackParser.parse(stationName, title, source)
-        val normalizedTitle = title?.let { raw ->
+        val artist = findValue(root, artistKeys)?.let(RadioTrackParser::decodeHtmlEntities)
+        val decodedTitle = title?.let(RadioTrackParser::decodeHtmlEntities)
+        if (artist.isNullOrBlank()) return RadioTrackParser.parse(stationName, decodedTitle, source)
+        val normalizedTitle = decodedTitle?.let { raw ->
             val prefix = listOf(" - ", " – ", " — ").firstOrNull { raw.startsWith(artist + it, ignoreCase = true) }
             if (prefix == null) raw else raw.substring(artist.length + prefix.length).trim()
         }
