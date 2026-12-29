@@ -14,15 +14,17 @@ object RadioStationCatalog {
         require(query.isNotBlank()) { "Укажи название станции или жанр." }
         val safeLimit = limit.coerceIn(1, 25)
         val encoded = URLEncoder.encode(query.trim(), "UTF-8")
-        // Mirror the reference APK: search Russian stations, global names, regions and tags.
-        // The all.api endpoint avoids pinning discovery to a single Radio Browser mirror.
-        val base = "https://all.api.radio-browser.info/json/stations/search"
+        // Keep the existing de1 mirror as a fallback while adding the all.api discovery routes.
+        val allApi = "https://all.api.radio-browser.info/json/stations/search"
+        val de1Api = "https://de1.api.radio-browser.info/json/stations/search"
         val suffix = "&limit=40&hidebroken=true&order=clickcount&reverse=true"
         val endpoints = listOf(
-            "$base?countrycode=RU&name=$encoded$suffix",
-            "$base?name=$encoded$suffix",
-            "$base?state=$encoded$suffix",
-            "$base?tag=$encoded$suffix"
+            "$allApi?countrycode=RU&name=$encoded$suffix",
+            "$allApi?name=$encoded$suffix",
+            "$allApi?state=$encoded$suffix",
+            "$allApi?tag=$encoded$suffix",
+            "$de1Api?name=$encoded$suffix",
+            "$de1Api?tag=$encoded$suffix"
         )
         val candidates = linkedMapOf<String, RadioStation>()
         val failures = mutableListOf<Throwable>()
