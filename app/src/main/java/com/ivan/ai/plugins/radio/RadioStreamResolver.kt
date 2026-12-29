@@ -20,7 +20,10 @@ internal object RadioStreamResolver {
         val contentType: String,
         val responseCode: Int,
         val originalUrl: String,
-        val requestHeaders: Map<String, String>
+        val requestHeaders: Map<String, String>,
+        val firstByteReceived: Boolean = false,
+        val firstByteProbeMs: Long = 0L,
+        val firstByteProbeError: String? = null
     )
 
     fun resolve(input: String): Resolved {
@@ -41,13 +44,20 @@ internal object RadioStreamResolver {
             }
             try {
                 val code = connection.responseCode
-                Log.i(TAG, "HTTP_RESPONSE code=$code contentType=${connection.contentType.orEmpty()} host=${URL(current).host}")
+                val responseHost = URL(current).host
+                val responseType = connection.contentType.orEmpty().substringBefore(';').replace(Regex("[\\r\\n]"), "")
+                Log.i(
+                    TAG,
+                    "HTTP_RESPONSE code=$code contentType=$responseType host=$responseHost " +
+                        "contentLength=${connection.contentLengthLong} acceptRanges=${connection.getHeaderField("Accept-Ranges").orEmpty()}"
+                )
                 if (code in REDIRECT_CODES) {
                     if (++redirects > MAX_REDIRECTS) throw IOException("Слишком много HTTP-редиректов (>$MAX_REDIRECTS).")
                     val location = connection.getHeaderField("Location")
                         ?: throw IOException("HTTP $code без заголовка Location.")
-                    current = validateHttps(URL(URL(current), location).toExternalForm())
-                    Log.i(TAG, "HTTP_REDIRECT code=$code count=$redirects host=${URL(current).host}")
+                    val nextUrl = validateHttps(URL(URL(current), location).toExternalForm())
+                    Log.i(TAG, "HTTP_REDIRECT code=$code count=$redirects fromHost=$responseHost toHost=${URL(nextUrl).host}")
+                    current = nextUrl
                     continue
                 }
                 if (code !in 200..299) {
@@ -65,7 +75,25 @@ internal object RadioStreamResolver {
                     if (!type.startsWith("audio/")) {
                         throw IOException(contentTypeFailure(type))
                     }
-                    return Resolved(current, redirects, playlists, type, code, originalUrl, REQUEST_HEADERS)
+                    val probeStartedAt = System.nanoTime()
+                    val probeResult = runCatching {
+                        val probeRemainingMs = ((deadlineNanos - System.nanoTime()) / 1_000_000L).toInt()
+                        if (probeRemainingMs <= 0) throw SocketTimeoutException("Resolve deadline reached before first-byte probe.")
+                        connection.readTimeout = minOf(FIRST_BYTE_PROBE_TIMEOUT_MS, probeRemainingMs)
+                        connection.inputStream.use { it.read() >= 0 }
+                    }
+                    val probeMs = (System.nanoTime() - probeStartedAt) / 1_000_000L
+                    val firstByteReceived = probeResult.getOrDefault(false)
+                    val probeError = probeResult.exceptionOrNull()?.javaClass?.simpleName
+                    Log.i(
+                        TAG,
+                        "STREAM_FIRST_BYTE host=$responseHost received=$firstByteReceived elapsedMs=$probeMs " +
+                            "error=${probeError ?: "none"}"
+                    )
+                    return Resolved(
+                        current, redirects, playlists, type, code, originalUrl, REQUEST_HEADERS,
+                        firstByteReceived, probeMs, probeError
+                    )
                 }
 
                 val body = connection.inputStream.use { readLimited(it, MAX_PLAYLIST_BYTES, deadlineNanos) }
@@ -148,6 +176,7 @@ internal object RadioStreamResolver {
     private const val MAX_RESOLVE_TIME_MS = 9_000L
     private const val CONNECT_TIMEOUT_MS = 8_000
     private const val READ_TIMEOUT_MS = 8_000
+    private const val FIRST_BYTE_PROBE_TIMEOUT_MS = 2_000
     private const val MAX_REDIRECTS = 8
     private const val MAX_PLAYLIST_DEPTH = 4
     private const val MAX_PLAYLIST_BYTES = 64 * 1024
