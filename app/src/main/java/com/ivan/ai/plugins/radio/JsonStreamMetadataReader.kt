@@ -30,18 +30,7 @@ internal class JsonStreamMetadataReader(
             while (isCurrent(runId) && !Thread.currentThread().isInterrupted) {
                 var connection: HttpURLConnection? = null
                 try {
-                    connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                        requestMethod = "GET"
-                        connectTimeout = CONNECT_TIMEOUT_MS
-                        readTimeout = READ_TIMEOUT_MS
-                        instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", "IvanAI-Radio/1.3")
-                        setRequestProperty("Accept", "application/json")
-                        setRequestProperty("Cache-Control", "no-cache")
-                    }
-                    activeConnection.set(connection)
-                    val code = connection.responseCode
-                    if (code !in 200..299) throw IllegalStateException("JSON metadata HTTP $code")
+                    connection = resolveRadioMetadataRedirect(url)
                     val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
                         val result = StringBuilder()
                         val buffer = CharArray(2048)
@@ -73,6 +62,55 @@ internal class JsonStreamMetadataReader(
         }
     }
 
+    /**
+     * Resolve each metadata redirect explicitly. HttpURLConnection's automatic redirect
+     * handling can silently follow an HTTPS endpoint to an HTTP URL.
+     */
+    private fun resolveRadioMetadataRedirect(inputUrl: String): HttpURLConnection {
+        var current = validateMetadataHttpsUrl(inputUrl)
+        var redirects = 0
+        while (true) {
+            val connection = (URL(current).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "IvanAI-Radio/1.3")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Cache-Control", "no-cache")
+            }
+            activeConnection.set(connection)
+            try {
+                val code = connection.responseCode
+                if (code in REDIRECT_CODES) {
+                    if (++redirects > MAX_REDIRECTS) error("Too many JSON metadata redirects")
+                    val location = connection.getHeaderField("Location")
+                        ?: error("JSON metadata redirect has no Location")
+                    val nextUrl = validateMetadataHttpsUrl(URL(URL(current), location).toExternalForm())
+                    connection.disconnect()
+                    activeConnection.compareAndSet(connection, null)
+                    current = nextUrl
+                    continue
+                }
+                if (code != 200) error("JSON metadata expected HTTP 200, got $code")
+                return connection
+            } catch (error: Throwable) {
+                activeConnection.compareAndSet(connection, null)
+                connection.disconnect()
+                throw error
+            }
+        }
+    }
+
+    private fun validateMetadataHttpsUrl(value: String): String {
+        val uri = runCatching { java.net.URI(value.trim()) }.getOrNull()
+            ?: error("Invalid JSON metadata URL")
+        if (!uri.scheme.equals("https", true) || uri.host.isNullOrBlank() || uri.userInfo != null) {
+            error("JSON metadata redirect must remain HTTPS")
+        }
+        return uri.toASCIIString()
+    }
+
     private fun isCurrent(runId: Long): Boolean = !stopped && generation.get() == runId
 
     @Synchronized fun stop() {
@@ -94,5 +132,7 @@ internal class JsonStreamMetadataReader(
         private const val READ_TIMEOUT_MS = 5_000
         private const val POLL_INTERVAL_MS = 15_000L
         private const val MAX_RESPONSE_CHARS = 64 * 1024
+        private const val MAX_REDIRECTS = 8
+        private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
     }
 }
