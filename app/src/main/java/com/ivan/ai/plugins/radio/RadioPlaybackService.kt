@@ -273,16 +273,18 @@ class RadioPlaybackService : Service() {
             handler.post {
                 if (attempt != playbackAttemptId || userPaused) return@post
                 resolved.onSuccess { source ->
+                    val resolvedHost = runCatching { java.net.URL(source.url).host }.getOrDefault("?")
                     Log.i(
                         TAG,
-                        "STREAM_RESOLVED station=$stationName redirects=${source.redirectCount} " +
+                        "STREAM_RESOLVED station=$stationName attempt=$attempt redirects=${source.redirectCount} " +
                             "playlists=${source.playlistDepth} http=${source.responseCode} contentType=${source.contentType} " +
-                            "host=${runCatching { java.net.URL(source.url).host }.getOrDefault("?")}"
+                            "host=$resolvedHost firstByte=${source.firstByteReceived} " +
+                            "probeMs=${source.firstByteProbeMs} probeError=${source.firstByteProbeError ?: "none"}"
                     )
                     prepareResolvedStream(source, attempt)
                 }.onFailure { error ->
-                    Log.e(TAG, "STREAM_RESOLVE_FAILED station=$stationName", error)
-                    failOrRetry("STREAM_RESOLVE_FAILED [${error.javaClass.simpleName}]: ${error.localizedMessage ?: "нет подробностей"}\nИсходный URL: $requestedUrl\nФинальный URL: не получен\nHTTP: не получен\nContent-Type: не получен")
+                    Log.e(TAG, "STREAM_RESOLVE_FAILED station=$stationName attempt=$attempt error=${error.javaClass.simpleName}")
+                    failOrRetry("STREAM_RESOLVE_FAILED [${error.javaClass.simpleName}]: не удалось получить корректный ответ HTTPS-сервера. Подробности доступны в диагностике без URL и параметров запроса.")
                 }
             }
         }
@@ -291,7 +293,8 @@ class RadioPlaybackService : Service() {
     private fun prepareResolvedStream(source: RadioStreamResolver.Resolved, attempt: Long) {
         if (attempt != playbackAttemptId || userPaused) return
         val resolvedUrl = source.url
-        val streamDiagnostic = "Исходный URL: ${source.originalUrl}\\nФинальный URL: $resolvedUrl\\nHTTP: ${source.responseCode}\\nContent-Type: ${source.contentType}"
+        val resolvedHost = runCatching { java.net.URL(resolvedUrl).host }.getOrDefault("?")
+        val streamDiagnostic = "Host: $resolvedHost\\nHTTP: ${source.responseCode}\\nContent-Type: ${source.contentType}\\nПервый байт на проверочном запросе: ${if (source.firstByteReceived) "получен" else "не получен"} (${source.firstByteProbeMs} мс; ${source.firstByteProbeError ?: "без ошибки"})"
         val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
         try {
@@ -329,6 +332,7 @@ class RadioPlaybackService : Service() {
                 if (mp !== player || attempt != playbackAttemptId || userPaused) return@setOnPreparedListener
                 prepared = true
                 handler.removeCallbacks(timeout)
+                Log.i(TAG, "MEDIAPLAYER_STAGE stage=onPrepared attempt=$attempt host=$resolvedHost")
                 try {
                     mp.start()
                     retryCount = 0
@@ -340,21 +344,23 @@ class RadioPlaybackService : Service() {
             }
             next.setOnCompletionListener { mp ->
                 if (mp === player && attempt == playbackAttemptId && !userPaused) {
+                    Log.w(TAG, "MEDIAPLAYER_STAGE stage=onCompletion attempt=$attempt host=$resolvedHost")
                     failOrRetry("Поток завершился со стороны сервера")
                 }
             }
             next.setOnErrorListener { mp, what, extra ->
                 if (mp === player && attempt == playbackAttemptId) {
                     val reason = mediaErrorReason(what, extra) + "\\n$streamDiagnostic"
-                    Log.e(TAG, "MediaPlayer error what=$what extra=$extra reason=$reason station=$stationName")
+                    Log.e(TAG, "MEDIAPLAYER_STAGE stage=onError attempt=$attempt host=$resolvedHost what=$what extra=$extra")
                     failOrRetry(reason)
                 }
                 true
             }
-            Log.i(TAG, "setDataSource resolvedHost=${runCatching { java.net.URL(resolvedUrl).host }.getOrDefault("?")}")
+            Log.i(TAG, "MEDIAPLAYER_STAGE stage=setDataSource_begin attempt=$attempt host=$resolvedHost")
             // Pass the same request headers used by the resolver to MediaPlayer.
             // Several radio hosts reject the platform's default user agent or require ICY negotiation.
             next.setDataSource(this, Uri.parse(resolvedUrl), source.requestHeaders)
+            Log.i(TAG, "MEDIAPLAYER_STAGE stage=setDataSource_done attempt=$attempt host=$resolvedHost")
             if (metadataUrl != null) {
                 metadataReader.stop()
                 jsonMetadataReader.start(metadataUrl!!, stationName, metadataSource)
@@ -367,8 +373,9 @@ class RadioPlaybackService : Service() {
             handler.removeCallbacks(timeout)
             // Arm before prepareAsync(): the deadline also covers a call that blocks before returning.
             handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
+            Log.i(TAG, "MEDIAPLAYER_STAGE stage=prepareAsync_begin attempt=$attempt host=$resolvedHost timeoutMs=$PREPARE_TIMEOUT_MS")
             next.prepareAsync()
-            Log.i(TAG, "prepareAsync invoked station=$stationName timeoutMs=$PREPARE_TIMEOUT_MS attemptId=$attempt")
+            Log.i(TAG, "MEDIAPLAYER_STAGE stage=prepareAsync_returned attempt=$attempt host=$resolvedHost")
         } catch (e: SecurityException) {
             Log.e(TAG, "MediaPlayer security failure", e)
             val message = e.localizedMessage ?: e.message.orEmpty()
@@ -383,8 +390,8 @@ class RadioPlaybackService : Service() {
                 failTerminal("MEDIA_PLAYER_SECURITY_EXCEPTION: ${message.ifBlank { e.javaClass.simpleName }}")
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Stream setup exception", e)
-            failOrRetry("MEDIA_PLAYER_SETUP_FAILED [${e.javaClass.simpleName}]: ${e.localizedMessage ?: "нет подробностей"}\\nИсходный URL: ${source.originalUrl}\\nФинальный URL: $resolvedUrl\\nHTTP: ${source.responseCode}\\nContent-Type: ${source.contentType}")
+            Log.e(TAG, "MEDIAPLAYER_STAGE stage=setup_exception attempt=$attempt host=$resolvedHost error=${e.javaClass.simpleName}")
+            failOrRetry("MEDIA_PLAYER_SETUP_FAILED [${e.javaClass.simpleName}]\\n$streamDiagnostic")
         }
     }
 
