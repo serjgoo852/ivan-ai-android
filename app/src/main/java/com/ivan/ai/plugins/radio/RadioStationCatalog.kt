@@ -92,12 +92,12 @@ object RadioStationCatalog {
     }
 
     /**
-     * Uses the same HTTPS redirect and playlist resolver as playback. This verifies that
+     * Uses the same playback URL validation, redirect and playlist resolver. This verifies that
      * the endpoint exposes a supported audio source; actual audio output is confirmed only
      * when MediaPlayer prepares and starts the station.
      */
     fun checkStream(streamUrl: String): String? {
-        if (!RadioStation.isValidStreamUrl(streamUrl)) return "Нужна корректная HTTPS-ссылка на поток"
+        if (!RadioStation.isValidStreamUrl(streamUrl)) return "Нужна корректная HTTPS-ссылка или разрешённый HTTP-хост радиостанции"
         return runCatching { RadioStreamResolver.resolve(streamUrl) }
             .fold(
                 onSuccess = { null },
