@@ -42,9 +42,9 @@ class RadioTrackParserTest {
             MetadataSource.ICECAST_JSON
         )
         assertEquals("A&B", result.artist)
-        assertEquals("A - Song \"Live\"", result.title)
-        assertEquals("A&B — A - Song \"Live\"", result.trackLabel)
-        assertEquals("A&B - A - Song \"Live\"", result.searchQuery)
+        assertEquals("A Song \"Live\"", result.title)
+        assertEquals("A&B — A Song \"Live\"", result.trackLabel)
+        assertEquals("A&B - A Song \"Live\"", result.searchQuery)
     }
 
     @Test fun parsesTitleWithoutArtist() {
