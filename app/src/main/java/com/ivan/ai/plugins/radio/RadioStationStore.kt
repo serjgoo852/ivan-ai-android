@@ -84,7 +84,7 @@ class RadioStationStore(context: Context) {
         return parsed.size
     }
 
-    /** Import format=ivan-radio-stations, version=1. Replaces only the imported preset set. */
+    /** Import format=ivan-radio-stations, version=1. Merges presets while preserving custom stations and selection. */
     fun importJson(jsonText: String): Int {
         val parsed = parseJson(jsonText)
         val previousIndex = currentIndex()
