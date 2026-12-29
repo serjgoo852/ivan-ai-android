@@ -398,11 +398,12 @@ class MainActivity : AppCompatActivity() {
                 break
             }
 
-            val contentType = connection.contentType.orEmpty().substringBefore(';').trim().lowercase()
+            val activeConnection = connection ?: error("Не удалось открыть прямую ссылку на аудиофайл.")
+            val contentType = activeConnection.contentType.orEmpty().substringBefore(';').trim().lowercase()
             check(contentType.startsWith("audio/") || contentType == "application/octet-stream" ||
                 contentType == "binary/octet-stream"
             ) { "Ссылка вернула не аудиофайл (Content-Type: ${contentType.ifBlank { "не указан" }})." }
-            val contentLength = connection.contentLengthLong
+            val contentLength = activeConnection.contentLengthLong
             check(contentLength < 0L || contentLength <= RADIO_TRACK_DOWNLOAD_MAX_BYTES) {
                 "Аудиофайл превышает лимит 100 МБ."
             }
@@ -410,7 +411,7 @@ class MainActivity : AppCompatActivity() {
             var prefix = ByteArray(0)
             var total = 0L
             java.io.FileOutputStream(tempFile).use { output ->
-                connection.inputStream.use { input ->
+                activeConnection.inputStream.use { input ->
                     val buffer = ByteArray(16 * 1024)
                     while (true) {
                         val count = input.read(buffer)
@@ -469,15 +470,6 @@ class MainActivity : AppCompatActivity() {
             .getOrNull()?.lowercase()?.takeIf { it in setOf("mp3", "m4a", "aac", "flac", "ogg", "opus", "wav", "wma") }
             ?: "mp3"
         return "$safe.$extension"
-    }
-
-    companion object {
-        private const val RADIO_TRACK_DOWNLOAD_MAX_BYTES = 100L * 1024L * 1024L
-        private const val RADIO_TRACK_CONNECT_TIMEOUT_MS = 15_000
-        private const val RADIO_TRACK_READ_TIMEOUT_MS = 20_000
-        private const val RADIO_TRACK_MAX_REDIRECTS = 8
-        private const val RADIO_METADATA_MAX_CHARS = 64 * 1024
-        private val RADIO_REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
     }
 
     override fun attachBaseContext(newBase: android.content.Context) {
@@ -904,6 +896,12 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_OPEN_RADIO_WINDOW = "com.ivan.ai.extra.OPEN_RADIO_WINDOW"
+        private const val RADIO_TRACK_DOWNLOAD_MAX_BYTES = 100L * 1024L * 1024L
+        private const val RADIO_TRACK_CONNECT_TIMEOUT_MS = 15_000
+        private const val RADIO_TRACK_READ_TIMEOUT_MS = 20_000
+        private const val RADIO_TRACK_MAX_REDIRECTS = 8
+        private const val RADIO_METADATA_MAX_CHARS = 64 * 1024
+        private val RADIO_REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
     }
 
     private fun startOverlayService() {
