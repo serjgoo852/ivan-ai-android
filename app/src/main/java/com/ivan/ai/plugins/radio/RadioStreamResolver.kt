@@ -27,6 +27,9 @@ internal object RadioStreamResolver {
         val firstByteProbeError: String? = null
     )
 
+    private class ResolveFailure(val category: String, message: String, cause: Throwable? = null) :
+        IOException(message, cause)
+
     fun resolve(input: String): Resolved {
         val originalUrl = validatePlaybackUrl(input)
         var current = originalUrl
@@ -35,7 +38,7 @@ internal object RadioStreamResolver {
         val deadlineNanos = System.nanoTime() + MAX_RESOLVE_TIME_MS * 1_000_000L
         while (true) {
             val remainingMs = ((deadlineNanos - System.nanoTime()) / 1_000_000L).toInt()
-            if (remainingMs <= 0) throw SocketTimeoutException("Превышено время разрешения редиректов/плейлиста.")
+            if (remainingMs <= 0) throw ResolveFailure("NETWORK_TLS", "Таймаут сетевого разрешения потока.")
             val connection = (URL(current).openConnection() as HttpURLConnection).apply {
                 connectTimeout = minOf(CONNECT_TIMEOUT_MS, remainingMs)
                 readTimeout = minOf(READ_TIMEOUT_MS, remainingMs)
@@ -53,16 +56,20 @@ internal object RadioStreamResolver {
                         "contentLength=${connection.contentLengthLong} acceptRanges=${connection.getHeaderField("Accept-Ranges").orEmpty()}"
                 )
                 if (code in REDIRECT_CODES) {
-                    if (++redirects > MAX_REDIRECTS) throw IOException("Слишком много HTTP-редиректов (>$MAX_REDIRECTS).")
+                    if (++redirects > MAX_REDIRECTS) throw ResolveFailure("REDIRECT", "Слишком много HTTP-редиректов (>$MAX_REDIRECTS).")
                     val location = connection.getHeaderField("Location")
-                        ?: throw IOException("HTTP $code без заголовка Location.")
-                    val nextUrl = validatePlaybackUrl(URL(URL(current), location).toExternalForm())
+                        ?: throw ResolveFailure("REDIRECT", "HTTP $code без заголовка Location.")
+                    val nextUrl = try {
+                        validatePlaybackUrl(URL(URL(current), location).toExternalForm())
+                    } catch (e: IOException) {
+                        throw ResolveFailure("REDIRECT", "Небезопасный или некорректный адрес HTTP-редиректа.", e)
+                    }
                     Log.i(TAG, "HTTP_REDIRECT code=$code count=$redirects fromHost=$responseHost toHost=${URL(nextUrl).host}")
                     current = nextUrl
                     continue
                 }
                 if (code !in 200..299) {
-                    throw IOException("Сервер вернул HTTP $code ${connection.responseMessage.orEmpty()}".trim())
+                    throw ResolveFailure("HTTP_STATUS", "Сервер вернул HTTP $code ${connection.responseMessage.orEmpty()}".trim())
                 }
 
                 val type = connection.contentType.orEmpty().substringBefore(';').trim().lowercase()
@@ -74,7 +81,7 @@ internal object RadioStreamResolver {
                 val inspectBody = playlistMime || playlistPath || type.startsWith("text/") || type.contains("xml")
                 if (!inspectBody) {
                     if (!type.startsWith("audio/")) {
-                        throw IOException(contentTypeFailure(type))
+                        throw ResolveFailure("CONTENT_TYPE", contentTypeFailure(type))
                     }
                     val probeStartedAt = System.nanoTime()
                     val probeResult = runCatching {
@@ -115,13 +122,21 @@ internal object RadioStreamResolver {
                 }
                 if (type.contains("html") || body.trimStart().startsWith("<!doctype html", true) ||
                     body.trimStart().startsWith("<html", true)) {
-                    throw IOException("Вместо аудио/плейлиста сервер вернул HTML-страницу.")
+                    Log.w(TAG, "STREAM_RESOLVE_FAILURE category=PLAYLIST_PARSE host=$responseHost reason=html_response; fallback=original_url")
+                    return Resolved(originalUrl, redirects, playlists, type, code, originalUrl, REQUEST_HEADERS)
                 }
                 if (playlistMime || playlistPath) {
-                    throw IOException("Плейлист не содержит пригодной HTTP- или HTTPS-ссылки на прямой аудиопоток.")
+                    Log.w(TAG, "STREAM_RESOLVE_FAILURE category=PLAYLIST_PARSE host=$responseHost reason=no_valid_entry; fallback=original_url")
+                    return Resolved(originalUrl, redirects, playlists, type, code, originalUrl, REQUEST_HEADERS)
                 }
-                if (!type.startsWith("audio/")) throw IOException(contentTypeFailure(type))
+                if (!type.startsWith("audio/")) throw ResolveFailure("CONTENT_TYPE", contentTypeFailure(type))
                 return Resolved(current, redirects, playlists, type, code, originalUrl, REQUEST_HEADERS)
+            } catch (e: ResolveFailure) {
+                Log.w(TAG, "STREAM_RESOLVE_FAILURE category=${e.category} host=${runCatching { URL(current).host }.getOrDefault("unknown")} message=${e.message}")
+                throw e
+            } catch (e: IOException) {
+                Log.w(TAG, "STREAM_RESOLVE_FAILURE category=NETWORK_TLS host=${runCatching { URL(current).host }.getOrDefault("unknown")} exception=${e.javaClass.simpleName} message=${e.message}")
+                throw ResolveFailure("NETWORK_TLS", "Сетевая/TLS-ошибка при разрешении радиопотока: ${e.javaClass.simpleName}.", e)
             } finally {
                 connection.disconnect()
             }
@@ -156,10 +171,10 @@ internal object RadioStreamResolver {
         val scheme = uri.scheme?.lowercase().orEmpty()
         val host = uri.host?.lowercase().orEmpty()
         if (host.isBlank() || uri.userInfo != null || uri.port !in -1..65535) {
-            throw IOException("Некорректный URL аудиопотока.")
+            throw ResolveFailure("URL_VALIDATION", "Некорректный URL аудиопотока.")
         }
         if (scheme != "http" && scheme != "https") {
-            throw IOException("Разрешены только HTTP- и HTTPS-аудиопотоки.")
+            throw ResolveFailure("URL_VALIDATION", "Разрешены только HTTP- и HTTPS-аудиопотоки.")
         }
         return uri.toASCIIString()
     }
