@@ -310,7 +310,7 @@ class RadioPlaybackService : Service() {
                 override fun onIsPlayingChanged(isPlaying: Boolean) { if (next === player && attempt == playbackAttemptId && !userPaused && isPlaying) publish(STATUS_PLAYING, "В эфире: $stationName") }
             })
             next.setMediaItem(MediaItem.fromUri(streamUrl))
-            if (metadataUrl != null) { metadataReader.stop(); jsonMetadataReader.start(metadataUrl!!, stationName, metadataSource) } else { jsonMetadataReader.stop(); metadataReader.start(streamUrl) }
+            if (metadataUrl != null) { metadataReader.stop(); jsonMetadataReader.start(metadataUrl!!, stationName, metadataSource) } else { jsonMetadataReader.stop(); metadataReader.start(streamUrl, stationName, mapOf("User-Agent" to "IvanAI-Radio/1.4", "Accept" to "audio/*, application/vnd.apple.mpegurl, application/x-mpegURL, */*", "Icy-MetaData" to "0")) }
             publish(STATUS_BUFFERING, "Прямое подключение ExoPlayer: $stationName")
             timeoutAttemptId = attempt; prepareStartedAtElapsedMs = SystemClock.elapsedRealtime(); prepareRxBytesAtStart = TrafficStats.getUidRxBytes(Process.myUid())
             lastPlayerStage = "prepare"; handler.postDelayed(timeout, PREPARE_TIMEOUT_MS)
