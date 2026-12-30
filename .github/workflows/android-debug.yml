@@ -48,6 +48,11 @@ on:
         required: true
         default: feature/plugin-system-png
         type: string
+      skip_gigachat_preflight:
+        description: Skip the external GigaChat connectivity preflight
+        required: false
+        default: false
+        type: boolean
       skip_internet_search_preflight:
         description: Skip only the external internet search preflight
         required: false
@@ -114,12 +119,16 @@ jobs:
         shell: bash
         env:
           GIGACHAT_AUTH_KEY: ${{ secrets.GIGACHAT_AUTH_KEY }}
+          SKIP_GIGACHAT_PREFLIGHT: ${{ inputs.skip_gigachat_preflight }}
           SKIP_INTERNET_SEARCH_PREFLIGHT: ${{ inputs.skip_internet_search_preflight }}
         run: |
           set -Eeuo pipefail
           phase="secret presence"
           trap 'status=$?; echo "::error::Preflight failed during: $phase (exit $status, line $LINENO)"; exit "$status"' ERR
 
+          if [[ "${SKIP_GIGACHAT_PREFLIGHT:-false}" == "true" ]]; then
+            echo "GigaChat connectivity preflight: SKIPPED by workflow_dispatch input."
+          else
           if [[ -z "$GIGACHAT_AUTH_KEY" ]]; then
             echo "::error::GIGACHAT_AUTH_KEY is not configured."
             exit 1
@@ -165,6 +174,7 @@ jobs:
           printf '%s' "$CHAT_RESPONSE" | jq -e '.choices[0].message.content | strings | length > 0' >/dev/null
           unset ACCESS_TOKEN AUTH_RESPONSE CHAT_RESPONSE
           echo "GigaChat chat completion: SUCCESS"
+          fi
 
           if [[ "${SKIP_INTERNET_SEARCH_PREFLIGHT:-false}" == "true" ]]; then
             echo "Internet search preflight: SKIPPED by workflow_dispatch input."
