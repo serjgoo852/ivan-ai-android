@@ -166,11 +166,11 @@ jobs:
           unset ACCESS_TOKEN AUTH_RESPONSE CHAT_RESPONSE
           echo "GigaChat chat completion: SUCCESS"
 
-          if [[ "$SKIP_INTERNET_SEARCH_PREFLIGHT" == "true" ]]; then
+          if [[ "${SKIP_INTERNET_SEARCH_PREFLIGHT:-false}" == "true" ]]; then
             echo "Internet search preflight: SKIPPED by workflow_dispatch input."
           else
             phase="app-supported live search sources"
-            python3 - <<'PY
+          python3 - <<'PY'
           import html
           import json
           import re
