@@ -9,8 +9,8 @@ import java.net.URI
 import java.net.URL
 
 /**
- * Resolves HTTPS streams plus the reference APK's exact legacy HTTP host allowlist, and
- * common radio directory playlists before MediaPlayer receives the final audio URL.
+ * Resolves public HTTP/HTTPS radio streams and common directory playlists before
+ * MediaPlayer receives the final audio URL. Every initial URL and redirect is validated.
  * HLS manifests are intentionally passed through to MediaPlayer.
  */
 internal object RadioStreamResolver {
@@ -118,7 +118,7 @@ internal object RadioStreamResolver {
                     throw IOException("Вместо аудио/плейлиста сервер вернул HTML-страницу.")
                 }
                 if (playlistMime || playlistPath) {
-                    throw IOException("Плейлист не содержит пригодной HTTPS-ссылки на прямой аудиопоток.")
+                    throw IOException("Плейлист не содержит пригодной HTTP- или HTTPS-ссылки на прямой аудиопоток.")
                 }
                 if (!type.startsWith("audio/")) throw IOException(contentTypeFailure(type))
                 return Resolved(current, redirects, playlists, type, code, originalUrl, REQUEST_HEADERS)
@@ -147,21 +147,21 @@ internal object RadioStreamResolver {
             .firstOrNull { it.isNotBlank() && !it.startsWith("#") && it.startsWith("http", true) }
     }
 
-    /** True for HTTPS streams and the exact legacy HTTP hosts used by the reference APK. */
+    /** True for syntactically valid HTTP/HTTPS stream URLs. */
     fun isValidPlaybackUrl(value: String): Boolean = runCatching { validatePlaybackUrl(value) }.isSuccess
 
     private fun validatePlaybackUrl(value: String): String {
         val uri = runCatching { URI(value.trim()) }.getOrNull()
             ?: throw IOException("Некорректный URL аудиопотока.")
+        val scheme = uri.scheme?.lowercase().orEmpty()
         val host = uri.host?.lowercase().orEmpty()
-        if (host.isBlank() || uri.userInfo != null) {
+        if (host.isBlank() || uri.userInfo != null || uri.port !in -1..65535) {
             throw IOException("Некорректный URL аудиопотока.")
         }
-        if (uri.scheme.equals("https", true)) return uri.toASCIIString()
-        if (uri.scheme.equals("http", true) && host in ALLOWED_HTTP_PLAYBACK_HOSTS) {
-            return uri.toASCIIString()
+        if (scheme != "http" && scheme != "https") {
+            throw IOException("Разрешены только HTTP- и HTTPS-аудиопотоки.")
         }
-        throw IOException("Разрешён только HTTPS, кроме известных HTTP-хостов радиостанций.")
+        return uri.toASCIIString()
     }
 
     private fun readLimited(input: java.io.InputStream, maxBytes: Int, deadlineNanos: Long): ByteArray {
@@ -181,16 +181,6 @@ internal object RadioStreamResolver {
         "Accept" to "audio/*, application/vnd.apple.mpegurl, application/x-mpegURL, */*",
         "Icy-MetaData" to "0"
     )
-    private val RADIO_DACHA_HTTP_HOSTS = setOf(
-        "control1.craftradio.ru",
-        "radio.o2promo.ru",
-        "listen13.vdfm.ru",
-        "nov.rlnk.ru",
-        "online-1.gkvr.ru",
-        "online2.gkvr.ru"
-    )
-    private val RADIO_VANYA_HTTP_HOSTS = setOf("icecast-radiovanya.cdnvideo.ru")
-    private val ALLOWED_HTTP_PLAYBACK_HOSTS = RADIO_DACHA_HTTP_HOSTS + RADIO_VANYA_HTTP_HOSTS
     private const val TAG = "IvanRadioPlugin"
     private const val MAX_RESOLVE_TIME_MS = 9_000L
     private const val CONNECT_TIMEOUT_MS = 8_000
