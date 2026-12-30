@@ -17,13 +17,17 @@ class RadioPluginTest {
         assertTrue(plugin.descriptor.enabledByDefault)
         assertEquals(setOf("play", "pause", "stop", "next", "previous"), plugin.descriptor.tools.map { it.id }.toSet())
     }
-    @Test fun acceptsHttpsStationUrl() {
+    @Test fun acceptsHttpAndHttpsStationUrls() {
+        assertTrue(RadioStation.isValidStreamUrl("http://example.com/live.mp3"))
         assertTrue(RadioStation.isValidStreamUrl("https://example.com/live.mp3"))
     }
     @Test fun rejectsUnsafeOrMalformedStreamUrls() {
-        assertFalse(RadioStation.isValidStreamUrl("http://example.com/stream"))
         assertFalse(RadioStation.isValidStreamUrl("javascript:alert(1)"))
+        assertFalse(RadioStation.isValidStreamUrl("file:///etc/passwd"))
+        assertFalse(RadioStation.isValidStreamUrl("ftp://example.com/stream"))
         assertFalse(RadioStation.isValidStreamUrl("https://user:pass@example.com/stream"))
+        assertFalse(RadioStation.isValidStreamUrl("http:///missing-host/stream"))
+        assertFalse(RadioStation.isValidStreamUrl("https://example.com:99999/stream"))
     }
 
     @Test fun importsBothSupportedJsonPackShapes() {
@@ -51,26 +55,23 @@ class RadioPluginTest {
         assertEquals("https://object.example/live", objectPack.single().streamUrl)
     }
 
-    @Test fun preflightRejectsUnsafeUrlsBeforeNetworkAccess() {
-        val httpError = RadioStationCatalog.checkStream("http://radio.example/live")
-        assertNotNull(httpError)
-        assertTrue(httpError!!.contains("HTTPS"))
-
+    @Test fun preflightRejectsCredentialUrlsBeforeNetworkAccess() {
         val credentialError = RadioStationCatalog.checkStream("https://user:pass@radio.example/live")
         assertNotNull(credentialError)
-        assertTrue(credentialError!!.contains("HTTPS"))
     }
 
-    @Test fun parsesRadioBrowserListAndSkipsUnsupportedHttpStreams() {
+    @Test fun parsesRadioBrowserListKeepsHttpAndPrefersResolvedHttpsUrl() {
         val json = """[
             {"stationuuid":"one","name":"HTTP only","url":"http://radio.example/live","url_resolved":"http://radio.example/live","tags":"russian,pop"},
             {"stationuuid":"two","name":"Европа Плюс","url":"http://radio.example/europe","url_resolved":"https://radio.example/europe","tags":"pop,top40"}
         ]"""
         val stations = RadioStationStore.parseRadioBrowserJson(json)
-        assertEquals(1, stations.size)
-        assertEquals("Европа Плюс", stations.single().name)
-        assertEquals("https://radio.example/europe", stations.single().streamUrl)
-        assertTrue(stations.single().genre.contains("pop"))
+        assertEquals(2, stations.size)
+        val httpStation = stations.single { it.name == "HTTP only" }
+        assertEquals("http://radio.example/live", httpStation.streamUrl)
+        val resolvedStation = stations.single { it.name == "Европа Плюс" }
+        assertEquals("https://radio.example/europe", resolvedStation.streamUrl)
+        assertTrue(resolvedStation.genre.contains("pop"))
     }
 
     @Test fun importsUtf8StationPackFromZip() {
@@ -113,10 +114,15 @@ class RadioPluginTest {
         assertTrue(stations.single().genre.contains("Chill"))
     }
 
-    @Test fun rejectsEmptyOrUnsafeJsonStationPacks() {
+    @Test fun acceptsHttpStationPacksAndRejectsUnsafeOrEmptyPacks() {
+        val httpPack = RadioStationStore.parseJson(
+            """[{"name":"HTTP FM","url":"http://example.com/live"}]"""
+        )
+        assertEquals("http://example.com/live", httpPack.single().streamUrl)
+
         try {
-            RadioStationStore.parseJson("""[{"name":"Unsafe","url":"http://example.com/live"}]""")
-            fail("HTTP stream URLs must be rejected")
+            RadioStationStore.parseJson("""[{"name":"Unsafe","url":"javascript:alert(1)"}]""")
+            fail("Unsafe stream URLs must be rejected")
         } catch (_: IllegalArgumentException) { }
         try {
             RadioStationStore.parseJson("""{"stations":[]}""")
