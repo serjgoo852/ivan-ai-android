@@ -5,9 +5,6 @@ import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URLEncoder
 import java.net.URL
-import java.util.concurrent.Callable
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 object RadioStationCatalog {
     fun search(query: String, limit: Int = 12): List<RadioStation> {
