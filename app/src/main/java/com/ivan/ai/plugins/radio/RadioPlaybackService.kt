@@ -393,13 +393,6 @@ class RadioPlaybackService : Service() {
         prepared = false
         prepareStartedAtElapsedMs = 0L
         prepareRxBytesAtStart = TrafficStats.UNSUPPORTED.toLong()
-        runCatching {
-            player?.setOnPreparedListener(null)
-            player?.setOnCompletionListener(null)
-            player?.setOnInfoListener(null)
-            player?.setOnErrorListener(null)
-            player?.reset()
-        }
         runCatching { player?.release() }
         player = null
     }
