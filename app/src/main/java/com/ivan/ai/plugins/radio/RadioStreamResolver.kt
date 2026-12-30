@@ -115,7 +115,7 @@ internal object RadioStreamResolver {
                 }
                 val candidate = firstPlaylistEntry(body)
                 if (candidate != null) {
-                    if (++playlists > MAX_PLAYLIST_DEPTH) throw IOException("Слишком много вложенных плейлистов.")
+                    if (++playlists > MAX_PLAYLIST_DEPTH) throw ResolveFailure("PLAYLIST_PARSE", "Слишком много вложенных плейлистов.")
                     current = validatePlaybackUrl(URL(URL(current), candidate).toExternalForm())
                     Log.i(TAG, "PLAYLIST_RESOLVED depth=$playlists host=${URL(current).host}")
                     continue
@@ -167,7 +167,7 @@ internal object RadioStreamResolver {
 
     private fun validatePlaybackUrl(value: String): String {
         val uri = runCatching { URI(value.trim()) }.getOrNull()
-            ?: throw IOException("Некорректный URL аудиопотока.")
+            ?: throw ResolveFailure("URL_VALIDATION", "Некорректный URL аудиопотока.")
         val scheme = uri.scheme?.lowercase().orEmpty()
         val host = uri.host?.lowercase().orEmpty()
         if (host.isBlank() || uri.userInfo != null || uri.port !in -1..65535) {
