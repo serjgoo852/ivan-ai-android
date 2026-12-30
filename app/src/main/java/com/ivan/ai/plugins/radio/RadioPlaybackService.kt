@@ -289,7 +289,8 @@ class RadioPlaybackService : Service() {
             }
             val next = ExoPlayer.Builder(this).build(); player = next
             lastPlayerStage = "exoplayer_created"
-            next.setAudioAttributes(androidx.media3.common.AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
+            next.setAudioAttributes(androidx.media3.common.AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false)
+            next.volume = 1f
             next.setWakeMode(C.WAKE_MODE_NETWORK)
             next.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(state: Int) {
