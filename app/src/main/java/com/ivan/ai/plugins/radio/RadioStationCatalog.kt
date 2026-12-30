@@ -17,7 +17,9 @@ object RadioStationCatalog {
         // Keep the existing de1 mirror as a fallback while adding the all.api discovery routes.
         val allApi = "https://all.api.radio-browser.info/json/stations/search"
         val de1Api = "https://de1.api.radio-browser.info/json/stations/search"
-        val suffix = "&limit=40&hidebroken=true&order=clickcount&reverse=true"
+        // Do not let the directory's broken flag hide stations from discovery.
+        // Availability is a separate, explicit check and must not control search results.
+        val suffix = "&limit=40&order=clickcount&reverse=true"
         val endpoints = listOf(
             "$allApi?countrycode=RU&name=$encoded$suffix",
             "$allApi?name=$encoded$suffix",
@@ -39,28 +41,10 @@ object RadioStationCatalog {
             throw IllegalStateException("Не удалось связаться с каталогом радиостанций: $reason", failures.firstOrNull())
         }
 
-        // Probe a small batch concurrently: serial 9-second checks could leave the UI waiting
-        // several minutes when a directory returns dead stations.
-        val uniqueCandidates = RadioStationStore.deduplicate(candidates.values.toList())
-            .take(MAX_STREAM_CHECKS)
-        if (uniqueCandidates.isEmpty()) return emptyList()
-        val executor = Executors.newFixedThreadPool(MAX_PARALLEL_STREAM_CHECKS)
-        val available = try {
-            val tasks = uniqueCandidates.map { station ->
-                Callable { station to checkStream(station.streamUrl) }
-            }
-            executor.invokeAll(tasks, STREAM_CHECK_BATCH_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                .mapNotNull { future ->
-                    if (future.isCancelled) return@mapNotNull null
-                    runCatching { future.get() }.getOrNull()
-                }
-                .filter { (_, failure) -> failure == null }
-                .map { (station, _) -> station }
-                .take(safeLimit)
-        } finally {
-            executor.shutdownNow()
-        }
-        return RadioStationStore.deduplicate(available)
+        // Search is discovery only: return catalog matches even when a station is currently
+        // unreachable. Call checkStream() separately when the user explicitly requests a test
+        // or when playback starts; a temporary outage must not erase a station from search.
+        return RadioStationStore.deduplicate(candidates.values.toList()).take(safeLimit)
     }
 
     private fun fetchStations(endpoint: String): List<RadioStation> {
