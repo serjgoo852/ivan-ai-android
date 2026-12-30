@@ -17,6 +17,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.datasource.HttpDataSource
 import android.net.TrafficStats
 import android.os.Build
 import android.os.Handler
@@ -133,6 +134,7 @@ class RadioPlaybackService : Service() {
             ACTION_PLAY -> {
                 stationName = intent.getStringExtra(EXTRA_NAME).orEmpty()
                 stationUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
+                Log.i(TAG, "RADIO_REQUEST station=$stationName url=$stationUrl")
                 val selectedStation = RadioStationStore(this).all().firstOrNull { it.streamUrl == stationUrl }
                 metadataUrl = selectedStation?.metadataUrl ?: RadioMetadataDefaults.metadataUrl(stationUrl)
                 metadataSource = selectedStation?.metadataSource ?: MetadataSource.ICECAST_JSON
@@ -283,6 +285,7 @@ class RadioPlaybackService : Service() {
         if (attempt != playbackAttemptId || userPaused) return
         val host = runCatching { java.net.URL(streamUrl).host }.getOrDefault("?")
         lastStreamDiagnostic = "Host: $host; прямой URL"
+        Log.i(TAG, "RADIO_REQUEST station=$stationName url=$streamUrl")
         try {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.WAKE_LOCK) != PackageManager.PERMISSION_GRANTED) {
                 failTerminal("WAKE_LOCK_PERMISSION_MISSING: отсутствует android.permission.WAKE_LOCK"); return
@@ -306,6 +309,21 @@ class RadioPlaybackService : Service() {
                     if (next !== player || attempt != playbackAttemptId || userPaused) return
                     lastPlayerStage = "player_error: " + error.errorCodeName
                     Log.e(TAG, "EXOPLAYER_ERROR station=$stationName code=" + error.errorCodeName, error)
+                    var cause: Throwable? = error
+                    val visitedCauses = HashSet<Throwable>()
+                    while (cause != null && visitedCauses.add(cause)) {
+                        if (cause is HttpDataSource.InvalidResponseCodeException) {
+                            Log.e(
+                                TAG,
+                                "RADIO_HTTP_ERROR station=$stationName " +
+                                    "status=${cause.responseCode} " +
+                                    "requestUri=${cause.dataSpec.uri} " +
+                                    "headers=${cause.headerFields}"
+                            )
+                            break
+                        }
+                        cause = cause.cause
+                    }
                     failOrRetry("ExoPlayer: " + error.errorCodeName + ": " + (error.localizedMessage ?: "ошибка воспроизведения"))
                 }
                 override fun onIsPlayingChanged(isPlaying: Boolean) { if (next === player && attempt == playbackAttemptId && !userPaused && isPlaying) publish(STATUS_PLAYING, "В эфире: $stationName") }
