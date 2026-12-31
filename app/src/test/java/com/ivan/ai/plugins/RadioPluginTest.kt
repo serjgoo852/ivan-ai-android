@@ -152,6 +152,12 @@ class RadioPluginTest {
             "stream example",
             listOf("https://radio.example/stream", "station-example")
         ))
+        assertTrue(RadioStationCatalog.matchesSearchQuery(
+            "Local FM",
+            "Jazz",
+            "metadata icecast",
+            listOf("https://meta.example/metadata", "ICECAST_JSON")
+        ))
         assertFalse(RadioStationCatalog.matchesSearchQuery(
             "Jazz FM", "smooth jazz", "русская дискотека"
         ))
