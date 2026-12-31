@@ -884,7 +884,7 @@ class RadioDialog(
                     station.name,
                     station.genre,
                     query,
-                    listOf(station.streamUrl, station.id)
+                    listOf(station.streamUrl, station.metadataUrl.orEmpty(), station.metadataSource.name, station.id)
                 )
             val first = station.name.trim().firstOrNull()?.uppercaseChar()
             val letterMatch = when (val key = letterFilter) {
@@ -1388,7 +1388,7 @@ class RadioDialog(
                 station.name,
                 station.genre,
                 normalized,
-                listOf(station.streamUrl, station.id)
+                listOf(station.streamUrl, station.metadataUrl.orEmpty(), station.metadataSource.name, station.id)
             )
         }
         if (localMatches > 0) {
@@ -1418,7 +1418,7 @@ class RadioDialog(
                 station.name,
                 station.genre,
                 normalized,
-                listOf(station.streamUrl, station.id)
+                listOf(station.streamUrl, station.metadataUrl.orEmpty(), station.metadataSource.name, station.id)
             )
                         }
                         showStatus(RadioPluginBridge.STATUS_STOPPED,
