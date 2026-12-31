@@ -1315,7 +1315,9 @@ class RadioDialog(
             setStroke(dp(1), theme.dialogBorder)
             cornerRadius = dp(16).toFloat()
         })
-        alert.findViewById<TextView>(android.R.id.alertTitle)?.setTextColor(theme.textPrimary)
+        uiContext.resources.getIdentifier("alertTitle", "id", "android").takeIf { it != 0 }?.let { titleId ->
+            alert.findViewById<TextView>(titleId)?.setTextColor(theme.textPrimary)
+        }
         alert.findViewById<TextView>(android.R.id.message)?.setTextColor(theme.textSecondary)
         alert.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(theme.accent)
         alert.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(theme.textSecondary)
