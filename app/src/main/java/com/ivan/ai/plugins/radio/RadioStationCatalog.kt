@@ -15,7 +15,7 @@ object RadioStationCatalog {
         listOf("поп", "попса", "pop", "pop music", "dance pop", "russian pop", "эстрада"),
         listOf("новогоднее", "новогодний", "новый год", "нг", "christmas", "new year", "xmas",
             "holiday", "winter"),
-        listOf("русские", "русское", "русский", "russian", "russia")
+        listOf("русская", "русские", "русское", "русский", "russian", "russia")
     )
 
     fun search(query: String, limit: Int = 12): List<RadioStation> {
@@ -119,13 +119,20 @@ object RadioStationCatalog {
                 val stream = item.optString("url_resolved").ifBlank { item.optString("url") }.trim()
                 val name = item.optString("name").trim()
                 if (name.isBlank() || !RadioStation.isValidStreamUrl(stream)) return@mapNotNull null
+                val searchMetadata = listOf(
+                    "description", "category", "group", "country", "countrycode", "language",
+                    "source", "homepage", "favicon", "tags", "url", "url_resolved"
+                ).map { item.optString(it).trim() }
+                    .filter { it.isNotBlank() && !it.equals("null", true) }
+                    .joinToString(" ")
                 RadioStation(
                     "catalog_" + stream.hashCode().toUInt().toString(16),
                     name,
                     stream,
                     item.optString("tags").split(",").map { it.trim() }.filter { it.isNotBlank() }
                         .joinToString(", ").ifBlank { "Радио из каталога" },
-                    true
+                    true,
+                    searchMetadata = searchMetadata
                 )
             }
         } finally {
