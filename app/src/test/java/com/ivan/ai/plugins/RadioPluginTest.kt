@@ -124,6 +124,74 @@ class RadioPluginTest {
         } catch (_: IllegalArgumentException) { }
     }
 
+    @Test fun catalogSearchMatchesIndividualHashtagsAndTags() {
+        assertTrue(RadioStationCatalog.matchesSearchQuery(
+            "Jazz FM", "chillout, downtempo", "#downtempo"
+        ))
+    }
+
+    @Test fun catalogSearchMatchesMultipleWordsRegardlessOfOrder() {
+        assertTrue(RadioStationCatalog.matchesSearchQuery(
+            "Русская Дискотека", "dance, pop", "дискотека русская"
+        ))
+    }
+
+    @Test fun catalogSearchNormalizesYoToEAndIgnoresCase() {
+        assertTrue(RadioStationCatalog.matchesSearchQuery(
+            "Ёлка FM", "Новогодняя музыка", "ЕЛКА"
+        ))
+        assertTrue(RadioStationCatalog.matchesSearchQuery(
+            "ROCK RADIO", "Alternative", "rock"
+        ))
+    }
+
+    @Test fun catalogSearchIncludesUrlAndIdFieldsAndRejectsMissingMatches() {
+        assertTrue(RadioStationCatalog.matchesSearchQuery(
+            "Local FM",
+            "Jazz",
+            "stream example",
+            listOf("https://radio.example/stream", "station-example")
+        ))
+        assertTrue(RadioStationCatalog.matchesSearchQuery(
+            "Local FM",
+            "Jazz",
+            "metadata icecast",
+            listOf("https://meta.example/metadata", "ICECAST_JSON")
+        ))
+        assertFalse(RadioStationCatalog.matchesSearchQuery(
+            "Jazz FM", "smooth jazz", "русская дискотека"
+        ))
+    }
+
+    @Test fun catalogSearchIncludesImportedDescriptionCategoryGroupCountryAndLanguage() {
+        val station = RadioStationStore.parseJson(
+            """[{"name":"Field FM","url":"https://field.example/live","description":"regional news","category":"talk","group":"local","country":"Slovakia","language":"Slovak","source":"manual"}]"""
+        ).single()
+        assertTrue(RadioStationCatalog.matchesSearchQuery(
+            station.name, station.genre, "slovak regional talk local",
+            listOf(station.searchMetadata)
+        ))
+    }
+
+    @Test fun catalogSearchIncludesRadioBrowserCountryAndLanguage() {
+        val station = RadioStationStore.parseRadioBrowserJson(
+            """[{"name":"Country FM","url":"https://country.example/live","country":"Slovakia","language":"Slovak","tags":"news"}]"""
+        ).single()
+        assertTrue(RadioStationCatalog.matchesSearchQuery(
+            station.name, station.genre, "slovakia slovak",
+            listOf(station.searchMetadata)
+        ))
+    }
+
+    @Test fun catalogSearchKeepsHashtagAndNewYearSynonyms() {
+        assertTrue(RadioStationCatalog.matchesSearchQuery(
+            "Christmas Radio", "holiday, winter", "#christmas"
+        ))
+        assertTrue(RadioStationCatalog.matchesSearchQuery(
+            "Winter FM", "new year, christmas", "новогоднее"
+        ))
+    }
+
     @Test fun deduplicatesByCanonicalUrlAndNormalizedStationName() {
         val first = RadioStation("1", "Авторадио Минск", "https://RADIO.example/live/", userAdded = false)
         val sameUrl = RadioStation("2", "Другая подпись", "https://radio.example/live", userAdded = true)

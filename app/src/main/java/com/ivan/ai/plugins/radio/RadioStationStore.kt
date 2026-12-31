@@ -90,7 +90,8 @@ class RadioStationStore(context: Context) {
                     item.getString("id"), item.getString("name"), item.getString("url"),
                     item.optString("genre", "Моя станция"), true,
                     item.optString("metadata_url").takeIf { it.isNotBlank() && it != "null" },
-                    runCatching { MetadataSource.valueOf(item.optString("metadata_source", "ICECAST_JSON")) }.getOrDefault(MetadataSource.ICECAST_JSON)
+                    runCatching { MetadataSource.valueOf(item.optString("metadata_source", "ICECAST_JSON")) }.getOrDefault(MetadataSource.ICECAST_JSON),
+                    item.optString("search_metadata")
                 )
             }.getOrNull()
         }
@@ -101,7 +102,8 @@ class RadioStationStore(context: Context) {
         stations.forEach { station ->
             array.put(JSONObject().put("id", station.id).put("name", station.name)
                 .put("url", station.streamUrl).put("genre", station.genre)
-                .put("metadata_url", station.metadataUrl).put("metadata_source", station.metadataSource.name))
+                .put("metadata_url", station.metadataUrl).put("metadata_source", station.metadataSource.name)
+                .put("search_metadata", station.searchMetadata))
         }
         prefs.edit().putString(key, array.toString()).apply()
     }
@@ -127,9 +129,15 @@ class RadioStationStore(context: Context) {
                 val country = item.optString("country").trim()
                 val genre = listOf(tags, country).filter { it.isNotBlank() }
                     .joinToString(" · ").ifBlank { "Радио из Radio Browser" }
+                val searchMetadata = listOf(
+                    "country", "countrycode", "language", "homepage", "favicon",
+                    "description", "category", "group", "url", "url_resolved", "tags"
+                ).map { item.optString(it).trim() }
+                    .filter { it.isNotBlank() && !it.equals("null", true) }
+                    .joinToString(" ")
                 val id = item.optString("stationuuid").trim()
                     .ifBlank { "radio_browser_" + url.hashCode().toUInt().toString(16) }
-                val station = RadioStation(id, name, url, genre, false)
+                val station = RadioStation(id, name, url, genre, false, searchMetadata = searchMetadata)
                 if (parsed.none { sameStation(it, station) }) parsed += station
                 if (parsed.size >= MAX_IMPORTED_STATIONS) break
             }
@@ -191,7 +199,16 @@ class RadioStationStore(context: Context) {
                 }
                 val metadataSource = runCatching { MetadataSource.valueOf(item.optString("metadata_source", "ICECAST_JSON").uppercase()) }
                     .getOrDefault(MetadataSource.ICECAST_JSON)
-                val station = RadioStation(id, name, url, genre, true, metadataUrl, metadataSource)
+                val searchMetadata = listOf(
+                    "description", "category", "group", "country", "country_code", "countrycode",
+                    "language", "source", "homepage", "website", "favicon", "tags", "metadata_url",
+                    "metadata_source"
+                ).map { item.optString(it).trim() }
+                    .filter { it.isNotBlank() && !it.equals("null", true) }
+                    .joinToString(" ")
+                val station = RadioStation(
+                    id, name, url, genre, true, metadataUrl, metadataSource, searchMetadata
+                )
                 if (parsed.none { sameStation(it, station) }) parsed += station
             }
             require(parsed.isNotEmpty()) { "В JSON-пакете нет корректных станций." }

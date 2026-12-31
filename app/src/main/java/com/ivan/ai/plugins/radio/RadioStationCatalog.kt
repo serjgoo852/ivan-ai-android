@@ -8,8 +8,16 @@ import java.net.URL
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.Locale
 
 object RadioStationCatalog {
+    private val synonymGroups = listOf(
+        listOf("поп", "попса", "pop", "pop music", "dance pop", "russian pop", "эстрада"),
+        listOf("новогоднее", "новогодний", "новый год", "нг", "christmas", "new year", "xmas",
+            "holiday", "winter"),
+        listOf("русская", "русские", "русское", "русский", "russian", "russia")
+    )
+
     fun search(query: String, limit: Int = 12): List<RadioStation> {
         require(query.isNotBlank()) { "Укажи название станции или жанр." }
         val safeLimit = limit.coerceIn(1, 25)
@@ -56,6 +64,45 @@ object RadioStationCatalog {
         return RadioStationStore.deduplicate(available)
     }
 
+    /**
+     * Match every query token against any available station field, independent of order.
+     * Hashtags are token separators; punctuation and repeated whitespace are normalized.
+     */
+    fun matchesSearchQuery(
+        name: String,
+        tags: String,
+        query: String,
+        additionalFields: List<String> = emptyList()
+    ): Boolean {
+        val queryGroups = searchTokenAlternatives(query)
+        if (queryGroups.isEmpty()) return false
+        val stationTokens = (listOf(name, tags) + additionalFields)
+            .flatMap(::normalizedSearchTokens)
+            .toSet()
+        return queryGroups.all { alternatives ->
+            alternatives.any { stationTokens.containsAll(it) }
+        }
+    }
+
+    private fun searchTokenAlternatives(query: String): List<List<List<String>>> =
+        normalizedSearchTokens(query).map { token ->
+            val synonyms = synonymGroups.firstOrNull { group ->
+                group.any { alias -> token in normalizedSearchTokens(alias) }
+            }
+            val alternatives = linkedSetOf<List<String>>()
+            alternatives += listOf(token)
+            synonyms.orEmpty().forEach { alias ->
+                normalizedSearchTokens(alias).takeIf { it.isNotEmpty() }?.let(alternatives::add)
+            }
+            alternatives.toList()
+        }
+
+    private fun normalizedSearchTokens(value: String): List<String> =
+        value.lowercase(Locale.ROOT)
+            .replace('ё', 'е')
+            .split(Regex("[^\\p{L}\\p{N}]+"))
+            .filter { it.isNotBlank() }
+
     private fun fetchStations(endpoint: String): List<RadioStation> {
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8_000
@@ -72,13 +119,20 @@ object RadioStationCatalog {
                 val stream = item.optString("url_resolved").ifBlank { item.optString("url") }.trim()
                 val name = item.optString("name").trim()
                 if (name.isBlank() || !RadioStation.isValidStreamUrl(stream)) return@mapNotNull null
+                val searchMetadata = listOf(
+                    "description", "category", "group", "country", "countrycode", "language",
+                    "source", "homepage", "favicon", "tags", "url", "url_resolved"
+                ).map { item.optString(it).trim() }
+                    .filter { it.isNotBlank() && !it.equals("null", true) }
+                    .joinToString(" ")
                 RadioStation(
                     "catalog_" + stream.hashCode().toUInt().toString(16),
                     name,
                     stream,
                     item.optString("tags").split(",").map { it.trim() }.filter { it.isNotBlank() }
                         .joinToString(", ").ifBlank { "Радио из каталога" },
-                    true
+                    true,
+                    searchMetadata = searchMetadata
                 )
             }
         } finally {
