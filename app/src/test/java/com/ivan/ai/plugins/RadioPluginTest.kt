@@ -163,6 +163,26 @@ class RadioPluginTest {
         ))
     }
 
+    @Test fun catalogSearchIncludesImportedDescriptionCategoryGroupCountryAndLanguage() {
+        val station = RadioStationStore.parseJson(
+            """[{"name":"Field FM","url":"https://field.example/live","description":"regional news","category":"talk","group":"local","country":"Slovakia","language":"Slovak","source":"manual"}]"""
+        ).single()
+        assertTrue(RadioStationCatalog.matchesSearchQuery(
+            station.name, station.genre, "slovak regional talk local",
+            listOf(station.searchMetadata)
+        ))
+    }
+
+    @Test fun catalogSearchIncludesRadioBrowserCountryAndLanguage() {
+        val station = RadioStationStore.parseRadioBrowserJson(
+            """[{"name":"Country FM","url":"https://country.example/live","country":"Slovakia","language":"Slovak","tags":"news"}]"""
+        ).single()
+        assertTrue(RadioStationCatalog.matchesSearchQuery(
+            station.name, station.genre, "slovakia slovak",
+            listOf(station.searchMetadata)
+        ))
+    }
+
     @Test fun catalogSearchKeepsHashtagAndNewYearSynonyms() {
         assertTrue(RadioStationCatalog.matchesSearchQuery(
             "Christmas Radio", "holiday, winter", "#christmas"
