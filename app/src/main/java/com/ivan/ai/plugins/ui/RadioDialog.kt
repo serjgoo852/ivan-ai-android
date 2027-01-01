@@ -139,7 +139,10 @@ class RadioDialog(
         }
         header.addView(TextView(uiContext).apply {
             text = s(R.string.radio_card_title)
-            textSize = 18f
+            textSize = 14f
+            maxLines = 1
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(theme.textPrimary)
         }, LinearLayout.LayoutParams(0, dp(44), 1f))
@@ -534,8 +537,9 @@ class RadioDialog(
         }
         root.addView(stationListFrame, LinearLayout.LayoutParams(-1, -2))
 
-        val dialogContent = android.widget.FrameLayout(uiContext)
-        val scrollBottomSpacer = View(uiContext)
+        val dialogContent = LinearLayout(uiContext).apply {
+            orientation = LinearLayout.VERTICAL
+        }
         scroll = ScrollView(uiContext).apply {
             isFillViewport = true
             clipChildren = false
@@ -543,7 +547,7 @@ class RadioDialog(
             setPadding(0, dp(2), 0, dp(8))
             addView(root, ViewGroup.LayoutParams(-1, if (fullscreen) -1 else -2))
         }
-        dialogContent.addView(scroll, android.widget.FrameLayout.LayoutParams(-1, -1))
+        dialogContent.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         lateinit var scrollUpButton: TextView
         lateinit var scrollDownButton: TextView
@@ -584,25 +588,20 @@ class RadioDialog(
         scrollButtonsRow.addView(scrollDownButton)
         dialogContent.addView(
             scrollButtonsRow,
-            android.widget.FrameLayout.LayoutParams(
+            LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM or Gravity.END
+                ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
+                gravity = Gravity.END
                 rightMargin = dp(12)
-                bottomMargin = dp(12)
+                topMargin = dp(4)
+                bottomMargin = dp(4)
             }
         )
 
         fun updateScrollButtons() {
-            val reservedBottom = if (scrollBottomSpacer.parent === root) dp(64) else 0
-            val contentHeight = (root.height - reservedBottom).coerceAtLeast(0)
-            val needsControls = scroll.height > 0 && contentHeight > scroll.height
-            if (needsControls && scrollBottomSpacer.parent !== root) {
-                root.addView(scrollBottomSpacer, LinearLayout.LayoutParams(-1, dp(64)))
-            } else if (!needsControls && scrollBottomSpacer.parent === root) {
-                root.removeView(scrollBottomSpacer)
-            }
+            val needsControls = scroll.height > 0 &&
+                (scroll.canScrollVertically(-1) || scroll.canScrollVertically(1))
             scrollButtonsRow.visibility = if (needsControls) View.VISIBLE else View.GONE
             scrollUpButton.visibility = if (scroll.canScrollVertically(-1)) View.VISIBLE else View.INVISIBLE
             scrollDownButton.visibility = if (scroll.canScrollVertically(1)) View.VISIBLE else View.INVISIBLE
@@ -823,7 +822,8 @@ class RadioDialog(
             }
         }
         selectedIndex = if (allStations.isEmpty()) 0 else selectedIndex.coerceIn(0, allStations.lastIndex)
-        currentStation.text = allStations.getOrNull(selectedIndex)?.name ?: s(R.string.radio_station_not_selected)
+        currentStation.text = allStations.getOrNull(selectedIndex)?.name?.let(::displayStationName)
+            ?: s(R.string.radio_station_not_selected)
 
         val alphabetLocale = uiContext.resources.configuration.locales[0]
         val alphabetLetters = if (alphabetLocale.language.equals("ru", ignoreCase = true)) {
@@ -936,7 +936,7 @@ class RadioDialog(
                 gravity = Gravity.CENTER_VERTICAL
             }
             stationTitleRow.addView(TextView(uiContext).apply {
-                text = station.name
+                text = displayStationName(station.name)
                 textSize = 15f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(theme.textPrimary)
@@ -1664,6 +1664,13 @@ class RadioDialog(
         cornerRadius = dp(14).toFloat()
         setStroke(dp(1), theme.cardBorder)
     }
+
+    private fun displayStationName(value: String): String =
+        value.trim()
+            .replace(Regex("""^(?:[.:…·]+\s*)+"""), "")
+            .replace(Regex("""(?:\s*[.:…·]+)+$"""), "")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
 
     private fun sanitizeRadioMessage(value: String): String =
         value.replace(Regex("""\[([^\]]+)]\([^)]+\)"""), "$1")
