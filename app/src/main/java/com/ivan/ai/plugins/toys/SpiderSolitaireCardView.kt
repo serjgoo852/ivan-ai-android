@@ -64,7 +64,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 textSize = 12f
                 setTextColor(0xFFFFFFFF.toInt())
                 backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF267D91.toInt())
-                setOnClickListener(action)
+                setOnClickListener { action() }
             }, LayoutParams(0, dp(44), 1f).apply { marginStart = if (row.childCount == 0) 0 else dp(4) })
         }
         button(label("Сдать", "Deal")) { dealStock() }
