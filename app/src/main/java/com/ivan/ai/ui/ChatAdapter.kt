@@ -129,7 +129,7 @@ class ChatAdapter(
             ToyGameRuntime.state.collect { snapshot ->
                 // ToyGameCardView observes the runtime directly. Rebinding the RecyclerView
                 // every 260 ms interrupts touch handling and resets button listeners.
-                if (snapshot == null) removePluginCards(ChatMessageType.GAME)
+                if (snapshot == null && messages.none { it.type == ChatMessageType.GAME && it.content == "spider_solitaire" }) removePluginCards(ChatMessageType.GAME)
             }
         }
         notesStateJob = scope.launch {
