@@ -445,8 +445,10 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                         if (s.selectedColumn != downColumn || s.selectedIndex != downIndex) {
                             this@SpiderSolitaireCardView.selectOrMove(downColumn, downIndex)
                         }
-                        if (state.selectedColumn == downColumn) this@SpiderSolitaireCardView.selectOrMove(destination,
-                            state.columns[destination].lastIndex)
+                        val currentState = this@SpiderSolitaireCardView.state
+                        if (currentState.selectedColumn == downColumn) {
+                            this@SpiderSolitaireCardView.selectOrMove(destination, currentState.columns[destination].lastIndex)
+                        }
                     } else if (downColumn >= 0) {
                         val now = event.eventTime
                         if (now - lastTapTime < 330 && downColumn == lastTapColumn && downIndex == lastTapIndex) {
