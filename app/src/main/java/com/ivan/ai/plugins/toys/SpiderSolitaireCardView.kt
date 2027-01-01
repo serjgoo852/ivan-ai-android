@@ -321,9 +321,6 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         private var downY = 0f
         private var downColumn = -1
         private var downIndex = -1
-        private var lastTapTime = 0L
-        private var lastTapColumn = -1
-        private var lastTapIndex = -1
         private var dragging = false
 
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -424,6 +421,11 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                     paint.style = Paint.Style.STROKE
                     emptyRect.set(left, dp(5).toFloat(), left + cardWidth, dp(5).toFloat() + cardHeight)
                     canvas.drawRoundRect(emptyRect, dp(3).toFloat(), dp(3).toFloat(), paint)
+                    if (pressedColumn == column) {
+                        paint.color = 0xFFFFD66B.toInt()
+                        paint.strokeWidth = dp(2).toFloat()
+                        canvas.drawRoundRect(emptyRect, dp(3).toFloat(), dp(3).toFloat(), paint)
+                    }
                     paint.style = Paint.Style.FILL
                 }
             }
@@ -485,6 +487,9 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 MotionEvent.ACTION_UP -> {
                     parent?.requestDisallowInterceptTouchEvent(false)
                     if (event.y >= height - dp(28) && event.x < dp(100)) {
+                        pressedColumn = -1
+                        pressedIndex = -1
+                        postInvalidateOnAnimation()
                         this@SpiderSolitaireCardView.dealStock()
                         return true
                     }
@@ -498,14 +503,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                             this@SpiderSolitaireCardView.selectOrMove(destination, currentState.columns[destination].lastIndex)
                         }
                     } else if (downColumn >= 0) {
-                        val now = event.eventTime
-                        if (now - lastTapTime < 330 && downColumn == lastTapColumn && downIndex == lastTapIndex) {
-                            this@SpiderSolitaireCardView.autoMove(downColumn, downIndex)
-                            lastTapTime = 0L
-                        } else {
-                            this@SpiderSolitaireCardView.selectOrMove(downColumn, downIndex)
-                            lastTapTime = now; lastTapColumn = downColumn; lastTapIndex = downIndex
-                        }
+                        this@SpiderSolitaireCardView.selectOrMove(downColumn, downIndex)
                     }
                     pressedColumn = -1
                     pressedIndex = -1
