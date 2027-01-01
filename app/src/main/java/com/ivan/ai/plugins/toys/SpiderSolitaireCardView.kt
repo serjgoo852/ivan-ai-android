@@ -75,11 +75,11 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         val firstRow = LinearLayout(context).apply { orientation = HORIZONTAL }
         addAction(firstRow, label("Отмена", "Undo")) { undo() }
         addAction(firstRow, label("Подсказка", "Hint")) { showHint() }
-        addAction(firstRow, label("Новая", "New")) { newGame(state.difficulty) }
+        addAction(firstRow, label("Новая партия", "New game")) { newGame(state.difficulty) }
         addView(firstRow, LayoutParams(-1, dp(42)).apply { topMargin = dp(3) })
 
         val secondRow = LinearLayout(context).apply { orientation = HORIZONTAL }
-        addAction(secondRow, label("Раздать", "Deal")) { dealStock() }
+        addAction(secondRow, label("Добор 10 карт", "Deal 10 cards")) { dealStock() }
         addAction(secondRow, label("На весь экран", "Fullscreen")) { onFullscreen?.invoke() }
         addAction(secondRow, label("Закрыть", "Close")) { onClose?.invoke() }
         addView(secondRow, LayoutParams(-1, dp(42)).apply { topMargin = dp(3) })
@@ -321,10 +321,17 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             cardHeight = min(cardWidth * 1.38f, dp(66).toFloat()).coerceAtLeast(dp(38).toFloat())
             val maxCards = max(1, s.columns.maxOfOrNull { it.size } ?: 1)
             val usable = max(dp(24).toFloat(), height - cardHeight - dp(30).toFloat())
-            verticalStep = if (maxCards <= 1) dp(12).toFloat() else
-                min(cardHeight * .27f, usable / (maxCards - 1)).coerceAtLeast(dp(4).toFloat())
+            val compressedStep = if (maxCards <= 1) cardHeight * .24f else
+                min(cardHeight * .30f, usable / (maxCards - 1)).coerceAtLeast(dp(3).toFloat())
+            verticalStep = compressedStep
             for (column in 0 until 10) {
                 val left = side + column * (cardWidth + gap)
+                if (column > 0) {
+                    paint.color = 0x6679DCCB
+                    paint.strokeWidth = dp(0.7f.toInt().coerceAtLeast(1)).toFloat()
+                    canvas.drawLine(left - gap / 2f, dp(3).toFloat(), left - gap / 2f,
+                        height - dp(25).toFloat(), paint)
+                }
                 val cards = s.columns[column]
                 val targetHint = s.hintTo == column
                 paint.color = when {
@@ -370,11 +377,6 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                     paint.style = Paint.Style.FILL
                 }
             }
-            paint.color = 0xFFE8D49B.toInt()
-            paint.textAlign = Paint.Align.LEFT
-            paint.textSize = dp(11).toFloat()
-            paint.typeface = Typeface.DEFAULT_BOLD
-            canvas.drawText(label("Колода: ${s.stock.size / 10}", "Stock: ${s.stock.size / 10}"), dp(4).toFloat(), height - dp(7).toFloat(), paint)
             for (i in 0 until s.completed) {
                 val x = width - dp(9 + i * 13).toFloat()
                 paint.color = 0xFFE9D7AA.toInt()
@@ -400,13 +402,13 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             paint.color = color
             paint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             paint.textAlign = Paint.Align.LEFT
-            paint.textSize = min(cardWidth * .36f, dp(15).toFloat())
             val rank = rankLabel(card.rank)
-            canvas.drawText(rank, left + dp(2), top + paint.textSize, paint)
-            paint.textSize = min(cardWidth * .34f, dp(14).toFloat())
-            canvas.drawText(suitSymbol(card.suit), left + dp(2), top + paint.textSize + dp(11), paint)
+            val indexText = "$rank${suitSymbol(card.suit)}"
+            paint.textSize = min(cardWidth * .43f, dp(17).toFloat()).coerceAtLeast(dp(10).toFloat())
+            canvas.drawText(indexText, left + dp(2), top + paint.textSize + dp(1), paint)
             paint.textAlign = Paint.Align.RIGHT
-            canvas.drawText(rank, left + cardWidth - dp(2), top + cardHeight - dp(3).toFloat(), paint)
+            paint.textSize = min(cardWidth * .30f, dp(12).toFloat()).coerceAtLeast(dp(9).toFloat())
+            canvas.drawText(indexText, left + cardWidth - dp(2), top + cardHeight - dp(3).toFloat(), paint)
             paint.textAlign = Paint.Align.CENTER
             paint.textSize = min(cardWidth * .46f, dp(18).toFloat())
             canvas.drawText(suitSymbol(card.suit), left + cardWidth / 2f, top + cardHeight * .68f, paint)
