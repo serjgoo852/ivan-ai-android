@@ -302,6 +302,9 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         private val selectedRect = RectF()
         private val emptyRect = RectF()
         private val completedRect = RectF()
+        private val pressedRect = RectF()
+        private var pressedColumn = -1
+        private var pressedIndex = -1
         private var cardHeight = 0f
         private var boardSide = 0f
         private var boardGap = 0f
@@ -315,6 +318,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         private var lastTapColumn = -1
         private var lastTapIndex = -1
         private var dragging = false
+        private var selectionHandledOnDown = false
 
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             super.onSizeChanged(w, h, oldw, oldh)
@@ -349,7 +353,8 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 .coerceAtLeast(dp(28).toFloat())
             val advances = maxAdvanceUnits
             val usable = (height - cardHeight - dp(10).toFloat()).coerceAtLeast(1f)
-            verticalStep = min(cardHeight * .30f, usable / advances).coerceAtLeast(1f)
+            // Keep a readable exposed strip for each face-up card while fitting long cascades.
+            verticalStep = min(cardHeight * .42f, usable / advances).coerceAtLeast(dp(8).toFloat())
             for (column in 0 until 10) {
                 val left = boardSide + column * (cardWidth + boardGap)
                 if (column > 0) {
@@ -394,6 +399,20 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                     canvas.drawRoundRect(selectedRect, dp(4).toFloat(), dp(4).toFloat(), paint)
                     paint.style = Paint.Style.FILL
                 }
+                if (pressedColumn == column && pressedIndex in cards.indices &&
+                    (s.selectedColumn != pressedColumn || s.selectedIndex != pressedIndex)) {
+                    var pressedTop = dp(5).toFloat()
+                    for (index in 0 until pressedIndex) {
+                        pressedTop += verticalStep * if (cards[index].faceUp) 1.12f else 0.78f
+                    }
+                    val stackBottom = cardTop - verticalStep * if (cards.last().faceUp) 1.12f else 0.78f
+                    pressedRect.set(left, pressedTop, left + cardWidth, stackBottom + cardHeight)
+                    paint.color = 0xFFFFD66B.toInt()
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = dp(2).toFloat()
+                    canvas.drawRoundRect(pressedRect, dp(4).toFloat(), dp(4).toFloat(), paint)
+                    paint.style = Paint.Style.FILL
+                }
                 if (cards.isEmpty()) {
                     paint.color = 0x5579DCCB
                     paint.style = Paint.Style.STROKE
@@ -428,13 +447,15 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             paint.typeface = faceTypeface
             paint.textAlign = Paint.Align.LEFT
             val rank = rankLabel(card.rank)
-            val textSize = min(cardWidth * .82f, min(dp(23).toFloat(), cardHeight * .52f)).coerceAtLeast(dp(10).toFloat())
+            // A compact single-line face keeps both rank and suit inside the exposed strip.
+            val textSize = min(cardWidth * .34f, min(dp(11).toFloat(), cardHeight * .25f)).coerceAtLeast(dp(7).toFloat())
             paint.textSize = textSize
             val textX = left + dp(2)
-            canvas.drawText(rank, textX, top + textSize + dp(2), paint)
-            // Keep the suit visible even when rank + suit cannot fit on one line.
-            paint.textSize = (textSize * .82f).coerceAtLeast(dp(8).toFloat())
-            canvas.drawText(suitSymbol(card.suit), textX, top + textSize * 1.82f + dp(2), paint)
+            val baseline = top + textSize + dp(1)
+            canvas.drawText(rank, textX, baseline, paint)
+            val rankWidth = paint.measureText(rank)
+            paint.textSize = (textSize * .88f).coerceAtLeast(dp(6).toFloat())
+            canvas.drawText(suitSymbol(card.suit), textX + rankWidth + dp(1), baseline, paint)
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -444,6 +465,11 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                     downX = event.x; downY = event.y; dragging = false
                     val hit = locate(event.x, event.y, s)
                     downColumn = hit.first; downIndex = hit.second
+                    pressedColumn = downColumn
+                    pressedIndex = downIndex
+                    selectionHandledOnDown = false
+                    // Give immediate visual feedback on finger-down; commit selection on ACTION_UP.
+                    postInvalidateOnAnimation()
                     parent?.requestDisallowInterceptTouchEvent(true)
                     return true
                 }
@@ -476,10 +502,16 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                             lastTapTime = now; lastTapColumn = downColumn; lastTapIndex = downIndex
                         }
                     }
+                    pressedColumn = -1
+                    pressedIndex = -1
+                    postInvalidateOnAnimation()
                     return true
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     parent?.requestDisallowInterceptTouchEvent(false)
+                    pressedColumn = -1
+                    pressedIndex = -1
+                    postInvalidateOnAnimation()
                     return true
                 }
             }
@@ -487,10 +519,11 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         }
 
         private fun locate(x: Float, y: Float, s: SpiderState): Pair<Int, Int> {
-            val column = ((x - boardSide) / (cardWidth + boardGap)).toInt()
-            if (column !in 0..9 || x < boardSide || x > width - boardSide) return -1 to -1
+            if (cardWidth <= 0f || x < boardSide || x > width - boardSide) return -1 to -1
+            val column = ((x - boardSide) / (cardWidth + boardGap)).toInt().coerceIn(0, 9)
             val cards = s.columns[column]
-            if (cards.isEmpty()) return column to -1
+            // Empty columns accept taps throughout the board's vertical play area.
+            if (cards.isEmpty()) return if (y >= 0f && y <= height.toFloat()) column to -1 else -1 to -1
             var top = dp(5).toFloat()
             var hit = 0
             for (index in cards.indices) {
