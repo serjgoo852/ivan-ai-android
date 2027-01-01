@@ -320,7 +320,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 if (column > 0) {
                     paint.color = 0x6679DCCB
                     paint.strokeWidth = dp(1).toFloat()
-                    canvas.drawLine(left - boardGap / 2f, dp(3).toFloat(), left - gap / 2f,
+                    canvas.drawLine(left - boardGap / 2f, dp(3).toFloat(), left - boardGap / 2f,
                         height - dp(25).toFloat(), paint)
                 }
                 val cards = s.columns[column]
