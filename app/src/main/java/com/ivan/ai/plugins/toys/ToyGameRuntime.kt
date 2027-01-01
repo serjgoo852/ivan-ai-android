@@ -277,7 +277,7 @@ object ToyGameRuntime {
         handler.removeCallbacks(tickRunnable); handler.removeCallbacks(melodyRunnable)
         current.reset()
         publish()
-        handler.postDelayed(tickRunnable, if (current.id == ToyGameId.TETRIS) current.tickDelay() else 260L)
+        handler.postDelayed(tickRunnable, current.tickDelay())
         startMelody()
     }
     fun togglePause() {
@@ -287,7 +287,7 @@ object ToyGameRuntime {
         handler.removeCallbacks(tickRunnable); handler.removeCallbacks(melodyRunnable)
         publish()
         if (!current.paused) {
-            handler.postDelayed(tickRunnable, if (current.id == ToyGameId.TETRIS) current.tickDelay() else 260L)
+            handler.postDelayed(tickRunnable, current.tickDelay())
             startMelody()
         } else stopAudio()
     }
@@ -486,7 +486,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         controlsPanel.orientation = VERTICAL
         options.orientation = HORIZONTAL
         options.gravity = Gravity.CENTER
-        listOf(sound, pause, melody).forEach {
+        listOf(sound, speed, pause, melody).forEach {
             it.isAllCaps = false
             it.isSingleLine = true
             it.maxLines = 1
@@ -640,8 +640,8 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 ToyGameRuntime.state.collect { snapshot ->
                     if (snapshot != null && snapshot.gameId == gameId) {
                         val statusText = if (gameId == ToyGameId.WOLF_EGGS) {
-                            label("Уровень ${snapshot.level} · Счёт: ${snapshot.score} · Рекорд: ${snapshot.highScore}\\nРазбито: ${snapshot.misses} · Жизни: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}",
-                                "Level ${snapshot.level} · Score: ${snapshot.score} · Best: ${snapshot.highScore}\\nBroken: ${snapshot.misses} · Lives: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}")
+                            label("Уровень ${snapshot.level} · Счёт: ${snapshot.score} · Рекорд: ${snapshot.highScore}\nРазбито: ${snapshot.misses} · Жизни: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}",
+                                "Level ${snapshot.level} · Score: ${snapshot.score} · Best: ${snapshot.highScore}\nBroken: ${snapshot.misses} · Lives: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}")
                         } else {
                             label("Счёт: ${snapshot.score} · Уровень: ${snapshot.level} · Линии: ${snapshot.lines} · Рекорд: ${snapshot.highScore}",
                                 "Score: ${snapshot.score} · Level: ${snapshot.level} · Lines: ${snapshot.lines} · Best: ${snapshot.highScore}")
