@@ -595,7 +595,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             spiderPanel.layoutParams = LayoutParams(-1, if (fullscreen) 0 else dp(480), if (fullscreen) 1f else 0f).apply {
                 topMargin = if (fullscreen) 0 else dp(4)
             }
-            spiderPanel.bind(close) { this.onFullscreen?.invoke() }
+            spiderPanel.bind(close, fullscreen) { this.onFullscreen?.invoke() }
             return
         }
         spiderPanel.visibility = GONE
