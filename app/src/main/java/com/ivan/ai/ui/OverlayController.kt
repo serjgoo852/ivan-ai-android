@@ -1062,7 +1062,9 @@ class OverlayController(private val context: Context) {
                             showNotesNavigation(notesNavigation)
                             finishAssistantReply(pluginResult.message)
                         } else if (pluginResult.isGameCommand) {
-                            if (pluginResult.gameId != "spider_solitaire") {
+                            if (pluginResult.gameId == "spider_solitaire") {
+                                ToyGameRuntime.close()
+                            } else {
                                 ToyGameRuntime.start(context, if (pluginResult.gameId == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS)
                             }
                             upsertGameCard(pluginResult.gameId)
@@ -1284,7 +1286,9 @@ class OverlayController(private val context: Context) {
         val store = InstalledPluginStore(context)
         val pack = store.toysPackage() ?: return
         if (!com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(pack.id, true)) return
-        if (gameId != "spider_solitaire") {
+        if (gameId == "spider_solitaire") {
+            ToyGameRuntime.close()
+        } else {
             ToyGameRuntime.start(context, if (gameId == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS)
         }
         upsertGameCard(gameId)
