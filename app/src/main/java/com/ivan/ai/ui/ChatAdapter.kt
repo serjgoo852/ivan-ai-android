@@ -90,8 +90,12 @@ class ChatAdapter(
         installedPlugins = InstalledPluginStore(recyclerView.context)
         pluginPreferences = PluginPreferences(recyclerView.context)
         messages.lastOrNull { it.type == ChatMessageType.GAME }?.let { saved ->
-            val gameId = if (saved.content == "tetris") com.ivan.ai.plugins.toys.ToyGameId.TETRIS else com.ivan.ai.plugins.toys.ToyGameId.WOLF_EGGS
-            if (isPluginCardInstalled(ChatMessageType.GAME) && ToyGameRuntime.state.value == null) {
+            val gameId = when (saved.content) {
+                "tetris" -> com.ivan.ai.plugins.toys.ToyGameId.TETRIS
+                "wolf_eggs" -> com.ivan.ai.plugins.toys.ToyGameId.WOLF_EGGS
+                else -> null
+            }
+            if (gameId != null && isPluginCardInstalled(ChatMessageType.GAME) && ToyGameRuntime.state.value == null) {
                 ToyGameRuntime.start(recyclerView.context, gameId)
             }
         }
@@ -554,7 +558,11 @@ class ChatAdapter(
                 setPadding(dp(context, 12), dp(context, 6), dp(context, 12), dp(context, 6))
             }
             topBar.addView(TextView(context).apply {
-                text = AppLanguage.wrap(context).getString(if (gameId == "tetris") R.string.ui_toys_tetris else R.string.ui_toys_wolf_eggs)
+                text = when (gameId) {
+                    "tetris" -> AppLanguage.wrap(context).getString(R.string.ui_toys_tetris)
+                    "spider_solitaire" -> if (AppLanguage.current(context) == "en") "Spider Solitaire" else "Пасьянс Паук"
+                    else -> AppLanguage.wrap(context).getString(R.string.ui_toys_wolf_eggs)
+                }
                 textSize = 17f
                 setTextColor(0xFFFFFFFF.toInt())
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
