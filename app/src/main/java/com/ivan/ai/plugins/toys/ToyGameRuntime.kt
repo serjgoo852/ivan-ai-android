@@ -602,8 +602,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                         } else {
                             label("Счёт: ${snapshot.score} · Уровень: ${snapshot.level} · Линии: ${snapshot.lines} · Рекорд: ${snapshot.highScore}",
                                 "Score: ${snapshot.score} · Level: ${snapshot.level} · Lines: ${snapshot.lines} · Best: ${snapshot.highScore}")
-                        } + if (snapshot.gameOver) "\n" + label("КОНЕЦ ИГРЫ", "GAME OVER")
-                            else if (snapshot.paused) "\n" + label("ПАУЗА", "PAUSED") else ""
+                        } + if (snapshot.paused && !snapshot.gameOver) "\n" + label("ПАУЗА", "PAUSED") else ""
                         setTextIfChanged(status, statusText)
                         setTextIfChanged(sound, label(
                             if (snapshot.soundEnabled) "ЗВУК: ВКЛ" else "ЗВУК: ВЫКЛ",
@@ -699,12 +698,12 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             // The compact chat card is operated by touch, so lane targets must be
             // comfortably larger than the Android minimum. Landscape keeps a
             // shorter target only where horizontal space is limited.
-            val wolfButtonHeight = if (landscape) dp(48) else dp(68)
+            val wolfButtonHeight = if (landscape) dp(44) else dp(52)
             for (rowIndex in 0 until wolfControls.childCount) {
                 val row = wolfControls.getChildAt(rowIndex) as? LinearLayout ?: continue
                 row.layoutParams = (row.layoutParams as LayoutParams).apply {
                     height = -2
-                    topMargin = if (landscape) dp(2) else dp(3)
+                    topMargin = if (landscape) dp(1) else dp(2)
                 }
                 for (buttonIndex in 0 until row.childCount) {
                     val button = row.getChildAt(buttonIndex)
@@ -732,8 +731,8 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 topMargin = dp(if (landscape) 1 else 4)
             }
             restart.minimumHeight = 0
-            restart.layoutParams = LayoutParams(-1, dp(if (landscape) 32 else 46)).apply {
-                topMargin = dp(if (landscape) 2 else 5)
+            restart.layoutParams = LayoutParams(-1, dp(if (landscape) 30 else 38)).apply {
+                topMargin = dp(if (landscape) 1 else 3)
             }
         }
 
@@ -845,12 +844,8 @@ private class ToyBoardView(context: Context) : View(context) {
         if (state.gameId == ToyGameId.WOLF_EGGS) drawWolfScene(canvas, state) else drawTetrisScreen(canvas, state)
         if (state.paused || state.gameOver) {
             p.style = Paint.Style.FILL
-            // Game Over remains fully bright; only the temporary pause state dims the board.
-            if (state.paused) {
-                p.color = 0x88001010.toInt()
-                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
-            }
-            p.color = 0xFFFFE58A.toInt()
+            p.color = if (state.gameOver) 0xC900101B.toInt() else 0x9900101B.toInt()
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
             p.textAlign = Paint.Align.CENTER
             p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             val english = AppLanguage.current(context) == "en"
@@ -863,13 +858,27 @@ private class ToyBoardView(context: Context) : View(context) {
             p.textSize = minOf(width * .075f, height * .13f)
             val maxTextWidth = width * .90f
             if (p.measureText(headline) > maxTextWidth) p.textSize *= maxTextWidth / p.measureText(headline)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = maxOf(2f, width * .006f)
+            p.strokeJoin = Paint.Join.ROUND
+            p.color = 0xFF10263F.toInt()
+            canvas.drawText(headline, width / 2f, height * .47f, p)
+            p.style = Paint.Style.FILL
+            p.color = if (state.gameOver) 0xFFFFD36A.toInt() else 0xFFEAF6FF.toInt()
             canvas.drawText(headline, width / 2f, height * .47f, p)
             if (state.gameOver) {
                 val prompt = if (english) "PRESS PLAY AGAIN" else "НАЖМИТЕ «ИГРАТЬ ЗАНОВО»"
                 p.textSize = minOf(width * .034f, height * .065f)
                 if (p.measureText(prompt) > maxTextWidth) p.textSize *= maxTextWidth / p.measureText(prompt)
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = maxOf(1.5f, width * .004f)
+                p.color = 0xFF10263F.toInt()
+                canvas.drawText(prompt, width / 2f, height * .58f, p)
+                p.style = Paint.Style.FILL
+                p.color = 0xFFFFFFFF.toInt()
                 canvas.drawText(prompt, width / 2f, height * .58f, p)
             }
+            p.style = Paint.Style.FILL
         }
     }
 
@@ -877,10 +886,15 @@ private class ToyBoardView(context: Context) : View(context) {
         val w = width.toFloat()
         val h = height.toFloat()
         val unit = minOf(w, h)
-        c.drawColor(0xFFEAF7F5.toInt())
+        c.drawColor(0xFF10263F.toInt())
         p.style = Paint.Style.FILL
-        p.color = 0xFFD5EAE7.toInt()
+        p.color = 0xFF183A55.toInt()
         c.drawRoundRect(RectF(w * .025f, h * .025f, w * .975f, h * .975f), 18f, 18f, p)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = maxOf(1.5f, unit * .006f)
+        p.color = 0xFF47758A.toInt()
+        c.drawRoundRect(RectF(w * .025f, h * .025f, w * .975f, h * .975f), 18f, 18f, p)
+        p.style = Paint.Style.FILL
 
         // Stable lane mapping: 0=TL, 1=BL, 2=TR, 3=BR.
         // Short corner chutes replace the long rails that crossed the empty field.
@@ -910,12 +924,12 @@ private class ToyBoardView(context: Context) : View(context) {
         // A visible target pad anchors the wolf to the selected catch position.
         val wolfX = w * catchX[selectedLane]
         val wolfY = h * catchY[selectedLane]
-        p.color = 0xFF9BCFC3.toInt()
-        c.drawCircle(wolfX, wolfY, unit * .080f, p)
-        p.color = 0xFF5A8E83.toInt()
+        p.color = 0xFF244D65.toInt()
+        c.drawCircle(wolfX, wolfY, unit * .082f, p)
+        p.color = 0xFF6FA6B5.toInt()
         p.style = Paint.Style.STROKE
-        p.strokeWidth = unit * .009f
-        c.drawCircle(wolfX, wolfY, unit * .080f, p)
+        p.strokeWidth = maxOf(1.5f, unit * .008f)
+        c.drawCircle(wolfX, wolfY, unit * .082f, p)
         p.style = Paint.Style.FILL
 
         // Draw the complete wolf last so eggs and chutes cannot cover it.
