@@ -604,7 +604,8 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                         } else {
                             label("Счёт: ${snapshot.score} · Уровень: ${snapshot.level} · Линии: ${snapshot.lines} · Рекорд: ${snapshot.highScore}",
                                 "Score: ${snapshot.score} · Level: ${snapshot.level} · Lines: ${snapshot.lines} · Best: ${snapshot.highScore}")
-                        } + if (snapshot.paused && !snapshot.gameOver) "\n" + label("ПАУЗА", "PAUSED") else ""
+                        } + if (snapshot.gameOver && gameId != ToyGameId.WOLF_EGGS) "\n" + label("КОНЕЦ ИГРЫ", "GAME OVER")
+                            else if (snapshot.paused && !snapshot.gameOver) "\n" + label("ПАУЗА", "PAUSED") else ""
                         setTextIfChanged(status, statusText)
                         setTextIfChanged(sound, label(
                             if (snapshot.soundEnabled) "ЗВУК: ВКЛ" else "ЗВУК: ВЫКЛ",
@@ -846,8 +847,6 @@ private class ToyBoardView(context: Context) : View(context) {
         if (state.gameId == ToyGameId.WOLF_EGGS) drawWolfScene(canvas, state) else drawTetrisScreen(canvas, state)
         if (state.paused || state.gameOver) {
             p.style = Paint.Style.FILL
-            p.color = if (state.gameOver) 0xC900101B.toInt() else 0x9900101B.toInt()
-            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
             p.textAlign = Paint.Align.CENTER
             p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             val english = AppLanguage.current(context) == "en"
@@ -860,25 +859,42 @@ private class ToyBoardView(context: Context) : View(context) {
             p.textSize = minOf(width * .075f, height * .13f)
             val maxTextWidth = width * .90f
             if (p.measureText(headline) > maxTextWidth) p.textSize *= maxTextWidth / p.measureText(headline)
-            p.style = Paint.Style.STROKE
-            p.strokeWidth = maxOf(2f, width * .006f)
-            p.strokeJoin = Paint.Join.ROUND
-            p.color = 0xFF10263F.toInt()
-            canvas.drawText(headline, width / 2f, height * .47f, p)
-            p.style = Paint.Style.FILL
-            p.color = if (state.gameOver) 0xFFFFD36A.toInt() else 0xFFEAF6FF.toInt()
-            canvas.drawText(headline, width / 2f, height * .47f, p)
-            if (state.gameOver) {
-                val prompt = if (english) "PRESS PLAY AGAIN" else "НАЖМИТЕ «ИГРАТЬ ЗАНОВО»"
-                p.textSize = minOf(width * .034f, height * .065f)
-                if (p.measureText(prompt) > maxTextWidth) p.textSize *= maxTextWidth / p.measureText(prompt)
+            if (state.gameId == ToyGameId.WOLF_EGGS) {
+                p.color = if (state.gameOver) 0xC900101B.toInt() else 0x9900101B.toInt()
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
                 p.style = Paint.Style.STROKE
-                p.strokeWidth = maxOf(1.5f, width * .004f)
+                p.strokeWidth = maxOf(2f, width * .006f)
+                p.strokeJoin = Paint.Join.ROUND
                 p.color = 0xFF10263F.toInt()
-                canvas.drawText(prompt, width / 2f, height * .58f, p)
+                canvas.drawText(headline, width / 2f, height * .47f, p)
                 p.style = Paint.Style.FILL
-                p.color = 0xFFFFFFFF.toInt()
-                canvas.drawText(prompt, width / 2f, height * .58f, p)
+                p.color = if (state.gameOver) 0xFFFFD36A.toInt() else 0xFFEAF6FF.toInt()
+                canvas.drawText(headline, width / 2f, height * .47f, p)
+                if (state.gameOver) {
+                    val prompt = if (english) "PRESS PLAY AGAIN" else "НАЖМИТЕ «ИГРАТЬ ЗАНОВО»"
+                    p.textSize = minOf(width * .034f, height * .065f)
+                    if (p.measureText(prompt) > maxTextWidth) p.textSize *= maxTextWidth / p.measureText(prompt)
+                    p.style = Paint.Style.STROKE
+                    p.strokeWidth = maxOf(1.5f, width * .004f)
+                    p.color = 0xFF10263F.toInt()
+                    canvas.drawText(prompt, width / 2f, height * .58f, p)
+                    p.style = Paint.Style.FILL
+                    p.color = 0xFFFFFFFF.toInt()
+                    canvas.drawText(prompt, width / 2f, height * .58f, p)
+                }
+            } else {
+                if (state.paused) {
+                    p.color = 0x88001010.toInt()
+                    canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
+                }
+                p.color = 0xFFFFE58A.toInt()
+                canvas.drawText(headline, width / 2f, height * .47f, p)
+                if (state.gameOver) {
+                    val prompt = if (english) "PRESS PLAY AGAIN" else "НАЖМИТЕ «ИГРАТЬ ЗАНОВО»"
+                    p.textSize = minOf(width * .034f, height * .065f)
+                    if (p.measureText(prompt) > maxTextWidth) p.textSize *= maxTextWidth / p.measureText(prompt)
+                    canvas.drawText(prompt, width / 2f, height * .58f, p)
+                }
             }
             p.style = Paint.Style.FILL
         }
