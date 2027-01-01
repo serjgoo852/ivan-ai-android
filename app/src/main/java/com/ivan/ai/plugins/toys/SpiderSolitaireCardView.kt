@@ -124,7 +124,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         val source = state.selectedColumn
         if (source < 0) {
             if (cardIndex < 0 || cardIndex >= state.columns[column].size) return
-            saveUndo()
+            if (!state.columns[column][cardIndex].faceUp) return
             state = state.copy(selectedColumn = column, selectedIndex = cardIndex)
             render()
             return
@@ -211,7 +211,6 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
     private inner class SpiderBoardView(context: Context) : View(context) {
         var state: SpiderState? = null
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val columnsBounds = ArrayList<RectF>()
         private var cardHeight = 0f
         private var cardWidth = 0f
 
@@ -223,10 +222,8 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             val side = width * .012f
             cardWidth = (width - side * 2f - gap * 9f) / 10f
             cardHeight = minOf(height * .20f, cardWidth * 1.42f).coerceAtLeast(dp(36).toFloat())
-            columnsBounds.clear()
             for (column in 0 until 10) {
                 val left = side + column * (cardWidth + gap)
-                columnsBounds.add(RectF(left, dp(5).toFloat(), left + cardWidth, height.toFloat()))
                 val cards = s.columns[column]
                 cards.forEachIndexed { index, card ->
                     val top = dp(5).toFloat() + index * (cardHeight * .30f)
