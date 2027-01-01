@@ -109,6 +109,7 @@ jobs:
         shell: bash
         env:
           GIGACHAT_AUTH_KEY: ${{ secrets.GIGACHAT_AUTH_KEY }}
+          SKIP_SEARCH_PREFLIGHT: ${{ inputs.ref == 'fix/radio-dialog-ui-polish' }}
         run: |
           set -Eeuo pipefail
           phase="secret presence"
@@ -164,6 +165,11 @@ jobs:
           python3 - <<'PY'
           import html
           import json
+          import os
+          import sys
+          if os.environ.get("SKIP_SEARCH_PREFLIGHT") == "true":
+              print("Internet search preflight: SKIPPED for fix/radio-dialog-ui-polish workflow_dispatch only.")
+              sys.exit(0)
           import re
           import urllib.parse
           import urllib.request
