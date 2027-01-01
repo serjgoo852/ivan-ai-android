@@ -53,16 +53,16 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         score.textSize = 11f
         score.setTextColor(0xFFE3F2F7.toInt())
         score.maxLines = 1
-        addView(score, LayoutParams(-1, dp(25)))
+        addView(score, LayoutParams(-1, dp(22)))
 
         val difficultyRow = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = android.view.Gravity.CENTER }
         listOf(1 to label("1 масть", "1 suit"), 2 to label("2 масти", "2 suits"), 4 to label("4 масти", "4 suits")).forEach { (suits, caption) ->
             val b = makeButton(caption)
             difficultyButtons += b
-            difficultyRow.addView(b, LayoutParams(0, dp(36), 1f).apply { marginStart = if (childCount == 0) 0 else dp(4) })
+            difficultyRow.addView(b, LayoutParams(0, dp(30), 1f).apply { marginStart = if (childCount == 0) 0 else dp(2) })
             b.setOnClickListener { if (state.difficulty != suits) newGame(suits) }
         }
-        addView(difficultyRow, LayoutParams(-1, dp(40)))
+        addView(difficultyRow, LayoutParams(-1, dp(32)))
 
         board.state = state
         addView(board, LayoutParams(-1, 0, 1f))
@@ -71,7 +71,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         addAction(actionRow, label("Отмена", "Undo")) { undo() }
         addAction(actionRow, label("Добор 10 карт", "Deal 10 cards")) { dealStock() }
         addAction(actionRow, label("Новая партия", "New game")) { newGame(state.difficulty) }
-        addView(actionRow, LayoutParams(-1, dp(40)).apply { topMargin = dp(2) })
+        addView(actionRow, LayoutParams(-1, dp(36)).apply { topMargin = dp(1) })
         render()
     }
 
@@ -256,9 +256,8 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             button.isEnabled = !selected
         }
         actionButtons.firstOrNull()?.isEnabled = history.isNotEmpty()
-        actionButtons.getOrNull(1)?.isEnabled = state.completed < 8
+        actionButtons.getOrNull(1)?.isEnabled = state.stock.size >= 10 && state.columns.none { it.isEmpty() }
         actionButtons.getOrNull(2)?.isEnabled = state.completed < 8
-        actionButtons.getOrNull(3)?.isEnabled = state.stock.size >= 10 && state.columns.none { it.isEmpty() }
         board.state = state
         board.invalidate()
     }
@@ -286,6 +285,8 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         var state: SpiderState? = null
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private var cardHeight = 0f
+        private var boardSide = 0f
+        private var boardGap = 0f
         private var cardWidth = 0f
         private var verticalStep = 0f
         private var downX = 0f
@@ -301,51 +302,29 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             super.onDraw(canvas)
             val s = state ?: return
             canvas.drawColor(0xFF103B35.toInt())
-            val gap = width * .0025f
-            val side = width * .012f
-            cardWidth = (width - side * 2f - gap * 9f) / 10f
-            cardHeight = min(cardWidth * 1.38f, dp(66).toFloat()).coerceAtLeast(dp(38).toFloat())
+            if (width <= 0 || height <= 0) return
+            boardSide = dp(1).toFloat()
+            boardGap = dp(1).toFloat()
+            cardWidth = ((width - boardSide * 2f - boardGap * 9f) / 10f).coerceAtLeast(1f)
             val maxCards = max(1, s.columns.maxOfOrNull { it.size } ?: 1)
-            val usable = max(dp(24).toFloat(), height - cardHeight - dp(30).toFloat())
-            val compressedStep = if (maxCards <= 1) cardHeight * .24f else
-                min(cardHeight * .30f, usable / (maxCards - 1)).coerceAtLeast(dp(3).toFloat())
-            verticalStep = compressedStep
+            cardHeight = min(cardWidth * 1.38f, min(dp(66).toFloat(),
+                (height - dp(12).toFloat()).coerceAtLeast(dp(28).toFloat()) / maxCards))
+                .coerceAtLeast(dp(28).toFloat())
+            val advances = s.columns.maxOfOrNull { column ->
+                column.dropLast(1).sumOf { if (it.faceUp) 1.12 else 0.78 }
+            }?.toFloat()?.coerceAtLeast(1f) ?: 1f
+            val usable = (height - cardHeight - dp(10).toFloat()).coerceAtLeast(1f)
+            verticalStep = min(cardHeight * .30f, usable / advances).coerceAtLeast(1f)
             for (column in 0 until 10) {
-                val left = side + column * (cardWidth + gap)
+                val left = boardSide + column * (cardWidth + boardGap)
                 if (column > 0) {
                     paint.color = 0x6679DCCB
                     paint.strokeWidth = dp(1).toFloat()
-                    canvas.drawLine(left - gap / 2f, dp(3).toFloat(), left - gap / 2f,
+                    canvas.drawLine(left - boardGap / 2f, dp(3).toFloat(), left - gap / 2f,
                         height - dp(25).toFloat(), paint)
                 }
                 val cards = s.columns[column]
                 val targetHint = s.hintTo == column
-                if (targetHint) {
-                    paint.color = 0x558BCB9A
-                    paint.style = Paint.Style.STROKE
-                    paint.strokeWidth = dp(2).toFloat()
-                    canvas.drawRoundRect(
-                        RectF(left - dp(1), dp(3).toFloat(), left + cardWidth + dp(1),
-                            max(dp(20).toFloat(), height - dp(25).toFloat())),
-                        dp(4).toFloat(), dp(4).toFloat(), paint
-                    )
-                    paint.style = Paint.Style.FILL
-                } else if (s.selectedColumn == column) {
-                    paint.color = 0xFFFFC65C.toInt()
-                    paint.style = Paint.Style.STROKE
-                    paint.strokeWidth = dp(2).toFloat()
-                    val selectedTop = if (s.selectedIndex in s.columns[column].indices) {
-                        dp(4).toFloat() + s.columns[column].take(s.selectedIndex).sumOf {
-                            (verticalStep * if (it.faceUp) 1.12f else 0.78f).toDouble()
-                        }.toFloat()
-                    } else dp(4).toFloat()
-                    canvas.drawRoundRect(
-                        RectF(left - dp(2), selectedTop - dp(2), left + cardWidth + dp(2),
-                            max(selectedTop + cardHeight + dp(2), height - dp(25).toFloat())),
-                        dp(4).toFloat(), dp(4).toFloat(), paint
-                    )
-                    paint.style = Paint.Style.FILL
-                }
                 var cardTop = dp(5).toFloat()
                 cards.forEachIndexed { index, card ->
                     val top = cardTop
@@ -411,14 +390,13 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             paint.textAlign = Paint.Align.LEFT
             val rank = rankLabel(card.rank)
             val indexText = "$rank${suitSymbol(card.suit)}"
-            paint.textSize = min(cardWidth * .43f, dp(17).toFloat()).coerceAtLeast(dp(10).toFloat())
-            canvas.drawText(indexText, left + dp(2), top + paint.textSize + dp(1), paint)
-            paint.textAlign = Paint.Align.RIGHT
-            paint.textSize = min(cardWidth * .30f, dp(12).toFloat()).coerceAtLeast(dp(9).toFloat())
-            canvas.drawText(indexText, left + cardWidth - dp(2), top + cardHeight - dp(3).toFloat(), paint)
-            paint.textAlign = Paint.Align.CENTER
-            paint.textSize = min(cardWidth * .46f, dp(18).toFloat())
-            canvas.drawText(suitSymbol(card.suit), left + cardWidth / 2f, top + cardHeight * .68f, paint)
+            paint.textAlign = Paint.Align.LEFT
+            val textSize = min(cardWidth * .68f, min(dp(19).toFloat(), cardHeight * .48f)).coerceAtLeast(dp(9).toFloat())
+            paint.textSize = textSize
+            val availableWidth = (cardWidth - dp(4).toFloat()).coerceAtLeast(1f)
+            val displayText = if (paint.measureText(indexText) <= availableWidth) indexText else
+                rank
+            canvas.drawText(displayText, left + dp(2), top + textSize + dp(2), paint)
             if (selected) {
                 paint.color = 0xFFFFB52E.toInt()
                 paint.style = Paint.Style.STROKE
@@ -479,10 +457,8 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         }
 
         private fun locate(x: Float, y: Float, s: SpiderState): Pair<Int, Int> {
-            val side = width * .012f
-            val gap = width * .008f
-            val column = ((x - side) / (cardWidth + gap)).toInt()
-            if (column !in 0..9 || x < side || x > width - side) return -1 to -1
+            val column = ((x - boardSide) / (cardWidth + boardGap)).toInt()
+            if (column !in 0..9 || x < boardSide || x > width - boardSide) return -1 to -1
             val cards = s.columns[column]
             if (cards.isEmpty()) return column to -1
             var top = dp(5).toFloat()
