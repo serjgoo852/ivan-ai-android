@@ -7,103 +7,128 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
-import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.random.Random
 
-private data class SpiderCard(val rank: Int, val faceUp: Boolean = true)
+private data class SpiderCard(val rank: Int, val suit: Int, val faceUp: Boolean = true)
 private data class SpiderState(
     val columns: List<List<SpiderCard>>,
     val stock: List<SpiderCard>,
     val completed: Int,
     val moves: Int,
+    val difficulty: Int,
     val selectedColumn: Int = -1,
-    val selectedIndex: Int = -1
+    val selectedIndex: Int = -1,
+    val hintFrom: Int = -1,
+    val hintTo: Int = -1
 )
 
-/** One-suit Spider Solitaire. State and undo history live with the existing Toys card. */
+/** Spider Solitaire is an additional game inside the existing Toys plugin. */
 class SpiderSolitaireCardView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
 ) : LinearLayout(context, attrs) {
     private val board = SpiderBoardView(context)
     private val score = TextView(context)
     private val history = ArrayDeque<SpiderState>()
-    private var state: SpiderState = newDeal()
+    private val difficultyButtons = mutableListOf<Button>()
+    private val actionButtons = mutableListOf<Button>()
+    private var state: SpiderState = newDeal(1)
     private var onClose: (() -> Unit)? = null
     private var onFullscreen: (() -> Unit)? = null
 
     init {
         orientation = VERTICAL
-        setPadding(dp(8), dp(8), dp(8), dp(8))
+        setPadding(dp(7), dp(7), dp(7), dp(7))
         background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             intArrayOf(0xFF10263F.toInt(), 0xFF1B3E5A.toInt(), 0xFF132D43.toInt())
-        ).apply { cornerRadius = dp(16).toFloat() }
+        ).apply { cornerRadius = dp(15).toFloat() }
         addView(TextView(context).apply {
-            text = label("ПАСЬЯНС ПАУК · 1 МАСТЬ", "SPIDER SOLITAIRE · 1 SUIT")
-            textSize = 17f
+            text = label("ПАСЬЯНС ПАУК", "SPIDER SOLITAIRE")
+            textSize = 16f
             setTextColor(0xFF79DCCB.toInt())
             typeface = Typeface.DEFAULT_BOLD
-        }, LayoutParams(-1, -2))
-        score.textSize = 13f
+        }, LayoutParams(-1, dp(25)))
+        score.textSize = 12f
         score.setTextColor(0xFFE3F2F7.toInt())
-        addView(score, LayoutParams(-1, dp(28)))
+        score.maxLines = 2
+        addView(score, LayoutParams(-1, dp(34)))
+
+        val difficultyRow = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = android.view.Gravity.CENTER }
+        listOf(1 to label("1 масть", "1 suit"), 2 to label("2 масти", "2 suits"), 4 to label("4 масти", "4 suits")).forEach { (suits, caption) ->
+            val b = makeButton(caption)
+            difficultyButtons += b
+            difficultyRow.addView(b, LayoutParams(0, dp(36), 1f).apply { marginStart = if (childCount == 0) 0 else dp(4) })
+            b.setOnClickListener { if (state.difficulty != suits) newGame(suits) }
+        }
+        addView(difficultyRow, LayoutParams(-1, dp(40)))
+
         board.state = state
         addView(board, LayoutParams(-1, 0, 1f))
-        val row = LinearLayout(context).apply {
-            orientation = HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        fun button(text: String, action: () -> Unit) {
-            row.addView(Button(context).apply {
-                this.text = text
-                isAllCaps = false
-                textSize = 12f
-                setTextColor(0xFFFFFFFF.toInt())
-                backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF267D91.toInt())
-                setOnClickListener { action() }
-            }, LayoutParams(0, dp(44), 1f).apply { marginStart = if (row.childCount == 0) 0 else dp(4) })
-        }
-        button(label("Сдать", "Deal")) { dealStock() }
-        button(label("Отменить", "Undo")) { undo() }
-        button(label("Новая игра", "New deal")) { newGame() }
-        button(label("На весь экран", "Fullscreen")) { onFullscreen?.invoke() }
-        button(label("Закрыть", "Close")) { onClose?.invoke() }
-        addView(row, LayoutParams(-1, dp(48)))
+
+        val firstRow = LinearLayout(context).apply { orientation = HORIZONTAL }
+        addAction(firstRow, label("Отмена", "Undo")) { undo() }
+        addAction(firstRow, label("Подсказка", "Hint")) { showHint() }
+        addAction(firstRow, label("Новая", "New")) { newGame(state.difficulty) }
+        addView(firstRow, LayoutParams(-1, dp(42)).apply { topMargin = dp(3) })
+
+        val secondRow = LinearLayout(context).apply { orientation = HORIZONTAL }
+        addAction(secondRow, label("Раздать", "Deal")) { dealStock() }
+        addAction(secondRow, label("На весь экран", "Fullscreen")) { onFullscreen?.invoke() }
+        addAction(secondRow, label("Закрыть", "Close")) { onClose?.invoke() }
+        addView(secondRow, LayoutParams(-1, dp(42)).apply { topMargin = dp(3) })
         render()
+    }
+
+    private fun makeButton(caption: String) = Button(context).apply {
+        text = caption
+        isAllCaps = false
+        isSingleLine = true
+        textSize = 11f
+        minWidth = 0
+        setPadding(dp(2), 0, dp(2), 0)
+        setTextColor(0xFFFFFFFF.toInt())
+        backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF267D91.toInt())
+    }
+
+    private fun addAction(row: LinearLayout, caption: String, action: () -> Unit) {
+        val button = makeButton(caption)
+        actionButtons += button
+        button.setOnClickListener { action() }
+        row.addView(button, LayoutParams(0, dp(40), 1f).apply {
+            marginStart = if (row.childCount == 0) 0 else dp(4)
+        })
     }
 
     fun bind(close: () -> Unit, isFullscreen: Boolean, fullscreen: (() -> Unit)?) {
         onClose = close
         onFullscreen = fullscreen
-        val row = getChildAt(childCount - 1) as? LinearLayout
-        val fullscreenButton = row?.getChildAt(3) as? Button
-        fullscreenButton?.text = label(
+        actionButtons.getOrNull(4)?.text = label(
             if (isFullscreen) "Свернуть" else "На весь экран",
             if (isFullscreen) "Minimize" else "Fullscreen"
         )
     }
 
-    private fun newGame() {
+    private fun newGame(suits: Int = state.difficulty) {
         history.clear()
-        state = newDeal()
+        state = newDeal(suits)
         render()
     }
 
     private fun dealStock() {
-        if (state.stock.isEmpty() || state.columns.any { it.isEmpty() }) return
+        if (state.stock.size < 10 || state.columns.any { it.isEmpty() } || state.completed == 8) return
         saveUndo()
-        val nextStock = state.stock.toMutableList()
-        val nextColumns = state.columns.map { it.toMutableList() }
-        repeat(10) { column ->
-            val card = nextStock.removeAt(nextStock.lastIndex)
-            nextColumns[column].add(card.copy(faceUp = true))
-        }
-        state = state.copy(columns = nextColumns, stock = nextStock, moves = state.moves + 1,
-            selectedColumn = -1, selectedIndex = -1)
+        val stock = state.stock.toMutableList()
+        val columns = state.columns.map { it.toMutableList() }
+        repeat(10) { column -> columns[column].add(stock.removeAt(stock.lastIndex).copy(faceUp = true)) }
+        state = state.copy(columns = columns, stock = stock, moves = state.moves + 1,
+            selectedColumn = -1, selectedIndex = -1, hintFrom = -1, hintTo = -1)
         removeCompletedRuns()
         render()
     }
@@ -116,16 +141,16 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
 
     private fun saveUndo() {
         history.addLast(state.copy(columns = state.columns.map { it.toList() }, stock = state.stock.toList()))
-        while (history.size > 100) history.removeFirst()
+        while (history.size > 150) history.removeFirst()
     }
 
-    private fun tapColumn(column: Int, cardIndex: Int) {
+    private fun selectOrMove(column: Int, cardIndex: Int) {
         if (column !in 0..9) return
         val source = state.selectedColumn
         if (source < 0) {
-            if (cardIndex < 0 || cardIndex >= state.columns[column].size) return
-            if (!state.columns[column][cardIndex].faceUp) return
-            state = state.copy(selectedColumn = column, selectedIndex = cardIndex)
+            if (cardIndex !in state.columns[column].indices || !state.columns[column][cardIndex].faceUp) return
+            if (!isMovableRun(state.columns[column], cardIndex)) return
+            state = state.copy(selectedColumn = column, selectedIndex = cardIndex, hintFrom = -1, hintTo = -1)
             render()
             return
         }
@@ -134,49 +159,97 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             render()
             return
         }
+        moveRun(source, state.selectedIndex, column)
+    }
+
+    private fun moveRun(source: Int, index: Int, target: Int): Boolean {
+        if (source !in 0..9 || target !in 0..9 || source == target) return false
         val from = state.columns[source]
-        val to = state.columns[column]
-        val index = state.selectedIndex
-        if (index !in from.indices) {
-            state = state.copy(selectedColumn = -1, selectedIndex = -1)
-            render()
-            return
-        }
+        val to = state.columns[target]
+        if (!isMovableRun(from, index)) return false
         val moving = from.subList(index, from.size)
         val first = moving.first()
-        val target = to.lastOrNull()
-        if (moving.zipWithNext().all { (a, b) -> a.rank == b.rank + 1 } &&
-            (target == null || target.rank == first.rank + 1)
-        ) {
-            saveUndo()
-            val columns = state.columns.map { it.toMutableList() }
-            val cards = columns[source].subList(index, columns[source].size).toList()
-            columns[source].subList(index, columns[source].size).clear()
-            if (columns[source].isNotEmpty() && !columns[source].last().faceUp) {
-                columns[source][columns[source].lastIndex] = columns[source].last().copy(faceUp = true)
-            }
-            columns[column].addAll(cards)
-            state = state.copy(columns = columns, moves = state.moves + 1,
-                selectedColumn = -1, selectedIndex = -1)
-            removeCompletedRuns()
-        } else {
-            state = state.copy(selectedColumn = -1, selectedIndex = -1)
+        val targetCard = to.lastOrNull()
+        if (targetCard != null && targetCard.rank != first.rank + 1) return false
+        saveUndo()
+        val columns = state.columns.map { it.toMutableList() }
+        val cards = columns[source].subList(index, columns[source].size).toList()
+        columns[source].subList(index, columns[source].size).clear()
+        if (columns[source].isNotEmpty() && !columns[source].last().faceUp) {
+            columns[source][columns[source].lastIndex] = columns[source].last().copy(faceUp = true)
         }
+        columns[target].addAll(cards)
+        state = state.copy(columns = columns, moves = state.moves + 1,
+            selectedColumn = -1, selectedIndex = -1, hintFrom = -1, hintTo = -1)
+        removeCompletedRuns()
         render()
+        return true
+    }
+
+    private fun isMovableRun(cards: List<SpiderCard>, index: Int): Boolean {
+        if (index !in cards.indices || !cards[index].faceUp) return false
+        for (i in index until cards.lastIndex) {
+            val a = cards[i]; val b = cards[i + 1]
+            if (!b.faceUp || a.suit != b.suit || a.rank != b.rank + 1) return false
+        }
+        return true
+    }
+
+    private fun autoMove(column: Int, index: Int) {
+        if (!isMovableRun(state.columns[column], index)) return
+        for (target in 0..9) {
+            if (target == column) continue
+            val top = state.columns[target].lastOrNull()
+            if (top == null || top.rank == state.columns[column][index].rank + 1) {
+                if (moveRun(column, index, target)) return
+            }
+        }
+        state = state.copy(selectedColumn = column, selectedIndex = index)
+        render()
+    }
+
+    private fun showHint() {
+        for (from in 0..9) {
+            val cards = state.columns[from]
+            for (index in cards.indices) {
+                if (!isMovableRun(cards, index)) continue
+                for (to in 0..9) {
+                    if (to == from) continue
+                    val top = state.columns[to].lastOrNull()
+                    if (top == null || top.rank == cards[index].rank + 1) {
+                        state = state.copy(selectedColumn = from, selectedIndex = index, hintFrom = from, hintTo = to)
+                        render()
+                        return
+                    }
+                }
+            }
+        }
+        if (state.stock.size >= 10 && state.columns.none { it.isEmpty() }) {
+            state = state.copy(selectedColumn = -1, selectedIndex = -1, hintFrom = -1, hintTo = -1)
+            score.text = label("Нет хода — можно раздать новую линию.", "No move — deal another row.")
+        } else {
+            score.text = label("Допустимых ходов нет.", "No legal moves.")
+        }
+        board.invalidate()
     }
 
     private fun removeCompletedRuns() {
         val columns = state.columns.map { it.toMutableList() }
         var completed = state.completed
         columns.forEach { column ->
-            if (column.size >= 13) {
+            var changed = true
+            while (changed && column.size >= 13) {
+                changed = false
                 val tail = column.takeLast(13)
-                if (tail.map { it.rank } == (13 downTo 1).toList() && tail.all { it.faceUp }) {
+                if (tail.all { it.faceUp } && tail.map { it.rank } == (13 downTo 1).toList() &&
+                    tail.map { it.suit }.distinct().size == 1
+                ) {
                     repeat(13) { column.removeAt(column.lastIndex) }
                     completed++
                     if (column.isNotEmpty() && !column.last().faceUp) {
                         column[column.lastIndex] = column.last().copy(faceUp = true)
                     }
+                    changed = true
                 }
             }
         }
@@ -184,8 +257,22 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
     }
 
     private fun render() {
-        score.text = label("Счёт: ${(500 - state.moves + state.completed * 100).coerceAtLeast(0)} · Ходы: ${state.moves} · Серии: ${state.completed}/8",
-            "Score: ${(500 - state.moves + state.completed * 100).coerceAtLeast(0)} · Moves: ${state.moves} · Runs: ${state.completed}/8")
+        val scoreValue = (500 - state.moves + state.completed * 100).coerceAtLeast(0)
+        score.text = label(
+            "Счёт: $scoreValue · Ходы: ${state.moves} · Готово: ${state.completed}/8 · Колода: ${state.stock.size / 10}",
+            "Score: $scoreValue · Moves: ${state.moves} · Done: ${state.completed}/8 · Stock: ${state.stock.size / 10}"
+        )
+        difficultyButtons.forEachIndexed { index, button ->
+            val selected = listOf(1, 2, 4)[index] == state.difficulty
+            button.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                if (selected) 0xFF159A87.toInt() else 0xFF267D91.toInt()
+            )
+            button.isEnabled = !selected
+        }
+        actionButtons.firstOrNull()?.isEnabled = history.isNotEmpty()
+        actionButtons.getOrNull(1)?.isEnabled = state.completed < 8
+        actionButtons.getOrNull(2)?.isEnabled = state.completed < 8
+        actionButtons.getOrNull(3)?.isEnabled = state.stock.size >= 10 && state.columns.none { it.isEmpty() }
         board.state = state
         board.invalidate()
     }
@@ -195,17 +282,18 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
-    private fun newDeal(): SpiderState {
-        val deck = (0 until 8).flatMap { (13 downTo 1).map { rank -> SpiderCard(rank) } }.shuffled(Random)
+    private fun newDeal(suits: Int): SpiderState {
+        val deck = (0 until 8).flatMap { deckIndex ->
+            (13 downTo 1).map { rank -> SpiderCard(rank, deckIndex % suits) }
+        }.shuffled(Random)
         var offset = 0
         val columns = (0 until 10).map { column ->
             val count = if (column < 4) 6 else 5
             List(count) { index ->
-                val card = deck[offset++]
-                card.copy(faceUp = index == count - 1)
+                deck[offset++].copy(faceUp = index == count - 1)
             }
         }
-        return SpiderState(columns, deck.drop(offset), 0, 0)
+        return SpiderState(columns, deck.drop(offset), 0, 0, suits)
     }
 
     private inner class SpiderBoardView(context: Context) : View(context) {
@@ -213,54 +301,89 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private var cardHeight = 0f
         private var cardWidth = 0f
+        private var verticalStep = 0f
+        private var downX = 0f
+        private var downY = 0f
+        private var downColumn = -1
+        private var downIndex = -1
+        private var lastTapTime = 0L
+        private var lastTapColumn = -1
+        private var lastTapIndex = -1
+        private var dragging = false
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val s = state ?: return
-            canvas.drawColor(0xFF123B36.toInt())
+            canvas.drawColor(0xFF103B35.toInt())
             val gap = width * .008f
             val side = width * .012f
             cardWidth = (width - side * 2f - gap * 9f) / 10f
-            cardHeight = minOf(height * .20f, cardWidth * 1.42f).coerceAtLeast(dp(36).toFloat())
+            cardHeight = min(cardWidth * 1.38f, dp(66).toFloat()).coerceAtLeast(dp(38).toFloat())
+            val maxCards = max(1, s.columns.maxOfOrNull { it.size } ?: 1)
+            val usable = max(dp(24).toFloat(), height - cardHeight - dp(30).toFloat())
+            verticalStep = if (maxCards <= 1) dp(12).toFloat() else
+                min(cardHeight * .27f, usable / (maxCards - 1)).coerceAtLeast(dp(4).toFloat())
             for (column in 0 until 10) {
                 val left = side + column * (cardWidth + gap)
                 val cards = s.columns[column]
+                val targetHint = s.hintTo == column
+                paint.color = when {
+                    targetHint -> 0xFF8BCB9A.toInt()
+                    s.selectedColumn == column -> 0xFFFFD982.toInt()
+                    else -> 0xFF24564B.toInt()
+                }
+                canvas.drawRoundRect(RectF(left - dp(1), dp(2).toFloat(), left + cardWidth + dp(1),
+                    max(dp(20).toFloat(), height - dp(25).toFloat())), dp(4).toFloat(), dp(4).toFloat(), paint)
                 cards.forEachIndexed { index, card ->
-                    val top = dp(5).toFloat() + index * (cardHeight * .30f)
+                    val top = dp(5).toFloat() + index * verticalStep
                     val rect = RectF(left, top, left + cardWidth, top + cardHeight)
                     val selected = s.selectedColumn == column && index >= s.selectedIndex
                     paint.color = when {
-                        selected -> 0xFFFFD982.toInt()
+                        selected -> 0xFFFFE29A.toInt()
                         !card.faceUp -> 0xFF244C6B.toInt()
-                        else -> 0xFFF5F0E4.toInt()
+                        else -> 0xFFF7F3E9.toInt()
                     }
-                    canvas.drawRoundRect(rect, dp(4).toFloat(), dp(4).toFloat(), paint)
+                    canvas.drawRoundRect(rect, dp(3).toFloat(), dp(3).toFloat(), paint)
                     paint.style = Paint.Style.STROKE
                     paint.strokeWidth = dp(1).toFloat()
-                    paint.color = if (card.faceUp) 0xFFB8C5C9.toInt() else 0xFF75A9B2.toInt()
-                    canvas.drawRoundRect(rect, dp(4).toFloat(), dp(4).toFloat(), paint)
+                    paint.color = when {
+                        selected -> 0xFFFFB52E.toInt()
+                        !card.faceUp -> 0xFF79B9C2.toInt()
+                        else -> 0xFF9EADB4.toInt()
+                    }
+                    canvas.drawRoundRect(rect, dp(3).toFloat(), dp(3).toFloat(), paint)
                     paint.style = Paint.Style.FILL
-                    if (card.faceUp) {
-                        paint.color = 0xFF172B3C.toInt()
-                        paint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                        paint.textSize = minOf(cardWidth * .42f, dp(18).toFloat())
-                        paint.textAlign = Paint.Align.LEFT
-                        canvas.drawText(rankLabel(card.rank), left + dp(2), top + paint.textSize, paint)
-                        paint.textAlign = Paint.Align.CENTER
-                        paint.textSize = minOf(cardWidth * .48f, dp(20).toFloat())
-                        canvas.drawText("♠", left + cardWidth / 2f, top + cardHeight * .68f, paint)
-                    } else {
+                    if (card.faceUp) drawFace(canvas, card, left, top, selected)
+                    else {
                         paint.color = 0xFFB9DCE1.toInt()
                         paint.textAlign = Paint.Align.CENTER
-                        paint.textSize = minOf(cardWidth * .4f, dp(18).toFloat())
-                        canvas.drawText("✦", left + cardWidth / 2f, top + cardHeight * .58f, paint)
+                        paint.textSize = min(cardWidth * .42f, dp(15).toFloat())
+                        paint.typeface = Typeface.DEFAULT_BOLD
+                        canvas.drawText("✦", left + cardWidth / 2f, top + cardHeight * .62f, paint)
                     }
+                }
+                if (cards.isEmpty()) {
+                    paint.color = 0x5579DCCB
+                    paint.style = Paint.Style.STROKE
+                    canvas.drawRoundRect(RectF(left, dp(5).toFloat(), left + cardWidth, dp(5).toFloat() + cardHeight),
+                        dp(3).toFloat(), dp(3).toFloat(), paint)
+                    paint.style = Paint.Style.FILL
                 }
             }
             paint.color = 0xFFE8D49B.toInt()
             paint.textAlign = Paint.Align.LEFT
-            paint.textSize = dp(12).toFloat()
-            canvas.drawText(label("Колода: ${s.stock.size / 10}", "Stock: ${s.stock.size / 10}"), side, height - dp(6).toFloat(), paint)
+            paint.textSize = dp(11).toFloat()
+            paint.typeface = Typeface.DEFAULT_BOLD
+            canvas.drawText(label("Колода: ${s.stock.size / 10}", "Stock: ${s.stock.size / 10}"), dp(4).toFloat(), height - dp(7).toFloat(), paint)
+            for (i in 0 until s.completed) {
+                val x = width - dp(9 + i * 13).toFloat()
+                paint.color = 0xFFE9D7AA.toInt()
+                canvas.drawRoundRect(RectF(x - dp(8), height - dp(19).toFloat(), x, height - dp(3).toFloat()),
+                    dp(2).toFloat(), dp(2).toFloat(), paint)
+                paint.color = 0xFF244C6B.toInt()
+                paint.textSize = dp(8).toFloat()
+                canvas.drawText("K", x - dp(6).toFloat(), height - dp(8).toFloat(), paint)
+            }
             if (s.completed == 8) {
                 paint.color = 0xDD102B40.toInt()
                 canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
@@ -272,23 +395,94 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             }
         }
 
-        override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
-            if (event.action != android.view.MotionEvent.ACTION_UP) return true
+        private fun drawFace(canvas: Canvas, card: SpiderCard, left: Float, top: Float, selected: Boolean) {
+            val color = if (card.suit == 1 || card.suit == 3) 0xFFB52F3B.toInt() else 0xFF172B3C.toInt()
+            paint.color = color
+            paint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            paint.textAlign = Paint.Align.LEFT
+            paint.textSize = min(cardWidth * .36f, dp(15).toFloat())
+            val rank = rankLabel(card.rank)
+            canvas.drawText(rank, left + dp(2), top + paint.textSize, paint)
+            paint.textSize = min(cardWidth * .34f, dp(14).toFloat())
+            canvas.drawText(suitSymbol(card.suit), left + dp(2), top + paint.textSize + dp(11), paint)
+            paint.textAlign = Paint.Align.RIGHT
+            canvas.drawText(rank, left + cardWidth - dp(2), top + cardHeight - dp(3).toFloat(), paint)
+            paint.textAlign = Paint.Align.CENTER
+            paint.textSize = min(cardWidth * .46f, dp(18).toFloat())
+            canvas.drawText(suitSymbol(card.suit), left + cardWidth / 2f, top + cardHeight * .68f, paint)
+            if (selected) {
+                paint.color = 0xFFFFB52E.toInt()
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = dp(2).toFloat()
+                canvas.drawRoundRect(RectF(left + 1, top + 1, left + cardWidth - 1, top + cardHeight - 1),
+                    dp(3).toFloat(), dp(3).toFloat(), paint)
+                paint.style = Paint.Style.FILL
+            }
+        }
+
+        override fun onTouchEvent(event: MotionEvent): Boolean {
             val s = state ?: return true
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.x; downY = event.y; dragging = false
+                    val hit = locate(event.x, event.y, s)
+                    downColumn = hit.first; downIndex = hit.second
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    return true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (kotlin.math.abs(event.x - downX) > dp(10) || kotlin.math.abs(event.y - downY) > dp(10)) dragging = true
+                    return true
+                }
+                MotionEvent.ACTION_UP -> {
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                    if (event.y >= height - dp(28) && event.x < dp(100)) {
+                        this@SpiderSolitaireCardView.dealStock()
+                        return true
+                    }
+                    val destination = locate(event.x, event.y, s).first
+                    if (dragging && downColumn >= 0 && destination >= 0 && downIndex >= 0) {
+                        if (s.selectedColumn != downColumn || s.selectedIndex != downIndex) {
+                            this@SpiderSolitaireCardView.selectOrMove(downColumn, downIndex)
+                        }
+                        if (state.selectedColumn == downColumn) this@SpiderSolitaireCardView.selectOrMove(destination,
+                            state.columns[destination].lastIndex)
+                    } else if (downColumn >= 0) {
+                        val now = event.eventTime
+                        if (now - lastTapTime < 330 && downColumn == lastTapColumn && downIndex == lastTapIndex) {
+                            this@SpiderSolitaireCardView.autoMove(downColumn, downIndex)
+                            lastTapTime = 0L
+                        } else {
+                            this@SpiderSolitaireCardView.selectOrMove(downColumn, downIndex)
+                            lastTapTime = now; lastTapColumn = downColumn; lastTapIndex = downIndex
+                        }
+                    }
+                    return true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                    return true
+                }
+            }
+            return true
+        }
+
+        private fun locate(x: Float, y: Float, s: SpiderState): Pair<Int, Int> {
             val side = width * .012f
             val gap = width * .008f
-            val column = ((event.x - side) / (cardWidth + gap)).toInt().coerceIn(0, 9)
+            val column = ((x - side) / (cardWidth + gap)).toInt()
+            if (column !in 0..9 || x < side || x > width - side) return -1 to -1
             val cards = s.columns[column]
-            val index = if (cards.isEmpty()) -1 else {
-                val step = cardHeight * .30f
-                ((event.y - dp(5)) / step).toInt().coerceIn(0, cards.lastIndex)
-            }
-            this@SpiderSolitaireCardView.tapColumn(column, index)
-            return true
+            if (cards.isEmpty()) return column to -1
+            val index = ((y - dp(5)) / verticalStep.coerceAtLeast(1f)).toInt().coerceIn(0, cards.lastIndex)
+            return column to index
         }
 
         private fun rankLabel(rank: Int) = when (rank) {
             1 -> "A"; 11 -> "J"; 12 -> "Q"; 13 -> "K"; else -> rank.toString()
+        }
+        private fun suitSymbol(suit: Int) = when (suit) {
+            0 -> "♠"; 1 -> "♥"; 2 -> "♣"; else -> "♦"
         }
     }
 }
