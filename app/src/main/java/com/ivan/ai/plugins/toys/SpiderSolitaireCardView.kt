@@ -406,11 +406,10 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             emblemWidth = (nextCardWidth * .56f).toInt().coerceAtLeast(1)
             emblemHeight = (nextCardHeight * .58f).toInt().coerceAtLeast(1)
             val emblemPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-            val emblemCanvas: Canvas
             for (rank in intArrayOf(1, 11, 12, 13)) {
                 for (suit in 0..3) {
                     val bitmap = Bitmap.createBitmap(emblemWidth, emblemHeight, Bitmap.Config.ARGB_8888)
-                    emblemCanvas = Canvas(bitmap)
+                    val emblemCanvas = Canvas(bitmap)
                     val color = if (suit == 1 || suit == 3) 0xFFB52F3B.toInt() else 0xFF172B3C.toInt()
                     val gold = 0xFFC49A52.toInt()
                     emblemPaint.style = Paint.Style.STROKE
