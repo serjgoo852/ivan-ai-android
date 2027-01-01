@@ -487,7 +487,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                     units += if (column[index].faceUp) {
                         if (landscape) .82f else 1.12f
                     } else {
-                        if (landscape) .34f else .78f
+                        if (landscape) .40f else .78f
                     }
                 }
                 if (units > maxAdvanceUnits) maxAdvanceUnits = units
@@ -540,9 +540,9 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 if (s.selectedColumn == column && s.selectedIndex in cards.indices) {
                     var selectedTop = dp(5).toFloat()
                     for (index in 0 until s.selectedIndex) {
-                        selectedTop += verticalStep * if (cards[index].faceUp) { if (width > height) .72f else 1.12f } else { if (width > height) .34f else .78f }
+                        selectedTop += verticalStep * if (cards[index].faceUp) { if (width > height) .82f else 1.12f } else { if (width > height) .40f else .78f }
                     }
-                    val lastAdvance = if (cards.last().faceUp) { if (width > height) .72f else 1.12f } else { if (width > height) .34f else .78f }
+                    val lastAdvance = if (cards.last().faceUp) { if (width > height) .82f else 1.12f } else { if (width > height) .40f else .78f }
                     val stackBottom = cardTop - verticalStep * lastAdvance
                     paint.color = 0xFFFFB52E.toInt()
                     paint.style = Paint.Style.STROKE
@@ -555,9 +555,9 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                     (s.selectedColumn != pressedColumn || s.selectedIndex != pressedIndex)) {
                     var pressedTop = dp(5).toFloat()
                     for (index in 0 until pressedIndex) {
-                        pressedTop += verticalStep * if (cards[index].faceUp) { if (width > height) .72f else 1.12f } else { if (width > height) .34f else .78f }
+                        pressedTop += verticalStep * if (cards[index].faceUp) { if (width > height) .82f else 1.12f } else { if (width > height) .40f else .78f }
                     }
-                    val lastAdvance = if (cards.last().faceUp) { if (width > height) .72f else 1.12f } else { if (width > height) .34f else .78f }
+                    val lastAdvance = if (cards.last().faceUp) { if (width > height) .82f else 1.12f } else { if (width > height) .40f else .78f }
                     val stackBottom = cardTop - verticalStep * lastAdvance
                     pressedRect.set(left, pressedTop, left + cardWidth, stackBottom + cardHeight)
                     paint.color = 0xFFFFD66B.toInt()
@@ -696,7 +696,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             for (index in cards.indices) {
                 val bottom = top + cardHeight
                 if (y >= top && y <= bottom) hit = index
-                top += verticalStep * if (cards[index].faceUp) { if (width > height) .72f else 1.12f } else { if (width > height) .34f else .78f }
+                top += verticalStep * if (cards[index].faceUp) { if (width > height) .82f else 1.12f } else { if (width > height) .40f else .78f }
             }
             // The last card owns the remaining vertical play area, making short exposed
             // strips and taps near the bottom edge easier to hit.
