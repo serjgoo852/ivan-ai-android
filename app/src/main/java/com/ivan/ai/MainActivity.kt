@@ -382,8 +382,8 @@ class MainActivity : AppCompatActivity() {
             onExportNotesPackage = { json ->
                 pendingNotesPackageJson = json
                 notesPackageSaver.launch("ivan-notes.json")
-            }
-            ,onLaunchToyGame = { gameId ->
+            },
+            onLaunchToyGame = { gameId ->
                 startService(Intent(this, com.ivan.ai.service.OverlayForegroundService::class.java).apply {
                     action = com.ivan.ai.service.OverlayForegroundService.ACTION_OPEN_TOY_GAME
                     putExtra(com.ivan.ai.service.OverlayForegroundService.EXTRA_TOY_GAME_ID, gameId)
