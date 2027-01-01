@@ -57,30 +57,31 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         // The fullscreen host supplies the single game title; keep this panel compact.
         score.textSize = 11f
         score.setTextColor(0xFFE3F2F7.toInt())
-        score.maxLines = 1
+        score.maxLines = 2
         score.minWidth = 0
+        score.includeFontPadding = false
         score.ellipsize = android.text.TextUtils.TruncateAt.END
         headerRow = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
-        headerRow.addView(score, LayoutParams(0, dp(26), 1f))
+        headerRow.addView(score, LayoutParams(0, dp(38), 1f))
         hintButton = makeButton(label("Подсказка", "Hint")).apply {
             textSize = 10f
             setPadding(dp(4), 0, dp(4), 0)
             setOnClickListener { showHint() }
         }
         headerRow.addView(hintButton, LayoutParams(dp(88), dp(26)))
-        addView(headerRow, LayoutParams(-1, dp(26)))
+        addView(headerRow, LayoutParams(-1, dp(38)))
 
         difficultyRow = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = android.view.Gravity.CENTER }
         listOf(1 to label("1 масть", "1 suit"), 2 to label("2 масти", "2 suits"), 4 to label("4 масти", "4 suits")).forEach { (suits, caption) ->
             val b = makeButton(caption)
             difficultyButtons += b
-            difficultyRow.addView(b, LayoutParams(0, dp(30), 1f).apply { marginStart = if (childCount == 0) 0 else dp(2) })
+            difficultyRow.addView(b, LayoutParams(0, dp(34), 1f).apply { marginStart = if (childCount == 0) 0 else dp(3) })
             b.setOnClickListener { if (state.difficulty != suits) newGame(suits) }
         }
-        addView(difficultyRow, LayoutParams(-1, dp(28)))
+        addView(difficultyRow, LayoutParams(-1, dp(34)))
 
         board.state = state
         addView(board, LayoutParams(-1, 0, 1f))
@@ -89,7 +90,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         addAction(actionRow, label("Отмена", "Undo")) { undo() }
         addAction(actionRow, label("Добор 10 карт", "Deal 10 cards")) { dealStock() }
         addAction(actionRow, label("Новая партия", "New game")) { newGame(state.difficulty) }
-        addView(actionRow, LayoutParams(-1, dp(32)).apply { topMargin = dp(1) })
+        addView(actionRow, LayoutParams(-1, dp(38)).apply { topMargin = dp(2) })
         render()
     }
 
@@ -102,23 +103,27 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         difficultyButtons.forEachIndexed { index, button ->
             button.text = if (landscapeLayout) compactLabels[index] else
                 listOf(label("1 масть", "1 suit"), label("2 масти", "2 suits"), label("4 масти", "4 suits"))[index]
-            button.textSize = if (landscapeLayout) 9f else 11f
+            button.textSize = if (landscapeLayout) 9f else 12f
         }
         (difficultyRow.parent as? LinearLayout)?.removeView(difficultyRow)
         if (landscapeLayout) {
             difficultyRow.layoutParams = LayoutParams(dp(108), dp(24))
             headerRow.addView(difficultyRow, 0, LayoutParams(dp(108), dp(24)))
-            headerRow.layoutParams = LayoutParams(-1, dp(24))
-            score.layoutParams = LayoutParams(0, dp(24), 1f)
+            headerRow.layoutParams = LayoutParams(-1, dp(26))
+            score.maxLines = 1
+            score.textSize = 9f
+            score.layoutParams = LayoutParams(0, dp(26), 1f)
             hintButton.layoutParams = LayoutParams(dp(62), dp(24))
             setPadding(dp(3), dp(1), dp(3), dp(1))
         } else {
             headerRow.removeView(difficultyRow)
-            addView(difficultyRow, 1, LayoutParams(-1, dp(28)))
-            headerRow.layoutParams = LayoutParams(-1, dp(26))
-            score.layoutParams = LayoutParams(0, dp(26), 1f)
-            hintButton.layoutParams = LayoutParams(dp(88), dp(26))
-            difficultyRow.layoutParams = LayoutParams(-1, dp(28))
+            addView(difficultyRow, 1, LayoutParams(-1, dp(34)))
+            headerRow.layoutParams = LayoutParams(-1, dp(38))
+            score.maxLines = 2
+            score.textSize = 10f
+            score.layoutParams = LayoutParams(0, dp(38), 1f)
+            hintButton.layoutParams = LayoutParams(dp(88), dp(30))
+            difficultyRow.layoutParams = LayoutParams(-1, dp(34))
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
         requestLayout()
@@ -139,9 +144,10 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
     private fun addAction(row: LinearLayout, caption: String, action: () -> Unit) {
         val button = makeButton(caption)
         actionButtons += button
+        button.textSize = 10f
         button.setOnClickListener { action() }
-        row.addView(button, LayoutParams(0, dp(32), 1f).apply {
-            marginStart = if (row.childCount == 0) 0 else dp(4)
+        row.addView(button, LayoutParams(0, dp(36), 1f).apply {
+            marginStart = if (row.childCount == 0) 0 else dp(3)
         })
     }
 
@@ -301,9 +307,12 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
 
     private fun render() {
         val scoreValue = (500 - state.moves + state.completed * 100).coerceAtLeast(0)
-        score.text = label(
+        score.text = if (landscapeLayout) label(
             "Счёт: $scoreValue · Ходы: ${state.moves} · Готово: ${state.completed}/8 · Колода: ${state.stock.size / 10}",
             "Score: $scoreValue · Moves: ${state.moves} · Done: ${state.completed}/8 · Stock: ${state.stock.size / 10}"
+        ) else label(
+            "Счёт: $scoreValue · Ходы: ${state.moves}\\nГотово: ${state.completed}/8 · Колода: ${state.stock.size / 10}",
+            "Score: $scoreValue · Moves: ${state.moves}\\nDone: ${state.completed}/8 · Stock: ${state.stock.size / 10}"
         )
         difficultyButtons.forEachIndexed { index, button ->
             val selected = listOf(1, 2, 4)[index] == state.difficulty
@@ -316,6 +325,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         actionButtons.getOrNull(1)?.isEnabled = state.stock.size >= 10 && state.columns.none { it.isEmpty() }
         actionButtons.getOrNull(2)?.isEnabled = state.completed < 8
         board.state = state
+        if (board.width > 0 && board.height > 0) board.prepareEmblemCache(board.width, board.height)
         board.invalidate()
     }
 
@@ -377,7 +387,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             }
         }
 
-        private fun prepareEmblemCache(viewWidth: Int, viewHeight: Int) {
+        fun prepareEmblemCache(viewWidth: Int, viewHeight: Int) {
             emblemBitmaps.values.forEach { it.recycle() }
             emblemBitmaps.clear()
             val side = dp(1).toFloat()
@@ -389,9 +399,9 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 var units = 0f
                 for (index in 0 until (column.size - 1).coerceAtLeast(0)) {
                     units += if (column[index].faceUp) {
-                        if (landscape) .72f else 1.12f
+                        if (landscape) .82f else 1.12f
                     } else {
-                        if (landscape) .34f else .78f
+                        if (landscape) .40f else .78f
                     }
                 }
                 if (units > advances) advances = units
@@ -399,7 +409,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             val usableBoard = (viewHeight - dp(if (landscape) 10 else 12).toFloat()).coerceAtLeast(1f)
             val maxHeight = min(nextCardWidth * 1.38f, dp(if (landscape) 54 else 66).toFloat())
             val nextCardHeight = if (landscape) {
-                min(maxHeight, usableBoard / (1f + advances * .28f)).coerceAtLeast(dp(16).toFloat())
+                min(maxHeight, usableBoard / (1f + advances * .38f)).coerceAtLeast(dp(16).toFloat())
             } else {
                 min(maxHeight, usableBoard / (1f + advances * .42f)).coerceAtLeast(dp(28).toFloat())
             }
@@ -475,7 +485,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 var units = 0f
                 for (index in 0 until (column.size - 1).coerceAtLeast(0)) {
                     units += if (column[index].faceUp) {
-                        if (landscape) .72f else 1.12f
+                        if (landscape) .82f else 1.12f
                     } else {
                         if (landscape) .34f else .78f
                     }
@@ -486,13 +496,13 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             val usableBoard = (height - dp(if (landscape) 10 else 12).toFloat()).coerceAtLeast(1f)
             val maxCardHeight = min(cardWidth * 1.38f, dp(if (landscape) 54 else 66).toFloat())
             cardHeight = if (landscape) {
-                min(maxCardHeight, usableBoard / (1f + advances * .28f)).coerceAtLeast(dp(16).toFloat())
+                min(maxCardHeight, usableBoard / (1f + advances * .38f)).coerceAtLeast(dp(16).toFloat())
             } else {
                 min(maxCardHeight, usableBoard / (1f + advances * .42f)).coerceAtLeast(dp(28).toFloat())
             }
             val usable = (height - cardHeight - dp(if (landscape) 7 else 10).toFloat()).coerceAtLeast(1f)
             verticalStep = if (landscape) {
-                min(cardHeight * .28f, usable / advances).coerceAtLeast(dp(4).toFloat())
+                min(cardHeight * .40f, usable / advances).coerceAtLeast(dp(6).toFloat())
             } else {
                 min(cardHeight * .42f, usable / advances).coerceAtLeast(dp(8).toFloat())
             }
@@ -525,7 +535,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                         paint.typeface = Typeface.DEFAULT_BOLD
                         canvas.drawText("✦", left + cardWidth / 2f, top + cardHeight * .62f, paint)
                     }
-                    cardTop += verticalStep * if (card.faceUp) { if (width > height) .72f else 1.12f } else { if (width > height) .34f else .78f }
+                    cardTop += verticalStep * if (card.faceUp) { if (width > height) .82f else 1.12f } else { if (width > height) .40f else .78f }
                 }
                 if (s.selectedColumn == column && s.selectedIndex in cards.indices) {
                     var selectedTop = dp(5).toFloat()
