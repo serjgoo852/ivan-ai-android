@@ -215,7 +215,7 @@ data class PluginPackage(
                     require(id == TOYS_PLUGIN_ID) { "У движка toys неверный ID плагина." }
                     val gamesJson = obj.optJSONArray("games") ?: pluginObj.optJSONArray("games") ?: JSONArray()
                     val games = (0 until gamesJson.length()).map { gamesJson.getString(it).trim() }.distinct()
-                    require(games.toSet() == setOf("wolf_eggs", "tetris", "spider_solitaire")) { "Пакет «Игрушки» должен содержать Wolf and Eggs, Tetris и Spider Solitaire." }
+                    require(games.toSet() == setOf("wolf_eggs", "tetris") || games.toSet() == setOf("wolf_eggs", "tetris", "spider_solitaire")) { "Пакет «Игрушки» должен содержать Wolf and Eggs, Tetris и, в актуальной версии, Spider Solitaire." }
                     val melodiesJson = obj.optJSONArray("tetris_melodies") ?: JSONArray().put("classic").put("calm").put("retro")
                     val melodies = (0 until melodiesJson.length()).map { melodiesJson.getString(it).trim() }.distinct()
                     require(melodies.size in 2..3 && melodies.all { it in setOf("classic", "calm", "retro") }) { "Некорректные мелодии Тетриса." }
