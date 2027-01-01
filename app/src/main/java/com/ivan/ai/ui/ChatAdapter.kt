@@ -2,6 +2,8 @@ package com.ivan.ai.ui
 
 import android.view.Gravity
 import android.content.Context
+import android.content.ComponentCallbacks
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.view.WindowManager
 import android.graphics.PixelFormat
@@ -79,6 +81,7 @@ class ChatAdapter(
     private var fullscreenGameOriginalIndex: Int = -1
     private var fullscreenGameOriginalParams: ViewGroup.LayoutParams? = null
     private var fullscreenGameId: String? = null
+    private var fullscreenConfigCallback: ComponentCallbacks? = null
     private var fullscreenVisibilitySuppressed = false
     private val gameAttachmentState = FullscreenGameAttachmentState()
     private var pluginPreferences: PluginPreferences? = null
@@ -637,15 +640,8 @@ class ChatAdapter(
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             windowManager.addView(fullscreenRoot, params)
-            fullscreenRoot.requestApplyInsets()
-            fullscreenRoot.requestFocus()
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                fullscreenRoot.windowInsetsController?.let { controller ->
-                    controller.systemBarsBehavior =
-                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                    controller.hide(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.navigationBars())
-                }
-            }
+            registerFullscreenConfigCallback(context.applicationContext, fullscreenRoot, windowManager)
+            applyFullscreenWindowState(fullscreenRoot, windowManager)
             android.util.Log.i("IvanToyFullscreen", "OPENED game=$gameId reusedCard=true transition=atomic")
         } catch (error: Exception) {
             val failedRoot = root
@@ -668,7 +664,62 @@ class ChatAdapter(
         }
     }
 
+    private fun registerFullscreenConfigCallback(context: Context, root: View, manager: WindowManager) {
+        unregisterFullscreenConfigCallback()
+        val callback = object : ComponentCallbacks {
+            override fun onConfigurationChanged(newConfig: Configuration) {
+                root.post {
+                    if (fullscreenGameOverlay !== root) return@post
+                    // Keep the same game view and reapply fullscreen window state after rotation.
+                    applyFullscreenWindowState(root, manager)
+                }
+            }
+            override fun onLowMemory() = Unit
+        }
+        fullscreenConfigCallback = callback
+        context.registerComponentCallbacks(callback)
+    }
+
+    private fun unregisterFullscreenConfigCallback() {
+        val callback = fullscreenConfigCallback ?: return
+        fullscreenConfigCallback = null
+        runCatching {
+            fullscreenGameCard?.context?.applicationContext?.unregisterComponentCallbacks(callback)
+        }
+    }
+
+    private fun applyFullscreenWindowState(root: View, manager: WindowManager) {
+        val params = root.layoutParams as? WindowManager.LayoutParams ?: return
+        params.width = WindowManager.LayoutParams.MATCH_PARENT
+        params.height = WindowManager.LayoutParams.MATCH_PARENT
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_FULLSCREEN
+        root.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        try {
+            if (root.isAttachedToWindow) manager.updateViewLayout(root, params)
+            else manager.addView(root, params)
+            root.requestApplyInsets()
+            root.requestLayout()
+            root.requestFocus()
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                root.windowInsetsController?.let { controller ->
+                    controller.systemBarsBehavior =
+                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.hide(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.navigationBars())
+                }
+            }
+        } catch (error: RuntimeException) {
+            android.util.Log.e("IvanToyFullscreen", "CONFIG_RESTORE_FAILED", error)
+        }
+    }
+
     private fun closeFullscreenGameOverlay(view: View, restoreCard: Boolean) {
+        unregisterFullscreenConfigCallback()
         if (restoreCard) fullscreenGameCard?.setFullscreenMode(false)
         val manager = fullscreenGameWindowManager
             ?: (view.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)
