@@ -1,6 +1,7 @@
 package com.ivan.ai.plugins.toys
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
@@ -341,6 +342,10 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         var state: SpiderState? = null
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val faceTypeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        // Rasterized face emblems are prepared on size changes, never during onDraw().
+        private val emblemBitmaps = HashMap<Int, Bitmap>()
+        private var emblemWidth = 0
+        private var emblemHeight = 0
         private val cardRect = RectF()
         private val selectedRect = RectF()
         private val emptyRect = RectF()
@@ -366,8 +371,96 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             downColumn = -1
             downIndex = -1
             dragging = false
-            if (w > 0 && h > 0) postInvalidateOnAnimation()
+            if (w > 0 && h > 0) {
+                prepareEmblemCache(w, h)
+                postInvalidateOnAnimation()
+            }
         }
+
+        private fun prepareEmblemCache(viewWidth: Int, viewHeight: Int) {
+            emblemBitmaps.values.forEach { it.recycle() }
+            emblemBitmaps.clear()
+            val side = dp(1).toFloat()
+            val gap = dp(1).toFloat()
+            val nextCardWidth = ((viewWidth - side * 2f - gap * 9f) / 10f).coerceAtLeast(1f)
+            val landscape = viewWidth > viewHeight
+            var advances = 1f
+            state?.columns?.forEach { column ->
+                var units = 0f
+                for (index in 0 until (column.size - 1).coerceAtLeast(0)) {
+                    units += if (column[index].faceUp) {
+                        if (landscape) .72f else 1.12f
+                    } else {
+                        if (landscape) .34f else .78f
+                    }
+                }
+                if (units > advances) advances = units
+            }
+            val usableBoard = (viewHeight - dp(if (landscape) 10 else 12).toFloat()).coerceAtLeast(1f)
+            val maxHeight = min(nextCardWidth * 1.38f, dp(if (landscape) 54 else 66).toFloat())
+            val nextCardHeight = if (landscape) {
+                min(maxHeight, usableBoard / (1f + advances * .28f)).coerceAtLeast(dp(16).toFloat())
+            } else {
+                min(maxHeight, usableBoard / (1f + advances * .42f)).coerceAtLeast(dp(28).toFloat())
+            }
+            emblemWidth = (nextCardWidth * .56f).toInt().coerceAtLeast(1)
+            emblemHeight = (nextCardHeight * .58f).toInt().coerceAtLeast(1)
+            val emblemPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            val emblemCanvas: Canvas
+            for (rank in intArrayOf(1, 11, 12, 13)) {
+                for (suit in 0..3) {
+                    val bitmap = Bitmap.createBitmap(emblemWidth, emblemHeight, Bitmap.Config.ARGB_8888)
+                    emblemCanvas = Canvas(bitmap)
+                    val color = if (suit == 1 || suit == 3) 0xFFB52F3B.toInt() else 0xFF172B3C.toInt()
+                    val gold = 0xFFC49A52.toInt()
+                    emblemPaint.style = Paint.Style.STROKE
+                    emblemPaint.strokeWidth = (emblemHeight * .045f).coerceAtLeast(1f)
+                    emblemPaint.color = gold
+                    val inset = emblemWidth * .07f
+                    val emblemBounds = RectF(inset, emblemHeight * .06f, emblemWidth - inset, emblemHeight * .94f)
+                    emblemCanvas.drawRoundRect(emblemBounds, emblemWidth * .12f, emblemWidth * .12f, emblemPaint)
+                    emblemPaint.style = Paint.Style.FILL
+                    emblemPaint.color = color
+                    emblemPaint.textAlign = Paint.Align.CENTER
+                    emblemPaint.typeface = faceTypeface
+                    emblemPaint.textSize = (emblemHeight * .52f).coerceAtLeast(dp(7).toFloat())
+                    val glyph = when (rank) { 1 -> "A"; 11 -> "J"; 12 -> "Q"; else -> "K" }
+                    emblemCanvas.drawText(glyph, emblemWidth * .5f, emblemHeight * .68f, emblemPaint)
+                    // Small suit-colored crest distinguishes the four court/ace emblems.
+                    emblemPaint.textSize = (emblemHeight * .22f).coerceAtLeast(dp(4).toFloat())
+                    emblemPaint.color = color
+                    emblemCanvas.drawText(suitSymbol(suit), emblemWidth * .5f, emblemHeight * .91f, emblemPaint)
+                    when (rank) {
+                        11 -> { // Jack: a knight's plume, not a ballet figure.
+                            emblemPaint.color = gold
+                            emblemPaint.strokeWidth = (emblemHeight * .055f).coerceAtLeast(1f)
+                            emblemCanvas.drawLine(emblemWidth * .5f, emblemHeight * .12f,
+                                emblemWidth * .68f, emblemHeight * .28f, emblemPaint)
+                            emblemCanvas.drawLine(emblemWidth * .68f, emblemHeight * .28f,
+                                emblemWidth * .56f, emblemHeight * .38f, emblemPaint)
+                        }
+                        12, 13 -> {
+                            emblemPaint.color = gold
+                            emblemPaint.strokeWidth = (emblemHeight * .045f).coerceAtLeast(1f)
+                            emblemCanvas.drawLine(emblemWidth * .27f, emblemHeight * .24f,
+                                emblemWidth * .5f, emblemHeight * .12f, emblemPaint)
+                            emblemCanvas.drawLine(emblemWidth * .5f, emblemHeight * .12f,
+                                emblemWidth * .73f, emblemHeight * .24f, emblemPaint)
+                            emblemCanvas.drawCircle(emblemWidth * .5f, emblemHeight * .12f,
+                                (emblemHeight * .045f).coerceAtLeast(1f), emblemPaint)
+                        }
+                        1 -> {
+                            emblemPaint.color = gold
+                            emblemCanvas.drawCircle(emblemWidth * .5f, emblemHeight * .18f,
+                                (emblemHeight * .055f).coerceAtLeast(1f), emblemPaint)
+                        }
+                    }
+                    emblemBitmaps[emblemKey(rank, suit)] = bitmap
+                }
+            }
+        }
+
+        private fun emblemKey(rank: Int, suit: Int) = (rank shl 3) or suit
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
@@ -516,6 +609,16 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             val rankWidth = paint.measureText(rank)
             paint.textSize = (textSize * .88f).coerceAtLeast(dp(6).toFloat())
             canvas.drawText(suitSymbol(card.suit), textX + rankWidth + dp(1), baseline, paint)
+
+            if (card.rank == 1 || card.rank == 11 || card.rank == 12 || card.rank == 13) {
+                val emblem = emblemBitmaps[emblemKey(card.rank, card.suit)]
+                if (emblem != null && !emblem.isRecycled) {
+                    // Keep the rank+suit index unobstructed in the upper-left exposed strip.
+                    val emblemLeft = left + cardWidth - emblemWidth - dp(2)
+                    val emblemTop = top + cardHeight - emblemHeight - dp(2)
+                    canvas.drawBitmap(emblem, emblemLeft, emblemTop, null)
+                }
+            }
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
