@@ -17,7 +17,7 @@ class ToysCommandParserTest {
         assertEquals("wolf_eggs", ToysCommandParser.gameId("Волк и яйца"))
     }
     @Test fun routesSpiderSolitaireRussianVoiceAndTextVariants() {
-        listOf("Паук", "П-сеанс-паук", "Открыть паука", "Пасьянс паук", "Запусти пасьянс-паук").forEach {
+        listOf("Паук", "П-сеанс-паук", "Открой паука", "Запусти паука", "Открыть паука", "Пасьянс паук", "Пасьянс-паук", "Запусти пасьянс-паук").forEach {
             assertTrue("Expected Spider Solitaire intent for: $it", ToysCommandParser.looksLikeGameRequest(it))
             assertEquals("spider_solitaire", ToysCommandParser.gameId(it))
         }
