@@ -166,7 +166,7 @@ class InstalledPluginStore(context: Context) {
         val pack = runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }
             .getOrNull()?.takeIf { it.engine == PluginPackage.ENGINE_TOYS } ?: return null
         if ("spider_solitaire" !in pack.toyGames) {
-            val upgraded = pack.copy(toyGames = listOf("wolf_eggs", "tetris", "spider_solitaire"))
+            val upgraded = pack.copy(version = "1.1.0", toyGames = listOf("wolf_eggs", "tetris", "spider_solitaire"))
             runCatching { install(upgraded) }
             return upgraded
         }
