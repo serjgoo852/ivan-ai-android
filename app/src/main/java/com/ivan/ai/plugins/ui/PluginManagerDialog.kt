@@ -589,17 +589,16 @@ class PluginManagerDialog(
             setTextColor(0xFF526579.toInt())
             setPadding(0, dp(8), 0, dp(4))
         })
-        val gameButtons = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        val gameButtons = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         listOf(
-            "tetris" to if (isEnglish()) "Tetris" else "Тетрис",
-            "wolf_eggs" to if (isEnglish()) "Wolf & Eggs" else "Волк и яйца",
-            "spider_solitaire" to if (isEnglish()) "Spider" else "Пасьянс Паук"
+            "tetris" to if (isEnglish()) "Play · Tetris" else "Играть · Тетрис",
+            "wolf_eggs" to if (isEnglish()) "Play · Wolf and Eggs" else "Играть · Волк и яйца",
+            "spider_solitaire" to if (isEnglish()) "Play · Spider Solitaire" else "Играть · Пасьянс Паук"
         ).forEachIndexed { index, item ->
             gameButtons.addView(Button(activity).apply {
                 text = item.second
                 isAllCaps = false
-                textSize = 11f
-                minWidth = 0
+                textSize = 13f
                 setOnClickListener {
                     if (!preferences.isEnabled(pack.id, true)) {
                         Toast.makeText(activity, if (isEnglish()) "Enable Toys first" else "Сначала включите плагин «Игрушки»", Toast.LENGTH_SHORT).show()
@@ -608,8 +607,8 @@ class PluginManagerDialog(
                         onLaunchToyGame(item.first)
                     }
                 }
-            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                if (index > 0) marginStart = dp(4)
+            }, LinearLayout.LayoutParams(-1, dp(42)).apply {
+                if (index > 0) topMargin = dp(4)
             })
         }
         card.addView(gameButtons)
