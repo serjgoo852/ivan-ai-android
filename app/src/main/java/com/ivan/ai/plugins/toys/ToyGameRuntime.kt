@@ -51,7 +51,8 @@ data class ToyGameSnapshot(
     val activeShape: Int,
     val nextShape: Int,
     val lines: Int,
-    val level: Int
+    val level: Int,
+    val wolfSpeedMode: Int
 )
 
 /** Offline deterministic game rules. Plugin packages contain data only. */
@@ -62,6 +63,7 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
     private var score = 0
     private var misses = 0
     private var ticks = 0
+    private var wolfSpeedMode = 0
     private var wolfLane = 0
     private var gameOverWolfLane = 0
     private var x = 3
@@ -136,6 +138,10 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
         saveRecord()
     }
 
+    fun setWolfSpeedMode(mode: Int) {
+        if (id == ToyGameId.WOLF_EGGS) wolfSpeedMode = mode.coerceIn(0, 1)
+    }
+
     fun reset() {
         eggs.clear()
         for (row in grid) row.fill(0)
@@ -182,7 +188,7 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
     // Wolf eggs need a readable reaction window: level 1 is deliberately calm,
     // level 2 accelerates only after the player has demonstrated consistency.
     fun tickDelay() = if (id == ToyGameId.WOLF_EGGS) {
-        if (level() == 1) WOLF_LEVEL_ONE_TICK_MS else WOLF_LEVEL_TWO_TICK_MS
+        if (wolfSpeedMode == 0) WOLF_SLOW_TICK_MS else WOLF_FAST_TICK_MS
     } else {
         (520L - (level() - 1) * 35L).coerceAtLeast(120L)
     }
@@ -192,14 +198,14 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
         if (gameOver) gameOverWolfLane else wolfLane,
         eggs.toList(), grid.map { it.toList() },
         if (id == ToyGameId.TETRIS && !gameOver) cells().map { ToyCell(x + it.x, y + it.y) } else emptyList(),
-        shapeIndex, nextShapeIndex, lines, level()
+        shapeIndex, nextShapeIndex, lines, level(), wolfSpeedMode
     )
 
     companion object {
         const val MAX_MISSES = 3
         const val WOLF_LEVEL_TWO_SCORE = 50
-        const val WOLF_LEVEL_ONE_TICK_MS = 420L
-        const val WOLF_LEVEL_TWO_TICK_MS = 300L
+        const val WOLF_SLOW_TICK_MS = 500L
+        const val WOLF_FAST_TICK_MS = 240L
         val SHAPES = listOf(
             listOf(0 to 0, 1 to 0, 2 to 0, 3 to 0),
             listOf(0 to 0, 1 to 0, 0 to 1, 1 to 1),
@@ -285,6 +291,15 @@ object ToyGameRuntime {
             startMelody()
         } else stopAudio()
     }
+    fun setWolfSpeedMode(mode: Int) {
+        val current = engine ?: return
+        if (current.id != ToyGameId.WOLF_EGGS || current.gameOver) return
+        handler.removeCallbacks(tickRunnable)
+        current.setWolfSpeedMode(mode)
+        publish()
+        if (!current.paused) handler.postDelayed(tickRunnable, current.tickDelay())
+    }
+
     fun setSound(enabled: Boolean) {
         soundEnabled = enabled
         context?.getSharedPreferences("ivan_toys_records_v1", Context.MODE_PRIVATE)?.edit()?.putBoolean("sound_enabled", enabled)?.apply()
@@ -443,6 +458,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
     private val title = TextView(context)
     private val status = TextView(context)
     private val sound = Button(context)
+    private val speed = Button(context)
     private val pause = Button(context)
     private val melody = Button(context)
     private val fullscreen = Button(context)
@@ -483,6 +499,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             it.setTextColor(0xFFFFFFFF.toInt())
         }
         options.addView(sound, LayoutParams(0, dp(46), 1f))
+        options.addView(speed, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
         options.addView(pause, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
         options.addView(melody, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
         val close = Button(context).apply {
@@ -532,9 +549,10 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         addView(contentRow, LayoutParams(-1, -2))
 
         sound.setOnClickListener { ToyGameRuntime.setSound(!(ToyGameRuntime.state.value?.soundEnabled ?: true)) }
+        speed.setOnClickListener { ToyGameRuntime.setWolfSpeedMode(if ((ToyGameRuntime.state.value?.wolfSpeedMode ?: 0) == 0) 1 else 0) }
         pause.setOnClickListener { ToyGameRuntime.togglePause() }
         melody.setOnClickListener { ToyGameRuntime.cycleMelody() }
-        listOf(sound, pause, melody).forEach(::installGameTouchGuard)
+        listOf(sound, speed, pause, melody).forEach(::installGameTouchGuard)
     }
 
     private fun buildWolfControls() {
@@ -613,6 +631,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         wolfControls.visibility = if (gameId == ToyGameId.WOLF_EGGS) VISIBLE else GONE
         tetrisControls.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
         melody.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
+        speed.visibility = if (gameId == ToyGameId.WOLF_EGGS) VISIBLE else GONE
         post { if (width > 0 && height > 0) updateResponsiveLayout(width, height) }
         if (ToyGameRuntime.state.value?.gameId != gameId) ToyGameRuntime.start(context, gameId)
         scope?.cancel()
@@ -621,8 +640,8 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 ToyGameRuntime.state.collect { snapshot ->
                     if (snapshot != null && snapshot.gameId == gameId) {
                         val statusText = if (gameId == ToyGameId.WOLF_EGGS) {
-                            label("Уровень ${snapshot.level} · Счёт: ${snapshot.score} · Рекорд: ${snapshot.highScore} · Разбито: ${snapshot.misses} · Жизни: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}",
-                                "Level ${snapshot.level} · Score: ${snapshot.score} · Best: ${snapshot.highScore} · Broken: ${snapshot.misses} · Lives: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}")
+                            label("Уровень ${snapshot.level} · Счёт: ${snapshot.score} · Рекорд: ${snapshot.highScore}\\nРазбито: ${snapshot.misses} · Жизни: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}",
+                                "Level ${snapshot.level} · Score: ${snapshot.score} · Best: ${snapshot.highScore}\\nBroken: ${snapshot.misses} · Lives: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}")
                         } else {
                             label("Счёт: ${snapshot.score} · Уровень: ${snapshot.level} · Линии: ${snapshot.lines} · Рекорд: ${snapshot.highScore}",
                                 "Score: ${snapshot.score} · Level: ${snapshot.level} · Lines: ${snapshot.lines} · Best: ${snapshot.highScore}")
@@ -632,6 +651,8 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                             if (snapshot.soundEnabled) "ЗВУК: ВКЛ" else "ЗВУК: ВЫКЛ",
                             if (snapshot.soundEnabled) "SOUND: ON" else "SOUND: OFF"
                         ))
+                        setTextIfChanged(speed, if (snapshot.wolfSpeedMode == 0) label("МЕДЛЕННО", "SLOW") else label("БЫСТРО", "FAST"))
+                        setEnabledIfChanged(speed, !snapshot.paused && !snapshot.gameOver)
                         setTextIfChanged(pause, label(if (snapshot.paused) "ПУСК" else "ПАУЗА", if (snapshot.paused) "RESUME" else "PAUSE"))
                         setTextIfChanged(melody, label("ТЕМА: ${melodyShortName(snapshot.melody)}", "TUNE: ${melodyShortName(snapshot.melody)}"))
                         setEnabledIfChanged(melody, snapshot.soundEnabled && !snapshot.paused && !snapshot.gameOver)
