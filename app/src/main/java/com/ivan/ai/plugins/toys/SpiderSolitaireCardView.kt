@@ -53,7 +53,18 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         score.textSize = 11f
         score.setTextColor(0xFFE3F2F7.toInt())
         score.maxLines = 1
-        addView(score, LayoutParams(-1, dp(22)))
+        val headerRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        headerRow.addView(score, LayoutParams(0, dp(26), 1f))
+        val hintButton = makeButton(label("Подсказка", "Hint")).apply {
+            textSize = 10f
+            setPadding(dp(4), 0, dp(4), 0)
+            setOnClickListener { showHint() }
+        }
+        headerRow.addView(hintButton, LayoutParams(dp(88), dp(26)))
+        addView(headerRow, LayoutParams(-1, dp(26)))
 
         val difficultyRow = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = android.view.Gravity.CENTER }
         listOf(1 to label("1 масть", "1 suit"), 2 to label("2 масти", "2 suits"), 4 to label("4 масти", "4 suits")).forEach { (suits, caption) ->
