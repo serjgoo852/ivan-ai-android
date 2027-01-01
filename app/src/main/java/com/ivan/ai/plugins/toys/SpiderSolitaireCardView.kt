@@ -311,6 +311,16 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         private var lastTapIndex = -1
         private var dragging = false
 
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(w, h, oldw, oldh)
+            // A display rotation invalidates any in-flight drag coordinates. The
+            // next draw recomputes card geometry from the new measured bounds.
+            downColumn = -1
+            downIndex = -1
+            dragging = false
+            if (w > 0 && h > 0) postInvalidateOnAnimation()
+        }
+
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val s = state ?: return
