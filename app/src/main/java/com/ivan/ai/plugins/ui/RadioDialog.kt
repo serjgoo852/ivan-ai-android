@@ -139,9 +139,10 @@ class RadioDialog(
         }
         header.addView(TextView(uiContext).apply {
             text = s(R.string.radio_card_title)
-            textSize = 14f
+            textSize = 12f
             maxLines = 1
             isSingleLine = true
+            includeFontPadding = false
             ellipsize = android.text.TextUtils.TruncateAt.END
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(theme.textPrimary)
@@ -151,13 +152,13 @@ class RadioDialog(
             styleButton(this)
             setDebouncedClickListener { toggleTheme() }
         }
-        header.addView(themeToggleButton, LinearLayout.LayoutParams(dp(112), dp(42)).apply { marginEnd = dp(6) })
+        header.addView(themeToggleButton, LinearLayout.LayoutParams(dp(94), dp(42)).apply { marginEnd = dp(4) })
         header.addView(Button(uiContext).apply {
             text = s(R.string.plugins_close)
             minHeight = dp(40)
             styleButton(this, primary = true)
             setDebouncedClickListener { if (::dialog.isInitialized) dialog.dismiss() }
-        }, LinearLayout.LayoutParams(dp(88), dp(42)))
+        }, LinearLayout.LayoutParams(dp(76), dp(42)))
         root.addView(header)
 
         root.addView(TextView(uiContext).apply {
@@ -544,7 +545,8 @@ class RadioDialog(
             isFillViewport = true
             clipChildren = false
             clipToPadding = false
-            setPadding(0, dp(2), 0, dp(8))
+            // Keep the final station action buttons clear of the fixed arrow bar below.
+            setPadding(0, dp(2), 0, dp(68))
             addView(root, ViewGroup.LayoutParams(-1, if (fullscreen) -1 else -2))
         }
         dialogContent.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -555,6 +557,7 @@ class RadioDialog(
             tag = "radio-arrow-panel"
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
+            minimumHeight = dp(52)
             setPadding(dp(4), dp(4), dp(4), dp(4))
             background = GradientDrawable().apply {
                 setColor(theme.arrowPanel)
@@ -589,11 +592,10 @@ class RadioDialog(
         dialogContent.addView(
             scrollButtonsRow,
             LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(56)
             ).apply {
-                gravity = Gravity.END
-                rightMargin = dp(12)
+                gravity = Gravity.BOTTOM
                 topMargin = dp(4)
                 bottomMargin = dp(4)
             }
