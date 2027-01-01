@@ -63,6 +63,7 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
     private var misses = 0
     private var ticks = 0
     private var wolfLane = 0
+    private var gameOverWolfLane = 0
     private var x = 3
     private var y = 0
     private var shapeIndex = Random.nextInt(SHAPES.size)
@@ -123,7 +124,12 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
                         } else { misses++; lastEvent = "break" }
                     } else eggs += egg
                 }
-                if (misses >= MAX_MISSES) { gameOver = true; lastEvent = "game_over" }
+                if (misses >= MAX_MISSES) {
+                    // Freeze the last selected catch lane before the Game Over overlay is published.
+                    gameOverWolfLane = wolfLane.coerceIn(0, 3)
+                    gameOver = true
+                    lastEvent = "game_over"
+                }
             }
             ToyGameId.TETRIS -> if (fits(x, y + 1, rotation)) y++ else lockPiece()
         }
@@ -133,7 +139,7 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
     fun reset() {
         eggs.clear()
         for (row in grid) row.fill(0)
-        score = 0; misses = 0; ticks = 0; wolfLane = 0
+        score = 0; misses = 0; ticks = 0; wolfLane = 0; gameOverWolfLane = 0
         x = 3; y = 0; shapeIndex = Random.nextInt(SHAPES.size)
         nextShapeIndex = Random.nextInt(SHAPES.size)
         rotation = 0; lines = 0; winSoundPlayed = false; paused = false; gameOver = false; lastEvent = null
@@ -171,7 +177,8 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
     fun tickDelay() = (520L - (level() - 1) * 35L).coerceAtLeast(120L)
 
     fun snapshot(sound: Boolean, melody: String) = ToyGameSnapshot(
-        id, score, record(), misses, paused, gameOver, sound, melody, wolfLane,
+        id, score, record(), misses, paused, gameOver, sound, melody,
+        if (gameOver) gameOverWolfLane else wolfLane,
         eggs.toList(), grid.map { it.toList() },
         if (id == ToyGameId.TETRIS && !gameOver) cells().map { ToyCell(x + it.x, y + it.y) } else emptyList(),
         shapeIndex, nextShapeIndex, lines, level()
@@ -615,8 +622,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                         setEnabledIfChanged(melody, snapshot.soundEnabled && !snapshot.paused && !snapshot.gameOver)
                         setEnabledIfChanged(pause, !snapshot.gameOver)
                         if (restart.visibility != VISIBLE) restart.visibility = VISIBLE
-                        setTextIfChanged(restart, if (snapshot.gameOver) label("ИГРАТЬ ЗАНОВО", "PLAY AGAIN")
-                            else label("Начать заново", "Restart"))
+                        setTextIfChanged(restart, label("Начать заново", "Restart"))
                         setEnabledIfChanged(restart, true)
                         setEnabledIfChanged(sound, true)
                         if (gameId == ToyGameId.WOLF_EGGS) {
@@ -881,7 +887,7 @@ private class ToyBoardView(context: Context) : View(context) {
             canvas.drawText(headline, width / 2f, height * .475f, p)
 
             if (state.gameOver) {
-                val prompt = if (english) "PRESS PLAY AGAIN" else "НАЖМИТЕ «ИГРАТЬ ЗАНОВО»"
+                val prompt = if (english) "PRESS RESTART" else "НАЖМИТЕ «НАЧАТЬ ЗАНОВО»"
                 p.textSize = minOf(width * .034f, height * .065f)
                 if (p.measureText(prompt) > maxTextWidth) p.textSize *= maxTextWidth / p.measureText(prompt)
                 p.style = Paint.Style.STROKE
@@ -959,7 +965,8 @@ private class ToyBoardView(context: Context) : View(context) {
         // Basket and both forepaws are one sprite and move with the selected lane.
         drawWolf(c, wolfX, wolfY + h * .018f, unit * .12f)
 
-        p.color = 0xFF173B4B.toInt()
+        // High-contrast HUD text remains legible over the dark lower field.
+        p.color = 0xFFFFFFFF.toInt()
         p.textAlign = Paint.Align.CENTER
         p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         p.textSize = minOf(h * .045f, w * .055f)
