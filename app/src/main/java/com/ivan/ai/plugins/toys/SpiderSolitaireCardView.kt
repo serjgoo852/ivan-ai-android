@@ -150,11 +150,17 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             if (cardIndex !in state.columns[column].indices || !state.columns[column][cardIndex].faceUp) return
             if (!isMovableRun(state.columns[column], cardIndex)) return
             state = state.copy(selectedColumn = column, selectedIndex = cardIndex, hintFrom = -1, hintTo = -1)
+            board.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
             render()
             return
         }
         if (source == column) {
-            state = state.copy(selectedColumn = -1, selectedIndex = -1)
+            if (cardIndex == state.selectedIndex) {
+                state = state.copy(selectedColumn = -1, selectedIndex = -1)
+            } else if (cardIndex in state.columns[column].indices && isMovableRun(state.columns[column], cardIndex)) {
+                state = state.copy(selectedColumn = column, selectedIndex = cardIndex, hintFrom = -1, hintTo = -1)
+                board.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+            }
             render()
             return
         }
@@ -181,6 +187,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         state = state.copy(columns = columns, moves = state.moves + 1,
             selectedColumn = -1, selectedIndex = -1, hintFrom = -1, hintTo = -1)
         removeCompletedRuns()
+        board.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
         render()
         return true
     }
@@ -318,7 +325,6 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         private var lastTapColumn = -1
         private var lastTapIndex = -1
         private var dragging = false
-        private var selectionHandledOnDown = false
 
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             super.onSizeChanged(w, h, oldw, oldh)
@@ -467,7 +473,6 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                     downColumn = hit.first; downIndex = hit.second
                     pressedColumn = downColumn
                     pressedIndex = downIndex
-                    selectionHandledOnDown = false
                     // Give immediate visual feedback on finger-down; commit selection on ACTION_UP.
                     postInvalidateOnAnimation()
                     parent?.requestDisallowInterceptTouchEvent(true)
@@ -525,14 +530,16 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             // Empty columns accept taps throughout the board's vertical play area.
             if (cards.isEmpty()) return if (y >= 0f && y <= height.toFloat()) column to -1 else -1 to -1
             var top = dp(5).toFloat()
-            var hit = 0
+            var hit = -1
             for (index in cards.indices) {
-                hit = index
-                val nextTop = top + verticalStep * if (cards[index].faceUp) 1.12f else 0.78f
-                if (y < nextTop || index == cards.lastIndex) break
-                top = nextTop
+                val bottom = top + cardHeight
+                if (y >= top && y <= bottom) hit = index
+                top += verticalStep * if (cards[index].faceUp) 1.12f else 0.78f
             }
-            return column to hit
+            // The last card owns the remaining vertical play area, making short exposed
+            // strips and taps near the bottom edge easier to hit.
+            if (y >= top - verticalStep && y <= height.toFloat()) hit = cards.lastIndex
+            return if (hit >= 0) column to hit else -1 to -1
         }
 
         private fun rankLabel(rank: Int) = when (rank) {
