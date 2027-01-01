@@ -163,8 +163,14 @@ class InstalledPluginStore(context: Context) {
     fun toysPackage(): PluginPackage? {
         val file = File(directory, PluginPackage.TOYS_PLUGIN_ID + ".json")
         if (!file.isFile) return null
-        return runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }
-            .getOrNull()?.takeIf { it.engine == PluginPackage.ENGINE_TOYS }
+        val pack = runCatching { PluginPackage.parse(file.readText(Charsets.UTF_8)) }
+            .getOrNull()?.takeIf { it.engine == PluginPackage.ENGINE_TOYS } ?: return null
+        if ("spider_solitaire" !in pack.toyGames) {
+            val upgraded = pack.copy(toyGames = listOf("wolf_eggs", "tetris", "spider_solitaire"))
+            runCatching { install(upgraded) }
+            return upgraded
+        }
+        return pack
     }
 
     @Synchronized
