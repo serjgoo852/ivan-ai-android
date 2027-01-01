@@ -540,6 +540,12 @@ class RadioDialog(
 
         val dialogContent = LinearLayout(uiContext).apply {
             orientation = LinearLayout.VERTICAL
+            // The radio dialog is layered over the Plugins dialog. Paint the entire
+            // bottom area opaquely so parent controls cannot show through around
+            // the fixed scroll-arrow bar.
+            background = windowBackground(fullscreen)
+            setPadding(0, 0, 0, dp(12))
+            clipToPadding = false
         }
         scroll = ScrollView(uiContext).apply {
             isFillViewport = true
