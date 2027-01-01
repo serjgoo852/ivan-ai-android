@@ -53,6 +53,8 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         score.textSize = 11f
         score.setTextColor(0xFFE3F2F7.toInt())
         score.maxLines = 1
+        score.minWidth = 0
+        score.ellipsize = android.text.TextUtils.TruncateAt.END
         val headerRow = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
@@ -340,23 +342,14 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 cards.forEachIndexed { index, card ->
                     val top = cardTop
                     val rect = RectF(left, top, left + cardWidth, top + cardHeight)
-                    val selected = s.selectedColumn == column && index >= s.selectedIndex
-                    paint.color = when {
-                        selected -> 0xFFF7F3E9.toInt()
-                        !card.faceUp -> 0xFF244C6B.toInt()
-                        else -> 0xFFF7F3E9.toInt()
-                    }
+                    paint.color = if (!card.faceUp) 0xFF244C6B.toInt() else 0xFFF7F3E9.toInt()
                     canvas.drawRoundRect(rect, dp(3).toFloat(), dp(3).toFloat(), paint)
                     paint.style = Paint.Style.STROKE
                     paint.strokeWidth = dp(1).toFloat()
-                    paint.color = when {
-                        selected -> 0xFFFFC65C.toInt()
-                        !card.faceUp -> 0xFF79B9C2.toInt()
-                        else -> 0xFF9EADB4.toInt()
-                    }
+                    paint.color = if (!card.faceUp) 0xFF79B9C2.toInt() else 0xFF9EADB4.toInt()
                     canvas.drawRoundRect(rect, dp(3).toFloat(), dp(3).toFloat(), paint)
                     paint.style = Paint.Style.FILL
-                    if (card.faceUp) drawFace(canvas, card, left, top, selected)
+                    if (card.faceUp) drawFace(canvas, card, left, top)
                     else {
                         paint.color = 0xFFB9DCE1.toInt()
                         paint.textAlign = Paint.Align.CENTER
@@ -365,6 +358,19 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                         canvas.drawText("✦", left + cardWidth / 2f, top + cardHeight * .62f, paint)
                     }
                     cardTop += verticalStep * if (card.faceUp) 1.12f else 0.78f
+                }
+                if (s.selectedColumn == column && s.selectedIndex in cards.indices) {
+                    val selectedTop = dp(5).toFloat() +
+                        cards.take(s.selectedIndex).sumOf { (verticalStep * if (it.faceUp) 1.12f else 0.78f).toDouble() }.toFloat()
+                    val stackBottom = cardTop - verticalStep * if (cards.last().faceUp) 1.12f else 0.78f
+                    paint.color = 0xFFFFB52E.toInt()
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = dp(2).toFloat()
+                    canvas.drawRoundRect(
+                        RectF(left - dp(1), selectedTop - dp(1), left + cardWidth + dp(1), stackBottom + cardHeight + dp(1)),
+                        dp(4).toFloat(), dp(4).toFloat(), paint
+                    )
+                    paint.style = Paint.Style.FILL
                 }
                 if (cards.isEmpty()) {
                     paint.color = 0x5579DCCB
@@ -394,7 +400,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             }
         }
 
-        private fun drawFace(canvas: Canvas, card: SpiderCard, left: Float, top: Float, selected: Boolean) {
+        private fun drawFace(canvas: Canvas, card: SpiderCard, left: Float, top: Float) {
             val color = if (card.suit == 1 || card.suit == 3) 0xFFB52F3B.toInt() else 0xFF172B3C.toInt()
             paint.color = color
             paint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
@@ -402,20 +408,12 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             val rank = rankLabel(card.rank)
             val indexText = "$rank${suitSymbol(card.suit)}"
             paint.textAlign = Paint.Align.LEFT
-            val textSize = min(cardWidth * .68f, min(dp(19).toFloat(), cardHeight * .48f)).coerceAtLeast(dp(9).toFloat())
+            val textSize = min(cardWidth * .82f, min(dp(23).toFloat(), cardHeight * .52f)).coerceAtLeast(dp(10).toFloat())
             paint.textSize = textSize
             val availableWidth = (cardWidth - dp(4).toFloat()).coerceAtLeast(1f)
             val displayText = if (paint.measureText(indexText) <= availableWidth) indexText else
                 rank
             canvas.drawText(displayText, left + dp(2), top + textSize + dp(2), paint)
-            if (selected) {
-                paint.color = 0xFFFFB52E.toInt()
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = dp(2).toFloat()
-                canvas.drawRoundRect(RectF(left + 1, top + 1, left + cardWidth - 1, top + cardHeight - 1),
-                    dp(3).toFloat(), dp(3).toFloat(), paint)
-                paint.style = Paint.Style.FILL
-            }
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
