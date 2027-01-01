@@ -416,6 +416,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
     private var onClose: (() -> Unit)? = null
     private var scope: CoroutineScope? = null
     private val board = ToyBoardView(context)
+    private val spiderPanel = SpiderSolitaireCardView(context).apply { visibility = GONE }
     private val title = TextView(context)
     private val status = TextView(context)
     private val sound = Button(context)
@@ -506,6 +507,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         contentRow.addView(board, LayoutParams(-1, dp(300)))
         contentRow.addView(controlsPanel, LayoutParams(-1, -2))
         addView(contentRow, LayoutParams(-1, -2))
+        addView(spiderPanel, LayoutParams(-1, dp(480)).apply { topMargin = dp(4) })
 
         sound.setOnClickListener { ToyGameRuntime.setSound(!(ToyGameRuntime.state.value?.soundEnabled ?: true)) }
         pause.setOnClickListener { ToyGameRuntime.togglePause() }
@@ -582,8 +584,25 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
     }
 
     fun bind(id: String, close: () -> Unit, fullscreen: Boolean = false, onFullscreen: (() -> Unit)? = null) {
-        gameId = if (id == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS
         onClose = close; this.onFullscreen = onFullscreen
+        if (id == "spider_solitaire") {
+            scope?.cancel()
+            scope = null
+            title.visibility = GONE
+            status.visibility = GONE
+            contentRow.visibility = GONE
+            spiderPanel.visibility = VISIBLE
+            spiderPanel.layoutParams = LayoutParams(-1, if (fullscreen) 0 else dp(480), if (fullscreen) 1f else 0f).apply {
+                topMargin = if (fullscreen) 0 else dp(4)
+            }
+            spiderPanel.bind(close) { this.onFullscreen?.invoke() }
+            return
+        }
+        spiderPanel.visibility = GONE
+        title.visibility = VISIBLE
+        status.visibility = VISIBLE
+        contentRow.visibility = VISIBLE
+        gameId = if (id == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS
         setFullscreenMode(fullscreen)
         title.text = if (gameId == ToyGameId.TETRIS) label("ТЕТРИС · LCD", "TETRIS · LCD") else label("ВОЛК И ЯЙЦА · ЭЛЕКТРОНИКА", "WOLF AND EGGS · ELECTRONIKA")
         wolfControls.visibility = if (gameId == ToyGameId.WOLF_EGGS) VISIBLE else GONE
