@@ -251,7 +251,8 @@ object ToyGameRuntime {
         val prefs = app.getSharedPreferences("ivan_toys_records_v1", Context.MODE_PRIVATE)
         soundEnabled = prefs.getBoolean("sound_enabled", InstalledPluginStore(app).toysPackage()?.toySoundEnabled ?: true)
         melody = prefs.getString("tetris_melody", "classic") ?: "classic"
-        engine = ToyGameEngine(app, id)
+        val current = ToyGameEngine(app, id)
+        engine = current
         publish()
         handler.postDelayed(tickRunnable, current.tickDelay())
         startMelody()
