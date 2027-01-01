@@ -493,6 +493,19 @@ class ChatAdapter(
         }
     }
 
+    fun launchGameFullscreenFromPlugin(gameId: String, recycler: RecyclerView) {
+        if (gameId !in setOf("tetris", "wolf_eggs", "spider_solitaire")) return
+        val position = messages.indexOfLast { it.type == ChatMessageType.GAME && it.content == gameId }
+        if (position < 0) return
+        recycler.scrollToPosition(position)
+        recycler.post {
+            val holder = recycler.findViewHolderForAdapterPosition(position) as? MessageViewHolder
+            val card = holder?.toyGameCard
+            if (card != null) showToyFullscreen(holder.itemView.context, gameId, card)
+            else android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED: game card holder unavailable for $gameId")
+        }
+    }
+
     private fun showToyFullscreen(context: Context, gameId: String, card: ToyGameCardView) {
         if (fullscreenGameOverlay != null) return
         val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
