@@ -942,8 +942,10 @@ private class ToyBoardView(context: Context) : View(context) {
         // Inset hens from the frame so combs, beaks and feet remain fully visible.
         val cornerX = floatArrayOf(.135f, .135f, .865f, .865f)
         val cornerY = floatArrayOf(.145f, .855f, .145f, .855f)
-        val catchX = floatArrayOf(.30f, .30f, .70f, .70f)
-        val catchY = floatArrayOf(.30f, .70f, .30f, .70f)
+        // Catch points sit slightly inward from the chute mouths, keeping the
+        // wolf visually centered in the four gaps between the wooden channels.
+        val catchX = floatArrayOf(.32f, .32f, .68f, .68f)
+        val catchY = floatArrayOf(.32f, .68f, .32f, .68f)
         val selectedLane = s.wolfLane.coerceIn(0, 3)
 
         for (lane in 0..3) {
@@ -963,8 +965,10 @@ private class ToyBoardView(context: Context) : View(context) {
             }
         }
 
-        val wolfX = w * catchX[selectedLane]
-        val wolfY = h * catchY[selectedLane]
+        // The wolf artwork has a slightly heavier muzzle/tail on opposite sides;
+        // compensate its visual mass so the body, not just its origin, is centered.
+        val wolfX = w * catchX[selectedLane] - unit * .008f
+        val wolfY = h * catchY[selectedLane] - unit * .012f
         p.color = 0x6639A99E.toInt()
         c.drawCircle(wolfX, wolfY + unit * .012f, unit * .084f, p)
         p.color = 0xFF2B6F78.toInt()
