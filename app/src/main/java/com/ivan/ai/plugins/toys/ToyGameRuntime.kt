@@ -620,8 +620,8 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 ToyGameRuntime.state.collect { snapshot ->
                     if (snapshot != null && snapshot.gameId == gameId) {
                         val statusText = if (gameId == ToyGameId.WOLF_EGGS) {
-                            label("Счёт: ${snapshot.score} · Рекорд: ${snapshot.highScore} · Разбито: ${snapshot.misses} · Жизни: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}",
-                                "Score: ${snapshot.score} · Best: ${snapshot.highScore} · Broken: ${snapshot.misses} · Lives: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}")
+                            label("Уровень ${snapshot.level} · Счёт: ${snapshot.score} · Рекорд: ${snapshot.highScore} · Разбито: ${snapshot.misses} · Жизни: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}",
+                                "Level ${snapshot.level} · Score: ${snapshot.score} · Best: ${snapshot.highScore} · Broken: ${snapshot.misses} · Lives: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}")
                         } else {
                             label("Счёт: ${snapshot.score} · Уровень: ${snapshot.level} · Линии: ${snapshot.lines} · Рекорд: ${snapshot.highScore}",
                                 "Score: ${snapshot.score} · Level: ${snapshot.level} · Lines: ${snapshot.lines} · Best: ${snapshot.highScore}")
