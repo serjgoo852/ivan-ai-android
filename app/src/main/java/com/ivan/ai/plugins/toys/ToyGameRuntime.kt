@@ -173,8 +173,19 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
         saveRecord()
     }
 
-    private fun level() = lines / 10 + 1
-    fun tickDelay() = (520L - (level() - 1) * 35L).coerceAtLeast(120L)
+    private fun level() = if (id == ToyGameId.WOLF_EGGS) {
+        if (score >= WOLF_LEVEL_TWO_SCORE) 2 else 1
+    } else {
+        lines / 10 + 1
+    }
+
+    // Wolf eggs need a readable reaction window: level 1 is deliberately calm,
+    // level 2 accelerates only after the player has demonstrated consistency.
+    fun tickDelay() = if (id == ToyGameId.WOLF_EGGS) {
+        if (level() == 1) WOLF_LEVEL_ONE_TICK_MS else WOLF_LEVEL_TWO_TICK_MS
+    } else {
+        (520L - (level() - 1) * 35L).coerceAtLeast(120L)
+    }
 
     fun snapshot(sound: Boolean, melody: String) = ToyGameSnapshot(
         id, score, record(), misses, paused, gameOver, sound, melody,
@@ -186,6 +197,9 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
 
     companion object {
         const val MAX_MISSES = 3
+        const val WOLF_LEVEL_TWO_SCORE = 50
+        const val WOLF_LEVEL_ONE_TICK_MS = 420L
+        const val WOLF_LEVEL_TWO_TICK_MS = 300L
         val SHAPES = listOf(
             listOf(0 to 0, 1 to 0, 2 to 0, 3 to 0),
             listOf(0 to 0, 1 to 0, 0 to 1, 1 to 1),
@@ -225,7 +239,7 @@ object ToyGameRuntime {
             current.tick()
             current.lastEvent?.let(::playEvent)
             publish()
-            if (!current.gameOver && !current.paused) handler.postDelayed(this, if (current.id == ToyGameId.TETRIS) current.tickDelay() else 260L)
+            if (!current.gameOver && !current.paused) handler.postDelayed(this, current.tickDelay())
             else handler.removeCallbacks(melodyRunnable)
         }
     }
@@ -239,7 +253,7 @@ object ToyGameRuntime {
         melody = prefs.getString("tetris_melody", "classic") ?: "classic"
         engine = ToyGameEngine(app, id)
         publish()
-        handler.postDelayed(tickRunnable, 260L)
+        handler.postDelayed(tickRunnable, current.tickDelay())
         startMelody()
     }
 
