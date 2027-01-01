@@ -1286,15 +1286,19 @@ class OverlayController(private val context: Context) {
         val store = InstalledPluginStore(context)
         val pack = store.toysPackage() ?: return
         if (!com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(pack.id, true)) return
-        if (gameId == "spider_solitaire") {
-            ToyGameRuntime.close()
-        } else {
-            ToyGameRuntime.start(context, if (gameId == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS)
-        }
+        if (gameId == "spider_solitaire") ToyGameRuntime.close()
+        else ToyGameRuntime.start(context, if (gameId == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS)
         showPanel()
         upsertGameCard(gameId)
         val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
-        recycler?.post { if ((recycler.adapter?.itemCount ?: 0) > 0) recycler.scrollToPosition((recycler.adapter?.itemCount ?: 1) - 1) }
+        if (gameId == "spider_solitaire") {
+            recycler?.post {
+                val adapter = recycler.adapter as? ChatAdapter
+                adapter?.launchGameFullscreenFromPlugin(gameId, recycler)
+            }
+        } else {
+            recycler?.post { if ((recycler.adapter?.itemCount ?: 0) > 0) recycler.scrollToPosition((recycler.adapter?.itemCount ?: 1) - 1) }
+        }
         updateAssistantPhase(AssistantPhase.IDLE)
         updateAvatarState(AvatarState.IDLE)
         updateStopButtonVisibility()
