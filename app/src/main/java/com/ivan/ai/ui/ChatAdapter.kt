@@ -585,7 +585,15 @@ class ChatAdapter(
                 isAllCaps = false
                 setSingleLine(true)
                 setOnClickListener { closeFullscreenGameOverlay(fullscreenRoot, restoreCard = true) }
-            }, LinearLayout.LayoutParams(dp(context, 112), dp(context, 44)))
+            }, LinearLayout.LayoutParams(dp(context, 100), dp(context, 44)))
+            topBar.addView(Button(context).apply {
+                text = AppLanguage.wrap(context).getString(R.string.plugins_close)
+                isAllCaps = false
+                setSingleLine(true)
+                setOnClickListener { closeGameCard() }
+            }, LinearLayout.LayoutParams(dp(context, 88), dp(context, 44)).apply {
+                marginStart = dp(context, 6)
+            })
             fullscreenRoot.addView(topBar, LinearLayout.LayoutParams(-1, -2))
 
             // The game card occupies the remaining fullscreen height directly.
