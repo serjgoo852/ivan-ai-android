@@ -552,7 +552,7 @@ class RadioDialog(
             clipChildren = false
             clipToPadding = false
             // Keep the final station action buttons clear of the fixed arrow bar below.
-            setPadding(0, dp(2), 0, dp(68))
+            setPadding(0, dp(2), 0, dp(96))
             addView(root, ViewGroup.LayoutParams(-1, if (fullscreen) -1 else -2))
         }
         dialogContent.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -563,8 +563,8 @@ class RadioDialog(
             tag = "radio-arrow-panel"
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            minimumHeight = dp(52)
-            setPadding(dp(4), dp(4), dp(4), dp(4))
+            minimumHeight = dp(40)
+            setPadding(dp(3), dp(2), dp(3), dp(2))
             background = GradientDrawable().apply {
                 setColor(theme.arrowPanel)
                 setStroke(dp(1), theme.arrowBorder)
@@ -575,7 +575,7 @@ class RadioDialog(
             text = symbol
             contentDescription = description
             gravity = Gravity.CENTER
-            textSize = 22f
+            textSize = 19f
             setTextColor(theme.textPrimary)
             isClickable = true
             isFocusable = true
@@ -587,7 +587,7 @@ class RadioDialog(
                     scroll.smoothScrollTo(0, root.height)
                 }
             }
-            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply {
                 if (direction < 0) marginEnd = dp(4) else marginStart = dp(4)
             }
         }
@@ -599,7 +599,7 @@ class RadioDialog(
             scrollButtonsRow,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(56)
+                dp(44)
             ).apply {
                 gravity = Gravity.BOTTOM
                 topMargin = dp(4)
