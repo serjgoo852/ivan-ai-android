@@ -76,9 +76,15 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         render()
     }
 
-    fun bind(close: () -> Unit, fullscreen: (() -> Unit)?) {
+    fun bind(close: () -> Unit, isFullscreen: Boolean, fullscreen: (() -> Unit)?) {
         onClose = close
         onFullscreen = fullscreen
+        val row = getChildAt(childCount - 1) as? LinearLayout
+        val fullscreenButton = row?.getChildAt(3) as? Button
+        fullscreenButton?.text = label(
+            if (isFullscreen) "Свернуть" else "На весь экран",
+            if (isFullscreen) "Minimize" else "Fullscreen"
+        )
     }
 
     private fun newGame() {
