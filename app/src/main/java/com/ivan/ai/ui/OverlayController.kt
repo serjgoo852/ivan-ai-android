@@ -1291,6 +1291,7 @@ class OverlayController(private val context: Context) {
         } else {
             ToyGameRuntime.start(context, if (gameId == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS)
         }
+        showPanel()
         upsertGameCard(gameId)
         val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
         recycler?.post { if ((recycler.adapter?.itemCount ?: 0) > 0) recycler.scrollToPosition((recycler.adapter?.itemCount ?: 1) - 1) }
