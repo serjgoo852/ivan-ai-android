@@ -311,8 +311,8 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             "Счёт: $scoreValue · Ходы: ${state.moves} · Готово: ${state.completed}/8 · Колода: ${state.stock.size / 10}",
             "Score: $scoreValue · Moves: ${state.moves} · Done: ${state.completed}/8 · Stock: ${state.stock.size / 10}"
         ) else label(
-            "Счёт: $scoreValue · Ходы: ${state.moves}\\nГотово: ${state.completed}/8 · Колода: ${state.stock.size / 10}",
-            "Score: $scoreValue · Moves: ${state.moves}\\nDone: ${state.completed}/8 · Stock: ${state.stock.size / 10}"
+            "Счёт: $scoreValue · Ходы: ${state.moves}\nГотово: ${state.completed}/8 · Колода: ${state.stock.size / 10}",
+            "Score: $scoreValue · Moves: ${state.moves}\nDone: ${state.completed}/8 · Stock: ${state.stock.size / 10}"
         )
         difficultyButtons.forEachIndexed { index, button ->
             val selected = listOf(1, 2, 4)[index] == state.difficulty
