@@ -406,15 +406,16 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 }
                 if (units > advances) advances = units
             }
-            val usableBoard = (viewHeight - dp(if (landscape) 10 else 12).toFloat()).coerceAtLeast(1f)
-            val maxHeight = min(nextCardWidth * 1.38f, dp(if (landscape) 54 else 66).toFloat())
+            val usableBoard = (viewHeight - dp(if (landscape) 8 else 12).toFloat()).coerceAtLeast(1f)
+            val maxHeight = min(nextCardWidth * 1.38f, dp(if (landscape) 88 else 66).toFloat())
             val nextCardHeight = if (landscape) {
-                min(maxHeight, usableBoard / (1f + advances * .38f)).coerceAtLeast(dp(16).toFloat())
+                min(maxHeight, usableBoard / (1f + advances * .70f)).coerceAtLeast(dp(20).toFloat())
             } else {
                 min(maxHeight, usableBoard / (1f + advances * .42f)).coerceAtLeast(dp(28).toFloat())
             }
-            emblemWidth = (nextCardWidth * .56f).toInt().coerceAtLeast(1)
-            emblemHeight = (nextCardHeight * .58f).toInt().coerceAtLeast(1)
+            // Keep face emblems proportionate while leaving the top-left rank index clear.
+            emblemWidth = (nextCardWidth * .48f).toInt().coerceAtLeast(1)
+            emblemHeight = min((emblemWidth * 1.15f).toInt(), (nextCardHeight * .55f).toInt()).coerceAtLeast(1)
             val emblemPaint = Paint(Paint.ANTI_ALIAS_FLAG)
             for (rank in intArrayOf(1, 11, 12, 13)) {
                 for (suit in 0..3) {
@@ -493,16 +494,18 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 if (units > maxAdvanceUnits) maxAdvanceUnits = units
             }
             val advances = maxAdvanceUnits
-            val usableBoard = (height - dp(if (landscape) 10 else 12).toFloat()).coerceAtLeast(1f)
-            val maxCardHeight = min(cardWidth * 1.38f, dp(if (landscape) 54 else 66).toFloat())
+            val usableBoard = (height - dp(if (landscape) 8 else 12).toFloat()).coerceAtLeast(1f)
+            val maxCardHeight = min(cardWidth * 1.38f, dp(if (landscape) 88 else 66).toFloat())
             cardHeight = if (landscape) {
-                min(maxCardHeight, usableBoard / (1f + advances * .38f)).coerceAtLeast(dp(16).toFloat())
+                min(maxCardHeight, usableBoard / (1f + advances * .70f)).coerceAtLeast(dp(20).toFloat())
             } else {
                 min(maxCardHeight, usableBoard / (1f + advances * .42f)).coerceAtLeast(dp(28).toFloat())
             }
             val usable = (height - cardHeight - dp(if (landscape) 7 else 10).toFloat()).coerceAtLeast(1f)
             verticalStep = if (landscape) {
-                min(cardHeight * .40f, usable / advances).coerceAtLeast(dp(6).toFloat())
+                // Use more of the available height for short stacks; cap the step so
+                // long cascades still remain inside the board's lower boundary.
+                min(cardHeight * .70f, usable / advances).coerceAtLeast(dp(6).toFloat())
             } else {
                 min(cardHeight * .42f, usable / advances).coerceAtLeast(dp(8).toFloat())
             }
