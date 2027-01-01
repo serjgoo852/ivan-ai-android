@@ -729,7 +729,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             }
 
             fullscreen.minimumHeight = 0
-            fullscreen.layoutParams = LayoutParams(-1, dp(if (landscape) 30 else 40)).apply {
+            fullscreen.layoutParams = LayoutParams(-1, dp(if (landscape) 30 else 44)).apply {
                 topMargin = dp(if (landscape) 1 else 4)
             }
             restart.minimumHeight = 0
@@ -982,7 +982,7 @@ private class ToyBoardView(context: Context) : View(context) {
         p.shader = null
         p.color = 0xFF526B73.toInt()
         p.style = Paint.Style.STROKE
-        p.strokeWidth = r*.055f
+        p.strokeWidth = r*.08f
         c.drawOval(body, p)
         p.style = Paint.Style.FILL
         p.color = 0xFFF4E8CD.toInt()
@@ -996,7 +996,7 @@ private class ToyBoardView(context: Context) : View(context) {
         p.color = 0xFFD94C4A.toInt()
         c.drawPath(comb,p)
         p.color = 0xFF743D46.toInt()
-        p.style = Paint.Style.STROKE; p.strokeWidth = r*.045f
+        p.style = Paint.Style.STROKE; p.strokeWidth = r*.08f
         c.drawPath(comb,p); p.style = Paint.Style.FILL
         val beak = Path().apply { moveTo(x+r*.5f,y-r*.08f); lineTo(x+r*.98f,y+r*.02f); lineTo(x+r*.48f,y+r*.2f); close() }
         p.color = 0xFFE8A642.toInt()
@@ -1047,7 +1047,7 @@ private class ToyBoardView(context: Context) : View(context) {
         p.shader = null
         p.color = 0xFF704C38.toInt()
         p.style = Paint.Style.STROKE
-        p.strokeWidth = r*.11f
+        p.strokeWidth = r*.21f
         c.drawOval(egg,p)
         p.style = Paint.Style.FILL
         p.color = 0xFFFFFFFF.toInt()
@@ -1092,7 +1092,7 @@ private class ToyBoardView(context: Context) : View(context) {
         c.drawOval(torso, p)
         p.shader = null
         p.color = 0xFF273B49.toInt()
-        p.style = Paint.Style.STROKE; p.strokeWidth = r*.075f
+        p.style = Paint.Style.STROKE; p.strokeWidth = r*.05f
         c.drawOval(torso, p)
         p.style = Paint.Style.FILL
         p.color = 0xFFC5CDD0.toInt()
@@ -1113,7 +1113,7 @@ private class ToyBoardView(context: Context) : View(context) {
         }
         c.drawPath(head, p)
         p.color = 0xFF273B49.toInt()
-        p.style = Paint.Style.STROKE; p.strokeWidth = r*.075f
+        p.style = Paint.Style.STROKE; p.strokeWidth = r*.05f
         c.drawPath(head, p)
         p.style = Paint.Style.FILL
         p.shader = LinearGradient(x-r*.4f, y-r, x+r*.4f, y,
@@ -1121,7 +1121,7 @@ private class ToyBoardView(context: Context) : View(context) {
         c.drawOval(RectF(x-r*.40f, y-r*.70f, x+r*.48f, y+r*.20f), p)
         p.shader = null
         p.color = 0xFF273B49.toInt()
-        p.style = Paint.Style.STROKE; p.strokeWidth = r*.055f
+        p.style = Paint.Style.STROKE; p.strokeWidth = r*.05f
         c.drawOval(RectF(x-r*.40f, y-r*.70f, x+r*.48f, y+r*.20f), p)
         p.style = Paint.Style.FILL
         p.color = 0xFF434B52.toInt()
@@ -1172,7 +1172,7 @@ private class ToyBoardView(context: Context) : View(context) {
     private fun drawBasket(c: Canvas, x: Float, y: Float, r: Float) {
         val basket = Path().apply { moveTo(x-r*.82f,y+r*.08f); lineTo(x+r*.82f,y+r*.08f); lineTo(x+r*.58f,y+r*.72f); lineTo(x-r*.58f,y+r*.72f); close() }
         p.color = 0xFF273B49.toInt()
-        p.style = Paint.Style.STROKE; p.strokeWidth = r*.13f
+        p.style = Paint.Style.STROKE; p.strokeWidth = r*.10f
         c.drawPath(basket,p)
         p.style = Paint.Style.FILL
         p.shader = LinearGradient(x, y, x, y+r*.72f,
