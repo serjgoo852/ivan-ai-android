@@ -5,7 +5,7 @@
   "title_en": "Toys",
   "description": "Офлайн-игры «Волк и яйца», «Тетрис» и «Пасьянс Паук» с локальными рекордами и синтезируемым звуком.",
   "description_en": "Offline Wolf and Eggs, Tetris and Spider Solitaire games with local high scores and synthesized sound.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "engine": "toys",
   "games": ["wolf_eggs", "tetris", "spider_solitaire"],
   "sound_enabled": true,
