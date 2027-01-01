@@ -86,6 +86,9 @@ class OverlayForegroundService : Service() {
             OverlayImportContract.ACTION_RESTORE_PANEL -> overlayController?.restorePanel()
             ACTION_HIDE_HANDLE_FOR_FULLSCREEN -> overlayController?.hideHandleForFullscreen()
             ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN -> overlayController?.restoreHandleAfterFullscreen()
+            ACTION_OPEN_TOY_GAME -> overlayController?.openGameFromPlugin(
+                intent.getStringExtra(EXTRA_TOY_GAME_ID).orEmpty()
+            )
         }
         return START_STICKY
     }
@@ -143,6 +146,8 @@ class OverlayForegroundService : Service() {
         const val ACTION_LANGUAGE_CHANGED = "com.ivan.ai.action.LANGUAGE_CHANGED"
         const val ACTION_HIDE_HANDLE_FOR_FULLSCREEN = "com.ivan.ai.action.HIDE_HANDLE_FOR_FULLSCREEN"
         const val ACTION_RESTORE_HANDLE_AFTER_FULLSCREEN = "com.ivan.ai.action.RESTORE_HANDLE_AFTER_FULLSCREEN"
+        const val ACTION_OPEN_TOY_GAME = "com.ivan.ai.action.OPEN_TOY_GAME"
+        const val EXTRA_TOY_GAME_ID = "toy_game_id"
         private const val CHANNEL_ID = "ivan_ai_overlay"
         private const val NOTIFICATION_ID = 1001
     }
