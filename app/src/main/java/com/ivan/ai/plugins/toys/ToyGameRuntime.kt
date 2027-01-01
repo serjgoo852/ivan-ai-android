@@ -611,7 +611,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                         } else {
                             label("Счёт: ${snapshot.score} · Уровень: ${snapshot.level} · Линии: ${snapshot.lines} · Рекорд: ${snapshot.highScore}",
                                 "Score: ${snapshot.score} · Level: ${snapshot.level} · Lines: ${snapshot.lines} · Best: ${snapshot.highScore}")
-                        } + if (snapshot.paused && !snapshot.gameOver) "\n" + label("ПАУЗА", "PAUSED") else ""
+                        }
                         setTextIfChanged(status, statusText)
                         setTextIfChanged(sound, label(
                             if (snapshot.soundEnabled) "ЗВУК: ВКЛ" else "ЗВУК: ВЫКЛ",
@@ -904,9 +904,25 @@ private class ToyBoardView(context: Context) : View(context) {
     }
 
     private fun drawWolfScene(c: Canvas, s: ToyGameSnapshot) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val unit = minOf(w, h)
+        val viewW = width.toFloat()
+        val viewH = height.toFloat()
+        if (viewW <= 0f || viewH <= 0f) return
+
+        // Draw into a stable portrait/landscape design viewport. Uniform scaling
+        // preserves the wolf, hens and trough proportions after rotation/resizing.
+        val landscape = viewW > viewH
+        val designW = if (landscape) 1500f else 750f
+        val designH = 1000f
+        val scale = minOf(viewW / designW, viewH / designH)
+        val offsetX = (viewW - designW * scale) / 2f
+        val offsetY = (viewH - designH * scale) / 2f
+        c.save()
+        c.translate(offsetX, offsetY)
+        c.scale(scale, scale)
+
+        val w = designW
+        val h = designH
+        val unit = 1000f
         c.drawColor(0xFF10263F.toInt())
         p.style = Paint.Style.FILL
         p.shader = LinearGradient(
@@ -923,10 +939,9 @@ private class ToyBoardView(context: Context) : View(context) {
         c.drawRoundRect(field, unit * .045f, unit * .045f, p)
         p.style = Paint.Style.FILL
 
-        // Stable lane mapping: 0=TL, 1=BL, 2=TR, 3=BR.
-        // Short corner chutes replace the long rails that crossed the empty field.
-        val cornerX = floatArrayOf(.10f, .10f, .90f, .90f)
-        val cornerY = floatArrayOf(.12f, .88f, .12f, .88f)
+        // Inset hens from the frame so combs, beaks and feet remain fully visible.
+        val cornerX = floatArrayOf(.135f, .135f, .865f, .865f)
+        val cornerY = floatArrayOf(.145f, .855f, .145f, .855f)
         val catchX = floatArrayOf(.30f, .30f, .70f, .70f)
         val catchY = floatArrayOf(.30f, .70f, .30f, .70f)
         val selectedLane = s.wolfLane.coerceIn(0, 3)
@@ -936,19 +951,18 @@ private class ToyBoardView(context: Context) : View(context) {
             val y1 = h * cornerY[lane]
             val x2 = w * catchX[lane]
             val y2 = h * catchY[lane]
-            drawChicken(c, x1, y1, unit * .075f)
             drawChute(
                 c, x1, y1, unit * .19f,
                 if (cornerX[lane] < .5f) 1f else -1f,
                 if (cornerY[lane] < .5f) 1f else -1f
             )
+            drawChicken(c, x1, y1, unit * .068f)
             s.eggs.filter { it.lane == lane }.forEach { egg ->
                 val progress = (egg.row / 10f).coerceIn(0f, 1f)
                 drawEgg(c, x1 + (x2 - x1) * progress, y1 + (y2 - y1) * progress, unit * .028f)
             }
         }
 
-        // A visible target pad anchors the wolf to the selected catch position.
         val wolfX = w * catchX[selectedLane]
         val wolfY = h * catchY[selectedLane]
         p.color = 0x6639A99E.toInt()
@@ -960,12 +974,8 @@ private class ToyBoardView(context: Context) : View(context) {
         p.strokeWidth = unit * .008f
         c.drawCircle(wolfX, wolfY, unit * .080f, p)
         p.style = Paint.Style.FILL
-
-        // Draw the complete wolf last so eggs and chutes cannot cover it.
-        // Basket and both forepaws are one sprite and move with the selected lane.
         drawWolf(c, wolfX, wolfY + h * .018f, unit * .12f)
 
-        // High-contrast HUD text remains legible over the dark lower field.
         p.color = 0xFFFFFFFF.toInt()
         p.textAlign = Paint.Align.CENTER
         p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
@@ -976,6 +986,7 @@ private class ToyBoardView(context: Context) : View(context) {
             "ЯЙЦА: ${s.score / 10}  ·  ПРОМАХИ: ${s.misses}/3"
         }
         c.drawText(hud, w * .5f, h * .965f, p)
+        c.restore()
     }
 
     private fun drawChicken(c: Canvas, x: Float, y: Float, r: Float) {
@@ -1019,27 +1030,44 @@ private class ToyBoardView(context: Context) : View(context) {
     }
 
     private fun drawChute(c: Canvas, x: Float, y: Float, span: Float, inwardX: Float, inwardY: Float) {
-        // A short open wooden trough points from each corner hen toward the wolf.
+        // Deep wooden trough: shaded bed, raised side walls and bright inner lips.
         val startX = x + inwardX * span * .12f
         val startY = y + inwardY * span * .12f
         val endX = x + inwardX * span * .88f
         val endY = y + inwardY * span * .88f
-        val sideX = -inwardY * span * .10f
-        val sideY = inwardX * span * .10f
+        val sideX = -inwardY * span * .115f
+        val sideY = inwardX * span * .115f
+
         p.strokeCap = Paint.Cap.ROUND
-        p.color = 0xFF0B1E2A.toInt()
-        p.strokeWidth = span * .19f
+        p.color = 0xFF091A25.toInt()
+        p.strokeWidth = span * .205f
         c.drawLine(startX, startY, endX, endY, p)
+
         p.shader = LinearGradient(startX, startY, endX, endY,
-            intArrayOf(0xFFE1AD6D.toInt(), 0xFF9A6238.toInt()), null, Shader.TileMode.CLAMP)
-        p.strokeWidth = span * .145f
+            intArrayOf(0xFFE4B879.toInt(), 0xFFB87942.toInt(), 0xFF754323.toInt()),
+            null, Shader.TileMode.CLAMP)
+        p.strokeWidth = span * .17f
         c.drawLine(startX, startY, endX, endY, p)
         p.shader = null
-        p.color = 0xFFFFD18A.toInt()
-        p.strokeWidth = span * .018f
+
+        // Raised outer rails create a visible U-shaped channel around the egg path.
+        p.color = 0xFF63391F.toInt()
+        p.strokeWidth = span * .052f
         c.drawLine(startX + sideX, startY + sideY, endX + sideX, endY + sideY, p)
-        p.color = 0xFF754323.toInt()
         c.drawLine(startX - sideX, startY - sideY, endX - sideX, endY - sideY, p)
+        p.color = 0xFFFFD99A.toInt()
+        p.strokeWidth = span * .018f
+        c.drawLine(startX + sideX * .72f, startY + sideY * .72f, endX + sideX * .72f, endY + sideY * .72f, p)
+        p.color = 0xFF9A5A2E.toInt()
+        c.drawLine(startX - sideX * .72f, startY - sideY * .72f, endX - sideX * .72f, endY - sideY * .72f, p)
+
+        // Inner channel remains lighter than the rails, reading as a hollow trough.
+        p.color = 0xFF8A542F.toInt()
+        p.strokeWidth = span * .075f
+        c.drawLine(startX, startY, endX, endY, p)
+        p.color = 0xFFDDA66A.toInt()
+        p.strokeWidth = span * .026f
+        c.drawLine(startX, startY, endX, endY, p)
         p.strokeCap = Paint.Cap.BUTT
     }
 
