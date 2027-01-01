@@ -328,7 +328,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 val left = side + column * (cardWidth + gap)
                 if (column > 0) {
                     paint.color = 0x6679DCCB
-                    paint.strokeWidth = dp(0.7f.toInt().coerceAtLeast(1)).toFloat()
+                    paint.strokeWidth = dp(1).toFloat()
                     canvas.drawLine(left - gap / 2f, dp(3).toFloat(), left - gap / 2f,
                         height - dp(25).toFloat(), paint)
                 }
@@ -341,8 +341,9 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 }
                 canvas.drawRoundRect(RectF(left - dp(1), dp(2).toFloat(), left + cardWidth + dp(1),
                     max(dp(20).toFloat(), height - dp(25).toFloat())), dp(4).toFloat(), dp(4).toFloat(), paint)
+                var cardTop = dp(5).toFloat()
                 cards.forEachIndexed { index, card ->
-                    val top = dp(5).toFloat() + index * verticalStep
+                    val top = cardTop
                     val rect = RectF(left, top, left + cardWidth, top + cardHeight)
                     val selected = s.selectedColumn == column && index >= s.selectedIndex
                     paint.color = when {
@@ -368,6 +369,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                         paint.typeface = Typeface.DEFAULT_BOLD
                         canvas.drawText("✦", left + cardWidth / 2f, top + cardHeight * .62f, paint)
                     }
+                    cardTop += verticalStep * if (card.faceUp) 1.12f else 0.78f
                 }
                 if (cards.isEmpty()) {
                     paint.color = 0x5579DCCB
@@ -478,8 +480,15 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             if (column !in 0..9 || x < side || x > width - side) return -1 to -1
             val cards = s.columns[column]
             if (cards.isEmpty()) return column to -1
-            val index = ((y - dp(5)) / verticalStep.coerceAtLeast(1f)).toInt().coerceIn(0, cards.lastIndex)
-            return column to index
+            var top = dp(5).toFloat()
+            var hit = 0
+            for (index in cards.indices) {
+                hit = index
+                val nextTop = top + verticalStep * if (cards[index].faceUp) 1.12f else 0.78f
+                if (y < nextTop || index == cards.lastIndex) break
+                top = nextTop
+            }
+            return column to hit
         }
 
         private fun rankLabel(rank: Int) = when (rank) {
