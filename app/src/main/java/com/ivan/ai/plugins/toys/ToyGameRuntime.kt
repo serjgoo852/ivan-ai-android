@@ -5,6 +5,8 @@ import android.animation.ValueAnimator
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -949,16 +951,58 @@ private class ToyBoardView(context: Context) : View(context) {
     }
 
     private fun drawChicken(c: Canvas, x: Float, y: Float, r: Float) {
-        p.color = 0xFFFFFFFF.toInt(); c.drawOval(RectF(x-r*.62f,y-r*.42f,x+r*.62f,y+r*.48f),p)
-        p.color = 0xFFFFF1D0.toInt(); c.drawOval(RectF(x-r*.2f,y-r*.32f,x+r*.72f,y+r*.46f),p)
+        val outline = maxOf(1.4f, r * .055f)
+        val body = RectF(x-r*.62f,y-r*.42f,x+r*.62f,y+r*.48f)
+        val wing = RectF(x-r*.2f,y-r*.32f,x+r*.72f,y+r*.46f)
+        p.style = Paint.Style.FILL
+        p.color = 0x55301E18
+        c.drawOval(RectF(body.left, body.top + r*.10f, body.right, body.bottom + r*.10f), p)
+        p.shader = LinearGradient(body.left, body.top, body.left, body.bottom,
+            0xFFFFFFFF.toInt(), 0xFFE7DCC5.toInt(), Shader.TileMode.CLAMP)
+        c.drawOval(body, p)
+        p.shader = null
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = outline
+        p.color = 0xFF73583E.toInt()
+        c.drawOval(body, p)
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(wing.left, wing.top, wing.left, wing.bottom,
+            0xFFFFF7E6.toInt(), 0xFFE6CFA5.toInt(), Shader.TileMode.CLAMP)
+        c.drawOval(wing, p)
+        p.shader = null
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = outline
+        p.color = 0xFF92734E.toInt()
+        c.drawOval(wing, p)
+        p.style = Paint.Style.FILL
         p.color = 0xFFD52F28.toInt()
         val comb = Path().apply { moveTo(x-r*.12f,y-r*.34f); lineTo(x-r*.22f,y-r*.72f); lineTo(x+r*.02f,y-r*.53f); lineTo(x+r*.2f,y-r*.75f); lineTo(x+r*.32f,y-r*.3f); close() }
         c.drawPath(comb,p)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = outline
+        p.color = 0xFF76251F.toInt()
+        c.drawPath(comb,p)
+        p.style = Paint.Style.FILL
         p.color = 0xFFE5A12A.toInt()
         val beak = Path().apply { moveTo(x+r*.5f,y-r*.08f); lineTo(x+r*.98f,y+r*.02f); lineTo(x+r*.48f,y+r*.2f); close() }
         c.drawPath(beak,p)
-        p.color = 0xFF202020.toInt(); c.drawCircle(x+r*.27f,y-r*.1f,r*.055f,p)
-        p.color = 0xFFB9782F.toInt(); c.drawLine(x-r*.18f,y+r*.42f,x-r*.22f,y+r*.68f,p); c.drawLine(x+r*.18f,y+r*.42f,x+r*.22f,y+r*.68f,p)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = outline
+        p.color = 0xFF8A581C.toInt()
+        c.drawPath(beak,p)
+        p.style = Paint.Style.FILL
+        p.color = 0xFF202020.toInt()
+        c.drawCircle(x+r*.27f,y-r*.1f,r*.07f,p)
+        p.color = 0xFFFFFFFF.toInt()
+        c.drawCircle(x+r*.29f,y-r*.125f,r*.022f,p)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = outline
+        p.strokeCap = Paint.Cap.ROUND
+        p.color = 0xFFB9782F.toInt()
+        c.drawLine(x-r*.18f,y+r*.42f,x-r*.22f,y+r*.68f,p)
+        c.drawLine(x+r*.18f,y+r*.42f,x+r*.22f,y+r*.68f,p)
+        p.strokeCap = Paint.Cap.BUTT
+        p.style = Paint.Style.FILL
     }
 
     private fun drawChute(c: Canvas, x: Float, y: Float, span: Float, inwardX: Float, inwardY: Float) {
@@ -969,23 +1013,38 @@ private class ToyBoardView(context: Context) : View(context) {
         val endY = y + inwardY * span * .88f
         val sideX = -inwardY * span * .10f
         val sideY = inwardX * span * .10f
-        p.color = 0xFF754323.toInt()
-        p.strokeWidth = span * .16f
+        p.style = Paint.Style.STROKE
+        p.color = 0xFF3D2B25.toInt()
+        p.strokeWidth = span * .19f
         p.strokeCap = Paint.Cap.ROUND
         c.drawLine(startX, startY, endX, endY, p)
-        p.color = 0xFFE0A45D.toInt()
-        p.strokeWidth = span * .025f
+        p.color = 0xFF986037.toInt()
+        p.strokeWidth = span * .145f
+        c.drawLine(startX, startY, endX, endY, p)
+        p.color = 0xFFE9B873.toInt()
+        p.strokeWidth = span * .022f
         c.drawLine(startX + sideX, startY + sideY, endX + sideX, endY + sideY, p)
         c.drawLine(startX - sideX, startY - sideY, endX - sideX, endY - sideY, p)
         p.strokeCap = Paint.Cap.BUTT
+        p.style = Paint.Style.FILL
     }
 
     private fun drawEgg(c: Canvas, x: Float, y: Float, r: Float) {
-        p.color = 0xFFFFF8D8.toInt()
-        c.drawOval(RectF(x-r*.7f,y-r,x+r*.7f,y+r),p)
-        p.color = 0xFFE4B94E.toInt(); p.style = Paint.Style.STROKE
-        c.drawOval(RectF(x-r*.7f,y-r,x+r*.7f,y+r),p); p.style = Paint.Style.FILL
-        p.color = 0xFFFFFFFF.toInt(); c.drawOval(RectF(x-r*.28f,y-r*.55f,x-r*.02f,y-r*.2f),p)
+        val egg = RectF(x-r*.7f,y-r,x+r*.7f,y+r)
+        p.style = Paint.Style.FILL
+        p.color = 0x55301E18
+        c.drawOval(RectF(egg.left, egg.top + r*.16f, egg.right, egg.bottom + r*.16f), p)
+        p.shader = LinearGradient(egg.left, egg.top, egg.right, egg.bottom,
+            0xFFFFFFFF.toInt(), 0xFFE6C77C.toInt(), Shader.TileMode.CLAMP)
+        c.drawOval(egg,p)
+        p.shader = null
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = maxOf(1.3f, r * .075f)
+        p.color = 0xFF9B7735.toInt()
+        c.drawOval(egg,p)
+        p.style = Paint.Style.FILL
+        p.color = 0xFFFFFFFF.toInt()
+        c.drawOval(RectF(x-r*.28f,y-r*.55f,x-r*.02f,y-r*.2f),p)
     }
 
     private fun drawWolf(c: Canvas, x: Float, y: Float, r: Float) {
@@ -1020,12 +1079,29 @@ private class ToyBoardView(context: Context) : View(context) {
 
         // Torso, shoulder and chest form one continuous body rather than a
         // floating head above a detached basket.
-        p.color = 0xFF737D85.toInt()
-        c.drawOval(RectF(x-r*.70f, y-r*.34f, x+r*.57f, y+r*.58f), p)
-        p.color = 0xFF9AA4AA.toInt()
-        c.drawOval(RectF(x-r*.37f, y-r*.20f, x+r*.34f, y+r*.49f), p)
+        val torso = RectF(x-r*.70f, y-r*.34f, x+r*.57f, y+r*.58f)
+        val chest = RectF(x-r*.37f, y-r*.20f, x+r*.34f, y+r*.49f)
+        val belly = RectF(x-r*.18f, y+r*.02f, x+r*.42f, y+r*.48f)
+        p.shader = LinearGradient(torso.left, torso.top, torso.right, torso.bottom,
+            0xFF9AA4AA.toInt(), 0xFF515B63.toInt(), Shader.TileMode.CLAMP)
+        c.drawOval(torso, p)
+        p.shader = null
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = maxOf(1.5f, r * .055f)
+        p.color = 0xFF303941.toInt()
+        c.drawOval(torso, p)
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(chest.left, chest.top, chest.right, chest.bottom,
+            0xFFC4CCD0.toInt(), 0xFF75818A.toInt(), Shader.TileMode.CLAMP)
+        c.drawOval(chest, p)
+        p.shader = null
         p.color = 0xFFD8DEE0.toInt()
-        c.drawOval(RectF(x-r*.18f, y+r*.02f, x+r*.42f, y+r*.48f), p)
+        c.drawOval(belly, p)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = maxOf(1.5f, r * .055f)
+        p.color = 0xFF56616A.toInt()
+        c.drawOval(chest, p)
+        p.style = Paint.Style.FILL
 
         // Head, two pointed ears, muzzle, eye and nose.
         p.color = 0xFF69737B.toInt()
@@ -1039,8 +1115,15 @@ private class ToyBoardView(context: Context) : View(context) {
             close()
         }
         c.drawPath(head, p)
-        p.color = 0xFF9AA4AA.toInt()
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = maxOf(1.5f, r * .055f)
+        p.color = 0xFF303941.toInt()
+        c.drawPath(head, p)
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(x-r*.4f, y-r*.7f, x+r*.4f, y+r*.2f,
+            0xFFC0C8CC.toInt(), 0xFF68747D.toInt(), Shader.TileMode.CLAMP)
         c.drawOval(RectF(x-r*.40f, y-r*.70f, x+r*.48f, y+r*.20f), p)
+        p.shader = null
         p.color = 0xFF434B52.toInt()
         val innerEarLeft = Path().apply {
             moveTo(x-r*.48f, y-r*.47f); lineTo(x-r*.53f, y-r*.99f); lineTo(x-r*.22f, y-r*.63f); close()
@@ -1090,7 +1173,11 @@ private class ToyBoardView(context: Context) : View(context) {
         p.color = 0xFF8B4F27.toInt()
         val basket = Path().apply { moveTo(x-r*.82f,y+r*.08f); lineTo(x+r*.82f,y+r*.08f); lineTo(x+r*.58f,y+r*.72f); lineTo(x-r*.58f,y+r*.72f); close() }
         c.drawPath(basket,p)
-        p.color = 0xFFD99A4C.toInt(); p.style = Paint.Style.STROKE; p.strokeWidth = r*.09f
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = maxOf(1.5f, r*.09f)
+        p.color = 0xFF4B2D1D.toInt()
+        c.drawPath(basket,p)
+        p.color = 0xFFD99A4C.toInt()
         c.drawArc(RectF(x-r*.62f,y-r*.15f,x+r*.62f,y+r*.62f),180f,180f,false,p)
         for (i in -2..2) c.drawLine(x+i*r*.22f,y+r*.17f,x+i*r*.17f,y+r*.65f,p)
         p.style = Paint.Style.FILL
