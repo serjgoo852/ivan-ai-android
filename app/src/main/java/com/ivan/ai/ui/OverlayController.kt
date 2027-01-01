@@ -1289,7 +1289,7 @@ class OverlayController(private val context: Context) {
         }
         upsertGameCard(gameId)
         val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
-        recycler?.post { if (recycler.adapter?.itemCount ?: 0 > 0) recycler.scrollToPosition((recycler.adapter?.itemCount ?: 1) - 1) }
+        recycler?.post { if ((recycler.adapter?.itemCount ?: 0) > 0) recycler.scrollToPosition((recycler.adapter?.itemCount ?: 1) - 1) }
         updateAssistantPhase(AssistantPhase.IDLE)
         updateAvatarState(AvatarState.IDLE)
         updateStopButtonVisibility()
