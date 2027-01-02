@@ -105,6 +105,16 @@ class PluginPackageTest {
         assertEquals(true, pack.toySoundEnabled)
     }
 
+    @Test fun parsesToysManifestWithSpiderSolitaireAsThirdGame() {
+        val pack = PluginPackage.parse("""{"format":"ivan-plugin-pack","id":"ivan.plugin.toys","title":"Игрушки","description":"Игры","version":"1.0.0","engine":"toys","games":["wolf_eggs","tetris","spider_solitaire"]}""")
+        assertEquals(setOf("wolf_eggs", "tetris", "spider_solitaire"), pack.toyGames.toSet())
+        assertEquals(3, pack.toyGames.size)
+        assertEquals(setOf("wolf_eggs", "tetris", "spider_solitaire"),
+            JSONObject(pack.toJson()).getJSONArray("games").let { array ->
+                (0 until array.length()).map { array.getString(it) }.toSet()
+            })
+    }
+
     @Test fun rejectsUnknownToyGame() {
         assertThrows(IllegalArgumentException::class.java) {
             PluginPackage.parse("""{"id":"ivan.plugin.toys","title":"Игрушки","description":"Игры","version":"1.0.0","engine":"toys","games":["wolf_eggs","snake"]}""")

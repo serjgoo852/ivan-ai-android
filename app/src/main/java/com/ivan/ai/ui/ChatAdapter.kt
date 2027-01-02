@@ -2,6 +2,8 @@ package com.ivan.ai.ui
 
 import android.view.Gravity
 import android.content.Context
+import android.content.ComponentCallbacks
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.view.WindowManager
 import android.graphics.PixelFormat
@@ -79,6 +81,8 @@ class ChatAdapter(
     private var fullscreenGameOriginalIndex: Int = -1
     private var fullscreenGameOriginalParams: ViewGroup.LayoutParams? = null
     private var fullscreenGameId: String? = null
+    private var fullscreenConfigCallback: ComponentCallbacks? = null
+    private var pendingFullscreenLaunch: Runnable? = null
     private var fullscreenVisibilitySuppressed = false
     private val gameAttachmentState = FullscreenGameAttachmentState()
     private var pluginPreferences: PluginPreferences? = null
@@ -90,8 +94,12 @@ class ChatAdapter(
         installedPlugins = InstalledPluginStore(recyclerView.context)
         pluginPreferences = PluginPreferences(recyclerView.context)
         messages.lastOrNull { it.type == ChatMessageType.GAME }?.let { saved ->
-            val gameId = if (saved.content == "tetris") com.ivan.ai.plugins.toys.ToyGameId.TETRIS else com.ivan.ai.plugins.toys.ToyGameId.WOLF_EGGS
-            if (isPluginCardInstalled(ChatMessageType.GAME) && ToyGameRuntime.state.value == null) {
+            val gameId = when (saved.content) {
+                "tetris" -> com.ivan.ai.plugins.toys.ToyGameId.TETRIS
+                "wolf_eggs" -> com.ivan.ai.plugins.toys.ToyGameId.WOLF_EGGS
+                else -> null
+            }
+            if (gameId != null && isPluginCardInstalled(ChatMessageType.GAME) && ToyGameRuntime.state.value == null) {
                 ToyGameRuntime.start(recyclerView.context, gameId)
             }
         }
@@ -125,7 +133,7 @@ class ChatAdapter(
             ToyGameRuntime.state.collect { snapshot ->
                 // ToyGameCardView observes the runtime directly. Rebinding the RecyclerView
                 // every 260 ms interrupts touch handling and resets button listeners.
-                if (snapshot == null) removePluginCards(ChatMessageType.GAME)
+                if (snapshot == null && messages.none { it.type == ChatMessageType.GAME && it.content == "spider_solitaire" }) removePluginCards(ChatMessageType.GAME)
             }
         }
         notesStateJob = scope.launch {
@@ -138,6 +146,8 @@ class ChatAdapter(
     }
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        pendingFullscreenLaunch?.let(recyclerView::removeCallbacks)
+        pendingFullscreenLaunch = null
         radioStateJob?.cancel()
         notesStateJob?.cancel()
         timerStateJob?.cancel()
@@ -489,6 +499,63 @@ class ChatAdapter(
         }
     }
 
+    fun launchGameFullscreenFromPlugin(gameId: String, recycler: RecyclerView) {
+        if (gameId !in setOf("tetris", "wolf_eggs", "spider_solitaire")) return
+        pendingFullscreenLaunch?.let(recycler::removeCallbacks)
+        pendingFullscreenLaunch = null
+
+        // Scroll once, then allow a small number of frame callbacks for RecyclerView
+        // to attach the newly inserted holder. Re-scrolling on every frame caused
+        // unnecessary layout work while the chat was still settling.
+        val position = messages.indexOfLast {
+            it.type == ChatMessageType.GAME && it.content == gameId
+        }
+        if (position < 0) {
+            android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED: game card message missing for $gameId")
+            return
+        }
+        recycler.scrollToPosition(position)
+
+        val launchAttempt = object : Runnable {
+            private var attempts = 0
+
+            override fun run() {
+                if (pendingFullscreenLaunch !== this || !recycler.isAttachedToWindow || !recycler.isShown) {
+                    if (pendingFullscreenLaunch === this) pendingFullscreenLaunch = null
+                    return
+                }
+                val currentPosition = messages.indexOfLast {
+                    it.type == ChatMessageType.GAME && it.content == gameId
+                }
+                if (currentPosition < 0) {
+                    pendingFullscreenLaunch = null
+                    android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED: game card message missing for $gameId")
+                    return
+                }
+                val holder = recycler.findViewHolderForAdapterPosition(currentPosition) as? MessageViewHolder
+                val card = holder?.toyGameCard
+                if (card != null && card.isAttachedToWindow && card.parent != null) {
+                    pendingFullscreenLaunch = null
+                    showToyFullscreen(holder.itemView.context, gameId, card)
+                    return
+                }
+
+                attempts += 1
+                if (attempts < 8) {
+                    recycler.postOnAnimation(this)
+                } else {
+                    pendingFullscreenLaunch = null
+                    android.util.Log.e(
+                        "IvanToyFullscreen",
+                        "OPEN_FAILED: game card holder not attached after $attempts frame checks for $gameId"
+                    )
+                }
+            }
+        }
+        pendingFullscreenLaunch = launchAttempt
+        recycler.post(launchAttempt)
+    }
+
     private fun showToyFullscreen(context: Context, gameId: String, card: ToyGameCardView) {
         if (fullscreenGameOverlay != null) return
         val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
@@ -554,7 +621,11 @@ class ChatAdapter(
                 setPadding(dp(context, 12), dp(context, 6), dp(context, 12), dp(context, 6))
             }
             topBar.addView(TextView(context).apply {
-                text = AppLanguage.wrap(context).getString(if (gameId == "tetris") R.string.ui_toys_tetris else R.string.ui_toys_wolf_eggs)
+                text = when (gameId) {
+                    "tetris" -> AppLanguage.wrap(context).getString(R.string.ui_toys_tetris)
+                    "spider_solitaire" -> if (AppLanguage.current(context) == "en") "Spider Solitaire" else "Пасьянс Паук"
+                    else -> AppLanguage.wrap(context).getString(R.string.ui_toys_wolf_eggs)
+                }
                 textSize = 17f
                 setTextColor(0xFFFFFFFF.toInt())
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -564,7 +635,15 @@ class ChatAdapter(
                 isAllCaps = false
                 setSingleLine(true)
                 setOnClickListener { closeFullscreenGameOverlay(fullscreenRoot, restoreCard = true) }
-            }, LinearLayout.LayoutParams(dp(context, 112), dp(context, 44)))
+            }, LinearLayout.LayoutParams(dp(context, 100), dp(context, 44)))
+            topBar.addView(Button(context).apply {
+                text = AppLanguage.wrap(context).getString(R.string.plugins_close)
+                isAllCaps = false
+                setSingleLine(true)
+                setOnClickListener { closeGameCard() }
+            }, LinearLayout.LayoutParams(dp(context, 88), dp(context, 44)).apply {
+                marginStart = dp(context, 6)
+            })
             fullscreenRoot.addView(topBar, LinearLayout.LayoutParams(-1, -2))
 
             // The game card occupies the remaining fullscreen height directly.
@@ -608,15 +687,8 @@ class ChatAdapter(
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             windowManager.addView(fullscreenRoot, params)
-            fullscreenRoot.requestApplyInsets()
-            fullscreenRoot.requestFocus()
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                fullscreenRoot.windowInsetsController?.let { controller ->
-                    controller.systemBarsBehavior =
-                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                    controller.hide(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.navigationBars())
-                }
-            }
+            registerFullscreenConfigCallback(context.applicationContext, fullscreenRoot, windowManager)
+            applyFullscreenWindowState(fullscreenRoot, windowManager)
             android.util.Log.i("IvanToyFullscreen", "OPENED game=$gameId reusedCard=true transition=atomic")
         } catch (error: Exception) {
             val failedRoot = root
@@ -639,7 +711,62 @@ class ChatAdapter(
         }
     }
 
+    private fun registerFullscreenConfigCallback(context: Context, root: View, manager: WindowManager) {
+        unregisterFullscreenConfigCallback()
+        val callback = object : ComponentCallbacks {
+            override fun onConfigurationChanged(newConfig: Configuration) {
+                root.post {
+                    if (fullscreenGameOverlay !== root) return@post
+                    // Keep the same game view and reapply fullscreen window state after rotation.
+                    applyFullscreenWindowState(root, manager)
+                }
+            }
+            override fun onLowMemory() = Unit
+        }
+        fullscreenConfigCallback = callback
+        context.registerComponentCallbacks(callback)
+    }
+
+    private fun unregisterFullscreenConfigCallback() {
+        val callback = fullscreenConfigCallback ?: return
+        fullscreenConfigCallback = null
+        runCatching {
+            fullscreenGameCard?.context?.applicationContext?.unregisterComponentCallbacks(callback)
+        }
+    }
+
+    private fun applyFullscreenWindowState(root: View, manager: WindowManager) {
+        val params = root.layoutParams as? WindowManager.LayoutParams ?: return
+        params.width = WindowManager.LayoutParams.MATCH_PARENT
+        params.height = WindowManager.LayoutParams.MATCH_PARENT
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_FULLSCREEN
+        root.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        try {
+            if (root.isAttachedToWindow) manager.updateViewLayout(root, params)
+            else manager.addView(root, params)
+            root.requestApplyInsets()
+            root.requestLayout()
+            root.requestFocus()
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                root.windowInsetsController?.let { controller ->
+                    controller.systemBarsBehavior =
+                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.hide(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.navigationBars())
+                }
+            }
+        } catch (error: RuntimeException) {
+            android.util.Log.e("IvanToyFullscreen", "CONFIG_RESTORE_FAILED", error)
+        }
+    }
+
     private fun closeFullscreenGameOverlay(view: View, restoreCard: Boolean) {
+        unregisterFullscreenConfigCallback()
         if (restoreCard) fullscreenGameCard?.setFullscreenMode(false)
         val manager = fullscreenGameWindowManager
             ?: (view.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)

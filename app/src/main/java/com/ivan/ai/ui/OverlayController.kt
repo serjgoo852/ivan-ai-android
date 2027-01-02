@@ -1062,7 +1062,11 @@ class OverlayController(private val context: Context) {
                             showNotesNavigation(notesNavigation)
                             finishAssistantReply(pluginResult.message)
                         } else if (pluginResult.isGameCommand) {
-                            ToyGameRuntime.start(context, if (pluginResult.gameId == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS)
+                            if (pluginResult.gameId == "spider_solitaire") {
+                                ToyGameRuntime.close()
+                            } else {
+                                ToyGameRuntime.start(context, if (pluginResult.gameId == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS)
+                            }
                             upsertGameCard(pluginResult.gameId)
                             updateAssistantPhase(AssistantPhase.IDLE)
                             updateAvatarState(AvatarState.IDLE)
@@ -1275,6 +1279,29 @@ class OverlayController(private val context: Context) {
                 }
             }
         }
+    }
+
+    fun openGameFromPlugin(gameId: String) {
+        if (gameId !in setOf("tetris", "wolf_eggs", "spider_solitaire")) return
+        val store = InstalledPluginStore(context)
+        val pack = store.toysPackage() ?: return
+        if (!com.ivan.ai.plugins.core.PluginPreferences(context).isEnabled(pack.id, true)) return
+        if (gameId == "spider_solitaire") ToyGameRuntime.close()
+        else ToyGameRuntime.start(context, if (gameId == "tetris") ToyGameId.TETRIS else ToyGameId.WOLF_EGGS)
+        showPanel()
+        upsertGameCard(gameId)
+        val recycler = panelView?.findViewById<RecyclerView>(R.id.chatRecyclerView)
+        if (gameId == "spider_solitaire") {
+            recycler?.post {
+                val adapter = recycler.adapter as? ChatAdapter
+                adapter?.launchGameFullscreenFromPlugin(gameId, recycler)
+            }
+        } else {
+            recycler?.post { if ((recycler.adapter?.itemCount ?: 0) > 0) recycler.scrollToPosition((recycler.adapter?.itemCount ?: 1) - 1) }
+        }
+        updateAssistantPhase(AssistantPhase.IDLE)
+        updateAvatarState(AvatarState.IDLE)
+        updateStopButtonVisibility()
     }
 
     private fun upsertGameCard(gameId: String) {

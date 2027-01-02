@@ -45,7 +45,8 @@ class PluginManagerDialog(
     private val onImportPluginPackage: (((PluginInstallPayload) -> Unit) -> Unit) = {},
     private val onImportRadioStations: (((Result<Int>) -> Unit) -> Unit) = {},
     private val onImportNotesPackage: (((NotesPackage) -> Unit) -> Unit) = {},
-    private val onExportNotesPackage: (String) -> Unit = {}
+    private val onExportNotesPackage: (String) -> Unit = {},
+    private val onLaunchToyGame: (String) -> Unit = {}
 ) {
     private val preferences = PluginPreferences(activity)
     private val installedStore = InstalledPluginStore(activity)
@@ -581,6 +582,36 @@ class PluginManagerDialog(
                 " · " + activity.getString(R.string.plugin_version_suffix, pack.version)
             textSize = 12f; setTextColor(if (enabled) 0xFF176B50.toInt() else 0xFF536579.toInt())
         })
+        card.addView(TextView(activity).apply {
+            text = if (isEnglish()) "Games" else "Игры"
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF526579.toInt())
+            setPadding(0, dp(8), 0, dp(4))
+        })
+        val gameButtons = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        listOf(
+            "tetris" to if (isEnglish()) "Play · Tetris" else "Играть · Тетрис",
+            "wolf_eggs" to if (isEnglish()) "Play · Wolf and Eggs" else "Играть · Волк и яйца",
+            "spider_solitaire" to if (isEnglish()) "Play · Spider Solitaire" else "Играть · Пасьянс Паук"
+        ).forEachIndexed { index, item ->
+            gameButtons.addView(Button(activity).apply {
+                text = item.second
+                isAllCaps = false
+                textSize = 13f
+                setOnClickListener {
+                    if (!preferences.isEnabled(pack.id, true)) {
+                        Toast.makeText(activity, if (isEnglish()) "Enable Toys first" else "Сначала включите плагин «Игрушки»", Toast.LENGTH_SHORT).show()
+                    } else {
+                        dialog?.dismiss()
+                        onLaunchToyGame(item.first)
+                    }
+                }
+            }, LinearLayout.LayoutParams(-1, dp(42)).apply {
+                if (index > 0) topMargin = dp(4)
+            })
+        }
+        card.addView(gameButtons)
         val soundRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         soundRow.addView(Button(activity).apply {
             text = activity.getString(if (soundEnabled) R.string.plugin_toys_sound_on else R.string.plugin_toys_sound_off)
