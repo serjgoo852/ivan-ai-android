@@ -498,15 +498,43 @@ class ChatAdapter(
 
     fun launchGameFullscreenFromPlugin(gameId: String, recycler: RecyclerView) {
         if (gameId !in setOf("tetris", "wolf_eggs", "spider_solitaire")) return
-        val position = messages.indexOfLast { it.type == ChatMessageType.GAME && it.content == gameId }
-        if (position < 0) return
-        recycler.scrollToPosition(position)
-        recycler.post {
-            val holder = recycler.findViewHolderForAdapterPosition(position) as? MessageViewHolder
-            val card = holder?.toyGameCard
-            if (card != null) showToyFullscreen(holder.itemView.context, gameId, card)
-            else android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED: game card holder unavailable for $gameId")
+
+        // The plugin can request fullscreen immediately after inserting the GAME message.
+        // In portrait, RecyclerView may not have completed the insert/layout yet; a single
+        // posted lookup then misses the holder and leaves the game in its compact chat card.
+        val launchAttempt = object : Runnable {
+            private var attempts = 0
+
+            override fun run() {
+                if (!recycler.isAttachedToWindow) return
+                val position = messages.indexOfLast {
+                    it.type == ChatMessageType.GAME && it.content == gameId
+                }
+                if (position < 0) {
+                    android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED: game card message missing for $gameId")
+                    return
+                }
+
+                recycler.scrollToPosition(position)
+                val holder = recycler.findViewHolderForAdapterPosition(position) as? MessageViewHolder
+                val card = holder?.toyGameCard
+                if (card != null && card.isAttachedToWindow && card.parent != null) {
+                    showToyFullscreen(holder.itemView.context, gameId, card)
+                    return
+                }
+
+                attempts += 1
+                if (attempts < 30) {
+                    recycler.postOnAnimation(this)
+                } else {
+                    android.util.Log.e(
+                        "IvanToyFullscreen",
+                        "OPEN_FAILED: game card holder not attached after $attempts layout attempts for $gameId"
+                    )
+                }
+            }
         }
+        recycler.post(launchAttempt)
     }
 
     private fun showToyFullscreen(context: Context, gameId: String, card: ToyGameCardView) {
