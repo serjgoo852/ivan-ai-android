@@ -82,7 +82,8 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         }
         listOf(1 to label("1 масть", "1 suit"), 2 to label("2 масти", "2 suits"), 4 to label("4 масти", "4 suits")).forEach { (suits, caption) ->
             val b = makeButton(caption).apply {
-                setAutoSizeTextTypeUniformWithConfiguration(10, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                // Text size is fitted to the measured width after each configuration change.
+                setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE)
             }
             difficultyButtons += b
             b.gravity = android.view.Gravity.CENTER
@@ -148,17 +149,26 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
     private fun configureDifficultyButton(button: Button) {
         button.maxLines = 1
         button.isSingleLine = true
+        button.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE)
+        button.setPadding(dp(1), 0, dp(1), 0)
         if (landscapeLayout) {
-            button.setAutoSizeTextTypeWithDefaults(android.widget.TextView.AUTO_SIZE_TEXT_TYPE_NONE)
             button.textSize = 9f
         } else {
-            // Reapply autosizing after every measured-width change; 8sp is the safety floor
-            // for the full Russian labels on narrower portrait configurations.
-            button.setAutoSizeTextTypeUniformWithConfiguration(
-                8, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP
-            )
+            // Wait until the parent has restored the portrait row width. Autosize can
+            // retain a stale size across a detach/re-add during display rotation.
+            button.post {
+                if (button.parent == difficultyRow && !landscapeLayout && button.width > 0) {
+                    button.textSize = 12f
+                    val available = (button.width - button.paddingLeft - button.paddingRight).toFloat()
+                    val measured = button.paint.measureText(button.text.toString())
+                    if (measured > available && measured > 0f) {
+                        val fittedSp = (12f * available / measured).coerceIn(7f, 12f)
+                        button.textSize = fittedSp
+                    }
+                    button.invalidate()
+                }
+            }
         }
-        button.requestLayout()
         button.invalidate()
     }
 
