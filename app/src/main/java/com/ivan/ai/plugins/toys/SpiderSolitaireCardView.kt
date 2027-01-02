@@ -501,11 +501,11 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             } else {
                 min(maxCardHeight, usableBoard / (1f + advances * .42f)).coerceAtLeast(dp(28).toFloat())
             }
-            val usable = (height - cardHeight - dp(if (landscape) 7 else 10).toFloat()).coerceAtLeast(1f)
+            val usable = (height - cardHeight - dp(if (landscape) 6 else 10).toFloat()).coerceAtLeast(1f)
             verticalStep = if (landscape) {
                 // Use more of the available height for short stacks; cap the step so
                 // long cascades still remain inside the board's lower boundary.
-                min(cardHeight * .70f, usable / advances).coerceAtLeast(dp(6).toFloat())
+                min(cardHeight * .70f, usable / advances).coerceAtLeast(dp(1).toFloat())
             } else {
                 min(cardHeight * .42f, usable / advances).coerceAtLeast(dp(8).toFloat())
             }
