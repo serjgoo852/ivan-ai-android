@@ -76,7 +76,9 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
 
         difficultyRow = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = android.view.Gravity.CENTER }
         listOf(1 to label("1 масть", "1 suit"), 2 to label("2 масти", "2 suits"), 4 to label("4 масти", "4 suits")).forEach { (suits, caption) ->
-            val b = makeButton(caption)
+            val b = makeButton(caption).apply {
+                setAutoSizeTextTypeUniformWithConfiguration(8, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            }
             difficultyButtons += b
             difficultyRow.addView(b, LayoutParams(0, dp(34), 1f).apply { marginStart = if (childCount == 0) 0 else dp(3) })
             b.setOnClickListener { if (state.difficulty != suits) newGame(suits) }
@@ -317,7 +319,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             "Счёт: $scoreValue · Ходы: ${state.moves} · Готово: ${state.completed}/8\u00A0·\u00A0Колода: ${state.stock.size / 10}",
             "Score: $scoreValue · Moves: ${state.moves} · Done: ${state.completed}/8 · Stock: ${state.stock.size / 10}"
         ) else label(
-            "Счёт: $scoreValue · Ходы: ${state.moves}\nГотово: ${state.completed}/8 · Колода: ${state.stock.size / 10}",
+            "Счёт: $scoreValue · Ходы: ${state.moves}\nГотово: ${state.completed}/8\\u00A0·\\u00A0Колода: ${state.stock.size / 10}",
             "Score: $scoreValue · Moves: ${state.moves}\nDone: ${state.completed}/8 · Stock: ${state.stock.size / 10}"
         )
         difficultyButtons.forEachIndexed { index, button ->
