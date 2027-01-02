@@ -88,6 +88,11 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             b.gravity = android.view.Gravity.CENTER
             b.includeFontPadding = false
             b.minimumHeight = dp(40)
+            b.maxLines = 1
+            b.isSingleLine = true
+            b.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+                if (right - left != oldRight - oldLeft) configureDifficultyButton(b)
+            }
             difficultyRow.addView(b, LayoutParams(0, dp(40), 1f).apply { marginStart = if (childCount == 0) 0 else dp(3) })
             b.setOnClickListener { if (state.difficulty != suits) newGame(suits) }
         }
@@ -113,13 +118,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         difficultyButtons.forEachIndexed { index, button ->
             button.text = if (landscapeLayout) compactLabels[index] else
                 listOf(label("1 масть", "1 suit"), label("2 масти", "2 suits"), label("4 масти", "4 suits"))[index]
-            if (landscapeLayout) {
-                button.setAutoSizeTextTypeWithDefaults(android.widget.TextView.AUTO_SIZE_TEXT_TYPE_NONE)
-                button.textSize = 9f
-            } else {
-                // Fit the complete difficulty label to the available width, including larger system font scales.
-                button.setAutoSizeTextTypeUniformWithConfiguration(10, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-            }
+            configureDifficultyButton(button)
         }
         (difficultyRow.parent as? LinearLayout)?.removeView(difficultyRow)
         if (landscapeLayout) {
@@ -144,6 +143,23 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         }
         requestLayout()
         board.postInvalidateOnAnimation()
+    }
+
+    private fun configureDifficultyButton(button: Button) {
+        button.maxLines = 1
+        button.isSingleLine = true
+        if (landscapeLayout) {
+            button.setAutoSizeTextTypeWithDefaults(android.widget.TextView.AUTO_SIZE_TEXT_TYPE_NONE)
+            button.textSize = 9f
+        } else {
+            // Reapply autosizing after every measured-width change; 8sp is the safety floor
+            // for the full Russian labels on narrower portrait configurations.
+            button.setAutoSizeTextTypeUniformWithConfiguration(
+                8, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP
+            )
+        }
+        button.requestLayout()
+        button.invalidate()
     }
 
     private fun makeButton(caption: String) = Button(context).apply {
@@ -422,7 +438,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 }
                 if (units > advances) advances = units
             }
-            val usableBoard = (viewHeight - dp(if (landscape) 8 else 12).toFloat()).coerceAtLeast(1f)
+            val usableBoard = (viewHeight - dp(if (landscape) 4 else 12).toFloat()).coerceAtLeast(1f)
             val maxHeight = min(nextCardWidth * 1.38f, dp(if (landscape) 88 else 66).toFloat())
             val nextCardHeight = if (landscape) {
                 min(maxHeight, usableBoard / (1f + advances * .70f)).coerceAtLeast(dp(20).toFloat())
@@ -510,7 +526,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 if (units > maxAdvanceUnits) maxAdvanceUnits = units
             }
             val advances = maxAdvanceUnits
-            val usableBoard = (height - dp(if (landscape) 8 else 12).toFloat()).coerceAtLeast(1f)
+            val usableBoard = (height - dp(if (landscape) 4 else 12).toFloat()).coerceAtLeast(1f)
             val maxCardHeight = min(cardWidth * 1.38f, dp(if (landscape) 88 else 66).toFloat())
             cardHeight = if (landscape) {
                 min(maxCardHeight, usableBoard / (1f + advances * .70f)).coerceAtLeast(dp(20).toFloat())
