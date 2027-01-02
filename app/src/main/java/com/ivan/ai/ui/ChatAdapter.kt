@@ -520,7 +520,7 @@ class ChatAdapter(
             private var attempts = 0
 
             override fun run() {
-                if (pendingFullscreenLaunch !== this || !recycler.isAttachedToWindow) {
+                if (pendingFullscreenLaunch !== this || !recycler.isAttachedToWindow || !recycler.isShown) {
                     if (pendingFullscreenLaunch === this) pendingFullscreenLaunch = null
                     return
                 }
