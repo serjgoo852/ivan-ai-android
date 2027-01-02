@@ -316,10 +316,10 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
     private fun render() {
         val scoreValue = (500 - state.moves + state.completed * 100).coerceAtLeast(0)
         score.text = if (landscapeLayout) label(
-            "Счёт: $scoreValue · Ходы: ${state.moves} · Готово: ${state.completed}/8\u00A0·\u00A0Колода: ${state.stock.size / 10}",
+            "Счёт: $scoreValue · Ходы: ${state.moves} · Готово: ${state.completed}/8 · Колода: ${state.stock.size / 10}",
             "Score: $scoreValue · Moves: ${state.moves} · Done: ${state.completed}/8 · Stock: ${state.stock.size / 10}"
         ) else label(
-            "Счёт: $scoreValue · Ходы: ${state.moves}\nГотово: ${state.completed}/8\\u00A0·\\u00A0Колода: ${state.stock.size / 10}",
+            "Счёт: $scoreValue · Ходы: ${state.moves}\nГотово: ${state.completed}/8\u00A0·\u00A0Колода: ${state.stock.size / 10}",
             "Score: $scoreValue · Moves: ${state.moves}\nDone: ${state.completed}/8 · Stock: ${state.stock.size / 10}"
         )
         difficultyButtons.forEachIndexed { index, button ->
