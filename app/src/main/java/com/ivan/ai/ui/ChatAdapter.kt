@@ -82,6 +82,7 @@ class ChatAdapter(
     private var fullscreenGameOriginalParams: ViewGroup.LayoutParams? = null
     private var fullscreenGameId: String? = null
     private var fullscreenConfigCallback: ComponentCallbacks? = null
+    private var pendingFullscreenLaunch: Runnable? = null
     private var fullscreenVisibilitySuppressed = false
     private val gameAttachmentState = FullscreenGameAttachmentState()
     private var pluginPreferences: PluginPreferences? = null
@@ -145,6 +146,8 @@ class ChatAdapter(
     }
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        pendingFullscreenLaunch?.let(recyclerView::removeCallbacks)
+        pendingFullscreenLaunch = null
         radioStateJob?.cancel()
         notesStateJob?.cancel()
         timerStateJob?.cancel()
@@ -498,42 +501,58 @@ class ChatAdapter(
 
     fun launchGameFullscreenFromPlugin(gameId: String, recycler: RecyclerView) {
         if (gameId !in setOf("tetris", "wolf_eggs", "spider_solitaire")) return
+        pendingFullscreenLaunch?.let(recycler::removeCallbacks)
+        pendingFullscreenLaunch = null
 
-        // The plugin can request fullscreen immediately after inserting the GAME message.
-        // In portrait, RecyclerView may not have completed the insert/layout yet; a single
-        // posted lookup then misses the holder and leaves the game in its compact chat card.
+        // Scroll once, then allow a small number of frame callbacks for RecyclerView
+        // to attach the newly inserted holder. Re-scrolling on every frame caused
+        // unnecessary layout work while the chat was still settling.
+        val position = messages.indexOfLast {
+            it.type == ChatMessageType.GAME && it.content == gameId
+        }
+        if (position < 0) {
+            android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED: game card message missing for $gameId")
+            return
+        }
+        recycler.scrollToPosition(position)
+
         val launchAttempt = object : Runnable {
             private var attempts = 0
 
             override fun run() {
-                if (!recycler.isAttachedToWindow) return
-                val position = messages.indexOfLast {
+                if (pendingFullscreenLaunch !== this || !recycler.isAttachedToWindow) {
+                    if (pendingFullscreenLaunch === this) pendingFullscreenLaunch = null
+                    return
+                }
+                val currentPosition = messages.indexOfLast {
                     it.type == ChatMessageType.GAME && it.content == gameId
                 }
-                if (position < 0) {
+                if (currentPosition < 0) {
+                    pendingFullscreenLaunch = null
                     android.util.Log.e("IvanToyFullscreen", "OPEN_FAILED: game card message missing for $gameId")
                     return
                 }
-
-                recycler.scrollToPosition(position)
-                val holder = recycler.findViewHolderForAdapterPosition(position) as? MessageViewHolder
+                val holder = recycler.findViewHolderForAdapterPosition(currentPosition) as? MessageViewHolder
                 val card = holder?.toyGameCard
                 if (card != null && card.isAttachedToWindow && card.parent != null) {
+                    pendingFullscreenLaunch = null
                     showToyFullscreen(holder.itemView.context, gameId, card)
                     return
                 }
 
                 attempts += 1
-                if (attempts < 30) {
+                if (attempts < 8) {
                     recycler.postOnAnimation(this)
                 } else {
+                    pendingFullscreenLaunch = null
                     android.util.Log.e(
                         "IvanToyFullscreen",
-                        "OPEN_FAILED: game card holder not attached after $attempts layout attempts for $gameId"
+                        "OPEN_FAILED: game card holder not attached after $attempts frame checks for $gameId"
                     )
                 }
             }
         }
+        pendingFullscreenLaunch = launchAttempt
         recycler.post(launchAttempt)
     }
 
