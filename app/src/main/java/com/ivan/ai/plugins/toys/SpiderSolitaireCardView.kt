@@ -74,16 +74,24 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
         headerRow.addView(hintButton, LayoutParams(dp(88), dp(26)))
         addView(headerRow, LayoutParams(-1, dp(38)))
 
-        difficultyRow = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = android.view.Gravity.CENTER }
+        difficultyRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = android.view.Gravity.CENTER
+            clipChildren = false
+            clipToPadding = false
+        }
         listOf(1 to label("1 масть", "1 suit"), 2 to label("2 масти", "2 suits"), 4 to label("4 масти", "4 suits")).forEach { (suits, caption) ->
             val b = makeButton(caption).apply {
-                setAutoSizeTextTypeUniformWithConfiguration(8, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                setAutoSizeTextTypeUniformWithConfiguration(10, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
             }
             difficultyButtons += b
-            difficultyRow.addView(b, LayoutParams(0, dp(34), 1f).apply { marginStart = if (childCount == 0) 0 else dp(3) })
+            b.gravity = android.view.Gravity.CENTER
+            b.includeFontPadding = false
+            b.minimumHeight = dp(40)
+            difficultyRow.addView(b, LayoutParams(0, dp(40), 1f).apply { marginStart = if (childCount == 0) 0 else dp(3) })
             b.setOnClickListener { if (state.difficulty != suits) newGame(suits) }
         }
-        addView(difficultyRow, LayoutParams(-1, dp(34)))
+        addView(difficultyRow, LayoutParams(-1, dp(42)))
 
         board.state = state
         addView(board, LayoutParams(-1, 0, 1f))
@@ -110,7 +118,7 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
                 button.textSize = 9f
             } else {
                 // Fit the complete difficulty label to the available width, including larger system font scales.
-                button.setAutoSizeTextTypeUniformWithConfiguration(8, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                button.setAutoSizeTextTypeUniformWithConfiguration(10, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
             }
         }
         (difficultyRow.parent as? LinearLayout)?.removeView(difficultyRow)
@@ -125,13 +133,13 @@ class SpiderSolitaireCardView @JvmOverloads constructor(
             setPadding(dp(3), dp(1), dp(3), dp(1))
         } else {
             headerRow.removeView(difficultyRow)
-            addView(difficultyRow, 1, LayoutParams(-1, dp(34)))
+            addView(difficultyRow, 1, LayoutParams(-1, dp(42)))
             headerRow.layoutParams = LayoutParams(-1, dp(38))
             score.maxLines = 2
             score.textSize = 10f
             score.layoutParams = LayoutParams(0, dp(38), 1f)
             hintButton.layoutParams = LayoutParams(dp(88), dp(30))
-            difficultyRow.layoutParams = LayoutParams(-1, dp(34))
+            difficultyRow.layoutParams = LayoutParams(-1, dp(42))
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
         requestLayout()
