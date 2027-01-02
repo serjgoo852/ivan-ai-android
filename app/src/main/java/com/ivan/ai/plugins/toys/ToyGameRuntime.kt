@@ -3,9 +3,11 @@ package com.ivan.ai.plugins.toys
 import android.content.Context
 import android.animation.ValueAnimator
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioFormat
@@ -49,7 +51,8 @@ data class ToyGameSnapshot(
     val activeShape: Int,
     val nextShape: Int,
     val lines: Int,
-    val level: Int
+    val level: Int,
+    val wolfSpeedMode: Int
 )
 
 /** Offline deterministic game rules. Plugin packages contain data only. */
@@ -60,7 +63,9 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
     private var score = 0
     private var misses = 0
     private var ticks = 0
+    private var wolfSpeedMode = 0
     private var wolfLane = 0
+    private var gameOverWolfLane = 0
     private var x = 3
     private var y = 0
     private var shapeIndex = Random.nextInt(SHAPES.size)
@@ -121,17 +126,26 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
                         } else { misses++; lastEvent = "break" }
                     } else eggs += egg
                 }
-                if (misses >= MAX_MISSES) { gameOver = true; lastEvent = "game_over" }
+                if (misses >= MAX_MISSES) {
+                    // Freeze the last selected catch lane before the Game Over overlay is published.
+                    gameOverWolfLane = wolfLane.coerceIn(0, 3)
+                    gameOver = true
+                    lastEvent = "game_over"
+                }
             }
             ToyGameId.TETRIS -> if (fits(x, y + 1, rotation)) y++ else lockPiece()
         }
         saveRecord()
     }
 
+    fun setWolfSpeedMode(mode: Int) {
+        if (id == ToyGameId.WOLF_EGGS) wolfSpeedMode = mode.coerceIn(0, 1)
+    }
+
     fun reset() {
         eggs.clear()
         for (row in grid) row.fill(0)
-        score = 0; misses = 0; ticks = 0; wolfLane = 0
+        score = 0; misses = 0; ticks = 0; wolfLane = 0; gameOverWolfLane = 0
         x = 3; y = 0; shapeIndex = Random.nextInt(SHAPES.size)
         nextShapeIndex = Random.nextInt(SHAPES.size)
         rotation = 0; lines = 0; winSoundPlayed = false; paused = false; gameOver = false; lastEvent = null
@@ -165,18 +179,33 @@ private class ToyGameEngine(private val context: Context, val id: ToyGameId) {
         saveRecord()
     }
 
-    private fun level() = lines / 10 + 1
-    fun tickDelay() = (520L - (level() - 1) * 35L).coerceAtLeast(120L)
+    private fun level() = if (id == ToyGameId.WOLF_EGGS) {
+        if (score >= WOLF_LEVEL_TWO_SCORE) 2 else 1
+    } else {
+        lines / 10 + 1
+    }
+
+    // Wolf eggs need a readable reaction window: level 1 is deliberately calm,
+    // level 2 accelerates only after the player has demonstrated consistency.
+    fun tickDelay() = if (id == ToyGameId.WOLF_EGGS) {
+        if (wolfSpeedMode == 0) WOLF_SLOW_TICK_MS else WOLF_FAST_TICK_MS
+    } else {
+        (520L - (level() - 1) * 35L).coerceAtLeast(120L)
+    }
 
     fun snapshot(sound: Boolean, melody: String) = ToyGameSnapshot(
-        id, score, record(), misses, paused, gameOver, sound, melody, wolfLane,
+        id, score, record(), misses, paused, gameOver, sound, melody,
+        if (gameOver) gameOverWolfLane else wolfLane,
         eggs.toList(), grid.map { it.toList() },
         if (id == ToyGameId.TETRIS && !gameOver) cells().map { ToyCell(x + it.x, y + it.y) } else emptyList(),
-        shapeIndex, nextShapeIndex, lines, level()
+        shapeIndex, nextShapeIndex, lines, level(), wolfSpeedMode
     )
 
     companion object {
         const val MAX_MISSES = 3
+        const val WOLF_LEVEL_TWO_SCORE = 50
+        const val WOLF_SLOW_TICK_MS = 500L
+        const val WOLF_FAST_TICK_MS = 240L
         val SHAPES = listOf(
             listOf(0 to 0, 1 to 0, 2 to 0, 3 to 0),
             listOf(0 to 0, 1 to 0, 0 to 1, 1 to 1),
@@ -216,7 +245,7 @@ object ToyGameRuntime {
             current.tick()
             current.lastEvent?.let(::playEvent)
             publish()
-            if (!current.gameOver && !current.paused) handler.postDelayed(this, if (current.id == ToyGameId.TETRIS) current.tickDelay() else 260L)
+            if (!current.gameOver && !current.paused) handler.postDelayed(this, current.tickDelay())
             else handler.removeCallbacks(melodyRunnable)
         }
     }
@@ -228,9 +257,10 @@ object ToyGameRuntime {
         val prefs = app.getSharedPreferences("ivan_toys_records_v1", Context.MODE_PRIVATE)
         soundEnabled = prefs.getBoolean("sound_enabled", InstalledPluginStore(app).toysPackage()?.toySoundEnabled ?: true)
         melody = prefs.getString("tetris_melody", "classic") ?: "classic"
-        engine = ToyGameEngine(app, id)
+        val current = ToyGameEngine(app, id)
+        engine = current
         publish()
-        handler.postDelayed(tickRunnable, 260L)
+        handler.postDelayed(tickRunnable, current.tickDelay())
         startMelody()
     }
 
@@ -247,7 +277,7 @@ object ToyGameRuntime {
         handler.removeCallbacks(tickRunnable); handler.removeCallbacks(melodyRunnable)
         current.reset()
         publish()
-        handler.postDelayed(tickRunnable, if (current.id == ToyGameId.TETRIS) current.tickDelay() else 260L)
+        handler.postDelayed(tickRunnable, current.tickDelay())
         startMelody()
     }
     fun togglePause() {
@@ -257,10 +287,19 @@ object ToyGameRuntime {
         handler.removeCallbacks(tickRunnable); handler.removeCallbacks(melodyRunnable)
         publish()
         if (!current.paused) {
-            handler.postDelayed(tickRunnable, if (current.id == ToyGameId.TETRIS) current.tickDelay() else 260L)
+            handler.postDelayed(tickRunnable, current.tickDelay())
             startMelody()
         } else stopAudio()
     }
+    fun setWolfSpeedMode(mode: Int) {
+        val current = engine ?: return
+        if (current.id != ToyGameId.WOLF_EGGS || current.gameOver) return
+        handler.removeCallbacks(tickRunnable)
+        current.setWolfSpeedMode(mode)
+        publish()
+        if (!current.paused) handler.postDelayed(tickRunnable, current.tickDelay())
+    }
+
     fun setSound(enabled: Boolean) {
         soundEnabled = enabled
         context?.getSharedPreferences("ivan_toys_records_v1", Context.MODE_PRIVATE)?.edit()?.putBoolean("sound_enabled", enabled)?.apply()
@@ -420,6 +459,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
     private val title = TextView(context)
     private val status = TextView(context)
     private val sound = Button(context)
+    private val speed = Button(context)
     private val pause = Button(context)
     private val melody = Button(context)
     private val fullscreen = Button(context)
@@ -447,7 +487,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         controlsPanel.orientation = VERTICAL
         options.orientation = HORIZONTAL
         options.gravity = Gravity.CENTER
-        listOf(sound, pause, melody).forEach {
+        listOf(sound, speed, pause, melody).forEach {
             it.isAllCaps = false
             it.isSingleLine = true
             it.maxLines = 1
@@ -460,6 +500,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             it.setTextColor(0xFFFFFFFF.toInt())
         }
         options.addView(sound, LayoutParams(0, dp(46), 1f))
+        options.addView(speed, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
         options.addView(pause, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
         options.addView(melody, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
         val close = Button(context).apply {
@@ -510,9 +551,10 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         addView(spiderPanel, LayoutParams(-1, dp(480)).apply { topMargin = dp(4) })
 
         sound.setOnClickListener { ToyGameRuntime.setSound(!(ToyGameRuntime.state.value?.soundEnabled ?: true)) }
+        speed.setOnClickListener { ToyGameRuntime.setWolfSpeedMode(if ((ToyGameRuntime.state.value?.wolfSpeedMode ?: 0) == 0) 1 else 0) }
         pause.setOnClickListener { ToyGameRuntime.togglePause() }
         melody.setOnClickListener { ToyGameRuntime.cycleMelody() }
-        listOf(sound, pause, melody).forEach(::installGameTouchGuard)
+        listOf(sound, speed, pause, melody).forEach(::installGameTouchGuard)
     }
 
     private fun buildWolfControls() {
@@ -608,6 +650,7 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
         wolfControls.visibility = if (gameId == ToyGameId.WOLF_EGGS) VISIBLE else GONE
         tetrisControls.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
         melody.visibility = if (gameId == ToyGameId.TETRIS) VISIBLE else GONE
+        speed.visibility = if (gameId == ToyGameId.WOLF_EGGS) VISIBLE else GONE
         post { if (width > 0 && height > 0) updateResponsiveLayout(width, height) }
         if (ToyGameRuntime.state.value?.gameId != gameId) ToyGameRuntime.start(context, gameId)
         scope?.cancel()
@@ -616,25 +659,25 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
                 ToyGameRuntime.state.collect { snapshot ->
                     if (snapshot != null && snapshot.gameId == gameId) {
                         val statusText = if (gameId == ToyGameId.WOLF_EGGS) {
-                            label("Счёт: ${snapshot.score} · Рекорд: ${snapshot.highScore} · Разбито: ${snapshot.misses} · Жизни: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}",
-                                "Score: ${snapshot.score} · Best: ${snapshot.highScore} · Broken: ${snapshot.misses} · Lives: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}")
+                            label("Уровень ${snapshot.level} · Счёт: ${snapshot.score} · Рекорд: ${snapshot.highScore}\nРазбито: ${snapshot.misses} · Жизни: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}",
+                                "Level ${snapshot.level} · Score: ${snapshot.score} · Best: ${snapshot.highScore}\nBroken: ${snapshot.misses} · Lives: ${(ToyGameEngine.MAX_MISSES - snapshot.misses).coerceAtLeast(0)}")
                         } else {
                             label("Счёт: ${snapshot.score} · Уровень: ${snapshot.level} · Линии: ${snapshot.lines} · Рекорд: ${snapshot.highScore}",
                                 "Score: ${snapshot.score} · Level: ${snapshot.level} · Lines: ${snapshot.lines} · Best: ${snapshot.highScore}")
-                        } + if (snapshot.gameOver) "\n" + label("КОНЕЦ ИГРЫ", "GAME OVER")
-                            else if (snapshot.paused) "\n" + label("ПАУЗА", "PAUSED") else ""
+                        }
                         setTextIfChanged(status, statusText)
                         setTextIfChanged(sound, label(
                             if (snapshot.soundEnabled) "ЗВУК: ВКЛ" else "ЗВУК: ВЫКЛ",
                             if (snapshot.soundEnabled) "SOUND: ON" else "SOUND: OFF"
                         ))
+                        setTextIfChanged(speed, if (snapshot.wolfSpeedMode == 0) label("МЕДЛЕННО", "SLOW") else label("БЫСТРО", "FAST"))
+                        setEnabledIfChanged(speed, !snapshot.paused && !snapshot.gameOver)
                         setTextIfChanged(pause, label(if (snapshot.paused) "ПУСК" else "ПАУЗА", if (snapshot.paused) "RESUME" else "PAUSE"))
                         setTextIfChanged(melody, label("ТЕМА: ${melodyShortName(snapshot.melody)}", "TUNE: ${melodyShortName(snapshot.melody)}"))
                         setEnabledIfChanged(melody, snapshot.soundEnabled && !snapshot.paused && !snapshot.gameOver)
                         setEnabledIfChanged(pause, !snapshot.gameOver)
                         if (restart.visibility != VISIBLE) restart.visibility = VISIBLE
-                        setTextIfChanged(restart, if (snapshot.gameOver) label("ИГРАТЬ ЗАНОВО", "PLAY AGAIN")
-                            else label("Начать заново", "Restart"))
+                        setTextIfChanged(restart, label("Начать заново", "Restart"))
                         setEnabledIfChanged(restart, true)
                         setEnabledIfChanged(sound, true)
                         if (gameId == ToyGameId.WOLF_EGGS) {
@@ -718,12 +761,12 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             // The compact chat card is operated by touch, so lane targets must be
             // comfortably larger than the Android minimum. Landscape keeps a
             // shorter target only where horizontal space is limited.
-            val wolfButtonHeight = if (landscape) dp(48) else dp(68)
+            val wolfButtonHeight = if (landscape) dp(44) else dp(54)
             for (rowIndex in 0 until wolfControls.childCount) {
                 val row = wolfControls.getChildAt(rowIndex) as? LinearLayout ?: continue
                 row.layoutParams = (row.layoutParams as LayoutParams).apply {
                     height = -2
-                    topMargin = if (landscape) dp(2) else dp(3)
+                    topMargin = if (landscape) dp(1) else dp(2)
                 }
                 for (buttonIndex in 0 until row.childCount) {
                     val button = row.getChildAt(buttonIndex)
@@ -747,12 +790,12 @@ class ToyGameCardView @JvmOverloads constructor(context: Context, attrs: Attribu
             }
 
             fullscreen.minimumHeight = 0
-            fullscreen.layoutParams = LayoutParams(-1, dp(if (landscape) 30 else 40)).apply {
+            fullscreen.layoutParams = LayoutParams(-1, dp(if (landscape) 30 else 44)).apply {
                 topMargin = dp(if (landscape) 1 else 4)
             }
             restart.minimumHeight = 0
-            restart.layoutParams = LayoutParams(-1, dp(if (landscape) 32 else 46)).apply {
-                topMargin = dp(if (landscape) 2 else 5)
+            restart.layoutParams = LayoutParams(-1, dp(if (landscape) 30 else 40)).apply {
+                topMargin = dp(if (landscape) 1 else 3)
             }
         }
 
@@ -863,15 +906,11 @@ private class ToyBoardView(context: Context) : View(context) {
         val state = snapshot ?: return
         if (state.gameId == ToyGameId.WOLF_EGGS) drawWolfScene(canvas, state) else drawTetrisScreen(canvas, state)
         if (state.paused || state.gameOver) {
+            p.shader = null
             p.style = Paint.Style.FILL
-            // Game Over remains fully bright; only the temporary pause state dims the board.
-            if (state.paused) {
-                p.color = 0x88001010.toInt()
-                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
-            }
-            p.color = 0xFFFFE58A.toInt()
-            p.textAlign = Paint.Align.CENTER
-            p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            p.color = if (state.gameOver) 0xCC071521.toInt() else 0x99071521.toInt()
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
+
             val english = AppLanguage.current(context) == "en"
             val headline = when {
                 state.gameOver && english -> "GAME OVER"
@@ -879,34 +918,89 @@ private class ToyBoardView(context: Context) : View(context) {
                 english -> "PAUSED"
                 else -> "ПАУЗА"
             }
-            p.textSize = minOf(width * .075f, height * .13f)
             val maxTextWidth = width * .90f
+            p.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            p.textAlign = Paint.Align.CENTER
+            p.textSize = minOf(width * .075f, height * .13f)
             if (p.measureText(headline) > maxTextWidth) p.textSize *= maxTextWidth / p.measureText(headline)
-            canvas.drawText(headline, width / 2f, height * .47f, p)
+
+            val panel = RectF(width * .055f, height * .34f, width * .945f, height * .66f)
+            p.color = 0xDD102B40.toInt()
+            canvas.drawRoundRect(panel, height * .035f, height * .035f, p)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = maxOf(2f, minOf(width, height) * .006f)
+            p.color = 0xFF79C7C3.toInt()
+            canvas.drawRoundRect(panel, height * .035f, height * .035f, p)
+
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = maxOf(2.5f, minOf(width, height) * .009f)
+            p.strokeJoin = Paint.Join.ROUND
+            p.color = 0xFF071521.toInt()
+            canvas.drawText(headline, width / 2f, height * .475f, p)
+            p.style = Paint.Style.FILL
+            p.color = if (state.gameOver) 0xFFFFE08A.toInt() else 0xFFEAF6F4.toInt()
+            canvas.drawText(headline, width / 2f, height * .475f, p)
+
             if (state.gameOver) {
-                val prompt = if (english) "PRESS PLAY AGAIN" else "НАЖМИТЕ «ИГРАТЬ ЗАНОВО»"
+                val prompt = if (english) "PRESS RESTART" else "НАЖМИТЕ «НАЧАТЬ ЗАНОВО»"
                 p.textSize = minOf(width * .034f, height * .065f)
                 if (p.measureText(prompt) > maxTextWidth) p.textSize *= maxTextWidth / p.measureText(prompt)
-                canvas.drawText(prompt, width / 2f, height * .58f, p)
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = maxOf(1.5f, minOf(width, height) * .004f)
+                p.color = 0xFF071521.toInt()
+                canvas.drawText(prompt, width / 2f, height * .565f, p)
+                p.style = Paint.Style.FILL
+                p.color = 0xFFFFFFFF.toInt()
+                canvas.drawText(prompt, width / 2f, height * .565f, p)
             }
+            p.style = Paint.Style.FILL
+            p.shader = null
         }
     }
 
     private fun drawWolfScene(c: Canvas, s: ToyGameSnapshot) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val unit = minOf(w, h)
-        c.drawColor(0xFFEAF7F5.toInt())
-        p.style = Paint.Style.FILL
-        p.color = 0xFFD5EAE7.toInt()
-        c.drawRoundRect(RectF(w * .025f, h * .025f, w * .975f, h * .975f), 18f, 18f, p)
+        val viewW = width.toFloat()
+        val viewH = height.toFloat()
+        if (viewW <= 0f || viewH <= 0f) return
 
-        // Stable lane mapping: 0=TL, 1=BL, 2=TR, 3=BR.
-        // Short corner chutes replace the long rails that crossed the empty field.
-        val cornerX = floatArrayOf(.10f, .10f, .90f, .90f)
-        val cornerY = floatArrayOf(.12f, .88f, .12f, .88f)
-        val catchX = floatArrayOf(.30f, .30f, .70f, .70f)
-        val catchY = floatArrayOf(.30f, .70f, .30f, .70f)
+        // Draw into a stable portrait/landscape design viewport. Uniform scaling
+        // preserves the wolf, hens and trough proportions after rotation/resizing.
+        val landscape = viewW > viewH
+        val designW = if (landscape) 1500f else 750f
+        val designH = 1000f
+        val scale = minOf(viewW / designW, viewH / designH)
+        val offsetX = (viewW - designW * scale) / 2f
+        val offsetY = (viewH - designH * scale) / 2f
+        c.save()
+        c.translate(offsetX, offsetY)
+        c.scale(scale, scale)
+
+        val w = designW
+        val h = designH
+        val unit = 1000f
+        c.drawColor(0xFF10263F.toInt())
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(
+            0f, 0f, w, h,
+            intArrayOf(0xFF1D465B.toInt(), 0xFF183B51.toInt(), 0xFF102A40.toInt()),
+            null, Shader.TileMode.CLAMP
+        )
+        val field = RectF(w * .025f, h * .025f, w * .975f, h * .975f)
+        c.drawRoundRect(field, unit * .045f, unit * .045f, p)
+        p.shader = null
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = unit * .008f
+        p.color = 0xFF6B9EA8.toInt()
+        c.drawRoundRect(field, unit * .045f, unit * .045f, p)
+        p.style = Paint.Style.FILL
+
+        // Inset hens from the frame so combs, beaks and feet remain fully visible.
+        val cornerX = floatArrayOf(.135f, .135f, .865f, .865f)
+        val cornerY = floatArrayOf(.145f, .855f, .145f, .855f)
+        // Catch points sit slightly inward from the chute mouths, keeping the
+        // wolf visually centered in the four gaps between the wooden channels.
+        val catchX = floatArrayOf(.32f, .32f, .68f, .68f)
+        val catchY = floatArrayOf(.32f, .68f, .32f, .68f)
         val selectedLane = s.wolfLane.coerceIn(0, 3)
 
         for (lane in 0..3) {
@@ -914,34 +1008,34 @@ private class ToyBoardView(context: Context) : View(context) {
             val y1 = h * cornerY[lane]
             val x2 = w * catchX[lane]
             val y2 = h * catchY[lane]
-            drawChicken(c, x1, y1, unit * .075f)
             drawChute(
                 c, x1, y1, unit * .19f,
                 if (cornerX[lane] < .5f) 1f else -1f,
                 if (cornerY[lane] < .5f) 1f else -1f
             )
+            drawChicken(c, x1, y1, unit * .068f)
             s.eggs.filter { it.lane == lane }.forEach { egg ->
                 val progress = (egg.row / 10f).coerceIn(0f, 1f)
                 drawEgg(c, x1 + (x2 - x1) * progress, y1 + (y2 - y1) * progress, unit * .028f)
             }
         }
 
-        // A visible target pad anchors the wolf to the selected catch position.
-        val wolfX = w * catchX[selectedLane]
-        val wolfY = h * catchY[selectedLane]
-        p.color = 0xFF9BCFC3.toInt()
+        // The wolf artwork has a slightly heavier muzzle/tail on opposite sides;
+        // compensate its visual mass so the body, not just its origin, is centered.
+        val wolfX = w * catchX[selectedLane] - unit * .008f
+        val wolfY = h * catchY[selectedLane] - unit * .012f
+        p.color = 0x6639A99E.toInt()
+        c.drawCircle(wolfX, wolfY + unit * .012f, unit * .084f, p)
+        p.color = 0xFF2B6F78.toInt()
         c.drawCircle(wolfX, wolfY, unit * .080f, p)
-        p.color = 0xFF5A8E83.toInt()
+        p.color = 0xFF83C9C2.toInt()
         p.style = Paint.Style.STROKE
-        p.strokeWidth = unit * .009f
+        p.strokeWidth = unit * .008f
         c.drawCircle(wolfX, wolfY, unit * .080f, p)
         p.style = Paint.Style.FILL
-
-        // Draw the complete wolf last so eggs and chutes cannot cover it.
-        // Basket and both forepaws are one sprite and move with the selected lane.
         drawWolf(c, wolfX, wolfY + h * .018f, unit * .12f)
 
-        p.color = 0xFF173B4B.toInt()
+        p.color = 0xFFFFFFFF.toInt()
         p.textAlign = Paint.Align.CENTER
         p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         p.textSize = minOf(h * .045f, w * .055f)
@@ -951,46 +1045,107 @@ private class ToyBoardView(context: Context) : View(context) {
             "ЯЙЦА: ${s.score / 10}  ·  ПРОМАХИ: ${s.misses}/3"
         }
         c.drawText(hud, w * .5f, h * .965f, p)
+        c.restore()
     }
 
     private fun drawChicken(c: Canvas, x: Float, y: Float, r: Float) {
-        p.color = 0xFFFFFFFF.toInt(); c.drawOval(RectF(x-r*.62f,y-r*.42f,x+r*.62f,y+r*.48f),p)
-        p.color = 0xFFFFF1D0.toInt(); c.drawOval(RectF(x-r*.2f,y-r*.32f,x+r*.72f,y+r*.46f),p)
-        p.color = 0xFFD52F28.toInt()
+        val body = RectF(x-r*.62f,y-r*.42f,x+r*.62f,y+r*.48f)
+        val wing = RectF(x-r*.2f,y-r*.32f,x+r*.72f,y+r*.46f)
+        p.color = 0xFF263D4A.toInt()
+        c.drawOval(RectF(body.left, body.top + r*.035f, body.right, body.bottom + r*.035f), p)
+        p.shader = LinearGradient(x, body.top, x, body.bottom,
+            intArrayOf(0xFFFFFDF3.toInt(), 0xFFE7D8B8.toInt()), null, Shader.TileMode.CLAMP)
+        c.drawOval(body, p)
+        p.shader = null
+        p.color = 0xFF526B73.toInt()
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = r*.08f
+        c.drawOval(body, p)
+        p.style = Paint.Style.FILL
+        p.color = 0xFFF4E8CD.toInt()
+        c.drawOval(wing, p)
+        p.color = 0xFF526B73.toInt()
+        p.style = Paint.Style.STROKE
+        c.drawOval(wing, p)
+        p.style = Paint.Style.FILL
+
         val comb = Path().apply { moveTo(x-r*.12f,y-r*.34f); lineTo(x-r*.22f,y-r*.72f); lineTo(x+r*.02f,y-r*.53f); lineTo(x+r*.2f,y-r*.75f); lineTo(x+r*.32f,y-r*.3f); close() }
+        p.color = 0xFFD94C4A.toInt()
         c.drawPath(comb,p)
-        p.color = 0xFFE5A12A.toInt()
+        p.color = 0xFF743D46.toInt()
+        p.style = Paint.Style.STROKE; p.strokeWidth = r*.08f
+        c.drawPath(comb,p); p.style = Paint.Style.FILL
         val beak = Path().apply { moveTo(x+r*.5f,y-r*.08f); lineTo(x+r*.98f,y+r*.02f); lineTo(x+r*.48f,y+r*.2f); close() }
+        p.color = 0xFFE8A642.toInt()
         c.drawPath(beak,p)
-        p.color = 0xFF202020.toInt(); c.drawCircle(x+r*.27f,y-r*.1f,r*.055f,p)
-        p.color = 0xFFB9782F.toInt(); c.drawLine(x-r*.18f,y+r*.42f,x-r*.22f,y+r*.68f,p); c.drawLine(x+r*.18f,y+r*.42f,x+r*.22f,y+r*.68f,p)
+        p.color = 0xFF704C38.toInt()
+        p.style = Paint.Style.STROKE; c.drawPath(beak,p); p.style = Paint.Style.FILL
+        p.color = 0xFF202A32.toInt(); c.drawCircle(x+r*.27f,y-r*.1f,r*.06f,p)
+        p.color = 0xFFFFFFFF.toInt(); c.drawCircle(x+r*.285f,y-r*.12f,r*.018f,p)
+        p.color = 0xFFB9782F.toInt()
+        p.strokeWidth = r*.055f
+        c.drawLine(x-r*.18f,y+r*.42f,x-r*.22f,y+r*.68f,p)
+        c.drawLine(x+r*.18f,y+r*.42f,x+r*.22f,y+r*.68f,p)
     }
 
     private fun drawChute(c: Canvas, x: Float, y: Float, span: Float, inwardX: Float, inwardY: Float) {
-        // A short open wooden trough points from each corner hen toward the wolf.
+        // Deep wooden trough: shaded bed, raised side walls and bright inner lips.
         val startX = x + inwardX * span * .12f
         val startY = y + inwardY * span * .12f
         val endX = x + inwardX * span * .88f
         val endY = y + inwardY * span * .88f
-        val sideX = -inwardY * span * .10f
-        val sideY = inwardX * span * .10f
-        p.color = 0xFF754323.toInt()
-        p.strokeWidth = span * .16f
+        val sideX = -inwardY * span * .115f
+        val sideY = inwardX * span * .115f
+
         p.strokeCap = Paint.Cap.ROUND
+        p.color = 0xFF091A25.toInt()
+        p.strokeWidth = span * .205f
         c.drawLine(startX, startY, endX, endY, p)
-        p.color = 0xFFE0A45D.toInt()
-        p.strokeWidth = span * .025f
+
+        p.shader = LinearGradient(startX, startY, endX, endY,
+            intArrayOf(0xFFE4B879.toInt(), 0xFFB87942.toInt(), 0xFF754323.toInt()),
+            null, Shader.TileMode.CLAMP)
+        p.strokeWidth = span * .17f
+        c.drawLine(startX, startY, endX, endY, p)
+        p.shader = null
+
+        // Raised outer rails create a visible U-shaped channel around the egg path.
+        p.color = 0xFF63391F.toInt()
+        p.strokeWidth = span * .052f
         c.drawLine(startX + sideX, startY + sideY, endX + sideX, endY + sideY, p)
         c.drawLine(startX - sideX, startY - sideY, endX - sideX, endY - sideY, p)
+        p.color = 0xFFFFD99A.toInt()
+        p.strokeWidth = span * .018f
+        c.drawLine(startX + sideX * .72f, startY + sideY * .72f, endX + sideX * .72f, endY + sideY * .72f, p)
+        p.color = 0xFF9A5A2E.toInt()
+        c.drawLine(startX - sideX * .72f, startY - sideY * .72f, endX - sideX * .72f, endY - sideY * .72f, p)
+
+        // Inner channel remains lighter than the rails, reading as a hollow trough.
+        p.color = 0xFF8A542F.toInt()
+        p.strokeWidth = span * .075f
+        c.drawLine(startX, startY, endX, endY, p)
+        p.color = 0xFFDDA66A.toInt()
+        p.strokeWidth = span * .026f
+        c.drawLine(startX, startY, endX, endY, p)
         p.strokeCap = Paint.Cap.BUTT
     }
 
     private fun drawEgg(c: Canvas, x: Float, y: Float, r: Float) {
-        p.color = 0xFFFFF8D8.toInt()
-        c.drawOval(RectF(x-r*.7f,y-r,x+r*.7f,y+r),p)
-        p.color = 0xFFE4B94E.toInt(); p.style = Paint.Style.STROKE
-        c.drawOval(RectF(x-r*.7f,y-r,x+r*.7f,y+r),p); p.style = Paint.Style.FILL
-        p.color = 0xFFFFFFFF.toInt(); c.drawOval(RectF(x-r*.28f,y-r*.55f,x-r*.02f,y-r*.2f),p)
+        val egg = RectF(x-r*.7f,y-r,x+r*.7f,y+r)
+        p.color = 0x66071320
+        c.drawOval(RectF(egg.left, egg.top + r*.12f, egg.right, egg.bottom + r*.12f), p)
+        p.shader = LinearGradient(egg.left, egg.top, egg.right, egg.bottom,
+            intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFE9B7.toInt(), 0xFFD6A85D.toInt()),
+            null, Shader.TileMode.CLAMP)
+        c.drawOval(egg,p)
+        p.shader = null
+        p.color = 0xFF704C38.toInt()
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = r*.21f
+        c.drawOval(egg,p)
+        p.style = Paint.Style.FILL
+        p.color = 0xFFFFFFFF.toInt()
+        c.drawOval(RectF(x-r*.28f,y-r*.55f,x-r*.02f,y-r*.2f),p)
     }
 
     private fun drawWolf(c: Canvas, x: Float, y: Float, r: Float) {
@@ -1025,11 +1180,18 @@ private class ToyBoardView(context: Context) : View(context) {
 
         // Torso, shoulder and chest form one continuous body rather than a
         // floating head above a detached basket.
-        p.color = 0xFF737D85.toInt()
-        c.drawOval(RectF(x-r*.70f, y-r*.34f, x+r*.57f, y+r*.58f), p)
-        p.color = 0xFF9AA4AA.toInt()
+        val torso = RectF(x-r*.70f, y-r*.34f, x+r*.57f, y+r*.58f)
+        p.shader = LinearGradient(x-r, torso.top, x+r, torso.bottom,
+            intArrayOf(0xFF9AA6AE.toInt(), 0xFF53616C.toInt()), null, Shader.TileMode.CLAMP)
+        c.drawOval(torso, p)
+        p.shader = null
+        p.color = 0xFF273B49.toInt()
+        p.style = Paint.Style.STROKE; p.strokeWidth = r*.05f
+        c.drawOval(torso, p)
+        p.style = Paint.Style.FILL
+        p.color = 0xFFC5CDD0.toInt()
         c.drawOval(RectF(x-r*.37f, y-r*.20f, x+r*.34f, y+r*.49f), p)
-        p.color = 0xFFD8DEE0.toInt()
+        p.color = 0xFF65747D.toInt()
         c.drawOval(RectF(x-r*.18f, y+r*.02f, x+r*.42f, y+r*.48f), p)
 
         // Head, two pointed ears, muzzle, eye and nose.
@@ -1044,8 +1206,18 @@ private class ToyBoardView(context: Context) : View(context) {
             close()
         }
         c.drawPath(head, p)
-        p.color = 0xFF9AA4AA.toInt()
+        p.color = 0xFF273B49.toInt()
+        p.style = Paint.Style.STROKE; p.strokeWidth = r*.05f
+        c.drawPath(head, p)
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(x-r*.4f, y-r, x+r*.4f, y,
+            intArrayOf(0xFFB9C2C7.toInt(), 0xFF687780.toInt()), null, Shader.TileMode.CLAMP)
         c.drawOval(RectF(x-r*.40f, y-r*.70f, x+r*.48f, y+r*.20f), p)
+        p.shader = null
+        p.color = 0xFF273B49.toInt()
+        p.style = Paint.Style.STROKE; p.strokeWidth = r*.05f
+        c.drawOval(RectF(x-r*.40f, y-r*.70f, x+r*.48f, y+r*.20f), p)
+        p.style = Paint.Style.FILL
         p.color = 0xFF434B52.toInt()
         val innerEarLeft = Path().apply {
             moveTo(x-r*.48f, y-r*.47f); lineTo(x-r*.53f, y-r*.99f); lineTo(x-r*.22f, y-r*.63f); close()
@@ -1092,10 +1264,19 @@ private class ToyBoardView(context: Context) : View(context) {
     }
 
     private fun drawBasket(c: Canvas, x: Float, y: Float, r: Float) {
-        p.color = 0xFF8B4F27.toInt()
         val basket = Path().apply { moveTo(x-r*.82f,y+r*.08f); lineTo(x+r*.82f,y+r*.08f); lineTo(x+r*.58f,y+r*.72f); lineTo(x-r*.58f,y+r*.72f); close() }
+        p.color = 0xFF273B49.toInt()
+        p.style = Paint.Style.STROKE; p.strokeWidth = r*.10f
         c.drawPath(basket,p)
-        p.color = 0xFFD99A4C.toInt(); p.style = Paint.Style.STROKE; p.strokeWidth = r*.09f
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(x, y, x, y+r*.72f,
+            intArrayOf(0xFFD99A4C.toInt(), 0xFF8B4F27.toInt()), null, Shader.TileMode.CLAMP)
+        c.drawPath(basket,p)
+        p.shader = null
+        p.color = 0xFF4C342A.toInt()
+        p.style = Paint.Style.STROKE; p.strokeWidth = r*.045f
+        c.drawPath(basket,p)
+        p.color = 0xFFFFD18A.toInt(); p.strokeWidth = r*.09f
         c.drawArc(RectF(x-r*.62f,y-r*.15f,x+r*.62f,y+r*.62f),180f,180f,false,p)
         for (i in -2..2) c.drawLine(x+i*r*.22f,y+r*.17f,x+i*r*.17f,y+r*.65f,p)
         p.style = Paint.Style.FILL
